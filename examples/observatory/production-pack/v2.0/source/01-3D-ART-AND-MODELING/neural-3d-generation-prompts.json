@@ -1,0 +1,64 @@
+{
+  "global_studio_rules": {
+    "background_hex": "#1D2220",
+    "lighting": "Even 3-point neutral studio softbox lighting, ZERO fog, ZERO floor reflections, ZERO bloom haze, ZERO background city.",
+    "aspect_ratio": "16:9 (2x2 orthographic grid: Front, Right Side, Back, 3/4 Isometric)",
+    "material_grammar": "Weathered matte obsidian basalt concrete (#1C2022), brushed gunmetal titanium (#3A4348), braided oxidized copper-amber (#B87B42), recessed phosphor-mint (#52FFB0) and ice-cyan (#7BF5FF) optics."
+  },
+  "gate3_priority_sheets": [
+    {
+      "asset_id": "kit_protocol_v2_hardware",
+      "priority": "GATE_3_BLOCKER",
+      "quadrants": [
+        "PORT_ECON Three-Ledger Manifold + NO FIAT Fin + t_bind Valve",
+        "ART_ExchangeBriefCapsule (4-ring provenance prism)",
+        "ART_MethodCartridge (SHA-256 cryogenic cylinder)",
+        "PROP_ThreeStateStasisPod (amber Still-Unknown quarantine frame)"
+      ],
+      "prompt": "Professional 3D hard-surface kitbash reference sheet (clean 2x2 studio grid) isolated on flat uniform matte dark-slate background (#1d2220), ZERO fog, ZERO reflections, crisp even 3-point studio lighting: (Top-Left) PORT_ECON THREE-LEDGER MANIFOLD: chamfered basalt & gunmetal header stenciled 'ECON' with 3 distinct curved conduits\u2014braided copper-amber L1 token pipe, glowing phosphor-mint L2 custody pipe, cyan-steel L3 outside demand pipe\u2014separated by a sharp crimson vertical 'NO FIAT' isolator fin and an industrial pressure dial gauge; (Top-Right) ART_EXCHANGE_BRIEF_CAPSULE: armored glass-and-titanium hexagonal data prism with four crisp segmented glowing rings (cyan, mint, amber, white); (Bottom-Left) ART_METHOD_CARTRIDGE: heavy cryogenic cylindrical data cartridge with milled titanium locking rings and glowing mint SHA-256 digest strip; (Bottom-Right) PROP_THREE_STATE_STASIS_POD: open hexagonal gunmetal titanium quarantine cage with glowing amber magnetic containment rings."
+    },
+    {
+      "asset_id": "backroom_grain02_restoration",
+      "priority": "GATE_3_VERTICAL_SLICE",
+      "prompt": "Professional 3D modeling 4-view orthographic turnaround sheet (2x2 grid: Front Cutaway, Right Side, Back, 3/4 Isometric) of SPAWN Backroom GRAIN-02 (Photo Restoration & Optical Calibration Lab) on flat neutral matte dark-slate background (#1d2220), ZERO fog, ZERO floor reflections. Chamfered matte obsidian basalt concrete optical darkroom bunker matching the Film & Visual Art grammar, open front cutaway revealing a precision tilted backlit phosphor-mint glass restoration table, overhead articulated twin optical gantry arms, vertical negative/master film archive racks on the left wall, and a distinct Human Steward approval console on the right. Clean mounting bosses for left cyan IN airlock, right mint OUT rail, lower front triple braided copper ECON manifold, and rooftop GOV beacon."
+    },
+    {
+      "asset_id": "kit_workspace_interior_units",
+      "priority": "GATE_3_VERTICAL_SLICE",
+      "quadrants": [
+        "INT_StewardConsole (Human Approval Pedestal)",
+        "INT_StageTrack_4Step (step-01..04 + Evidence Gate)",
+        "PROP_BountyPylon (Amber Declared/Unfunded Beacon)",
+        "PORT_GOV_StewardCrown (with Wallet Tether & 3 Mechanical Lockout Pins)"
+      ],
+      "prompt": "Professional 3D hard-surface interior prop kitbash sheet (2x2 studio grid) on flat matte dark-slate background (#1d2220), ZERO fog, ZERO reflections: (Top-Left) INT_STEWARD_CONSOLE: brutalist gunmetal titanium and basalt human operator pedestal with angled sapphire glass review display, physical recessed emergency-stop toggle, and glowing mint authorization key slot; (Top-Right) INT_STAGE_TRACK_4STEP: modular floor conveyor rail divided into 4 illuminated numbered inspection pads (01, 02, 03, 04) with an armored arch optical Evidence Gate between pads 03 and 04; (Bottom-Left) PROP_BOUNTY_PYLON: slender octagonal basalt-and-titanium deployable beacon topped with a pulsing amber segmented ring; (Bottom-Right) PORT_GOV_STEWARD_CROWN: detailed close-up of octagonal rooftop GOV housing featuring three clearly distinct physical mechanical titanium lockout pins and a central cryptographic key socket."
+    }
+  ],
+  "gate4_remaining_5_districts": [
+    {
+      "asset_id": "backroom_07_acoustic",
+      "district": "writing_music",
+      "silhouette": "Sawtooth acoustic-baffled obsidian sound-chamber with angled monolithic concrete fins, suspended mixing/editorial desk, waveform glass wall, and standard 4-port mounts."
+    },
+    {
+      "asset_id": "backroom_08_amphitheater",
+      "district": "learning_reflection",
+      "silhouette": "Stepped semicircular obsidian seminar amphitheater cutaway with tiered concrete seating rings, central glowing argument-mapping lectern, and standard 4-port mounts."
+    },
+    {
+      "asset_id": "backroom_09_galley",
+      "district": "food_kitchens",
+      "silhouette": "Heavy basalt-and-brushed-titanium culinary test galley with cantilevered geometric extractor hood, central illuminated recipe/prep island, precision thermal bays, and standard 4-port mounts."
+    },
+    {
+      "asset_id": "backroom_10_observatory",
+      "district": "travel_places",
+      "silhouette": "Cantilevered brutalist cartographic observatory with sloped panoramic slit window framing a gimballed cyan holographic planetary/route globe and standard 4-port mounts."
+    },
+    {
+      "asset_id": "backroom_11_arena",
+      "district": "sport_clubs",
+      "silhouette": "Sloped brutalist tactical court/clubhouse pavilion with cantilevered roof truss, sunken phosphor-mint holographic pitch/telemetry table, and standard 4-port mounts."
+    }
+  ]
+}

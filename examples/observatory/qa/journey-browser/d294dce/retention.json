@@ -1,0 +1,65 @@
+{
+  "format": "spawn-observatory-browser-retention/v1",
+  "sourceHead": "d294dce59d954369d8fb7a9dbf06cb35e9d7ce72",
+  "workflowRun": 47753375429,
+  "jobId": 146411112699,
+  "artifactId": 16031595557,
+  "archiveSha256": "294003ec23a9f3564df7e171a7604a711d46342bfa1174135e29bf8988f53bcb",
+  "files": [
+    {
+      "path": "journey-browser.json",
+      "bytes": 14482,
+      "sha256": "dc0a567a533169fcb4a42d5b2612d50a19dbfb7181616bdea1798e84407f7d25"
+    },
+    {
+      "path": "journey-clips-output.png",
+      "bytes": 310941,
+      "sha256": "9358b92f38982d02cc526b7eb7f9892402719aa55ed045511f37a4271eaf3d7a"
+    },
+    {
+      "path": "journey-desktop.png",
+      "bytes": 264262,
+      "sha256": "2a6e243319d2ca28e5b50f9642251c54d295edaf024bcbbb02e32d4b5d488cbe"
+    },
+    {
+      "path": "journey-diagram.png",
+      "bytes": 330003,
+      "sha256": "3364c2f9bc58f33e72c8d7d856686dd6567e4059e19f4c4a1a8393e547253bc6"
+    },
+    {
+      "path": "journey-fixture-export.json",
+      "bytes": 69437,
+      "sha256": "a0ad71e5d5dbe18b3287d30862b03e4273e27d0e81aa4c0fbb6e98ec81560560"
+    },
+    {
+      "path": "journey-grain-interior.png",
+      "bytes": 206966,
+      "sha256": "dfe5acf634e15cceb0cfb55a83a720b81b8e0762d3be099754c00bb20daa8f89"
+    },
+    {
+      "path": "journey-graphics-fallback.png",
+      "bytes": 328226,
+      "sha256": "7e2c68fa58306cddd1884c4583ccea819f766677ad3f6834f367ea0314e4529e"
+    },
+    {
+      "path": "journey-portrait-reduced-motion.png",
+      "bytes": 249813,
+      "sha256": "35c3d5945ba3bfad09ef2adc97c0e42885ee545c1337b67bcd9334d9f42ce771"
+    },
+    {
+      "path": "journey-restoration-comparison.png",
+      "bytes": 178324,
+      "sha256": "4b3315acbea48ce91324005850af7a92b8a5a140766f5c282c9d72cb14f1f8e7"
+    },
+    {
+      "path": "journey-semantic-comparison.png",
+      "bytes": 182237,
+      "sha256": "b68793b6bd5f0eb492d0553a9c75297cbaf05512d231d8a23b9fe88ded89a030"
+    }
+  ],
+  "receiptInputsMatched": 54,
+  "rawEvidenceModified": false,
+  "screenshotsRetouched": false,
+  "browserResult": "PASS",
+  "visualAcceptance": "Scoped current integration screenshots reviewed independently; production acceptance remains separate."
+}

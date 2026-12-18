@@ -1,0 +1,46 @@
+{
+  "family": "backroom_09_galley",
+  "root": "Root_backroom_09_galley",
+  "blender": "4.3.2",
+  "sourceSHA256": "54646dbd408a72cdb3e205888dc94abee243d8733bb5a49ef371206e694a9d16",
+  "fileSHA256": "0662a04ea46be773357881200037f177dcd2552b228494ef33d36889912f0af5",
+  "ports": {
+    "Anchor_ECON": {
+      "blenderMetres": [
+        0.0,
+        -3.003000020980835,
+        0.6240000128746033
+      ],
+      "maxTransformError": 0.0,
+      "positionErrorMetres": 0.0
+    },
+    "Anchor_GOV": {
+      "blenderMetres": [
+        0.0,
+        0.7919999957084656,
+        4.392000198364258
+      ],
+      "maxTransformError": 0.0,
+      "positionErrorMetres": 0.0
+    },
+    "Anchor_IN": {
+      "blenderMetres": [
+        -3.690000057220459,
+        -0.527999997138977,
+        1.871999979019165
+      ],
+      "maxTransformError": 0.0,
+      "positionErrorMetres": 0.0
+    },
+    "Anchor_OUT": {
+      "blenderMetres": [
+        3.690000057220459,
+        -0.527999997138977,
+        1.871999979019165
+      ],
+      "maxTransformError": 0.0,
+      "positionErrorMetres": 0.0
+    }
+  },
+  "meshObjects": 193
+}

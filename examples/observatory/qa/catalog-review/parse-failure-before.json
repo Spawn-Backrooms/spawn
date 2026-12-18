@@ -1,0 +1,27 @@
+{
+  "format": "catalog-gallery-fault-probe/v1",
+  "sourceSha256": "42a2cc22ffa4e4a7c77254a8fb6ec86f257455c1d61c2b2a65c640655c97a8ea",
+  "scope": "Actual app functions and click listener in JSDOM with injected renderer parse rejection. No browser or real WebGL executed.",
+  "finding": "A parse or mount rejection leaves viewer set. Front view invokes the failed viewer and never requests front proof; hero remains displayed.",
+  "before": {
+    "status": "graphics-unavailable",
+    "viewerPresent": true,
+    "proofAlt": "Acoustic chamber — hero orthographic render of the exported detailed model.",
+    "proofRequests": [
+      "/assets/catalog-v1/backroom_07_acoustic/proof-hero.png"
+    ]
+  },
+  "after": {
+    "status": "graphics-unavailable",
+    "view": "front",
+    "viewerPresent": true,
+    "proofAlt": "Acoustic chamber — hero orthographic render of the exported detailed model.",
+    "proofRequests": [
+      "/assets/catalog-v1/backroom_07_acoustic/proof-hero.png"
+    ],
+    "disposeCalls": 0,
+    "viewCalls": [
+      "front"
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "blender": "4.3.2",
+  "inputHashes": {
+    "scene": "36a07f06d977c895d33260782d88c5c827c2d453202846219293adbcf89722a2",
+    "renderer": "8ee9cb4686c84a4d9028797748a5db7da7dfd6952e88336efea8f8dfbdad3ecd",
+    "masters": "7aff5cb86ca6068c19b40b0ed1730af1539fea26850c3087f484588955ec5a85",
+    "grain": "87bbf888b2941d68b430241cb62f532546d42780caa937aa5b9cb35ef473061e",
+    "kit": "9ce89a9be4370d4c62f0300eb5b03233765442b70b109c311ed26813d58f0203",
+    "artComposer": "82d1a3947d10b2ad233caa0c07910e18c8da7cbdab49527de41e78fcebb2020e",
+    "artSilhouettes": "d1876e57899791c092907be3e86e0e6803b3071e0991a31cd0c1a60e176e6e72"
+  },
+  "fittings": 54,
+  "junctions": [
+    {
+      "id": "grain-restoration-primary-out",
+      "branchCount": 3,
+      "matchedCylinders": 8
+    },
+    {
+      "id": "upper-left-hall-06-in",
+      "branchCount": 2,
+      "matchedCylinders": 6
+    },
+    {
+      "id": "upper-left-utility-01-in",
+      "branchCount": 2,
+      "matchedCylinders": 6
+    },
+    {
+      "id": "upper-right-archive-05-in",
+      "branchCount": 3,
+      "matchedCylinders": 8
+    }
+  ],
+  "totalFittingCylinders": 128
+}

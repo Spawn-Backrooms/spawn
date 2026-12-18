@@ -1,0 +1,100 @@
+{
+  "format": "observatory-atlas-journey-visual-review/v1",
+  "reviewer": "catalog_gallery_review",
+  "sourceHeads": {
+    "atlas": "d294dce59d954369d8fb7a9dbf06cb35e9d7ce72",
+    "journey": "d294dce59d954369d8fb7a9dbf06cb35e9d7ce72"
+  },
+  "status": "NO_BLOCKING_VISUAL_FINDINGS_WITHIN_VIEWED_CAPTURES",
+  "scope": "Static inspection of actual hosted screenshots; added model-workshop navigation and header layout, candidate-use inspector section, retained desktop/portrait/short-desktop composition.",
+  "independence": "Reviewer did not author the atlas or journey UI/header changes. Earlier authored fix affects catalog app and its test runner only.",
+  "viewedImages": [
+    {
+      "path": "/workspace/scratch/e91aea6cd0a3/browser-evidence/atlas/atlas-desktop-overview.png",
+      "sha256": "3fec17c6ea64423e3711c5f93b5984ac442f44649846867aec51db4bd386448f",
+      "bytes": 207929,
+      "dimensions": [
+        1440,
+        1000
+      ],
+      "listedByHostedReceipt": true
+    },
+    {
+      "path": "/workspace/scratch/e91aea6cd0a3/browser-evidence/atlas/atlas-portrait-reduced-motion.png",
+      "sha256": "785cb6aae0162aba05fd46a4589c078fe9c6bc7157db100b90ec5919bb800c1a",
+      "bytes": 354786,
+      "dimensions": [
+        390,
+        4616
+      ],
+      "listedByHostedReceipt": true
+    },
+    {
+      "path": "/workspace/scratch/e91aea6cd0a3/browser-evidence/atlas/atlas-short-desktop.png",
+      "sha256": "d79b3ac3effaa63b4ef923980da3f3efe83d51673247464096bb4bc0e6bdd7e4",
+      "bytes": 134015,
+      "dimensions": [
+        1440,
+        720
+      ],
+      "listedByHostedReceipt": true
+    },
+    {
+      "path": "/workspace/scratch/e91aea6cd0a3/browser-evidence/atlas/atlas-native-reference.png",
+      "sha256": "39e5cf8c1b176937ed07f71521b42a372ca4c2d1adfad272e30e3eb6e223bcb0",
+      "bytes": 187431,
+      "dimensions": [
+        1440,
+        1000
+      ],
+      "listedByHostedReceipt": true
+    },
+    {
+      "path": "/workspace/scratch/e91aea6cd0a3/browser-evidence/journey/journey-desktop.png",
+      "sha256": "2a6e243319d2ca28e5b50f9642251c54d295edaf024bcbbb02e32d4b5d488cbe",
+      "bytes": 264262,
+      "dimensions": [
+        1440,
+        1000
+      ],
+      "listedByHostedReceipt": true
+    },
+    {
+      "path": "/workspace/scratch/e91aea6cd0a3/browser-evidence/journey/journey-portrait-reduced-motion.png",
+      "sha256": "35c3d5945ba3bfad09ef2adc97c0e42885ee545c1337b67bcd9334d9f42ce771",
+      "bytes": 249813,
+      "dimensions": [
+        390,
+        3418
+      ],
+      "listedByHostedReceipt": true
+    },
+    {
+      "path": "/workspace/scratch/e91aea6cd0a3/browser-evidence/journey/journey-grain-interior.png",
+      "sha256": "dfe5acf634e15cceb0cfb55a83a720b81b8e0762d3be099754c00bb20daa8f89",
+      "bytes": 206966,
+      "dimensions": [
+        1440,
+        1000
+      ],
+      "listedByHostedReceipt": true
+    }
+  ],
+  "imageProvenance": "All filenames appear in their hosted raw receipts. SHA-256 and bytes were calculated from the extracted viewed artifacts here; the raw atlas/journey receipts list screenshot filenames without per-image hashes.",
+  "observations": [
+    "Desktop atlas and journey headers fit Model workshop with remaining navigation and status labels; no overlap with page bodies.",
+    "390px portrait headers place Model workshop legibly in the navigation rail. The Architecture label is partially visible at the rail edge; horizontal navigation remains a discoverability detail, not a demonstrated blockage. Scrolling behavior was not retested.",
+    "Portrait EMBER-51 inspector displays all five stages, candidate rationale/features, model candidate and five-stage links, unresolved bindings and source hashes without content truncation or page-wide horizontal overflow in the retained image.",
+    "Short atlas capture retains the selected last-result outline, display controls, source note and footer within the 720px viewport. The scrolled sidebar remains structurally intact.",
+    "Journey portrait retains five separate room labels, selected GRAIN identity, event timeline, task evidence, four ordered source stages and fixture-only authority disclosure.",
+    "GRAIN desktop interior retains distinct memory/work/stewardship/exchange/resource labels and four IN/OUT/ECON/GOV port labels. Header addition does not intrude into the model or inspector.",
+    "Native CLIPS reference remains visually distinguished from blueprint definitions with exact room ID, unverified availability and workflow-unavailable wording.",
+    "Minor styling note: the newly added atlas candidate required-features list uses a larger default font than adjacent inspector prose in the portrait capture, but remains legible without overlap."
+  ],
+  "limits": [
+    "Static screenshots only; no new behavior test, browser execution or accessibility conformance assessment.",
+    "No short-desktop journey capture exists in this artifact; short-desktop visual conclusions are limited to atlas.",
+    "No production architectural/visual acceptance or comparison against every reference sheet is claimed.",
+    "Seven representative captures inspected; remaining captures not reviewed by this receipt."
+  ]
+}

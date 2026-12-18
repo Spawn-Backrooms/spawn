@@ -1,0 +1,116 @@
+{
+  "format": "spawn-reference-render-receipt/v1",
+  "view": "neutral",
+  "inputs": {
+    "scene": "91827bc5b888d4edfb28e5096299ae1fdc6235d66d0fe53888f80a37d5ea94b7",
+    "renderer": "224e7a4dace6aaed20185db4296c464ceebcb4fc9d7736d9051c89cdb579dc8f",
+    "masters": "7aff5cb86ca6068c19b40b0ed1730af1539fea26850c3087f484588955ec5a85",
+    "grain": "308b501859c81ef09db70e76ae5008b71b5628b5acf3578763996968747f1fd6",
+    "kit": "9a84e92d02a8d43386faec8f151e9b26ca222b906a3c0d7fa2e9e7d9af2371e1"
+  },
+  "camera": {
+    "position": [
+      -6.71363,
+      11,
+      46.06049
+    ],
+    "target": [
+      -24.0,
+      2.5,
+      28.0
+    ],
+    "fov": 43,
+    "near": 0.1,
+    "far": 450,
+    "aspect": 1.7777777777777777,
+    "lighting": {
+      "background": "#343A41",
+      "fogDensity": 0,
+      "ambient": {
+        "color": "#E3E4E6",
+        "ground": "#272A2E",
+        "intensity": 0.85
+      },
+      "exposure": 1.0,
+      "environment": {
+        "intensity": 0.32,
+        "sky": "#8B96A2",
+        "horizon": "#47505B",
+        "ground": "#131820",
+        "panels": [
+          {
+            "direction": [
+              -0.5,
+              0.75,
+              0.45
+            ],
+            "width": 0.5,
+            "height": 0.1,
+            "color": "#EDF2F5",
+            "intensity": 6
+          },
+          {
+            "direction": [
+              0.85,
+              0.25,
+              0.2
+            ],
+            "width": 0.12,
+            "height": 0.55,
+            "color": "#B9CCDF",
+            "intensity": 2.4
+          }
+        ]
+      },
+      "key": {
+        "color": "#FFFFFF",
+        "intensity": 3.6,
+        "position": [
+          -6,
+          35,
+          62
+        ],
+        "target": [
+          -24.0,
+          2.5,
+          28.0
+        ],
+        "shadow": {
+          "extent": 22,
+          "near": 10,
+          "far": 110,
+          "bias": -4e-05,
+          "normalBias": 0.015,
+          "mapSize": 2048
+        }
+      },
+      "fill": {
+        "color": "#D8DEE5",
+        "intensity": 0.95,
+        "position": [
+          -50,
+          20,
+          38
+        ],
+        "target": [
+          -24.0,
+          2.5,
+          28.0
+        ]
+      }
+    }
+  },
+  "blender": "4.3.2",
+  "engine": "Cycles CPU",
+  "samples": 64,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "denoising": false,
+  "output": "neutral.jpg",
+  "bytes": 326528,
+  "sha256": "20b35bd0b7705b2bdc8c787d1c499ddf60f008fd988329776b176c1f8f690e6a",
+  "status": "rendered",
+  "visualAcceptance": "pending"
+}

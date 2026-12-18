@@ -1,0 +1,214 @@
+{
+  "format": "observatory-texture-editable/v1",
+  "status": "PASS",
+  "blender": "4.3.2",
+  "method": "Separate Blender process reopened the saved .blend; packed images and material nodes inspected",
+  "images": [
+    {
+      "name": "concrete-baseColor.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "sRGB",
+      "packed": true,
+      "packedBytes": 46415,
+      "packedSha256": "e4814304a6e490e5c6b3b00da7e1c34a816fe5429b9af8ee8b27686f54e4f188"
+    },
+    {
+      "name": "concrete-normal.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "Non-Color",
+      "packed": true,
+      "packedBytes": 11084,
+      "packedSha256": "921fdb8fbe7945bf135ab6f1f2a5b2cc412315b949fdc487002a54478add7c02"
+    },
+    {
+      "name": "concrete-orm.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "Non-Color",
+      "packed": true,
+      "packedBytes": 21079,
+      "packedSha256": "59cc2857d8ee02b866d6e756816920320b7e66c3b137617a7f3932d9eed06a63"
+    },
+    {
+      "name": "copper-baseColor.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "sRGB",
+      "packed": true,
+      "packedBytes": 49397,
+      "packedSha256": "9b6990c364dfc5665808f2fe53f3fc0e661e53305af544d2afde4dbe7a0baf1b"
+    },
+    {
+      "name": "copper-normal.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "Non-Color",
+      "packed": true,
+      "packedBytes": 2340,
+      "packedSha256": "d5f3e2145a12885fda863d3b08115078ab2ab26339ec187d5712eeab9ecbb298"
+    },
+    {
+      "name": "copper-orm.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "Non-Color",
+      "packed": true,
+      "packedBytes": 2919,
+      "packedSha256": "93c2eacbb0778d2063d9dda2171ce6bc0d1ae3430901e871e6dc13e6e4b76335"
+    },
+    {
+      "name": "green-baseColor.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "sRGB",
+      "packed": true,
+      "packedBytes": 678,
+      "packedSha256": "8dc15c62de5761a219faba9156e7e86a0763cf72b7323fa1f28ef4201eb6b720"
+    },
+    {
+      "name": "green-emissive.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "sRGB",
+      "packed": true,
+      "packedBytes": 678,
+      "packedSha256": "8dc15c62de5761a219faba9156e7e86a0763cf72b7323fa1f28ef4201eb6b720"
+    },
+    {
+      "name": "green-normal.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "Non-Color",
+      "packed": true,
+      "packedBytes": 6582,
+      "packedSha256": "7aba93777f1f0e062bb7b797619d1e9fa55e911f8dc18c9f533d8bea7559d645"
+    },
+    {
+      "name": "green-orm.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "Non-Color",
+      "packed": true,
+      "packedBytes": 21191,
+      "packedSha256": "86f048838c1bf82e8f0661630afba07f58f3ba3a1a47bf020929bb4b869527d3"
+    },
+    {
+      "name": "panel-baseColor.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "sRGB",
+      "packed": true,
+      "packedBytes": 23246,
+      "packedSha256": "6da780d75de330ad8cd72b05c5a925df3909aadf1e2d46d568fc1587d1c4e249"
+    },
+    {
+      "name": "panel-emissive.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "sRGB",
+      "packed": true,
+      "packedBytes": 1390,
+      "packedSha256": "d007d6d48cd7380024462f660487d9eec81a1b445c24be53cfc3f1b2509cf642"
+    },
+    {
+      "name": "panel-normal.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "Non-Color",
+      "packed": true,
+      "packedBytes": 3962,
+      "packedSha256": "316c8ec52c36dde17e306fcb8f5d64a2b1db135ba1ed24377a4aa4fa5f50c4a4"
+    },
+    {
+      "name": "panel-orm.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "Non-Color",
+      "packed": true,
+      "packedBytes": 21153,
+      "packedSha256": "ac1b7d4045c7e82d276278b15e81e1bfbccc7fd007316b28a32fb0100d48bbfa"
+    }
+  ],
+  "materials": [
+    {
+      "name": "CATALOG_copper_TEXTURE_SPECIMEN",
+      "nodes": 10,
+      "images": [
+        "copper-baseColor.png",
+        "copper-normal.png",
+        "copper-orm.png",
+        "copper-orm.png"
+      ]
+    },
+    {
+      "name": "CATALOG_dark",
+      "nodes": 2,
+      "images": []
+    },
+    {
+      "name": "CATALOG_dark_TEXTURE_SPECIMEN",
+      "nodes": 11,
+      "images": [
+        "concrete-baseColor.png",
+        "concrete-normal.png",
+        "concrete-orm.png",
+        "concrete-orm.png"
+      ]
+    },
+    {
+      "name": "CATALOG_green_TEXTURE_SPECIMEN",
+      "nodes": 11,
+      "images": [
+        "green-baseColor.png",
+        "green-emissive.png",
+        "green-normal.png",
+        "green-orm.png",
+        "green-orm.png"
+      ]
+    },
+    {
+      "name": "CATALOG_ink",
+      "nodes": 2,
+      "images": []
+    },
+    {
+      "name": "CATALOG_screen_TEXTURE_SPECIMEN",
+      "nodes": 11,
+      "images": [
+        "panel-baseColor.png",
+        "panel-emissive.png",
+        "panel-normal.png",
+        "panel-orm.png",
+        "panel-orm.png"
+      ]
+    },
+    {
+      "name": "CATALOG_stone",
+      "nodes": 2,
+      "images": []
+    },
+    {
+      "name": "CATALOG_stone_TEXTURE_SPECIMEN",
+      "nodes": 10,
+      "images": [
+        "concrete-baseColor.png",
+        "concrete-normal.png",
+        "concrete-orm.png",
+        "concrete-orm.png"
+      ]
+    },
+    {
+      "name": "CATALOG_white",
+      "nodes": 2,
+      "images": []
+    },
+    {
+      "name": "Material",
+      "nodes": 2,
+      "images": []
+    }
+  ],
+  "objects": 135
+}

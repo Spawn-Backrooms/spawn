@@ -1,0 +1,14 @@
+{
+  "mode": "fixture",
+  "decision_id": "creative:review:restore:2",
+  "actor_id": "creative:human:director",
+  "candidate": {
+    "artifact_id": "creative:corrected-master",
+    "revision": "2",
+    "sha256": "sha256:5a1370a0bd7b7920c09740bf97cf10bdf9c1b27a61474837381abc85a3453ccd"
+  },
+  "decision": "accept",
+  "reason": "The entire scratch is removed and the image outside the approved mask is byte-identical.",
+  "cycle": 2,
+  "supersedes": "creative:review:restore:1"
+}

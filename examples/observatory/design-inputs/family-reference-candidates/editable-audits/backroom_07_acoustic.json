@@ -1,0 +1,46 @@
+{
+  "family": "backroom_07_acoustic",
+  "root": "Root_backroom_07_acoustic",
+  "blender": "4.3.2",
+  "sourceSHA256": "54646dbd408a72cdb3e205888dc94abee243d8733bb5a49ef371206e694a9d16",
+  "fileSHA256": "5409db795f9cdac2fb27c6a8a8d75c15df8ca08f25609e92c7b35c39b1db98c3",
+  "ports": {
+    "Anchor_ECON": {
+      "blenderMetres": [
+        0.0,
+        -3.0940001010894775,
+        0.6759999990463257
+      ],
+      "maxTransformError": 0.0,
+      "positionErrorMetres": 0.0
+    },
+    "Anchor_GOV": {
+      "blenderMetres": [
+        0.0,
+        0.8159999847412109,
+        4.757999897003174
+      ],
+      "maxTransformError": 0.0,
+      "positionErrorMetres": 0.0
+    },
+    "Anchor_IN": {
+      "blenderMetres": [
+        -3.7799999713897705,
+        -0.5440000295639038,
+        2.0280001163482666
+      ],
+      "maxTransformError": 0.0,
+      "positionErrorMetres": 0.0
+    },
+    "Anchor_OUT": {
+      "blenderMetres": [
+        3.7799999713897705,
+        -0.5440000295639038,
+        2.0280001163482666
+      ],
+      "maxTransformError": 0.0,
+      "positionErrorMetres": 0.0
+    }
+  },
+  "meshObjects": 197
+}

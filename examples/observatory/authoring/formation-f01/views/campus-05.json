@@ -1,0 +1,84 @@
+{
+  "name": "campus-05",
+  "file": "campus-05.png",
+  "size_px": [
+    1200,
+    792
+  ],
+  "png_sha256": "3f32640af973f76c759f627e46520b5f4eff74e8b981f89a84486b80ed6f7835",
+  "camera": {
+    "name": "F01 | campus-05",
+    "type": "PERSP",
+    "matrix_world": [
+      [
+        0.9998477101325989,
+        0.0027301576919853687,
+        -0.01723753847181797,
+        -90.03247833251953
+      ],
+      [
+        -0.017452405765652657,
+        0.15641066431999207,
+        -0.9875379204750061,
+        0.02700977958738804
+      ],
+      [
+        3.9518333050381216e-10,
+        0.9876883625984192,
+        0.15643449127674103,
+        20.18851661682129
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "lens_mm": 48.0,
+    "sensor_fit": "HORIZONTAL",
+    "sensor_width_mm": 36.0,
+    "sensor_height_mm": 24.0,
+    "shift_xy": [
+      -0.03705843910574913,
+      -0.03318716585636139
+    ],
+    "near_clip_m": 0.07999999821186066,
+    "far_clip_m": 1800.0,
+    "ortho_scale": 6.0
+  },
+  "blender": "4.3.2",
+  "source": "Observatory-Formation.blend",
+  "source_sha256": "6dc7c12186fb879d24102ee75e14ae155b199348b7d4faeb2f4c46bd9f7b0e39",
+  "public_geometry_only": true,
+  "dependency_manifest_sha256": "ac12e7306d5130970c56324b332bce8dad47a896e7d2153874bb0f8e2179a82f",
+  "engine": "BLENDER_WORKBENCH",
+  "render_seconds": 14.0,
+  "display_palette": {
+    "engine": "BLENDER_WORKBENCH",
+    "view_transform": "Standard",
+    "look": "None",
+    "exposure_ev": 0,
+    "background_srgb": "17202A",
+    "display_palette_srgb": {
+      "natural stone": "C5C4BA",
+      "cut stone": "D3D1C5",
+      "secondary stone": "858B87",
+      "dark graphite": "505A5E",
+      "structural steel": "647077",
+      "metal trim": "889195",
+      "recess": "344049",
+      "screen": "273945",
+      "glass": "637B83",
+      "copper": "BC825B",
+      "mint": "4CFFA9",
+      "warm practical": "D0B58A",
+      "event marker": "A66E62"
+    },
+    "software_opengl_requested": true,
+    "material_source": "Audited material names mapped to constant sRGB classes; no texture nodes or color attributes drive the image.",
+    "studio": "Paint, 25 degrees rotation, screen-space cavity",
+    "antialiasing": "5",
+    "glass_material_opacity": 0.38
+  }
+}

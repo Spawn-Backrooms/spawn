@@ -1,0 +1,70 @@
+{
+  "format": "observatory-journey-browser-attempts/v1",
+  "scope": "Historical hosted attempts and observed visual follow-up. Original visual qualification is 12fba10; current atlas-integration regression source evidence is 3091aa1.",
+  "attempts": [
+    {
+      "head": "0d2ad7c23c1dc8f266a385bf1c76b3a578b52d48",
+      "run_id": 47721800847,
+      "artifact_id": 16018275050,
+      "archive_sha256": "c43b25ae0fc999670c4af2af8428424aa3f5d0dcfb43dace6a77a991eacf0fd6",
+      "automated_status": "FAIL",
+      "passed_cases": 0,
+      "replay_checkpoints": 0,
+      "finding": "The initial bootstrap assertion compared CSS-uppercase innerText with mixed-case source text. Chromium did launch and render; no interaction pass was claimed.",
+      "run_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47721800847"
+    },
+    {
+      "head": "645f7ffcdf8bc8a492bf42a5deab21c23be034de",
+      "run_id": 47722914119,
+      "artifact_id": 16018550760,
+      "archive_sha256": "d11a57b9263ec66be66559eae4bcee4cd76740f7da4664c5dcd385e7a6a0e249",
+      "automated_status": "PASS",
+      "passed_cases": 20,
+      "replay_checkpoints": 81,
+      "visual_findings": [
+        "Candidate and teaser prose implied review/source approval independently of current evidence.",
+        "Diagram arrowheads ended inside room boxes and reciprocal paths overlapped.",
+        "Entered-room port glyphs were too small.",
+        "Portrait overview labels could clip at the viewport boundary."
+      ],
+      "run_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47722914119"
+    },
+    {
+      "head": "62f1fb2c92d96e155339ad36d29eae78d5294453",
+      "run_id": 47724359972,
+      "artifact_id": 16018536991,
+      "archive_sha256": "37ca77f357620f6bee28bc1dfdc9d82a8aa5c9c8880771e9c9f3ddb113c50cd1",
+      "automated_status": "PASS",
+      "passed_cases": 20,
+      "replay_checkpoints": 81,
+      "visual_followup": "Earlier wording, arrow and port-label findings resolved in captured views. Commissioner/SPLICE portrait labels overlapped after clamping because a generic button rule overrode their intended font.",
+      "run_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47724359972"
+    },
+    {
+      "head": "12fba107b05f2e464490af48172fa799775e734f",
+      "run_id": 47724891253,
+      "artifact_id": 16019227807,
+      "archive_sha256": "394868c49bf4417941a5da0508875a4e48466b20b3ce80255adff3dde723f4b5",
+      "automated_status": "PASS",
+      "passed_cases": 20,
+      "replay_checkpoints": 81,
+      "retained_receipt": "12fba10/journey-browser.json",
+      "visual_followup": "The captured overview and portrait show separate room labels; browser measured minimum gap of 9.3984375 CSS pixels. Other observed corrections and reviewer scopes are retained in the independent review follow-ups.",
+      "run_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47724891253"
+    },
+    {
+      "head": "3091aa1bf0027450f67c44da2fc03e2ade08831e",
+      "run_id": 47738670239,
+      "run_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47738670239",
+      "job_id": 146364577711,
+      "artifact_id": 16024478722,
+      "archive_sha256": "055aaf57d03f673b1d8893bfeba78e2773885433352f344cde274ce3775fe992",
+      "automated_status": "PASS",
+      "passed_cases": 20,
+      "replay_checkpoints": 81,
+      "input_hashes_verified": 54,
+      "retained_receipt": "3091aa1/journey-browser.json",
+      "visual_followup": "No new journey screenshot acceptance is claimed for this regression run. Earlier scoped journey visual reviews and the new separate atlas visual reviews retain their own source/capture identities."
+    }
+  ]
+}

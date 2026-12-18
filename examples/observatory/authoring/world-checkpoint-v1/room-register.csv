@@ -1,0 +1,112 @@
+room_id,campus,editable_file,world_instance,private_master_sha256,reference_width_px,reference_height_px,door_center_offset_px,sign_center_offset_px,unlocated_machines
+BACKLABEL-84,Commerce & finance,rooms/11_Commerce-and-finance/BACKLABEL-84/BACKLABEL-84.blend,,8bc46a02bd9be63bdb84556824d08ba9f5b10f0c87d10cfb14b4fbf848882802,1672,941,94.89,170.12,0
+BAROMETER-96,Commerce & finance,rooms/11_Commerce-and-finance/BAROMETER-96/BAROMETER-96.blend,,ff6e3cb03132a6652c73583c607f3cbda71a97c4a66125e4bb8fae83450fe4b5,1672,941,31.59,53.8,0
+BOTTLECAP-85,Commerce & finance,rooms/11_Commerce-and-finance/BOTTLECAP-85/BOTTLECAP-85.blend,,0b07150b204dd11fe64cd53e76d94162fdcdfda99db5625138ff4cac7ac32d54,1672,941,35.92,79.32,0
+CURBSIDE-88,Commerce & finance,rooms/11_Commerce-and-finance/CURBSIDE-88/CURBSIDE-88.blend,,4147f4cd4c7118c140a2cb0205555138b4b7a58b742e6255e0103437bc63e1c5,1672,941,6.9,128.72,0
+NAMEPLATE-87,Commerce & finance,rooms/11_Commerce-and-finance/NAMEPLATE-87/NAMEPLATE-87.blend,,bdfc413161ea9737301283990d348d3160ca6fccfaab9e9303a0610c46c6b582,1672,941,11.83,298.17,0
+ODDWEEK-95,Commerce & finance,rooms/11_Commerce-and-finance/ODDWEEK-95/ODDWEEK-95.blend,,2ce3f94703c3504c187fd7fd772eb41737542ba00a96b5f23ec0339898f61795,1672,941,0.64,107.59,0
+PARCEL-90,Commerce & finance,rooms/11_Commerce-and-finance/PARCEL-90/PARCEL-90.blend,,009e0eaf56a5725c630a538dc3a3f62f55ead4c87347e463001fba00ff3ab588,1672,941,13.05,87.57,0
+PARVALUE-94,Commerce & finance,rooms/11_Commerce-and-finance/PARVALUE-94/PARVALUE-94.blend,,b6019ebe27bf2d742eb426fc6347f5ec1bd01af89a49e746d3b574c601b0109c,1672,941,113.55,192.79,0
+SHELFTEST-93,Commerce & finance,rooms/11_Commerce-and-finance/SHELFTEST-93/SHELFTEST-93.blend,,58bb31679421f7effd19b04a416021d422b188fb15e2fcda56e9421aea42905a,1672,941,60.77,79.6,0
+SNAGLIST-86,Commerce & finance,rooms/11_Commerce-and-finance/SNAGLIST-86/SNAGLIST-86.blend,,50620133eb96208cd22be36c999c085ada97076b1eef60b47b34c809f45fe490,1672,941,0.8,2.44,0
+TIEBREAK-97,Commerce & finance,rooms/11_Commerce-and-finance/TIEBREAK-97/TIEBREAK-97.blend,,17035ed4b78eb60f49583551c41bcad86723e2b0600ee9671a9f2007f9756e8c,1672,941,6.98,92.57,0
+VARIANT-89,Commerce & finance,rooms/11_Commerce-and-finance/VARIANT-89/VARIANT-89.blend,,cdffa7e4575f30f6cfa5e46f86843cfed584a22ace0fea23bd67942fb3540b6b,1672,941,4.74,1.9,0
+BREADBOARD-78,Engineering & making,rooms/10_Engineering-and-making/BREADBOARD-78/BREADBOARD-78.blend,,648bd9f3bfecc1188b9ed4b8822c94dcf4b957d21a22ed641d04cd8e94b80c35,1672,941,0.38,1.47,0
+CALIPER-10,Engineering & making,rooms/10_Engineering-and-making/CALIPER-10/CALIPER-10.blend,,64c95f0c7d9bdc9a25321b113d9ce7c2dae7a3065ae4863f2ff12e55972160bf,1672,941,64.45,142.09,0
+CASTING-80,Engineering & making,rooms/10_Engineering-and-making/CASTING-80/CASTING-80.blend,,b97af5c7349484862632fd26f795869f87a984acc7a03ab41b099496aac27cab,1672,941,41.9,43.73,0
+DYELOT-92,Engineering & making,rooms/10_Engineering-and-making/DYELOT-92/DYELOT-92.blend,,e3231d695b957d9646e08025b9357d283842445b52eaf61e6be2418fcbcc2740,1672,941,41.13,116.39,0
+GRAFT-98,Engineering & making,rooms/10_Engineering-and-making/GRAFT-98/GRAFT-98.blend,,b1cd14f09f29cc017551ac1241fa8f427f496742dd73acadf81becac71d9591e,1672,941,112.1,87.51,1
+KERF-82,Engineering & making,rooms/10_Engineering-and-making/KERF-82/KERF-82.blend,,69857e4f352e5f1d74b28ab4bc6b16cfe3eb6c6e45299bb0d7cf67e56903dd83,1672,941,37.28,53.36,0
+MAGPIE-77,Engineering & making,rooms/10_Engineering-and-making/MAGPIE-77/MAGPIE-77.blend,,dab29bc626afa3c11dbf1694fb634a91ee1325f7dbe8378cef106b470b6ade2d,1672,941,61.24,44.49,0
+PORTAGE-79,Engineering & making,rooms/10_Engineering-and-making/PORTAGE-79/PORTAGE-79.blend,,28dbc0f819c61a092a8c850dba954a8c603c1150060075648732cbe69a6136ae,1672,941,57.34,76.85,0
+RIGBAY-91,Engineering & making,rooms/10_Engineering-and-making/RIGBAY-91/RIGBAY-91.blend,,a56c40ec8b7fc055be9482973840a7cca40f27399186f24a381717371155f91c,1672,941,32.56,95.29,0
+SWITCHYARD-76,Engineering & making,rooms/10_Engineering-and-making/SWITCHYARD-76/SWITCHYARD-76.blend,,028eaa635110ebccbd645a187540f10b9f24d6c623e35e81576462cb6c507fbe,1672,941,60.12,38.23,0
+THUMBPRINT-81,Engineering & making,rooms/10_Engineering-and-making/THUMBPRINT-81/THUMBPRINT-81.blend,,5339e269fee0b998320f1200cf0ec1e852e156bc5341a4ec13dacf691e998416,1672,941,87.27,42.59,0
+BEATMAP-21,Film & visual art,rooms/02_Film-and-visual-art/BEATMAP-21/BEATMAP-21.blend,,5ed782d339a54d82e320974ff11eed4c07c231f7f8753e73d4d49a976ff475ab,1672,941,68.13,22.33,0
+DERMIS-05,Film & visual art,rooms/02_Film-and-visual-art/DERMIS-05/DERMIS-05.blend,,54433bc2f233a7cd58273eb785da557ea657107df926493e9636a717273a3784,1672,941,68.12,68.79,0
+GHOSTBOX-67,Film & visual art,rooms/02_Film-and-visual-art/GHOSTBOX-67/GHOSTBOX-67.blend,,42bf695fc161eb37c213bb5d841713d7c4c7534c1fdb3cde4f317b4936eb0172,1672,941,14.66,1.53,0
+GRAIN-02,Film & visual art,featured/GRAIN-02/GRAIN-02.blend,grain-restoration-primary,841e10fa81a4928d0453a425777a1f6292146e056a6605d651d0962ea253cd22,1672,941,20.7,4.26,0
+GUTTER-07,Film & visual art,rooms/02_Film-and-visual-art/GUTTER-07/GUTTER-07.blend,,321c2fdc7ddd4989fed52123bbc92b9e2cae50cd27b9f5728320a0d406d70aa9,1672,941,44.51,73.81,0
+HALFROLL-11,Film & visual art,rooms/02_Film-and-visual-art/HALFROLL-11/HALFROLL-11.blend,,f4e301f02b903a1a2f6df5128c2ef9c341255badb712efc00d3729c86d524e01,1672,941,0.25,1.54,0
+LIVERY-83,Film & visual art,rooms/02_Film-and-visual-art/LIVERY-83/LIVERY-83.blend,,ae92a6ed37080a82d0fdacbce846b8ecab301ec1198b93ed3b6fa4676da02b1d,1672,941,37.82,79.03,0
+NIB-09,Film & visual art,rooms/02_Film-and-visual-art/NIB-09/NIB-09.blend,,3ace927efae10c1296bca4480fcf7721fc9bbfba52e16617200e1ce26bffe5ed,1672,941,0.3,1.33,0
+RELIEF-04,Film & visual art,rooms/02_Film-and-visual-art/RELIEF-04/RELIEF-04.blend,,af9c3884c04402c02f4681f9ffb816d185bdeda7e146de8c1e7d29d71cbfa5a7,1672,941,0.36,1.49,0
+RUSHES-03,Film & visual art,rooms/02_Film-and-visual-art/RUSHES-03/RUSHES-03.blend,,c837a8d091fbf34cd033a4448bc38a1a8cf75f6b83cc8735d292e6bc58fbac52,1672,941,68.91,15.95,0
+SALON-06,Film & visual art,rooms/02_Film-and-visual-art/SALON-06/SALON-06.blend,,6091d8d1f0c3caed6f05fe5ae5a36758f865b19d9ecdc4f57bca61379bf1d63d,1672,941,88.79,24.9,0
+SIDECAR-08,Film & visual art,rooms/02_Film-and-visual-art/SIDECAR-08/SIDECAR-08.blend,,a1c6e1ae7fc4e27bb1b401f4a4dd7f69c1080259fbe7f749c3c0c78475335685,1672,941,6.07,1.33,0
+SPLICE-01,Film & visual art,rooms/02_Film-and-visual-art/SPLICE-01/SPLICE-01.blend,,fa78ee0649a5cec464646347e351f204e292909847c35ac95c739c653a4d2550,1672,941,0.45,2.89,0
+TURNAROUND-12,Film & visual art,rooms/02_Film-and-visual-art/TURNAROUND-12/TURNAROUND-12.blend,,ea73e1f99874563f1175e6936068e948d7361f61addd9a4204caa92457c4b916,1672,941,46.84,53.29,0
+COVERS-53,Food & kitchens,rooms/07_Food-and-kitchens/COVERS-53/COVERS-53.blend,,4ccb1bc76363dab12f93e8b36a1aa84ca121694a9608a575679da15c2f268a34,1672,941,1.04,2.12,0
+CRISPER-54,Food & kitchens,rooms/07_Food-and-kitchens/CRISPER-54/CRISPER-54.blend,,bed1c826cbe53e485bd3ca645b6c9ad7ab97c900022e1df558304e18ada59b14,1672,941,57.45,135.34,0
+DAYBREAK-58,Food & kitchens,rooms/07_Food-and-kitchens/DAYBREAK-58/DAYBREAK-58.blend,,b23b79e40c28612b34da5a37cd09992def05747603c6ada038d888506aa958bc,1672,941,55.34,80.84,0
+DRUMHOUR-55,Food & kitchens,rooms/07_Food-and-kitchens/DRUMHOUR-55/DRUMHOUR-55.blend,,bc0c0cfb28702cf2ad13e594a0e11c27c820e833d0d3c7c9e226f20d8d964f03,1672,941,60.83,51.22,0
+EMBER-51,Food & kitchens,rooms/07_Food-and-kitchens/EMBER-51/EMBER-51.blend,,c7cef07d074622ad639eb346cd45edf39112f2c9b19d64c22b3c052799b3cff3,1672,941,0.56,2.77,1
+LASTEGG-57,Food & kitchens,rooms/07_Food-and-kitchens/LASTEGG-57/LASTEGG-57.blend,,3b9f8abe6e913b0748d49dc5c1d35c624a1acacace30c2e6ba76db1e014329cc,1672,941,54.94,45.53,0
+PINCH-52,Food & kitchens,rooms/07_Food-and-kitchens/PINCH-52/PINCH-52.blend,,f48984bd52b46f479aae83ddaaf73814915ac657deaeeede663e38f62729bec8,1672,941,39.68,57.94,0
+SIXTOP-56,Food & kitchens,rooms/07_Food-and-kitchens/SIXTOP-56/SIXTOP-56.blend,,7ee92983d3540419f7790b0bcc306b818804a8fe21e515129224d522f12b32a8,1672,941,20.56,55.85,0
+BLINDSTAIR-42,Games & worlds,rooms/06_Games-and-worlds/BLINDSTAIR-42/BLINDSTAIR-42.blend,,3893eb00b1cec3032351a15559ec6b3379b4b604e47ec45805c0643fbce2eb8e,1672,941,,150.43,1
+CHIMERA-00,Games & worlds,rooms/06_Games-and-worlds/CHIMERA-00/CHIMERA-00.blend,,f3cae2e96217c5c7515bda8a599d27d0adf3a47e11b7e7124b55fc279a20d94f,1672,941,68.48,57.48,0
+COINOP-40,Games & worlds,rooms/06_Games-and-worlds/COINOP-40/COINOP-40.blend,,2c8fc026dc6f8daeb69d157aae794c7c49c9fed42c5658ce35fa411ec79faac3,1672,941,78.86,161.33,0
+DICEWELL-38,Games & worlds,featured/DICEWELL-38/DICEWELL-38.blend,,2454aba48c97fb5773a9bfe21e6286e4a33fb455c09a7eec6ede2819e19842ea,1672,941,30.89,11.9,1
+DRAFTLOT-71,Games & worlds,rooms/06_Games-and-worlds/DRAFTLOT-71/DRAFTLOT-71.blend,,6a3c9dc87d0259d5dc67480fddbe81e3188b0482dd1a30f35b7ade3800dfc92f,1672,941,53.56,52.79,0
+SCENESHOP-44,Games & worlds,rooms/06_Games-and-worlds/SCENESHOP-44/SCENESHOP-44.blend,,e4120b100608aa992a4b30817278301363b38f35a0a4da6e259a0f60e22ca55a,1672,941,0.46,1.27,1
+SIDECANON-45,Games & worlds,rooms/06_Games-and-worlds/SIDECANON-45/SIDECANON-45.blend,,2fb9721c7d6959a01832c0539b6dbfd14a951824ce4ffc60fbd4abf31d131c43,1672,941,5.3,50.0,1
+TOUCHLINE-41,Games & worlds,rooms/06_Games-and-worlds/TOUCHLINE-41/TOUCHLINE-41.blend,,953925318f5333d39b0d9c08fa0be6fc24e7b81b33c61522f747e7651fd37034,1672,941,48.43,147.01,1
+TWENTY-43,Games & worlds,rooms/06_Games-and-worlds/TWENTY-43/TWENTY-43.blend,,6b6c2cd6261bed7301a074ba1270ea79bf132ef5bc24800a24656594287b15f5,1672,941,83.45,100.25,1
+WAYBILL-39,Games & worlds,rooms/06_Games-and-worlds/WAYBILL-39/WAYBILL-39.blend,,bb4903c28862dd6ee8375235ecca63542d7f6c8fd91cc2446b55f1580055e086,1672,941,54.15,136.61,0
+CARRY-34,Learning & reflection,rooms/05_Learning-and-reflection/CARRY-34/CARRY-34.blend,,adbfc692246813d5644df631effb27fbd780bb5b5d08627b32658ca6fb77d4b0,1672,941,70.7,102.39,1
+CONTRARY-33,Learning & reflection,rooms/05_Learning-and-reflection/CONTRARY-33/CONTRARY-33.blend,,c1e5ef7a386de985f0649173ea65baf2ba3507cb16f1b9f91832a3d02a9dc4bc,1672,941,4.37,76.29,0
+CROSSING-49,Learning & reflection,rooms/05_Learning-and-reflection/CROSSING-49/CROSSING-49.blend,,f8dbe5312a8d31cbea93259d49d61c7795bab97353d3befbd7d4fc606cb37718,1672,941,102.37,56.06,0
+CUTDECK-46,Learning & reflection,rooms/05_Learning-and-reflection/CUTDECK-46/CUTDECK-46.blend,,f35070a6665368b8ff268b866865f3f172c79ea96cfca5c9136b7b1d6591e5c1,1672,941,47.18,26.73,0
+GLOSS-47,Learning & reflection,rooms/05_Learning-and-reflection/GLOSS-47/GLOSS-47.blend,,5b5bad353ca568c28dcf2b626e27fb76080e991272948ac72a71bee15c054e1b,1672,941,71.37,15.98,1
+KEDAI-35,Learning & reflection,rooms/05_Learning-and-reflection/KEDAI-35/KEDAI-35.blend,,003f6fa7404db75dacb9f1231c2ae02a0055c0f068956e54a60abddea007be35,1672,941,55.43,40.96,0
+LOOPBACK-69,Learning & reflection,rooms/05_Learning-and-reflection/LOOPBACK-69/LOOPBACK-69.blend,,ec2db4bca77a97502eb82d04d15f580f346fa48163e9207b0ef0606ee7acf188,1671,941,0.74,29.37,0
+NIGHTJAR-48,Learning & reflection,rooms/05_Learning-and-reflection/NIGHTJAR-48/NIGHTJAR-48.blend,,2e84f2e2b915d73018cd9afb6faeba926c951250dacd33e5586c385a6a78e438,1672,941,6.23,9.95,5
+PARALLAX-37,Learning & reflection,rooms/05_Learning-and-reflection/PARALLAX-37/PARALLAX-37.blend,,c4752be3b486981df10aa172dc808778dea6b896f556fab5276103e9f043685c,1672,941,27.91,86.53,0
+SHOEBOX-36,Learning & reflection,rooms/05_Learning-and-reflection/SHOEBOX-36/SHOEBOX-36.blend,,cfdfa9bc3d83ef09011a30d2ac0d71fbb7ac8cec6b05e11059347f4820aa2143,1672,941,83.57,88.37,1
+AL1C3-00,Native Backrooms,rooms/01_Native-Backrooms/AL1C3-00/AL1C3-00.blend,,096bf54494ff01ab14610bc2494314f9910e95b18a9281975e1ace862c061208,1672,941,66.38,125.54,1
+CATGPT-00,Native Backrooms,rooms/01_Native-Backrooms/CATGPT-00/CATGPT-00.blend,,abd102442c35d3eac475b3ae00f44dc4245613778e9d5a1babf70cd578ff5820,1672,941,21.39,61.84,0
+CHAR-67,Native Backrooms,rooms/01_Native-Backrooms/CHAR-67/CHAR-67.blend,,3d6dacc3ef4308046337417765dd9079e989865450ad315f42d1c7a8a7f506d2,1672,941,51.19,27.53,1
+CLIPS-00,Native Backrooms,rooms/01_Native-Backrooms/CLIPS-00/CLIPS-00.blend,,16a1cd0bd05de2e4aea16ef0b9faa2edece57df919a1db7d02db15520968894a,1672,941,36.3,62.25,0
+ECHO-19,Native Backrooms,rooms/01_Native-Backrooms/ECHO-19/ECHO-19.blend,,b963154627ce1f396eeb31fc58349962ed4113f7a8f6229de356ceac45571766,1672,941,88.19,81.26,0
+INDEX-09,Native Backrooms,rooms/01_Native-Backrooms/INDEX-09/INDEX-09.blend,,c988ef77d65566d90e30324160c242fbb105f519f13e6c0eb3b3b097d775fc55,1672,941,21.95,63.13,0
+LATCH-03,Native Backrooms,rooms/01_Native-Backrooms/LATCH-03/LATCH-03.blend,,2d029bfb18e5b415f462edf343fb40d22921bd0ed253fd0f0045ede5054e68df,1672,941,96.27,99.07,0
+MOTH-07,Native Backrooms,rooms/01_Native-Backrooms/MOTH-07/MOTH-07.blend,,bada4fae38502cdb5be2e619b7b44e024b177a326ba629b0811fc2ad14e1749c,1672,941,37.57,37.67,0
+RAVEL-12,Native Backrooms,rooms/01_Native-Backrooms/RAVEL-12/RAVEL-12.blend,,a3941d0a2e279452bbb79494827ef89435f5c084b913a2f037d3bd6ba824e2e0,1672,941,,3.98,2
+The Backrooms,Native Backrooms,rooms/01_Native-Backrooms/The Backrooms/The Backrooms.blend,,4c0c29c66453d635e714a6cbaeae23a73be9cea4502a42259125f5006d445e62,1672,941,66.88,77.6,1
+VESPER-04,Native Backrooms,rooms/01_Native-Backrooms/VESPER-04/VESPER-04.blend,,58ec247a4e89dc25eb0670af7e1cb43c54d921ca206eed2c8b72008d6ce1842b,1672,941,107.17,128.78,0
+COUNTERFOIL-29,Research & public life,rooms/04_Research-and-public-life/COUNTERFOIL-29/COUNTERFOIL-29.blend,,70f661aa726068ab4d0d40823a42849456dec93557ec42e8924b4b6b99c778a6,1672,941,0.52,1.42,0
+DOCKET-28,Research & public life,rooms/04_Research-and-public-life/DOCKET-28/DOCKET-28.blend,,129daea52f6960b40fb9029197d73ca3dfa3befb60c8318dd776f2983b1f3174,1672,941,26.56,9.31,0
+FIELDNOTE-26,Research & public life,rooms/04_Research-and-public-life/FIELDNOTE-26/FIELDNOTE-26.blend,,986bf600d30cd5bd240dd2307f0c1cce04406697042dabaaff21de26c6d8cdf6,1672,941,89.67,18.24,0
+KINLOOM-27,Research & public life,rooms/04_Research-and-public-life/KINLOOM-27/KINLOOM-27.blend,,8e90283599b9d929122d788c7b7ddae318181f9274ef8d00672a2708c8d96724,1672,941,2.94,1.42,1
+LOTMARK-31,Research & public life,rooms/04_Research-and-public-life/LOTMARK-31/LOTMARK-31.blend,,e8da3921758a52d22766f6fd7f44ba6e7fdd299672f12338d21f3f891cefc512,1672,941,55.69,182.09,0
+NIGHTWIRE-32,Research & public life,rooms/04_Research-and-public-life/NIGHTWIRE-32/NIGHTWIRE-32.blend,,04a431ac1e604991ce60d0047a29e6ceb51b9e7b7487e8d23dabf0b3b339779f,1672,941,17.31,6.77,0
+ODDLIGHT-99,Research & public life,rooms/04_Research-and-public-life/ODDLIGHT-99/ODDLIGHT-99.blend,,fa17660a9b13f7e074b038bf43283001002910772d94506089d7ce47fe62bbdc,1672,941,28.92,43.87,0
+SIEVE-50,Research & public life,rooms/04_Research-and-public-life/SIEVE-50/SIEVE-50.blend,,a9be9904600e0e49109a402f8d3482ccf0a0c983291a318ec57e9f35acd089f0,1672,941,27.93,26.36,0
+TOPLINE-30,Research & public life,rooms/04_Research-and-public-life/TOPLINE-30/TOPLINE-30.blend,,07aed74aed720bc60a8e784284308f30d2912dca6cbed0189fcb404ceb8198df,1672,941,4.63,6.38,0
+BLUEICE-72,Sport & clubs,rooms/09_Sport-and-clubs/BLUEICE-72/BLUEICE-72.blend,,73bf60be7ae1bb1eea779009211167fa8718b4b3d0cf8693e836b68065b659ed,1672,941,0.29,1.52,1
+PRESSBOX-74,Sport & clubs,rooms/09_Sport-and-clubs/PRESSBOX-74/PRESSBOX-74.blend,,84f6b3f1f620b6c13af36fd14844c572d92dc40daa240d15cff1e0413abf4636,1122,1402,33.21,66.19,0
+ROUNDBELL-75,Sport & clubs,rooms/09_Sport-and-clubs/ROUNDBELL-75/ROUNDBELL-75.blend,,de88f3d3c9e8dc2f5db73632c15996c22ce820246dab7985eb561cb4b84d872b,1672,941,61.63,77.25,0
+SIGHTLINE-73,Sport & clubs,rooms/09_Sport-and-clubs/SIGHTLINE-73/SIGHTLINE-73.blend,,f04f0f6ed3cca867dba5f0cd26a03c7a1b66be1079e466a3e061516c619c9876,1672,941,111.52,64.11,2
+SPLITTIME-70,Sport & clubs,rooms/09_Sport-and-clubs/SPLITTIME-70/SPLITTIME-70.blend,,ceae0d69a7810b6a36ba258e6a0f972f53a0dd4e42f16e96918b214dd034b37c,1672,941,48.53,37.42,0
+CHALKMARK-65,Travel & places,rooms/08_Travel-and-places/CHALKMARK-65/CHALKMARK-65.blend,,0f091bc73a5d2830dfc5f2f4265e62fff1885300ae08a1f631fb4c9dc2d3a162,1672,941,58.9,335.47,1
+CHILANGO-60,Travel & places,rooms/08_Travel-and-places/CHILANGO-60/CHILANGO-60.blend,,f448a9895c573a23e7c4cdbab04b6c030674fd96a34757ba6cb5bec9bcc0d626,1672,941,10.16,11.34,0
+FALSEWALL-66,Travel & places,rooms/08_Travel-and-places/FALSEWALL-66/FALSEWALL-66.blend,,330460a05ba5f8b97e31377983c0c94b9f0af7ee09b7e3313708107c01d3915a,1672,941,60.61,21.78,0
+FLIGHTCASE-63,Travel & places,rooms/08_Travel-and-places/FLIGHTCASE-63/FLIGHTCASE-63.blend,,b451c035c40541a8aec2ec33ec49d1616ec0cc9b166fab00e9e5991326f419fc,1672,941,0.37,1.41,1
+GROUNDLEVEL-68,Travel & places,rooms/08_Travel-and-places/GROUNDLEVEL-68/GROUNDLEVEL-68.blend,,79d7c426e0d0cca4cf542a0c737e54399346da9b14edb6cae7ab3fabcae3a9f4,1672,941,63.82,133.06,1
+LANDING-62,Travel & places,rooms/08_Travel-and-places/LANDING-62/LANDING-62.blend,,95c2e4e384e88c21416e35350e020bb5622f2791be5555e6ad5e4f80fed7c7a9,1672,941,0.3,1.65,0
+LAYOVER-59,Travel & places,rooms/08_Travel-and-places/LAYOVER-59/LAYOVER-59.blend,,1c2d6db2d7334734c84eb5aae862bc5045c702a0514539f8b784b3fe22a285f9,1672,941,26.0,55.46,1
+RESERVE-64,Travel & places,rooms/08_Travel-and-places/RESERVE-64/RESERVE-64.blend,,fbc19cc9028a672788e84285d15cc5ebb866a5954aecad990a40b700613a98bc,1672,941,55.05,107.06,0
+THIRDPLACE-61,Travel & places,rooms/08_Travel-and-places/THIRDPLACE-61/THIRDPLACE-61.blend,,c47bd098d6afa4a4d2baa20e5d197f9788cdfd3fb8aba9948b3a1b024ce6abbc,1672,941,78.87,81.41,0
+BEND-19,Writing & music,rooms/03_Writing-and-music/BEND-19/BEND-19.blend,,169621ba42b5f235e1170fac30c410481404d227d7792b05ebc42cfdac55f558,1672,941,46.15,123.08,1
+CURFEW-23,Writing & music,rooms/03_Writing-and-music/CURFEW-23/CURFEW-23.blend,,e8bbb624a1e1e14264aea151e067f0d9c54914b6ece00b74b266273a7da150c9,1672,941,86.75,81.01,0
+DOGEAR-13,Writing & music,rooms/03_Writing-and-music/DOGEAR-13/DOGEAR-13.blend,,b6846cacfbb54fca47605536dcc93a5ea0ce88059d102899d063a49a15e37fa2,1672,941,98.75,111.08,0
+EARWORM-20,Writing & music,rooms/03_Writing-and-music/EARWORM-20/EARWORM-20.blend,,9cbdcad539cbc1ba6448da05231ebc2b52232c2afba30a53df86a3acadeb4d08,1672,941,39.73,11.33,0
+ELSEWHERE-16,Writing & music,rooms/03_Writing-and-music/ELSEWHERE-16/ELSEWHERE-16.blend,,ae10f68d172f47fa334095205794e0881f04f375e485223d7924db29832d90b3,1672,941,89.8,43.71,0
+FLYPOST-22,Writing & music,rooms/03_Writing-and-music/FLYPOST-22/FLYPOST-22.blend,,1e0f1f0d3e70ae363cb1dfb8c8398044c99071b03d9bbef6b97fecdfc4931ac1,1672,941,11.36,55.07,1
+FOURTRACK-17,Writing & music,rooms/03_Writing-and-music/FOURTRACK-17/FOURTRACK-17.blend,,cc323023c33d86014f485b7b03649908ff6a1d7b9a56db793df05ea7f6c83b6b,1672,941,13.83,96.91,0
+HOTMIC-15,Writing & music,rooms/03_Writing-and-music/HOTMIC-15/HOTMIC-15.blend,,8e8523f24af6cf1d9f7732dea73008b3ee6266bcff21543ae05459955e86277a,1672,941,0.46,1.63,0
+MARGIN-14,Writing & music,rooms/03_Writing-and-music/MARGIN-14/MARGIN-14.blend,,df4a3c67b939edf596b71aba886153b26186cfaa87af13b6c65bff0c6118e113,1672,941,25.14,34.71,0
+NEEDLEDROP-18,Writing & music,rooms/03_Writing-and-music/NEEDLEDROP-18/NEEDLEDROP-18.blend,,c9d217b03612f5b6464581d95c8e40d16c0efe03426c345c5f9f1cdf0db1138d,1672,941,12.79,40.2,0
+PETTY-25,Writing & music,rooms/03_Writing-and-music/PETTY-25/PETTY-25.blend,,9826d33e8ad81bc2fd4f716b3122e323cdf1965160368eb00141dda09ccde3bd,1672,941,75.44,79.09,0
+SPLITSHEET-24,Writing & music,rooms/03_Writing-and-music/SPLITSHEET-24/SPLITSHEET-24.blend,,ccbb6d472f8d10c0eb16692515f98366330d4cf38c5e761cf80c9ede66086169,1672,941,63.81,92.56,0

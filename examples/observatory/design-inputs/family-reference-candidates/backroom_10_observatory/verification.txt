@@ -1,0 +1,1 @@
+SCHEMATIC_PASS {"meshObjects": 166, "bounds": [[-4.300000190734863, -3.700000047683716, 0.0], [4.300000190734863, 3.700000047683716, 5.800000190734863]], "sourcePins": 7, "stageCounts": {"CHALKMARK-65": 3, "FLYPOST-22": 3}, "retainedFrames": 4, "govUpwardRays": 9, "views": 8}

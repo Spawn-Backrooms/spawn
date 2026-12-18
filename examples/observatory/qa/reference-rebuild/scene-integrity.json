@@ -1,0 +1,24 @@
+{
+  "status": "PASS",
+  "scope": "Exact frozen scene, assets, cameras and preserved originals; browser and owner visual acceptance are separate.",
+  "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+  "browserInputDigest": "0cf1050e0f96c6e66093f42f4120caff17d62cc977be73fc7653581d0022c00c",
+  "cameraDigests": {
+    "world": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+    "room": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+    "interior": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+    "neutral": "7c2cc8f01e46d04120c0399bbed4ea6d8a04b8b813559a305f248e28c558a30a"
+  },
+  "assets": [
+    "grain",
+    "kit",
+    "masters"
+  ],
+  "instances": 97,
+  "routes": 57,
+  "approvedReferences": "Exact pinned bytes",
+  "originalMasters": "Exact reassembled bytes",
+  "visualAcceptance": "pending",
+  "productionApproved": false,
+  "installed": false
+}

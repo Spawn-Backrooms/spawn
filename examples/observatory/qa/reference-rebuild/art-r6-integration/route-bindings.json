@@ -1,0 +1,257 @@
+{
+  "format": "spawn-reference-work-bindings/v1",
+  "sceneSHA256": "22ee4d1794e78fd6faf3cf2439361c0e775dfabd00e65a55853a3f51829a346d",
+  "modelSHA256": {
+    "grain": "87bbf888b2941d68b430241cb62f532546d42780caa937aa5b9cb35ef473061e",
+    "kit": "9ce89a9be4370d4c62f0300eb5b03233765442b70b109c311ed26813d58f0203"
+  },
+  "routeCount": 30,
+  "endpointCount": 60,
+  "toleranceMeters": 1e-05,
+  "maximumErrorMeters": 6.553638333529137e-06,
+  "checks": [
+    {
+      "route": "grain-to-right",
+      "endpointErrorsMeters": [
+        5.048583590757749e-06,
+        6.553638333529137e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "grain-to-left",
+      "endpointErrorsMeters": [
+        5.048583590757749e-06,
+        5.660284808371483e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "left-to-right",
+      "endpointErrorsMeters": [
+        5.773585441427691e-06,
+        5.325449872854495e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "left-to-right-high",
+      "endpointErrorsMeters": [
+        5.949506866471535e-06,
+        5.0312171590344415e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "right-to-lower",
+      "endpointErrorsMeters": [
+        6.1869199689572984e-06,
+        3.1500583619577204e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "grain-to-lower",
+      "endpointErrorsMeters": [
+        5.048583590757749e-06,
+        4.635107373498125e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "near-high-to-left",
+      "endpointErrorsMeters": [
+        3.853670890435977e-06,
+        5.09964511608638e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "near-right-to-upper",
+      "endpointErrorsMeters": [
+        5.255592138716973e-06,
+        5.6773699633020744e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "near-right-to-lower",
+      "endpointErrorsMeters": [
+        4.033389655428549e-06,
+        2.982547005473946e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "grain-to-deep",
+      "endpointErrorsMeters": [
+        5.547441475664939e-06,
+        5.8971700541607584e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "lower-to-deep",
+      "endpointErrorsMeters": [
+        6.440718521863614e-06,
+        2.497545402212915e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "left-local-a",
+      "endpointErrorsMeters": [
+        5.0610634692923365e-06,
+        4.250278495131127e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "left-local-b",
+      "endpointErrorsMeters": [
+        3.832356458431163e-06,
+        1.8364683846944728e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "left-local-c",
+      "endpointErrorsMeters": [
+        2.138344525157517e-06,
+        4.615501180262983e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "left-local-d",
+      "endpointErrorsMeters": [
+        7.722965654743634e-07,
+        5.966687883537612e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "right-local-a",
+      "endpointErrorsMeters": [
+        6.076810110111556e-06,
+        3.274886491030151e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "right-local-b",
+      "endpointErrorsMeters": [
+        3.6541831990473477e-06,
+        5.0312171590344415e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "right-local-c",
+      "endpointErrorsMeters": [
+        2.7913932881630275e-06,
+        6.058630256395529e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "right-local-d",
+      "endpointErrorsMeters": [
+        3.897585138694457e-06,
+        3.7738073632334036e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "lower-local-a",
+      "endpointErrorsMeters": [
+        4.346724676240267e-06,
+        5.8234926476246795e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "lower-local-b",
+      "endpointErrorsMeters": [
+        4.559364192497935e-06,
+        8.31176116093338e-07
+      ],
+      "passed": true
+    },
+    {
+      "route": "lower-local-c",
+      "endpointErrorsMeters": [
+        5.00292945739544e-06,
+        2.1688856112162468e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "deep-local-a",
+      "endpointErrorsMeters": [
+        4.7593119225617685e-06,
+        3.024426620442879e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "deep-local-b",
+      "endpointErrorsMeters": [
+        2.71908262530862e-06,
+        6.3126265834551785e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "middle-left-local",
+      "endpointErrorsMeters": [
+        4.607053233767252e-06,
+        4.573205711063818e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "middle-right-local",
+      "endpointErrorsMeters": [
+        3.67736300878157e-06,
+        4.0890370764250475e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "left-arm-a",
+      "endpointErrorsMeters": [
+        4.971431070801015e-06,
+        5.09964511608638e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "left-arm-b",
+      "endpointErrorsMeters": [
+        6.092037093813622e-06,
+        4.250278495131127e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "right-arm-a",
+      "endpointErrorsMeters": [
+        4.989787665270404e-06,
+        3.2027370176719976e-06
+      ],
+      "passed": true
+    },
+    {
+      "route": "right-arm-b",
+      "endpointErrorsMeters": [
+        6.199080999039126e-06,
+        5.0312171590344415e-06
+      ],
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "scope": "Straight green work endpoints are checked against actual exported attachment node ancestor transforms plus scene placement wrappers. Copper fan sample positions remain explicit scene data and intentionally fan across the socket backplate.",
+  "checkerSHA256": "43061e52de0ecf9614280d083f922d63223e42f01dc44de53301802f3a4cf391"
+}

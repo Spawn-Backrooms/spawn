@@ -1,0 +1,248 @@
+{
+  "scope": "Build01 Lanczos4 versus fresh sequential Build03 box; same authored pixels and geometry, changed mip filtering",
+  "status": "PASS",
+  "pngIdentical": 14,
+  "glbIdentical": 6,
+  "ktx2Identical": 2,
+  "notCompared": "Blender save bytes and manifest source metadata have changed; no byte identity claimed",
+  "files": [
+    {
+      "path": "ktx2-lod0.glb",
+      "bytes": 1054688,
+      "sha256": "ca88fd7cc6d86d7f023cf142c2141d418ee711102dc33c4d6122a0ba0aee949d",
+      "priorSha256": "ca88fd7cc6d86d7f023cf142c2141d418ee711102dc33c4d6122a0ba0aee949d",
+      "identical": true
+    },
+    {
+      "path": "ktx2-lod1.glb",
+      "bytes": 378232,
+      "sha256": "03925a99facc23337af8df86084c945d7722a6bc6e741ac64581e537fb64d5da",
+      "priorSha256": "03925a99facc23337af8df86084c945d7722a6bc6e741ac64581e537fb64d5da",
+      "identical": true
+    },
+    {
+      "path": "ktx2-lod2.glb",
+      "bytes": 97264,
+      "sha256": "053b7b0d1f2c93b0dae4241afa7d8227bcb2cddf986a0f85b0a0ac4333463d16",
+      "priorSha256": "053b7b0d1f2c93b0dae4241afa7d8227bcb2cddf986a0f85b0a0ac4333463d16",
+      "identical": true
+    },
+    {
+      "path": "png-lod0.glb",
+      "bytes": 1054048,
+      "sha256": "83b40bb94d838fb1b53bb8cc5da898070c604512f1cb39cadc71a5449db0f464",
+      "priorSha256": "83b40bb94d838fb1b53bb8cc5da898070c604512f1cb39cadc71a5449db0f464",
+      "identical": true
+    },
+    {
+      "path": "png-lod1.glb",
+      "bytes": 377592,
+      "sha256": "14c2449fe72e616a0cfc2eb5902476071caa0c6cb303a69269c845a5a9437de3",
+      "priorSha256": "14c2449fe72e616a0cfc2eb5902476071caa0c6cb303a69269c845a5a9437de3",
+      "identical": true
+    },
+    {
+      "path": "png-lod2.glb",
+      "bytes": 96624,
+      "sha256": "7e302cd7ffad8273be489f29f35bd741ea6f737a35f54b75ffb5c6a7ded63378",
+      "priorSha256": "7e302cd7ffad8273be489f29f35bd741ea6f737a35f54b75ffb5c6a7ded63378",
+      "identical": true
+    },
+    {
+      "path": "textures/ktx2/concrete-baseColor.ktx2",
+      "bytes": 60209,
+      "sha256": "5ac3b6f64e5d2475bd002a35cc2cfe5202d2a9a395832d692f3f29d804799b22",
+      "priorSha256": "64bfa45b993fe8ae397c004097fb32c3bcf4ab2683455b6a034d59bfd6717448",
+      "identical": false
+    },
+    {
+      "path": "textures/ktx2/concrete-normal.ktx2",
+      "bytes": 4339,
+      "sha256": "f4ab651b32df67b562c2b55b336fad6cb1d00c7940aad3ee2489275ec880e95c",
+      "priorSha256": "bace720fb67820d99cbb1b5748ac3cbb1844987a864f0f1dfd0355ae41b43393",
+      "identical": false
+    },
+    {
+      "path": "textures/ktx2/concrete-orm.ktx2",
+      "bytes": 15267,
+      "sha256": "78f1244ef1fe6d777ec460f27a180d5f3e2cab5883a574cfb618099daa386621",
+      "priorSha256": "e0be0a2c5bfa1e84edd6bf72dc2e2d27d719926cc5b1325ac873722349f67a32",
+      "identical": false
+    },
+    {
+      "path": "textures/ktx2/copper-baseColor.ktx2",
+      "bytes": 51263,
+      "sha256": "4bbca4fa87c99c4332ad37140bbbf6eca3f0e1d293941d4711b36be9baefce16",
+      "priorSha256": "150555983d5fb41a1c2b4c90b68cab5036b64a7eb1b63e417dfda70b51ef15d6",
+      "identical": false
+    },
+    {
+      "path": "textures/ktx2/copper-normal.ktx2",
+      "bytes": 1127,
+      "sha256": "c4db8ef7e8e175faf371dbea79d2e9cefe7417d7828e9e0c250fbb217e35e4b5",
+      "priorSha256": "7096390ef7b29b1af099da6a06d42695e38b2dbbe293ab21366631655e7ecd0d",
+      "identical": false
+    },
+    {
+      "path": "textures/ktx2/copper-orm.ktx2",
+      "bytes": 1955,
+      "sha256": "2fdfb68d280d41861bb2fc0fbd29c5d791858c5007d32fd335a475078ed5d04e",
+      "priorSha256": "bfd7fb7b204870047489e2dd9822a06396aea5ccc7ceb1c496ae4b371f099e09",
+      "identical": false
+    },
+    {
+      "path": "textures/ktx2/green-baseColor.ktx2",
+      "bytes": 740,
+      "sha256": "bf391af4698a17a1a35993a660c9f728ac701f4b20efa02e49a58376c61bf6c3",
+      "priorSha256": "bf391af4698a17a1a35993a660c9f728ac701f4b20efa02e49a58376c61bf6c3",
+      "identical": true
+    },
+    {
+      "path": "textures/ktx2/green-emissive.ktx2",
+      "bytes": 740,
+      "sha256": "bf391af4698a17a1a35993a660c9f728ac701f4b20efa02e49a58376c61bf6c3",
+      "priorSha256": "bf391af4698a17a1a35993a660c9f728ac701f4b20efa02e49a58376c61bf6c3",
+      "identical": true
+    },
+    {
+      "path": "textures/ktx2/green-normal.ktx2",
+      "bytes": 4588,
+      "sha256": "db8673371b78def3f9f94601eacaafbe49023768e8f680191617d49202276023",
+      "priorSha256": "3dac20fe518e2c3268ed934e933012a49be056273b872932625be5cbc0d19e63",
+      "identical": false
+    },
+    {
+      "path": "textures/ktx2/green-orm.ktx2",
+      "bytes": 14412,
+      "sha256": "cbdf8d0284311977bcdb50a72a6b445defdb4e02c80c2886bd3ffdf67dcfac08",
+      "priorSha256": "755e3be0891930d3f99bb861a99ff6241ae677f862b4b6c3e656e50f05e79b15",
+      "identical": false
+    },
+    {
+      "path": "textures/ktx2/panel-baseColor.ktx2",
+      "bytes": 28985,
+      "sha256": "aa1e59e7e9ac24f4e2ebe013e9ff72e62682448797c4d8c8f6db1bf183ac18fd",
+      "priorSha256": "945171447f7c8d160e51fb11ecf9429880859e43786d99eacba5071c9f573cce",
+      "identical": false
+    },
+    {
+      "path": "textures/ktx2/panel-emissive.ktx2",
+      "bytes": 980,
+      "sha256": "e184128bfcf8ddecdf9acf64886df3d552a63a43009ca3ea8baf17cdc811540d",
+      "priorSha256": "bf7030e34ceed95d25dd4f867894527c6eb03db1f7144f700039f300cd4d9ab3",
+      "identical": false
+    },
+    {
+      "path": "textures/ktx2/panel-normal.ktx2",
+      "bytes": 3797,
+      "sha256": "a9235f2fcc5422e97f813f51eac8969ad63c975c1fd13a178297ec72265b266a",
+      "priorSha256": "2f7661a959295cd53db68093bf36706b31cf75fe0a82e667ab517d15eee1835d",
+      "identical": false
+    },
+    {
+      "path": "textures/ktx2/panel-orm.ktx2",
+      "bytes": 14703,
+      "sha256": "c1d6a08f37ee679362cb6f37aa0f5dc3fb73f3e0ca8013002c4e16d43e80a81d",
+      "priorSha256": "1a032fc62379c9515950abe54ff4612adc16e5674627ff44a667a28181f6309d",
+      "identical": false
+    },
+    {
+      "path": "textures/png/concrete-baseColor.png",
+      "bytes": 46415,
+      "sha256": "e4814304a6e490e5c6b3b00da7e1c34a816fe5429b9af8ee8b27686f54e4f188",
+      "priorSha256": "e4814304a6e490e5c6b3b00da7e1c34a816fe5429b9af8ee8b27686f54e4f188",
+      "identical": true
+    },
+    {
+      "path": "textures/png/concrete-normal.png",
+      "bytes": 11084,
+      "sha256": "921fdb8fbe7945bf135ab6f1f2a5b2cc412315b949fdc487002a54478add7c02",
+      "priorSha256": "921fdb8fbe7945bf135ab6f1f2a5b2cc412315b949fdc487002a54478add7c02",
+      "identical": true
+    },
+    {
+      "path": "textures/png/concrete-orm.png",
+      "bytes": 21079,
+      "sha256": "59cc2857d8ee02b866d6e756816920320b7e66c3b137617a7f3932d9eed06a63",
+      "priorSha256": "59cc2857d8ee02b866d6e756816920320b7e66c3b137617a7f3932d9eed06a63",
+      "identical": true
+    },
+    {
+      "path": "textures/png/copper-baseColor.png",
+      "bytes": 49397,
+      "sha256": "9b6990c364dfc5665808f2fe53f3fc0e661e53305af544d2afde4dbe7a0baf1b",
+      "priorSha256": "9b6990c364dfc5665808f2fe53f3fc0e661e53305af544d2afde4dbe7a0baf1b",
+      "identical": true
+    },
+    {
+      "path": "textures/png/copper-normal.png",
+      "bytes": 2340,
+      "sha256": "d5f3e2145a12885fda863d3b08115078ab2ab26339ec187d5712eeab9ecbb298",
+      "priorSha256": "d5f3e2145a12885fda863d3b08115078ab2ab26339ec187d5712eeab9ecbb298",
+      "identical": true
+    },
+    {
+      "path": "textures/png/copper-orm.png",
+      "bytes": 2919,
+      "sha256": "93c2eacbb0778d2063d9dda2171ce6bc0d1ae3430901e871e6dc13e6e4b76335",
+      "priorSha256": "93c2eacbb0778d2063d9dda2171ce6bc0d1ae3430901e871e6dc13e6e4b76335",
+      "identical": true
+    },
+    {
+      "path": "textures/png/green-baseColor.png",
+      "bytes": 678,
+      "sha256": "8dc15c62de5761a219faba9156e7e86a0763cf72b7323fa1f28ef4201eb6b720",
+      "priorSha256": "8dc15c62de5761a219faba9156e7e86a0763cf72b7323fa1f28ef4201eb6b720",
+      "identical": true
+    },
+    {
+      "path": "textures/png/green-emissive.png",
+      "bytes": 678,
+      "sha256": "8dc15c62de5761a219faba9156e7e86a0763cf72b7323fa1f28ef4201eb6b720",
+      "priorSha256": "8dc15c62de5761a219faba9156e7e86a0763cf72b7323fa1f28ef4201eb6b720",
+      "identical": true
+    },
+    {
+      "path": "textures/png/green-normal.png",
+      "bytes": 6582,
+      "sha256": "7aba93777f1f0e062bb7b797619d1e9fa55e911f8dc18c9f533d8bea7559d645",
+      "priorSha256": "7aba93777f1f0e062bb7b797619d1e9fa55e911f8dc18c9f533d8bea7559d645",
+      "identical": true
+    },
+    {
+      "path": "textures/png/green-orm.png",
+      "bytes": 21191,
+      "sha256": "86f048838c1bf82e8f0661630afba07f58f3ba3a1a47bf020929bb4b869527d3",
+      "priorSha256": "86f048838c1bf82e8f0661630afba07f58f3ba3a1a47bf020929bb4b869527d3",
+      "identical": true
+    },
+    {
+      "path": "textures/png/panel-baseColor.png",
+      "bytes": 23246,
+      "sha256": "6da780d75de330ad8cd72b05c5a925df3909aadf1e2d46d568fc1587d1c4e249",
+      "priorSha256": "6da780d75de330ad8cd72b05c5a925df3909aadf1e2d46d568fc1587d1c4e249",
+      "identical": true
+    },
+    {
+      "path": "textures/png/panel-emissive.png",
+      "bytes": 1390,
+      "sha256": "d007d6d48cd7380024462f660487d9eec81a1b445c24be53cfc3f1b2509cf642",
+      "priorSha256": "d007d6d48cd7380024462f660487d9eec81a1b445c24be53cfc3f1b2509cf642",
+      "identical": true
+    },
+    {
+      "path": "textures/png/panel-normal.png",
+      "bytes": 3962,
+      "sha256": "316c8ec52c36dde17e306fcb8f5d64a2b1db135ba1ed24377a4aa4fa5f50c4a4",
+      "priorSha256": "316c8ec52c36dde17e306fcb8f5d64a2b1db135ba1ed24377a4aa4fa5f50c4a4",
+      "identical": true
+    },
+    {
+      "path": "textures/png/panel-orm.png",
+      "bytes": 21153,
+      "sha256": "ac1b7d4045c7e82d276278b15e81e1bfbccc7fd007316b28a32fb0100d48bbfa",
+      "priorSha256": "ac1b7d4045c7e82d276278b15e81e1bfbccc7fd007316b28a32fb0100d48bbfa",
+      "identical": true
+    }
+  ]
+}

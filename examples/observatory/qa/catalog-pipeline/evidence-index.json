@@ -1,0 +1,390 @@
+{
+  "format": "spawn-catalog-pipeline-evidence-index/v1",
+  "qualifiedSourceCommit": "1a7c640caa9601ac2c0c971cb9cf61e17809f804",
+  "qualificationStatus": "PASS",
+  "originRoot": "/workspace/scratch/b3e88b97904d/qualification-1a7c640",
+  "retainedRoot": "examples/observatory/qa/catalog-pipeline",
+  "pathInterpretation": "Original receipt bytes and absolute origin paths are preserved. Use retainedPath to locate relocated evidence in this PR. Compressed logs expand to the exact raw bytes named in their receipts. Staging paths for the complete attempt were atomically renamed to its complete destination.",
+  "completeDeliveryVerified": {
+    "files": 165,
+    "bytes": 112186130,
+    "sha256": "5e766eb35870afc820442d514c189a1bd9247c4cd48715bf540d54e97efe7b47"
+  },
+  "unchangedCompleteDeliveryAfter": [
+    "real-exporter-failure-after-output",
+    "real-partial-after-complete",
+    "real-export-corrupt-payload-prevents-promotion"
+  ],
+  "originalReceiptBytesPreserved": true,
+  "geometryReproduction": {
+    "modelsCompared": 120,
+    "byteIdenticalModels": 112,
+    "differentModels": 8,
+    "equivalentUnderIndexReordering": true,
+    "doesNotEstablishRenderOrVisualAcceptance": true
+  },
+  "omittedPayloads": {
+    "glbFilesCopied": 0,
+    "editableBlendFilesCopied": 0,
+    "reason": "Output file identities remain in the original receipts and validation report. The committed delivered catalog is unchanged; this evidence pack does not install the rebuilt outputs."
+  },
+  "historicalQualification": {
+    "retainedPath": "prior/qualification-12910c4.json",
+    "sourceCommit": "12910c4814c589de1a46a1ab2cb0669ff9831b2c",
+    "qualifiesFinalSource": false
+  },
+  "summary": {
+    "uncompressedRetainedFiles": 19,
+    "compressedRawLogs": 6,
+    "localCheckLogs": 5,
+    "retainedFilesExcludingIndex": 25,
+    "retainedBytesExcludingIndex": 541468,
+    "rawLogBytes": 1477405,
+    "compressedLogBytes": 69354
+  },
+  "files": [
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/qualification.json",
+      "retainedPath": "qualification.json",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 4579,
+        "sha256": "22168208dd83908d6fd65f2cd65274ff798aa0889bf060059c25bf0885f022ad"
+      },
+      "role": "Final qualified source evidence",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/preservation.json",
+      "retainedPath": "preservation.json",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 172223,
+        "sha256": "c959488daa8987625665049b7480f368ecf8332dfc4336a44532b4200bb10b73"
+      },
+      "role": "Final qualified source evidence",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/geometry-comparison.json",
+      "retainedPath": "geometry-comparison.json",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 37257,
+        "sha256": "4310486fcafbed8052b3a870fce4cec36c4d83356bd3608b180ddef37bf1cd23"
+      },
+      "role": "Final qualified source evidence",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/complete/receipt.json",
+      "retainedPath": "complete/receipt.json",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 37392,
+        "sha256": "4a008e776fcc9831b9189878faefa31d7213a4705b74e527b096384c0fc38b45"
+      },
+      "role": "Original attempt receipt; source paths deliberately preserved",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-90d1d498c6fb40ceb3bcdff66071d579/receipt.json",
+      "retainedPath": "exporter-failure/receipt.json",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 7536,
+        "sha256": "f865a68993b5ccfe126af45c4f975d48f602066303ec9b3aa92d6ad66afb294b"
+      },
+      "role": "Original attempt receipt; source paths deliberately preserved",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-f262b75643504c21b668dbb4f2d9e054/receipt.json",
+      "retainedPath": "partial/receipt.json",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 8537,
+        "sha256": "2cc1ab42a3b87bc3d14101e6f6d13869147847b4eaa396a4501348b67966b986"
+      },
+      "role": "Original attempt receipt; source paths deliberately preserved",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-6fedca125571469785f2e910419d7f79/receipt.json",
+      "retainedPath": "validation-failure/receipt.json",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 50255,
+        "sha256": "2315898e346ecd69bdc12917027b93f85d3aa97ee1ebb8f5b1ddecd0b37cebe7"
+      },
+      "role": "Original attempt receipt; source paths deliberately preserved",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/complete/validation.json",
+      "retainedPath": "complete/validation.json",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 114489,
+        "sha256": "6f837f124df24a8b4eb0774949f18876d45864a60165ebee85c71c8f234da394"
+      },
+      "role": "Full independent geometry, mapping and byte-reproduction report",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-90d1d498c6fb40ceb3bcdff66071d579/catalog/catalog.partial.json",
+      "retainedPath": "exporter-failure/catalog.partial.json",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 2460,
+        "sha256": "00ad61fc053e11eeeeb2eb101845b81a12842c670a0d2a5ea804b69bc718e58a"
+      },
+      "role": "Original unpromoted partial manifest",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-f262b75643504c21b668dbb4f2d9e054/catalog/catalog.partial.json",
+      "retainedPath": "partial/catalog.partial.json",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 5155,
+        "sha256": "8178704cc95fbeb4605e6bef917d4dbc0d00eaebec41ecac1eaffa6c7a4cdbf0"
+      },
+      "role": "Original unpromoted partial manifest",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/dependency-audit.txt",
+      "retainedPath": "local-checks/dependency-audit.txt",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 174,
+        "sha256": "fdf7b7d0cecb5809232f499e2ea54757a111db044338de7db14cec5cbdd43966"
+      },
+      "role": "Local check on the final qualified source; original stdout/stderr retained",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/node-tests.txt",
+      "retainedPath": "local-checks/node-tests.txt",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 662,
+        "sha256": "c05878ec4db73c8bd158dd7e22e412fac9dda82b0136d7235a0089be74433b07"
+      },
+      "role": "Local check on the final qualified source; original stdout/stderr retained",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/package-check.txt",
+      "retainedPath": "local-checks/package-check.txt",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 1034,
+        "sha256": "3f4dcf834eaa9f16310866cb1b6f39b6b28e8eae2bd91ce3ef450c000fe1c81a"
+      },
+      "role": "Local check on the final qualified source; original stdout/stderr retained",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/python-tests.txt",
+      "retainedPath": "local-checks/python-tests.txt",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 5715,
+        "sha256": "97eb5cf6072613bdffd2d1dd9c3d535b76e99f4caa60d11bf932dd4168336a4c"
+      },
+      "role": "Local check on the final qualified source; original stdout/stderr retained",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/vendor-check.txt",
+      "retainedPath": "local-checks/vendor-check.txt",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 278,
+        "sha256": "dbced77774905a0b9430cc90e959d9188031894d27bb6d367c2747a87da9ef1e"
+      },
+      "role": "Local check on the final qualified source; original stdout/stderr retained",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/analysis/compare_glb_geometry.py",
+      "retainedPath": "compare_glb_geometry.py",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 12137,
+        "sha256": "9d6de566946f0b2b771be09e31ece5546f00be287182a6cb0b309d79b374cde6"
+      },
+      "role": "Retained analysis method/review; not a replacement production validator",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/analysis/preserve_sources.py",
+      "retainedPath": "preserve_sources.py",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 2983,
+        "sha256": "5efd9adebf27dd020341959975e66c256f0902443ef80acc9ac7ee37cc95d3a3"
+      },
+      "role": "Retained analysis method/review; not a replacement production validator",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/analysis/REVIEW.md",
+      "retainedPath": "REVIEW.md",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 4670,
+        "sha256": "dd5e5547c44332a6ff3d0061e0ea8f31b01262942dd3251a7b162a25ff171d64"
+      },
+      "role": "Retained analysis method/review; not a replacement production validator",
+      "originalBytesPreserved": true
+    },
+    {
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-12910c4/qualification.json",
+      "retainedPath": "prior/qualification-12910c4.json",
+      "encoding": "identity",
+      "identity": {
+        "bytes": 4578,
+        "sha256": "2f15327af192301abf6d4f344d2cd52b5111ba4c9ef3371e39036d57ff5cabb5"
+      },
+      "role": "Historical earlier-source qualification only; does not qualify final source 1a7c640caa9601ac2c0c971cb9cf61e17809f804",
+      "originalBytesPreserved": true
+    }
+  ],
+  "logs": [
+    {
+      "logicalRawPath": "complete/logs/generator.log",
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/complete/logs/generator.log",
+      "recordedStagingPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-b3cfec660f374e1f84afb72ae232b6b9/logs/generator.log",
+      "retainedPath": "complete/logs/generator.log.gz",
+      "encoding": "gzip",
+      "gzipMtime": 0,
+      "rawIdentity": {
+        "bytes": 679218,
+        "sha256": "6c747fa151a8a236b0c526251964ba11a8b435979bfa74dc2f2a977c3452c582"
+      },
+      "compressedIdentity": {
+        "bytes": 27315,
+        "sha256": "2ced6da0083859aa9c9106032535d27685077cab1f1b5c26ab77837e86f38acb"
+      },
+      "receipt": {
+        "retainedPath": "complete/receipt.json",
+        "jsonPointer": "/generation"
+      },
+      "matchesReceiptLogHash": true,
+      "roundTripVerified": true
+    },
+    {
+      "logicalRawPath": "complete/logs/validation.log",
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/complete/logs/validation.log",
+      "recordedStagingPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-b3cfec660f374e1f84afb72ae232b6b9/logs/validation.log",
+      "retainedPath": "complete/logs/validation.log.gz",
+      "encoding": "gzip",
+      "gzipMtime": 0,
+      "rawIdentity": {
+        "bytes": 114489,
+        "sha256": "6f837f124df24a8b4eb0774949f18876d45864a60165ebee85c71c8f234da394"
+      },
+      "compressedIdentity": {
+        "bytes": 13299,
+        "sha256": "146b581a49210472cb684e129ed77e0720bda1b8e199c3ec4b3607bf82e23b1d"
+      },
+      "receipt": {
+        "retainedPath": "complete/receipt.json",
+        "jsonPointer": "/validation/process"
+      },
+      "matchesReceiptLogHash": true,
+      "roundTripVerified": true
+    },
+    {
+      "logicalRawPath": "exporter-failure/logs/generator.log",
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-90d1d498c6fb40ceb3bcdff66071d579/logs/generator.log",
+      "recordedStagingPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-90d1d498c6fb40ceb3bcdff66071d579/logs/generator.log",
+      "retainedPath": "exporter-failure/logs/generator.log.gz",
+      "encoding": "gzip",
+      "gzipMtime": 0,
+      "rawIdentity": {
+        "bytes": 3044,
+        "sha256": "d0c8f58ea93e173afded154e6167ee9731aa744dc062b6e2cc76406be2959d01"
+      },
+      "compressedIdentity": {
+        "bytes": 869,
+        "sha256": "17b620731fc350f23049dc49ed04ded570a525078ffbe608741fe3bf99f72ea0"
+      },
+      "receipt": {
+        "retainedPath": "exporter-failure/receipt.json",
+        "jsonPointer": "/generation"
+      },
+      "matchesReceiptLogHash": true,
+      "roundTripVerified": true
+    },
+    {
+      "logicalRawPath": "partial/logs/generator.log",
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-f262b75643504c21b668dbb4f2d9e054/logs/generator.log",
+      "recordedStagingPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-f262b75643504c21b668dbb4f2d9e054/logs/generator.log",
+      "retainedPath": "partial/logs/generator.log.gz",
+      "encoding": "gzip",
+      "gzipMtime": 0,
+      "rawIdentity": {
+        "bytes": 4322,
+        "sha256": "22b2c073ab087109a9a00523d21504838bfae505deb3d1c2c9ff4b3601b3fe4e"
+      },
+      "compressedIdentity": {
+        "bytes": 701,
+        "sha256": "1706d1e55b2f98e47811fd15f43b777e9ed013828e3ad77de409c19df59467a5"
+      },
+      "receipt": {
+        "retainedPath": "partial/receipt.json",
+        "jsonPointer": "/generation"
+      },
+      "matchesReceiptLogHash": true,
+      "roundTripVerified": true
+    },
+    {
+      "logicalRawPath": "validation-failure/logs/generator.log",
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-6fedca125571469785f2e910419d7f79/logs/generator.log",
+      "recordedStagingPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-6fedca125571469785f2e910419d7f79/logs/generator.log",
+      "retainedPath": "validation-failure/logs/generator.log.gz",
+      "encoding": "gzip",
+      "gzipMtime": 0,
+      "rawIdentity": {
+        "bytes": 676180,
+        "sha256": "ed4652280fb9fdca7f6a85c5305a5aeaf4c6e8b9dcb9f4eb00ea42586efb31f6"
+      },
+      "compressedIdentity": {
+        "bytes": 27012,
+        "sha256": "a03cadc9fbc14f8357dc37e5500930bd84fedfe3a6b2a5f749e2bde26875a811"
+      },
+      "receipt": {
+        "retainedPath": "validation-failure/receipt.json",
+        "jsonPointer": "/generation"
+      },
+      "matchesReceiptLogHash": true,
+      "roundTripVerified": true
+    },
+    {
+      "logicalRawPath": "validation-failure/logs/validation.log",
+      "originalPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-6fedca125571469785f2e910419d7f79/logs/validation.log",
+      "recordedStagingPath": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-6fedca125571469785f2e910419d7f79/logs/validation.log",
+      "retainedPath": "validation-failure/logs/validation.log.gz",
+      "encoding": "gzip",
+      "gzipMtime": 0,
+      "rawIdentity": {
+        "bytes": 152,
+        "sha256": "afcebd23149c1f59f4b1a0b2a5738c97a6453b1ad72da3ee11c0dc1a6e25cd5f"
+      },
+      "compressedIdentity": {
+        "bytes": 158,
+        "sha256": "f6e3efe5c8d9b759282f0579ef7f85294ece5d766b4818e5f612482602258397"
+      },
+      "receipt": {
+        "retainedPath": "validation-failure/receipt.json",
+        "jsonPointer": "/validation/process"
+      },
+      "matchesReceiptLogHash": true,
+      "roundTripVerified": true
+    }
+  ]
+}

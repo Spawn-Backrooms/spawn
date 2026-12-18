@@ -1,0 +1,3647 @@
+{
+  "schema": "observatory-editable-checkpoint-geometry-v1",
+  "summary": {
+    "file_count": 134,
+    "native_bytes": 50456242,
+    "files_by_role": {
+      "rooms": 109,
+      "featured": 2,
+      "review-scenes": 11,
+      "workflow": 11,
+      "equipment-library": 1
+    },
+    "room_models": 111,
+    "linked_campus_room_sources": 111,
+    "image_bindings_and_font_bindings": 730,
+    "reference_only_scenes_removed": 109,
+    "local_image_datablocks_removed": 347,
+    "external_fonts_removed": 5,
+    "custom_previews_cleared": 1005
+  },
+  "source_comparison": "Native per-object/mesh/camera/asset and material-node graph digests matched the private source after excluding its dedicated reference presentation.",
+  "files": [
+    {
+      "relative_file": "equipment-library/SPAWN-room-equipment.blend",
+      "sha256": "b91b839100a6fb5227a3670b6a0eaec553c6afcf7e44574917a4b0a26cf392df",
+      "signature": {
+        "objects": {
+          "count": 2932,
+          "sha256": "2d787c991ed4ca0e4fee834c6c87e38dc51c4052af3f257b786e4d83cb9dfebc"
+        },
+        "mesh_geometry": {
+          "count": 2451,
+          "sha256": "71b3c4990e3e097789a6957eff99f88c64249913e6afc1864d15e4b83d9ab43b"
+        },
+        "shader_graphs": {
+          "count": 16,
+          "sha256": "f9308b18c0570e3ae16a0676ae283bed8ffa1c403299443c918f99d8a6a117e7"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "c697404b40c4981b6e3b657a2abf26f67b24575af8677867c0e7b27a04e5eee3"
+        },
+        "asset_records": {
+          "count": 469,
+          "sha256": "42c102d171e48250277b57efcf42e76286c51f351db212d3b8dbb54add675281"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "featured/DICEWELL-38/DICEWELL-38.blend",
+      "sha256": "16ec19409a862a468c88c5dbedf85927462f026ec52d6eb032c497e9407dc1d6",
+      "signature": {
+        "objects": {
+          "count": 1204,
+          "sha256": "9de57e4b105c0ed1d77dd4adf9688e7f6de0deec08a6611dbe59b40c571ab46d"
+        },
+        "mesh_geometry": {
+          "count": 432,
+          "sha256": "01245ff7f847ee6fce586ff75594aa63ab0303d0cd6ffdeb94d8935e1326bc78"
+        },
+        "shader_graphs": {
+          "count": 26,
+          "sha256": "1de1639a0eab174daf5bab873527d6b19a21ce43b1846cd58a706bacde185c13"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "978d099c4c6f30a091d59ad228fba865d729f048f4e916a347d968de112d16bb"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "featured/GRAIN-02/GRAIN-02.blend",
+      "sha256": "16be830df19c8afaccc7afba2239c7fd55a290a35f49e6e2e386718bfc609c1e",
+      "signature": {
+        "objects": {
+          "count": 933,
+          "sha256": "c576cc64b95896fb93b0b851ad000c590f03e3424a7732cc59aafb1027b4ed1f"
+        },
+        "mesh_geometry": {
+          "count": 831,
+          "sha256": "11524c1e7c53cc75a314534ff05339dba17cb6e4d7f93accfc80b44ceb938b22"
+        },
+        "shader_graphs": {
+          "count": 58,
+          "sha256": "0d25a06a7cccf24c4d12d9debb972c0182d3dd95119d4c1dccbae0bc847152b4"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "99d09d703f6d7c624f980bce7c7692464ad0afe66e252939f8b3a4f20aa8a724"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "review-scenes/01_Native-Backrooms.blend",
+      "sha256": "4ad7d83df8723b436d5bdb65e56191a8b19a1d8cb05774dec88f231233844796",
+      "signature": {
+        "objects": {
+          "count": 4430,
+          "sha256": "5c91e631684f9faaec91cac3c438952c5c953ce6103f3387dacbb79c294a0834"
+        },
+        "mesh_geometry": {
+          "count": 3971,
+          "sha256": "d7be41002d350cedc538704db43dd7c8f7153382c18560671ed98cabaaa3677f"
+        },
+        "shader_graphs": {
+          "count": 287,
+          "sha256": "e45b29e44c30eabcb81330e11c574b6d574a9985bcb4fdd12c4559a97ce1b713"
+        },
+        "scene_cameras": {
+          "count": 11,
+          "sha256": "5d2b0b85687302a821df44673eb56de794d8640c6a6fc6aa98daaf40a9c73105"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "review-scenes/02_Film-and-visual-art.blend",
+      "sha256": "98a12839ff6c8d15a475b5a40f8913826e930ffac452ef5ca0599304e8bdf39d",
+      "signature": {
+        "objects": {
+          "count": 5450,
+          "sha256": "b68dd64dcd2121f319cd40d40609a0221d04e5095dedfb4dccf9502c170592a1"
+        },
+        "mesh_geometry": {
+          "count": 4817,
+          "sha256": "5ea6afc81d8d360db63e01d00d76811262d695fd658040b16e643cc68309a46d"
+        },
+        "shader_graphs": {
+          "count": 388,
+          "sha256": "b92f966cce1c2f952251d7df8ab9e84e83d1b02d9ff4d8c6d97a485e7237ea78"
+        },
+        "scene_cameras": {
+          "count": 14,
+          "sha256": "3924c845a3f752d68eb2e52b8c5f44279877986e4b39e9e081be3f0466ad4a31"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "review-scenes/03_Writing-and-music.blend",
+      "sha256": "92952996258c7f115b4d3eeb15b461b57cacf9831200a77fa60047108aacb965",
+      "signature": {
+        "objects": {
+          "count": 4170,
+          "sha256": "5cb0872854c0187ea6e38f1e3c91c95dfff362188ccbba6022bf6b8c692bab01"
+        },
+        "mesh_geometry": {
+          "count": 3688,
+          "sha256": "e40ed89db53f7e9b8d347c03ab0c33785bbc5eee8fedd937c3b8f4287538adf2"
+        },
+        "shader_graphs": {
+          "count": 304,
+          "sha256": "43d31f8affdae332284ffae45e671966f9b099ce6532249595bdbd1796816704"
+        },
+        "scene_cameras": {
+          "count": 12,
+          "sha256": "d130d7f7e53d8256ccb888da002c94fb5a1090ff7fdb6d73cab27530c3c3cd8c"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "review-scenes/04_Research-and-public-life.blend",
+      "sha256": "899a29a827a08a332ba1aae4a1210fbfa3cf5814414c22808f9cfac28d58e037",
+      "signature": {
+        "objects": {
+          "count": 3263,
+          "sha256": "358989070d03388ecc6635c8fc43fa661ada9d230c6ab981cb1110ab33f4a2dd"
+        },
+        "mesh_geometry": {
+          "count": 2870,
+          "sha256": "c9725adcaf882935e5aacf34eacfa1aedee8ae79daf8b3771fdf594bfab26033"
+        },
+        "shader_graphs": {
+          "count": 233,
+          "sha256": "8c5a4e8d657f74e668ffc8bc3c56abca3bf32f7e900b2bb5574343429eda5e96"
+        },
+        "scene_cameras": {
+          "count": 9,
+          "sha256": "85fbc0fa9dcad0a3f1efabdd21376a8363966be32e3c922e269a05723cc790fe"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "review-scenes/05_Learning-and-reflection.blend",
+      "sha256": "0516aa95da58eeae6f4cd2e129357b9023063c713b08c1024c08f67803b2f663",
+      "signature": {
+        "objects": {
+          "count": 3308,
+          "sha256": "9049841ec0cb44c4c5e3f94b98e0a6b12ccbf9a739db2697591e6a8719205a90"
+        },
+        "mesh_geometry": {
+          "count": 2891,
+          "sha256": "3a96c86952ea71a8983a28513830731995ff56a94927b484c23a095b2e5c5db4"
+        },
+        "shader_graphs": {
+          "count": 234,
+          "sha256": "89a651aabade6b6a5ed0f7ae3db56057d1dbaa05b40d82d6f13fda0005c65921"
+        },
+        "scene_cameras": {
+          "count": 10,
+          "sha256": "dae71cc87c7b1605b91ef8289fd18cccc62e5a592dae919eeab4e1dc8d3e3612"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "review-scenes/06_Games-and-worlds.blend",
+      "sha256": "4ce88d1798f42470124326a929cbfce0295588e0d02767761149a94d1991b86e",
+      "signature": {
+        "objects": {
+          "count": 4744,
+          "sha256": "0196f34da069080b37bf13d1dd7347c8256b557852793f2528fad84e9fd4ba54"
+        },
+        "mesh_geometry": {
+          "count": 3584,
+          "sha256": "8e9d0d7d157477ab8ca523e37f0c1133ab5841bc8337db5997af6686e7108a00"
+        },
+        "shader_graphs": {
+          "count": 258,
+          "sha256": "a58bb1c865636964bfb2b3a77220ebf37c1ea87efbe9883f11033267eb6f0b58"
+        },
+        "scene_cameras": {
+          "count": 10,
+          "sha256": "b11b0314eaf691f4780f4e95fbc8c9b6b24a890ab6e2744a0e58e38dc253bf63"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "review-scenes/07_Food-and-kitchens.blend",
+      "sha256": "aa04b783d726c725273d87b5b70b2c4e0cf246f37377445c7247ae1b5189a9f0",
+      "signature": {
+        "objects": {
+          "count": 2868,
+          "sha256": "454110fb231db22ae9a78704bd930e0478e0ef4b7ee8be7a183849325826fe8a"
+        },
+        "mesh_geometry": {
+          "count": 2532,
+          "sha256": "09956a58abb6eefbed8121c6d656c0cf8b219691b11ff2eabd1a8f78179d126e"
+        },
+        "shader_graphs": {
+          "count": 211,
+          "sha256": "a25a3e969a724c4a69b01c807b1b431ba0c77e28f11f7230ab215ea949035ed9"
+        },
+        "scene_cameras": {
+          "count": 8,
+          "sha256": "b6e7294e9ef7d311917a992c92872bc1e1b0a7201d0610378fa3ea2ed8869301"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "review-scenes/08_Travel-and-places.blend",
+      "sha256": "1358621658566e4363437c32bcca17f7488247b3db41ca5f10b6f0ccfd0dc4ff",
+      "signature": {
+        "objects": {
+          "count": 3007,
+          "sha256": "cfe9c6f0be49071081f56c6e620cef5d67b3ad4b5008cbfb8050b809eacaf4ff"
+        },
+        "mesh_geometry": {
+          "count": 2647,
+          "sha256": "2154042a0aefd669f71c04f57aff85c08421cb12442623b4dc024b61f2a4514f"
+        },
+        "shader_graphs": {
+          "count": 221,
+          "sha256": "ac772a289377cf84dcbb0f199a7c64371ebf51ef2ad1a19abc3d31bea2723886"
+        },
+        "scene_cameras": {
+          "count": 9,
+          "sha256": "5abea3e01b537c39650d4566cad77ce43ec62262c2d45ed297151467ae42a99c"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "review-scenes/09_Sport-and-clubs.blend",
+      "sha256": "9e1385fb1ea825bf00b72b8cc167149058d9509bcd84e2708b62467a018f5ccd",
+      "signature": {
+        "objects": {
+          "count": 1789,
+          "sha256": "1f045f7e853804fd4ea63d87e54b5fcc818caff8e10cc991b869e106defc5245"
+        },
+        "mesh_geometry": {
+          "count": 1576,
+          "sha256": "e86eded6ffc5085d283652d1a9fae7f7997327cbba9521692605e90a9b0994b9"
+        },
+        "shader_graphs": {
+          "count": 128,
+          "sha256": "ae69ee4022c48a3e236b8ef7b4c62309687242e9e5f1b88fe49247d602f421a2"
+        },
+        "scene_cameras": {
+          "count": 5,
+          "sha256": "e4c294b9ea6cd6e6e26f8c147abf90b8e1c63cfcfcf8a614e87ad7e380142a79"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "review-scenes/10_Engineering-and-making.blend",
+      "sha256": "963a11691091be5381680831bae053bd2ddae7dd721ca58eb41cf8a99f08f039",
+      "signature": {
+        "objects": {
+          "count": 4111,
+          "sha256": "8ecb669a57fb504520b3b344227dd007efb6d464e90813c1174c4c9d788b2409"
+        },
+        "mesh_geometry": {
+          "count": 3667,
+          "sha256": "5e9a5dde699b78a450be7641ab6c7289c5f8acd59ab148b822645d7fd98e5b65"
+        },
+        "shader_graphs": {
+          "count": 286,
+          "sha256": "908943fc69faa39d180fc5ff4283560856f69d46a911d096702bb0eedafce231"
+        },
+        "scene_cameras": {
+          "count": 11,
+          "sha256": "74b580900d1362486fc9afd3a05fc66bb800c58415a4c536a26f07a7e81bd191"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "review-scenes/11_Commerce-and-finance.blend",
+      "sha256": "329a0f261fa35ad702d9077ee2ac7f661a36b43c6c9abbbf092022d4e51ea519",
+      "signature": {
+        "objects": {
+          "count": 4499,
+          "sha256": "8107f6ed43baa7a1518d829e42fa9de413b9a9030b523945f43b07c363b5759d"
+        },
+        "mesh_geometry": {
+          "count": 4008,
+          "sha256": "b3a04948e678c796f3cdccf229fd4f405de6b0a2200ff74c0ceced676b2fdc72"
+        },
+        "shader_graphs": {
+          "count": 293,
+          "sha256": "6c3adf00557bdc72b031a38b611ae03bd3694322baeb09ace749835ab61eec27"
+        },
+        "scene_cameras": {
+          "count": 12,
+          "sha256": "5a3fec68101f73688bfa44d6f4e059c1685ff4a6649d6a4726d762859bf1c575"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/01_Native-Backrooms/AL1C3-00/AL1C3-00.blend",
+      "sha256": "3b26fb1612cb0903e1af9841818601a7920f75ff2f00edd0cb6f4c60cfab8ffe",
+      "signature": {
+        "objects": {
+          "count": 372,
+          "sha256": "9ac5dd431517cf776b8bce967b04223fe13806a2ee220c8d3edc7e9594669fa7"
+        },
+        "mesh_geometry": {
+          "count": 332,
+          "sha256": "4e998775612e163fb15a40ef8264d3954b36699390c1523df10d29137b9d24f0"
+        },
+        "shader_graphs": {
+          "count": 31,
+          "sha256": "ea6d6eafd2b4159a4e01c0eccedff2f90ea5fa638e7b2e2f0e5495b8763f4c83"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/01_Native-Backrooms/CATGPT-00/CATGPT-00.blend",
+      "sha256": "c281c5d26b71c4762dcc61b12ad38037f47b60eee878918d1acaee9a41251f25",
+      "signature": {
+        "objects": {
+          "count": 339,
+          "sha256": "3d5b6ed45e58a65ad83bfe84e392816753f99b71e546799f9303d49a113f084d"
+        },
+        "mesh_geometry": {
+          "count": 300,
+          "sha256": "0a3a35c6e623e92d3394ffe1461de17f59f95f1b53b11f392ff55ced4d524927"
+        },
+        "shader_graphs": {
+          "count": 26,
+          "sha256": "52461e7f1294d424325d14c14f251a9f9aa61a81ae0ea9845ba01a84000207cb"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/01_Native-Backrooms/CHAR-67/CHAR-67.blend",
+      "sha256": "e55bfce0c27aab10c6b44b00e6767484dfd783a8390f3b4b64fe8f57c3224a76",
+      "signature": {
+        "objects": {
+          "count": 398,
+          "sha256": "52baf32d1cef18e0e408c75d6015639c6700cc33e3429419cdf47c7292db9aa9"
+        },
+        "mesh_geometry": {
+          "count": 356,
+          "sha256": "6a60535b7422c018eb61bdf2d58f647979b0d23f1180d41fb7f2563bf7730d36"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "317116a9a2a8eddbb9ab89824c7d7cd6cc15de8328d26e37d253aa5feb7ccd7c"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/01_Native-Backrooms/CLIPS-00/CLIPS-00.blend",
+      "sha256": "fb2f3d8fa7a16b6b05a5e04f92ae12c0612674f46033e86afa69cf9248950072",
+      "signature": {
+        "objects": {
+          "count": 443,
+          "sha256": "8fb79bfd9bb0a82fa614e73bb5c4e10c19919420b45870775581b3f5cd064c15"
+        },
+        "mesh_geometry": {
+          "count": 399,
+          "sha256": "ba9d8a408287691133834ac88d3cc33a1dfcb26b42200aeeb38b64d43d373096"
+        },
+        "shader_graphs": {
+          "count": 29,
+          "sha256": "dedc1fadbaaec1f15aaf0c28a81738d227a1675b4e9cb17e9c8d51c4f0aedf08"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/01_Native-Backrooms/ECHO-19/ECHO-19.blend",
+      "sha256": "d1003a846d6a39fbeed00f4187490af3fae092f59e2e635325200cb7b3d4396d",
+      "signature": {
+        "objects": {
+          "count": 358,
+          "sha256": "237fa76850195195297b115ee825ee9857aebd3422a35cbd2aac30487e6dc237"
+        },
+        "mesh_geometry": {
+          "count": 317,
+          "sha256": "32cc7008828975715960f91f85af9a6897d10fde9842f1347d8fc35dade7d06f"
+        },
+        "shader_graphs": {
+          "count": 22,
+          "sha256": "59a3e1f8cb5d1a5ef70fad59feae1d53964b4552888e91d62ee8a491a8635e95"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/01_Native-Backrooms/INDEX-09/INDEX-09.blend",
+      "sha256": "06868369259bd556af1b9bfc4cef2969bbe2db40cf3854917229ec97ae033f75",
+      "signature": {
+        "objects": {
+          "count": 361,
+          "sha256": "567f8a853bca9990b0fb904cfb0940055cedbb2ff8b138d4cca7ff8aff23f902"
+        },
+        "mesh_geometry": {
+          "count": 318,
+          "sha256": "4d1d7cf426c68c8c1bd4564e191f5c7e62f524be7b9db51834b4044c26ebf95d"
+        },
+        "shader_graphs": {
+          "count": 21,
+          "sha256": "37c557ae0570cbdc4292f3b59f37df336fbc18e07e454dc5490419a96014f025"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/01_Native-Backrooms/LATCH-03/LATCH-03.blend",
+      "sha256": "23e1db282ccd43138dea029d5a0fd94e81c72a2238dc80dc2b0ec903020cbddb",
+      "signature": {
+        "objects": {
+          "count": 388,
+          "sha256": "eecbb50224eff3bae18cbec278f5283fc7229686d3cc925d90b8b654e7fd1f82"
+        },
+        "mesh_geometry": {
+          "count": 344,
+          "sha256": "591f228fed99e30cc5e6d73bc2cf38a875074cdd155142567ec3877837bae1f0"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "d4a6c2665379dc94ac15c3a5487028aee0e32fda6f8a4b10308d123d42b1acc3"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/01_Native-Backrooms/MOTH-07/MOTH-07.blend",
+      "sha256": "0f35f85073a1a8473fe9afaed58372c1706ddd7dfe3f3bb8404b67234af70076",
+      "signature": {
+        "objects": {
+          "count": 361,
+          "sha256": "2f776f73821178214e6b64467f2222ae7c82feeeb0c6801b4c509734d1a47165"
+        },
+        "mesh_geometry": {
+          "count": 318,
+          "sha256": "9b96b058818b2e002b0427f75a0a466afcd7d113bcff69e15a34d2211a444a4a"
+        },
+        "shader_graphs": {
+          "count": 27,
+          "sha256": "bddabe721a844a3fbbaec08d6e5701e3538e717428a36fea4cfc0419dfa119a5"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/01_Native-Backrooms/RAVEL-12/RAVEL-12.blend",
+      "sha256": "7f74145f3a4381a5a72ca169e6e136cc2b1efa8f71de8ac5a4cf6651094749f7",
+      "signature": {
+        "objects": {
+          "count": 395,
+          "sha256": "775564006316b5fbca2e972ac2168618cccc935a59f9568cd5d1cde2197e218a"
+        },
+        "mesh_geometry": {
+          "count": 355,
+          "sha256": "17d21a13f122a3a1222099ebdecde7223218116c25fc5bf73cfb006ffc809880"
+        },
+        "shader_graphs": {
+          "count": 26,
+          "sha256": "468932ac66d72a1a9e3a5bebfc601f9dc846b9ee52e50b0449376829fa45e601"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/01_Native-Backrooms/The Backrooms/The Backrooms.blend",
+      "sha256": "9614fad357c7a7ec1169ff7c47e5d610857d99d632414139f59073d38033734e",
+      "signature": {
+        "objects": {
+          "count": 484,
+          "sha256": "25157e2bf8057cdfb9ba2655db523425d5f714a2d2c50e4d7f33e3245f15596c"
+        },
+        "mesh_geometry": {
+          "count": 443,
+          "sha256": "460a7af02f97567d87d0af6713a0500aed51bed45ec55c57983493f881d41f00"
+        },
+        "shader_graphs": {
+          "count": 26,
+          "sha256": "d236f19d725a09838de475b040ff5c799eb641d5e3c617a210f5771d3b4410a2"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/01_Native-Backrooms/VESPER-04/VESPER-04.blend",
+      "sha256": "f08c367152a7266262ff9e2228991f3ed8f5e5738a9231cfb87920ad8021847a",
+      "signature": {
+        "objects": {
+          "count": 531,
+          "sha256": "63285fd72c5834991befeea599374b14b0c56e9da67da00891eb4b1f0507024e"
+        },
+        "mesh_geometry": {
+          "count": 489,
+          "sha256": "6ac9bc765839a55352094d264696da708a42f80344ab92450cff909407dd64be"
+        },
+        "shader_graphs": {
+          "count": 29,
+          "sha256": "7f5d4b206b6266572257540f25ef3b0f95cb922c885ced38871878e23043eb68"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/02_Film-and-visual-art/BEATMAP-21/BEATMAP-21.blend",
+      "sha256": "f6adfccc1454a5bf30f7d252c08f10bc182078f166025adc2b2702ce22130baa",
+      "signature": {
+        "objects": {
+          "count": 333,
+          "sha256": "cc8e5e51beeeb77759c046e686642a4c922df3bb22a6ffe84461be1176511d7d"
+        },
+        "mesh_geometry": {
+          "count": 293,
+          "sha256": "026be9e4097bfd67974adf37414c7eccec577ba45d457ee070c5e19c715d41e7"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "c106726d94450080bb5d8211a0a1107aebc8bb2df95623592c061830469138ab"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/02_Film-and-visual-art/DERMIS-05/DERMIS-05.blend",
+      "sha256": "fe7dd14590aafa93bafe6754869d55b81f985c3ec9a34120df72b61ba6a23da3",
+      "signature": {
+        "objects": {
+          "count": 332,
+          "sha256": "bced4cc7580f2a44b7b79634fb9830205ff7e919a5a25934f091f1a9bc51ef6b"
+        },
+        "mesh_geometry": {
+          "count": 292,
+          "sha256": "7b4e8d2cadc030f8e731937a76d09508f285bb204e34e868b6db182b1b3da4c3"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "2bde8f41b96a13137903a2ca9ed4ddf1c444cb02d846abfcb0ce5c8e4f90493d"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/02_Film-and-visual-art/GHOSTBOX-67/GHOSTBOX-67.blend",
+      "sha256": "e999447d5abb6804d1c95677336687a16c767064f1d760abdffdb71a9859c674",
+      "signature": {
+        "objects": {
+          "count": 366,
+          "sha256": "ab72fe03134fe21ef7c5273fab4473dfbd6f3a595a0ac91dfb84abcbdc7a7623"
+        },
+        "mesh_geometry": {
+          "count": 323,
+          "sha256": "6ecd283dcf687d7a072a65517fc1d111da293b83cf17709498c81493b5bf4aba"
+        },
+        "shader_graphs": {
+          "count": 27,
+          "sha256": "9e5ca57c2f96f86a473cc27c6322d4b9c076d8f4c4064c52c1181f2b5958aab9"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/02_Film-and-visual-art/GUTTER-07/GUTTER-07.blend",
+      "sha256": "58d44fba5641066b7a85d529fbc0633236c5873fe99fe2af90f082bbf85c4263",
+      "signature": {
+        "objects": {
+          "count": 336,
+          "sha256": "69055b686944fe20c28fc196907d8902b34a6b6a50341475d75ad884229362f2"
+        },
+        "mesh_geometry": {
+          "count": 296,
+          "sha256": "45e3b5ef637f8aa2813939d70f775126ae1890985b3df58d566d9d9951cc08e9"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "4165a2346072b1b61b703bf3dfb7cedffedd0feee73d2a384385cee6ebb5674a"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/02_Film-and-visual-art/HALFROLL-11/HALFROLL-11.blend",
+      "sha256": "c1c50dce0ece7b5088d3abeca016bc7cac3be2a9630af8b433ef32e67ae1c987",
+      "signature": {
+        "objects": {
+          "count": 353,
+          "sha256": "ae2f349c89c1c2899dab658030f9293e7244bd9e8661ad950eed9c9fda431bbd"
+        },
+        "mesh_geometry": {
+          "count": 312,
+          "sha256": "0d7a096b5ec5057d586af4de4056dcef730cc3e5c3166d7ca156a1f092f5f20c"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "86b1a540fe2b7b0bc40b291f494f6ceb30445af08e719f4647f3bd504e4c1e28"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/02_Film-and-visual-art/LIVERY-83/LIVERY-83.blend",
+      "sha256": "89493b2c70a166758a4e5afc1585ae0c5dd2318697df707cd7886aa151888de8",
+      "signature": {
+        "objects": {
+          "count": 345,
+          "sha256": "eaadaeeceb8bda47c411b13043ed6c377cc41bb2b45a4d5b81b88cd958e590cd"
+        },
+        "mesh_geometry": {
+          "count": 305,
+          "sha256": "7ace30cd585d94f33ffd50de7fbd5ef9c588724a2de5582d1115e603bbf54197"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "f099a93108a05ac3987f5d10981f6e35af94fa41b4882358168cd59c70150a6f"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/02_Film-and-visual-art/NIB-09/NIB-09.blend",
+      "sha256": "225713ca1a4527d6821881720427b717ca6b0e493f85a3db09b0697517f7379b",
+      "signature": {
+        "objects": {
+          "count": 368,
+          "sha256": "322b5d42dae08d6ecaf9f986fd4a1f2d60855b30877f63d927920423d6b729d5"
+        },
+        "mesh_geometry": {
+          "count": 326,
+          "sha256": "d0cc7e39f90dacfe1f5244833946eeeeda41117640d117d1781021de47f7bf6d"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "c6afa772c13ecd251938af2185153f73f69b080d07532f9c7209ed4ffa4d6289"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/02_Film-and-visual-art/RELIEF-04/RELIEF-04.blend",
+      "sha256": "b44da8cb44b719474bead639efe48e4fd950be2122200ac425458fc08e3f1fd1",
+      "signature": {
+        "objects": {
+          "count": 358,
+          "sha256": "bd7f2cd512e9119e0f00226610a43bdcb0de26ffe7ca0c95e3e875f16b5cdcb9"
+        },
+        "mesh_geometry": {
+          "count": 315,
+          "sha256": "99701a1302e47710b5c1909812a6a4d34ac5145bf728bdaf4b9a20dd02fe0324"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "4a437c6d40c067602dd46ee26e1b07d59e8634673eee4d9e6cdf179a4a0b429a"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/02_Film-and-visual-art/RUSHES-03/RUSHES-03.blend",
+      "sha256": "766c4bb378a0d1a210c5ec49268b6842511c1b111d1b24a87dcd468b30411358",
+      "signature": {
+        "objects": {
+          "count": 322,
+          "sha256": "fd75dae92a0d7715d3786773e156f88a00a6273256190a83cd1397da92de9935"
+        },
+        "mesh_geometry": {
+          "count": 283,
+          "sha256": "7a462a3a2714ca38743d1d9c2bc2ac80a7d8a4d04f5c5d27b52e506c74088fca"
+        },
+        "shader_graphs": {
+          "count": 27,
+          "sha256": "c9e6bdb84437e66f8617e4a989f5de5c50436dedb54d0492afd07d6a61f94c41"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/02_Film-and-visual-art/SALON-06/SALON-06.blend",
+      "sha256": "8251975adc4b2ac3b84646845ef8c2e6264a5e41aef2e2254641fba502cfa19d",
+      "signature": {
+        "objects": {
+          "count": 352,
+          "sha256": "a792e43532e8e53b827eea7b2f4281411b2d3601176902c0edc1b28cf56bd4a4"
+        },
+        "mesh_geometry": {
+          "count": 312,
+          "sha256": "b2644567fb71c19d9388236eea6c69ea0f5627399ab50a613d81e46329fc3103"
+        },
+        "shader_graphs": {
+          "count": 29,
+          "sha256": "05e973a80b0ac4b231fbfb321e9890c1875b726dd7f2ed1d61ef3633cba7dc6b"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/02_Film-and-visual-art/SIDECAR-08/SIDECAR-08.blend",
+      "sha256": "c757192917ebd8f637cac4a868b4bdf862c0594c57a22ad9dc3c5d4c2c429fc9",
+      "signature": {
+        "objects": {
+          "count": 360,
+          "sha256": "35620e364263588073657863b3c12fa7a2d0215457891e76010bf95ddcddae51"
+        },
+        "mesh_geometry": {
+          "count": 318,
+          "sha256": "bd4fc2b8546f9f853f027a2823744f43444d8ee1cbea36af4cd2aa98e385f68c"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "eb9af380a7f66a6ab1e4686b8d8e2a6058f4359573fba744779107fa2031da5b"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/02_Film-and-visual-art/SPLICE-01/SPLICE-01.blend",
+      "sha256": "312eb3d50195166eed605e89e691c30fa8eeddf00ac55c730397b52d2c6f587e",
+      "signature": {
+        "objects": {
+          "count": 346,
+          "sha256": "531a565bab64114480827a15e67f1c15f8f3f4f733d2fe1360f0a8da9890ce49"
+        },
+        "mesh_geometry": {
+          "count": 306,
+          "sha256": "7ad1a9b58eb3d6333b134c33fa5abad147e221aa62ea408ff855333ebbefe8ba"
+        },
+        "shader_graphs": {
+          "count": 26,
+          "sha256": "450458b22dd2dce5067c4323215d3f1a3e0e82a18d107aa9f7e3a4d9a0096694"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/02_Film-and-visual-art/TURNAROUND-12/TURNAROUND-12.blend",
+      "sha256": "ed3448dadd3dc236faf35988e34b9d68216e28206f0fffd42c2028d45b705416",
+      "signature": {
+        "objects": {
+          "count": 346,
+          "sha256": "9e57408d2595c1ecda4a922d5373a53e0dac2db2bae5df292069aea411d8a652"
+        },
+        "mesh_geometry": {
+          "count": 305,
+          "sha256": "4952d07c783f33621571ba4e74ce6a100a229ad09ad579c2263ea263a51df898"
+        },
+        "shader_graphs": {
+          "count": 27,
+          "sha256": "0e5ee8617e0793bd251913f89d07c6e25aef000e8ddb65b06811004a31bf9bc7"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/03_Writing-and-music/BEND-19/BEND-19.blend",
+      "sha256": "26179c29190873816e8e0b148242e46e49af14762994edbda6a8ccb025183f70",
+      "signature": {
+        "objects": {
+          "count": 349,
+          "sha256": "170b7d288feeeb4ff94777e0cc09742d58c676f75e33f97afa40e2e8ef42c394"
+        },
+        "mesh_geometry": {
+          "count": 311,
+          "sha256": "12c2f4db55d5d28312cb99e1b14517141e05badccafbe8686114fa47f259706d"
+        },
+        "shader_graphs": {
+          "count": 28,
+          "sha256": "3385a565b81530dac448407af8222dca29346abc2716514d71d2bc822c63a0cf"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/03_Writing-and-music/CURFEW-23/CURFEW-23.blend",
+      "sha256": "1bcd2f1cb63051b789413b9814aace92f27922ee856432bd5119edcce6bf0b73",
+      "signature": {
+        "objects": {
+          "count": 369,
+          "sha256": "a5bdf65ddb249503364c08878a8e8e58171ef37365df2c424a33a1b7be517c30"
+        },
+        "mesh_geometry": {
+          "count": 329,
+          "sha256": "1a13377f2da6d0cb7c92fa00ebfa00169ccbb3e3c21e5b64b9426c5739996c40"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "3a3f540d964909aadec687e7eed7e649002cce5f87466c75cfa141f47c46d413"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/03_Writing-and-music/DOGEAR-13/DOGEAR-13.blend",
+      "sha256": "1cea5b046fda3dc18d0ee06a14cc3fc0f1dac4279cd8d8cfc75662a74374fff6",
+      "signature": {
+        "objects": {
+          "count": 390,
+          "sha256": "50fb1fbc2348f24a6c2322ec897885e4ce4ca0b3cd630034cc04f95954c048cc"
+        },
+        "mesh_geometry": {
+          "count": 350,
+          "sha256": "aa65442d3adabc0b78bc871897c01536a95558529856a88b49c7844ef634034a"
+        },
+        "shader_graphs": {
+          "count": 28,
+          "sha256": "bc4074aff01b56ee23536b78de787c334426260f4a929a2479794a89e2ca089a"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/03_Writing-and-music/EARWORM-20/EARWORM-20.blend",
+      "sha256": "c7e56446874f45a754f665ee443a71cee59967c403ae271ae0c423c81ef6a3b3",
+      "signature": {
+        "objects": {
+          "count": 371,
+          "sha256": "2b2f9d966cbff29f6e5679eb5b2a402a346312213d6cbdb42daca642aa02519f"
+        },
+        "mesh_geometry": {
+          "count": 330,
+          "sha256": "d925a8cb341aab611de1a1da1421e67a54f08d446e0837e5a6143b0aa2c9cf56"
+        },
+        "shader_graphs": {
+          "count": 27,
+          "sha256": "d02d383edf6ff82404621fc656105bc57c0b9875f519dcc094c1569d0f079ebc"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/03_Writing-and-music/ELSEWHERE-16/ELSEWHERE-16.blend",
+      "sha256": "4a4902d7a26dfa0ef6d704ab10da9f01175d7eccd50dd394fdacc2746ea1e3fa",
+      "signature": {
+        "objects": {
+          "count": 351,
+          "sha256": "58070360dbdfc4665becae6d84e21755c4cf6967529ea33c40d127c0a6bdf94f"
+        },
+        "mesh_geometry": {
+          "count": 312,
+          "sha256": "89a606c1960ad56286c3c3da547e5676b4cc4cba68ce72bb8f343d3719217690"
+        },
+        "shader_graphs": {
+          "count": 26,
+          "sha256": "7e6f13a8ec992b2daf6cea1048b0cf1f2e076bac1b423d33c85508f8e91b75f4"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/03_Writing-and-music/FLYPOST-22/FLYPOST-22.blend",
+      "sha256": "bb2c0817ec531203211b61528c0382987b71cb6f5ced18d94a9b7acb8d018ec2",
+      "signature": {
+        "objects": {
+          "count": 295,
+          "sha256": "6033b2748b4037cc94495dc4960cd3a837027ce6b88a2aace2178cabea73f664"
+        },
+        "mesh_geometry": {
+          "count": 256,
+          "sha256": "5be34d1d59257c9cb0a00970a0f9fd798299ff99c590a3b5a3de9c62f61e157d"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "7d2b47d97578b787e23531a65cb135b5c499b3bc6d029f9703aae249a3a9c977"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/03_Writing-and-music/FOURTRACK-17/FOURTRACK-17.blend",
+      "sha256": "b5ed3169ebe963dfecdca4aa5bc18ab862292cca34c6b795b25c3f9810ad82b8",
+      "signature": {
+        "objects": {
+          "count": 368,
+          "sha256": "fe507398f7f1e29996f11207da3a88a2be873cb88f2f3b161e17ad9cd165926e"
+        },
+        "mesh_geometry": {
+          "count": 327,
+          "sha256": "e1bce147894ce280186dab89a310fe736ec58c385da1ffa481912168955a1bfa"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "79038ae0abc0019c62b0869c212fc7ef7d7f551b048dfca4c71d36278c8037f5"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/03_Writing-and-music/HOTMIC-15/HOTMIC-15.blend",
+      "sha256": "6ab58f5ad799d046293c232e0d094bb5a2b5b4076f16cb941cde0b5462ef89ee",
+      "signature": {
+        "objects": {
+          "count": 379,
+          "sha256": "18b2a7ef82893f808bb49aa2d0cffe1163144e6551d7599bbeff29b9e3d8e989"
+        },
+        "mesh_geometry": {
+          "count": 337,
+          "sha256": "ca327406f6748eca86ca9d67e78a77617f105c3c43acb2da1df30a39dbd0e21f"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "9778602aeebf881fec12ac77edd874d17194a9f6d122860fa2c3301623822fed"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/03_Writing-and-music/MARGIN-14/MARGIN-14.blend",
+      "sha256": "3099d76d931b3d8a3cccd4300b108ac7691816dd47503cffc29338718880eb7b",
+      "signature": {
+        "objects": {
+          "count": 306,
+          "sha256": "10535965690f366810cd1e6b6360aa40bb8a364ffaaf87b7932d572f86627d5a"
+        },
+        "mesh_geometry": {
+          "count": 265,
+          "sha256": "82813d8829646cbfe6a61f721d4253b397bbad8c377be9f4f31f8c9f9f87860d"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "6fd5ed33084ffa58075b90b093c363652c8909539695df6519e8d96942fccad8"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/03_Writing-and-music/NEEDLEDROP-18/NEEDLEDROP-18.blend",
+      "sha256": "0486e8bb61aefbbb97c7e479ab1afc34ee9592018c2e53d66066b33c813e8f23",
+      "signature": {
+        "objects": {
+          "count": 388,
+          "sha256": "c3bcdc45eccd8c30345f1c16af244696f1505811312395802e38b0084ba822de"
+        },
+        "mesh_geometry": {
+          "count": 347,
+          "sha256": "da06dafd3de6864d802341aec9025e0487f5c213d1ecb577afd8d298a1f0ccf9"
+        },
+        "shader_graphs": {
+          "count": 26,
+          "sha256": "12cec07aa634e53f1f6652eab72f809a41ebba4e2ccd5d2bfb32e28706f20a17"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/03_Writing-and-music/PETTY-25/PETTY-25.blend",
+      "sha256": "d203c4bb992bf2a95f500b3f8fb233a876a797327f05c4ae3ad0e3003c1e3de3",
+      "signature": {
+        "objects": {
+          "count": 287,
+          "sha256": "41608d5fb4a905da04d8f7f377480540271121223bfd3adea21b7adee5838cde"
+        },
+        "mesh_geometry": {
+          "count": 247,
+          "sha256": "acd299822d20334cb26f7997090b522e2f1094367c5918a9af2c044142b7a139"
+        },
+        "shader_graphs": {
+          "count": 21,
+          "sha256": "4c63583028fa2fa84546b53dbc153ee9291c3f7e97304d372972f1a64257c46a"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/03_Writing-and-music/SPLITSHEET-24/SPLITSHEET-24.blend",
+      "sha256": "16f57b94ce5e7a3e3a3c9c211c577a6e5d1a90a51b4fa10041f4f65cabcd8a0e",
+      "signature": {
+        "objects": {
+          "count": 317,
+          "sha256": "be8d1a8863863c4a6e75893fc8e43b22d0f5a5ac39df1b4afb93265b684a5e59"
+        },
+        "mesh_geometry": {
+          "count": 277,
+          "sha256": "e5e2b00424124036b9661dfef29d37ce1f025d7c31e2a058f35dc938fcfa57e2"
+        },
+        "shader_graphs": {
+          "count": 27,
+          "sha256": "c0da21466591170de434543573bbdad3d8b202170b61d6fcdecda33a2c2c2f19"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/04_Research-and-public-life/COUNTERFOIL-29/COUNTERFOIL-29.blend",
+      "sha256": "cdefb99bf05702f9e89171f77b580a7849cd4d9d33579f561a0d302958c56711",
+      "signature": {
+        "objects": {
+          "count": 401,
+          "sha256": "c1e90c0d89769593d15cd77aa3df448eec20136dc9eccbbea9ee6424730e84cd"
+        },
+        "mesh_geometry": {
+          "count": 356,
+          "sha256": "d2f074b272a101381ef259806757c418e634a9ac3fe0b7f2900a8cfdd174c44f"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "294d6eaef49bb3c58158f0b62a691b39ea83942fa88dad5780759c82e92c0813"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/04_Research-and-public-life/DOCKET-28/DOCKET-28.blend",
+      "sha256": "65f923ee6733801c0ab96ef27cbe1b65aa254b7ffb2ca5719d8b14b419988a7a",
+      "signature": {
+        "objects": {
+          "count": 346,
+          "sha256": "779003d77411c011aa4a92256f72d252149a406376a0612b1de91c814fe98730"
+        },
+        "mesh_geometry": {
+          "count": 303,
+          "sha256": "5b3248204366adb48faee6bf7635e0997dbd028bf77b458cd6e4c697a3ddbdbb"
+        },
+        "shader_graphs": {
+          "count": 28,
+          "sha256": "3a86fe79c232ecb02556d2396cc52652cc346543010b2de19ea664e10f6f49b3"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/04_Research-and-public-life/FIELDNOTE-26/FIELDNOTE-26.blend",
+      "sha256": "a18d23668075f6ac4bc99f0d651401888fc44422ddbe02afd9c34963f066c8ab",
+      "signature": {
+        "objects": {
+          "count": 341,
+          "sha256": "04d0e1b67f7ffd4c47b465ca9cb723fa78d3e92701cfa7f5f49b4fc123844c73"
+        },
+        "mesh_geometry": {
+          "count": 299,
+          "sha256": "ae356a6d21da635eeaac954dbbda7c65ef8c7ddec55d817bceb027bb5f9e7581"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "a2395b9f4982d1f25b044878f535d6db40ddd3216ac31edca32ed24e0e1c1d01"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/04_Research-and-public-life/KINLOOM-27/KINLOOM-27.blend",
+      "sha256": "42724852e8d4d9adfc286214415064ce86620e7a25a3cd43cd80b89077d86150",
+      "signature": {
+        "objects": {
+          "count": 385,
+          "sha256": "309392c63b90c32cbd244d348e4e9c615288806a6433ac94353fc6bac012960b"
+        },
+        "mesh_geometry": {
+          "count": 339,
+          "sha256": "44b17da749e082e6fdbdbe7c3c420db49e10502a7e06d5ab135701c59190d87d"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "023218332dcd817e930d7059d3746fa9cb1695065ec0d9ecd360756e79a29421"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/04_Research-and-public-life/LOTMARK-31/LOTMARK-31.blend",
+      "sha256": "f0a9a643b736e213b6857faae581c1aca5020b47823967644847d8ada9cbb5bc",
+      "signature": {
+        "objects": {
+          "count": 365,
+          "sha256": "83bb714a67c1ffaa2735850948725d60891c23a787ac79dbdbd383a7c28b7370"
+        },
+        "mesh_geometry": {
+          "count": 322,
+          "sha256": "7d1d007b947acf8ee550ec10119d51f154ddac7f6b4f7fa65e9cd8361c2f6eee"
+        },
+        "shader_graphs": {
+          "count": 27,
+          "sha256": "31f745a9dbb0954b8340508006fea7755d8982a533f6021e0b93f9588e86660b"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/04_Research-and-public-life/NIGHTWIRE-32/NIGHTWIRE-32.blend",
+      "sha256": "e121e358345a1005ab742c9958644574eccb583a9032b3110714067b14c073d3",
+      "signature": {
+        "objects": {
+          "count": 357,
+          "sha256": "3fb3d9c026347a1857304d24300a4a0e0595cc4614ea276f04d48d5ad9b29ce2"
+        },
+        "mesh_geometry": {
+          "count": 314,
+          "sha256": "f5c6433b920aa506c4ed88f49c163d302f4b9e62cd559bc2f9a5ecc604ee9215"
+        },
+        "shader_graphs": {
+          "count": 22,
+          "sha256": "e65571d1d2c21a998a0b44416ee99248ee2e1cc5fa2579d7e470dc5996a0bce9"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "902b93f386058eaddceb783152cf06d5bfbc9b4fd83c5134ea9bf54797068a63"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/04_Research-and-public-life/ODDLIGHT-99/ODDLIGHT-99.blend",
+      "sha256": "cea21c61877a18bbdba7229a479126c605b226cb31a8f8172b7c7fa7929ebeaf",
+      "signature": {
+        "objects": {
+          "count": 312,
+          "sha256": "ce5a86aa2f0d724fed0da9634776a82135f8feea425babf295fef7e3222addb4"
+        },
+        "mesh_geometry": {
+          "count": 268,
+          "sha256": "f8002ca4303b05e97475eac57a373908a647d19254ee2149df544252266fc995"
+        },
+        "shader_graphs": {
+          "count": 27,
+          "sha256": "fc07600db6ea6e97859992cd6711ab9becdad5b5599fff134d38355141bcdae2"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/04_Research-and-public-life/SIEVE-50/SIEVE-50.blend",
+      "sha256": "4a48e4e2646b82a116b5b511b7c9482c7c92947331aab332755dd0881fc12072",
+      "signature": {
+        "objects": {
+          "count": 363,
+          "sha256": "9778e3deccdc37192f1153b4fc7ead32b22cc50448cd253b18d44c3a2b36a581"
+        },
+        "mesh_geometry": {
+          "count": 320,
+          "sha256": "20edbaf9c0c13a53ce49806c579c58ac402818fec4df4c546ac6155f082ea400"
+        },
+        "shader_graphs": {
+          "count": 29,
+          "sha256": "aa44992e157f3ce8c44ecd333062809af2c5b1407730d7d87388fac893713258"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/04_Research-and-public-life/TOPLINE-30/TOPLINE-30.blend",
+      "sha256": "9180934662974cedd38ee9e556dfb3e43cb42d4e627dc6d207ee5646d1dc55c2",
+      "signature": {
+        "objects": {
+          "count": 393,
+          "sha256": "3a0f521fa92819a81ac6e5222d781aa8335e78ee022199d4be1913f5b1f47319"
+        },
+        "mesh_geometry": {
+          "count": 349,
+          "sha256": "82d504d8b0aebd150ff1ec8ef4e3e1561e670a7fff3225a44e464c886767650d"
+        },
+        "shader_graphs": {
+          "count": 26,
+          "sha256": "be3a5e68d6de6263e66d4a8f37516acbda1ad6fba4db8f3d9c01ccf0567154b1"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "902b93f386058eaddceb783152cf06d5bfbc9b4fd83c5134ea9bf54797068a63"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/05_Learning-and-reflection/CARRY-34/CARRY-34.blend",
+      "sha256": "8ff8088bd96a22923aebedfe43641cc4785d33f6d57d0f3d756a23819d091fc6",
+      "signature": {
+        "objects": {
+          "count": 330,
+          "sha256": "8f4c851261136dad425eaf591563e1da21c7fc03a5e6938b1eadb7c6db6795ae"
+        },
+        "mesh_geometry": {
+          "count": 289,
+          "sha256": "7b71180451fa164e8da89ca73db17ad38bd4a3e187185446f8d864ed120d3c3a"
+        },
+        "shader_graphs": {
+          "count": 29,
+          "sha256": "cba1c9153f634bfef2132fbda81999deb336643c01f42f5746d97220b7224a2d"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/05_Learning-and-reflection/CONTRARY-33/CONTRARY-33.blend",
+      "sha256": "f2a117f861f0af7f1f59b30eb74467936774301a944939a30c20acecbacc2ed3",
+      "signature": {
+        "objects": {
+          "count": 400,
+          "sha256": "c51245bd854ec685f5f30460332bc7d38325c54044e43bce20509b1adabad6b7"
+        },
+        "mesh_geometry": {
+          "count": 358,
+          "sha256": "55774e926eebf660c01591cd251a0cd688618e7eef82e23e39c1a2a4ea1656c3"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "e509aa78f87e7016d454ed7f7e3b77f3e155efa67aa43e86e9b7f887bd1b256f"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/05_Learning-and-reflection/CROSSING-49/CROSSING-49.blend",
+      "sha256": "be8d5a0d0d09103f74336f31b8cfd135c74a38c46e4f26cb239b20f324885016",
+      "signature": {
+        "objects": {
+          "count": 368,
+          "sha256": "3d03fd1b5ba98c661152a262edb04a8fba63d988b865c24a5f07c38597247604"
+        },
+        "mesh_geometry": {
+          "count": 324,
+          "sha256": "f3b2d904391f3d433e3d839d837e16f445cec2c3357d0e8942b88b3347f4199e"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "aeb8e5655b1580a214b4db0de89f434f8174176d98d5ffa0d1358def34d49f39"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/05_Learning-and-reflection/CUTDECK-46/CUTDECK-46.blend",
+      "sha256": "a6089228e022ab717d2a6d124e61036dc80939a8e2d7e279af737c6303b7e339",
+      "signature": {
+        "objects": {
+          "count": 340,
+          "sha256": "9c74dfd1ae705a7252a9f74491df9251f54e305c59b9396e07667c2689cf9ea4"
+        },
+        "mesh_geometry": {
+          "count": 297,
+          "sha256": "437a890e866e7ec46f51969563a862a42532c61414df44ad20832ccbf06af02d"
+        },
+        "shader_graphs": {
+          "count": 22,
+          "sha256": "bf886f83c5a248ec6a02ee49de201d56fa255d239b267bda1fee6369981e1fc8"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/05_Learning-and-reflection/GLOSS-47/GLOSS-47.blend",
+      "sha256": "e22132e0550107cbf24d339ec5961bfa9b38ea24027d962fa94b193c4dd296a8",
+      "signature": {
+        "objects": {
+          "count": 335,
+          "sha256": "796d0e2704fb9a7a0dc17d52acf3b3bdb8d373cc7f9862d92c3483ee96797579"
+        },
+        "mesh_geometry": {
+          "count": 294,
+          "sha256": "f7b8784cd9a8742477ab7bbfb3dbb9f6719f502dde48a3469c3c35f66e3c1640"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "c122a15c970457bca4dec361921b5850c59b8429b71d8c56f5fd5403d20763fb"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/05_Learning-and-reflection/KEDAI-35/KEDAI-35.blend",
+      "sha256": "bcd5d3e191a87f6b73b6560f1e0364be357b4428c9238e335e9272c8135af973",
+      "signature": {
+        "objects": {
+          "count": 305,
+          "sha256": "14fa671e33af93bdb03111b93c8c475a85222a7938d435a1a065e4f7121b6c98"
+        },
+        "mesh_geometry": {
+          "count": 263,
+          "sha256": "c0e70df7d07dc4a24c6f0d19438cf9b36449836747eab0c0b2c98a702b5f6648"
+        },
+        "shader_graphs": {
+          "count": 22,
+          "sha256": "753bdcb5f9ce3b583902e3aed9c070e3339afdab3ed104d929a479d87f3fb994"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/05_Learning-and-reflection/LOOPBACK-69/LOOPBACK-69.blend",
+      "sha256": "dfb36ab957a2f31d2436642b8bfb0253f217ba98cdffb7ee50e47b2a6f0d75bd",
+      "signature": {
+        "objects": {
+          "count": 336,
+          "sha256": "5a0fe9c5e4f221aef8899a06c7a1cf117b6134ffce72b1983f232c6951f028fa"
+        },
+        "mesh_geometry": {
+          "count": 293,
+          "sha256": "800a47d2cc1235a7635ea2ce002e72d19cc370541e62405c7badb84e56112710"
+        },
+        "shader_graphs": {
+          "count": 22,
+          "sha256": "ef4a36665c12d1dfbe74ba6168dfce713ea961807bab876714904c6c30a44a3f"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/05_Learning-and-reflection/NIGHTJAR-48/NIGHTJAR-48.blend",
+      "sha256": "9cf02180602a8e2be59b17cd4a5e63a4cb2fd0249aa65d0f64298d4ea5989b03",
+      "signature": {
+        "objects": {
+          "count": 241,
+          "sha256": "dbec1bd58f110b5fc23dc599e042eaeb75c8322693bb03a2ee440feed553aa44"
+        },
+        "mesh_geometry": {
+          "count": 201,
+          "sha256": "2f06416fe57f4d67dbcede4beca764e372034aa15f7982fc93af43f5c95b31d9"
+        },
+        "shader_graphs": {
+          "count": 22,
+          "sha256": "43eeb02a0c0973d5a0237c2ebaf9a2648409a7e50eb0b0ac60e563ff14f28fcb"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/05_Learning-and-reflection/PARALLAX-37/PARALLAX-37.blend",
+      "sha256": "302afc9ac0de11d84a2ab3730f4f7992b78093c2a6e978b7e8f74a1938c1c78a",
+      "signature": {
+        "objects": {
+          "count": 331,
+          "sha256": "416fbfccd6cbd2e79160188c2574c4c766651974d744720ba78adc1fcf17ec1c"
+        },
+        "mesh_geometry": {
+          "count": 290,
+          "sha256": "50c188c360c0e03554c55857988790cbdb12ce88b08e1899f7abb6caebe95232"
+        },
+        "shader_graphs": {
+          "count": 23,
+          "sha256": "b94075fad8136e34820030fd9660884cf591ccf061d60b26b2d2cc345d0816bc"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/05_Learning-and-reflection/SHOEBOX-36/SHOEBOX-36.blend",
+      "sha256": "9ee71b6b5362e866b6c0d67a4725db7181be89407723d1fcd8fc3acb4cd6b282",
+      "signature": {
+        "objects": {
+          "count": 322,
+          "sha256": "c3ca44dbb9cfe292b6e3c2b536874ab2b830937e9571c2493af62060d3dfae14"
+        },
+        "mesh_geometry": {
+          "count": 282,
+          "sha256": "f4693bab9baa4fc9bad2f81c031755f5fc04079887086957ac2082823cdfd995"
+        },
+        "shader_graphs": {
+          "count": 22,
+          "sha256": "0353926179d757dbcd9ec43e65678b6c6afdd6f180782e16fb8e5f0c7b8bda92"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/06_Games-and-worlds/BLINDSTAIR-42/BLINDSTAIR-42.blend",
+      "sha256": "6e6a60cdbf59f437c267b2563f3f89d2e606c4ff36fe083831e1552c344505d7",
+      "signature": {
+        "objects": {
+          "count": 522,
+          "sha256": "e38184059ba6659ca6315ffbf8afe3b72f36dea7e217d696a68729b88d53e3d0"
+        },
+        "mesh_geometry": {
+          "count": 475,
+          "sha256": "5f589153d50c4ba0958e75ca8ae914cb304b04c30707c5975cee1adf6d9b6ead"
+        },
+        "shader_graphs": {
+          "count": 31,
+          "sha256": "04eef299404f97537dd7e554e636c479923ec809cda2ef169b6218a898efc9cc"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/06_Games-and-worlds/CHIMERA-00/CHIMERA-00.blend",
+      "sha256": "f3d77991d0cf51e1c454426b00520559712c1f9539c79938315f4284b42f29be",
+      "signature": {
+        "objects": {
+          "count": 363,
+          "sha256": "f996912900c11fc2b4d9045bcc123cd5e9e32b19b15d27e67a9f86e360fa76b8"
+        },
+        "mesh_geometry": {
+          "count": 322,
+          "sha256": "badd9c48893a0aa24b514aa68408bd2d086d3c00e058aad26e96fa9975a4ad2d"
+        },
+        "shader_graphs": {
+          "count": 27,
+          "sha256": "a56ae82399676c9b63637c689bc0699b2efe8d8371e2d81079906c8b9e79f3c3"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/06_Games-and-worlds/COINOP-40/COINOP-40.blend",
+      "sha256": "5f3bfc238ec95aa3677f7b1117d7bc15592ba0df1d93fc3832374ac508852557",
+      "signature": {
+        "objects": {
+          "count": 362,
+          "sha256": "f78c52378a1598212cdd64d2fa15c6f994a807d9c15cc3eea53c18fb095fe237"
+        },
+        "mesh_geometry": {
+          "count": 319,
+          "sha256": "f87f25cba796572e5b6095f4b897f9b839b38385a06ddf1a000765e53407b054"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "9778602aeebf881fec12ac77edd874d17194a9f6d122860fa2c3301623822fed"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/06_Games-and-worlds/DRAFTLOT-71/DRAFTLOT-71.blend",
+      "sha256": "b2f013006d413f20220d444a8991f4aa3299af95a2382cbc8e22db7592dcdafd",
+      "signature": {
+        "objects": {
+          "count": 366,
+          "sha256": "6ac354f963097f2132ed7fe9d3e5f01bbc76f985919e5dc1e2b71cce5b4dd95b"
+        },
+        "mesh_geometry": {
+          "count": 324,
+          "sha256": "3a7dcf131e9eb40d60c41f21d16d7d99697981e1e2f8a6e342b1206b1cfd7577"
+        },
+        "shader_graphs": {
+          "count": 23,
+          "sha256": "37cf6ba37938718e60c9bc2047791e10d8666fcb37fce0ed7be1e905ec36f19a"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/06_Games-and-worlds/SCENESHOP-44/SCENESHOP-44.blend",
+      "sha256": "82e695f1f662db6d4255a37ac046ebb4b9506045822567547ecfdcd6f4e7238f",
+      "signature": {
+        "objects": {
+          "count": 369,
+          "sha256": "7ee338949ea9dfe23abcd2b2b1d4c9744ae139d1e15c97b2bbbc89b5ffa466e4"
+        },
+        "mesh_geometry": {
+          "count": 326,
+          "sha256": "3a1c6bc9b5cb42539ebfba00abc762f47b2d8174805637cfb97682e72df42443"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "aca90fca18cc0d75d6f243dccb4c7268701ccafd3faa411a9426a5e6e5f347ec"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/06_Games-and-worlds/SIDECANON-45/SIDECANON-45.blend",
+      "sha256": "431864de994668e627aa082335e8af02cc2b4f7749f8eb7b1fa0ba767e401541",
+      "signature": {
+        "objects": {
+          "count": 391,
+          "sha256": "8300db6323d563aaa7fe34a910f5df76db25142d294c31172db281d00fee17dd"
+        },
+        "mesh_geometry": {
+          "count": 349,
+          "sha256": "b114ab8d4dca101cd81d7e5a2fe6e47d3517792e32b0ad7356271252bb8f3117"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "50ecfd26749e3dbd7b277ee3616a04316a70247789d7a08381d5669e38e6c358"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/06_Games-and-worlds/TOUCHLINE-41/TOUCHLINE-41.blend",
+      "sha256": "390718a2951bac1bfd8ee84a006974ad38266f7bf6dd0b1ff7b4527357688600",
+      "signature": {
+        "objects": {
+          "count": 350,
+          "sha256": "0f932789e01e9a642055879998d3e4fa80ccee7219ab80a77a70ff8ffefddcd1"
+        },
+        "mesh_geometry": {
+          "count": 308,
+          "sha256": "d836854a0020d12f479cf08a37b4abe2496527224276ac6bcd6128878a1c4f68"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "c0dd9446da39db73a376d4e316314a8891a11afc4beebe30eee7f25cfc0d0e21"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/06_Games-and-worlds/TWENTY-43/TWENTY-43.blend",
+      "sha256": "875cfef71abcedb735ad6b17297776093cf69f8712f047544f83c6a6b372a6fa",
+      "signature": {
+        "objects": {
+          "count": 407,
+          "sha256": "1d0ddaa63d5cb5e7026ce3d263e9d5b116c2584fae4744a27a1b99e60591a8c8"
+        },
+        "mesh_geometry": {
+          "count": 366,
+          "sha256": "a71181ae40ebce730d050000e0c8731df89f7cc0c98959c6d95e5dd493a75294"
+        },
+        "shader_graphs": {
+          "count": 27,
+          "sha256": "dc505721bb7626e7e44df506878803ddd257d89be95902297bee1b63d879d8bd"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/06_Games-and-worlds/WAYBILL-39/WAYBILL-39.blend",
+      "sha256": "c2d5de0ffbfb2a8c19e9044cd4fda668bb068f80cd538dcafc15f5ba9876ee3b",
+      "signature": {
+        "objects": {
+          "count": 410,
+          "sha256": "bfe847e51fd69bdd2d915561046f43d6077ed01f57e0694ecab827e2ddd33729"
+        },
+        "mesh_geometry": {
+          "count": 363,
+          "sha256": "dd5f0c2cf044739ff3839dd2cddd1a6d2d73399999bd5f564dd8138f78c11662"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "9734a93d0e26768249296e8012e42f047d32411b0920880da4cf82c5a3231ab4"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/07_Food-and-kitchens/COVERS-53/COVERS-53.blend",
+      "sha256": "e6af786feb6f84996aa656c350555df815bee5019a488fe6137b89aa8b1f0187",
+      "signature": {
+        "objects": {
+          "count": 383,
+          "sha256": "737416882776bcb01efadf8f31cd6443c81c793fa6b34585e0b8bb311dcdfcfa"
+        },
+        "mesh_geometry": {
+          "count": 342,
+          "sha256": "a0fe75d10ad8de4d2421414d7f6e8778cbb83ba9f798a94910921312694a62bd"
+        },
+        "shader_graphs": {
+          "count": 29,
+          "sha256": "72bfec8841a3cecd45983115bf811d989d270a04b7c703a77db3fbe9de825bb6"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/07_Food-and-kitchens/CRISPER-54/CRISPER-54.blend",
+      "sha256": "5da4e5d1295e1e6f66f0f541f42f3041f0166d283c0fd5d8a5108313dcc2f731",
+      "signature": {
+        "objects": {
+          "count": 424,
+          "sha256": "3a856e33a9ff89d579e826515caf0ad3345e9a5ef34fda08928e787a067057ee"
+        },
+        "mesh_geometry": {
+          "count": 381,
+          "sha256": "0ac7da21d6b574a92e773d8190825a732bd14357206cb167b540c56df4eb794b"
+        },
+        "shader_graphs": {
+          "count": 32,
+          "sha256": "b5a35be91bcb05400e70f1bb7bf98db8941606e925c61a294cedcee073ca3a69"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/07_Food-and-kitchens/DAYBREAK-58/DAYBREAK-58.blend",
+      "sha256": "881bd6292599e0434b1e47b7e053071aeda83cbfe3558439f1a8ebea38227548",
+      "signature": {
+        "objects": {
+          "count": 330,
+          "sha256": "60cd612c54ae55222db7be116d143fe50601f57ce03ec8568d6c9a699c73369f"
+        },
+        "mesh_geometry": {
+          "count": 286,
+          "sha256": "7b4dea586c3d4846d94da0dff2609485dcbc135e6d3733c8ecf0535305151b41"
+        },
+        "shader_graphs": {
+          "count": 23,
+          "sha256": "1fc026889711c6a3596d7e46669f90a3da7c975aaf4fb96afdef6e221986fa51"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/07_Food-and-kitchens/DRUMHOUR-55/DRUMHOUR-55.blend",
+      "sha256": "aa457bc9be18ca27646e80a2f8cf0f215f6f3568491bb67b7281394bde1b76f8",
+      "signature": {
+        "objects": {
+          "count": 347,
+          "sha256": "e374be8b25c98e484fa7304c0dd195f9bd2934da81741db96480fd2bcc284b1c"
+        },
+        "mesh_geometry": {
+          "count": 307,
+          "sha256": "29ae74b2fc0d19f8811e3ea81bbbd81a7ced891aa7c2498367f3d37c181db697"
+        },
+        "shader_graphs": {
+          "count": 23,
+          "sha256": "11dc261c72164e89b276a0241983dd043018857e536b34175fc9e218f657288c"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/07_Food-and-kitchens/EMBER-51/EMBER-51.blend",
+      "sha256": "5583453d71e14961f15c1c80d44294805dc1311887fdd9656aa352721a10d14e",
+      "signature": {
+        "objects": {
+          "count": 354,
+          "sha256": "ae16ef3a964c51f72321487ea631bce21a6efd2e3691584e185301059abf700f"
+        },
+        "mesh_geometry": {
+          "count": 312,
+          "sha256": "0151d151cae2c4fd366af74841d65092751f9f0f8de624224078fcd45d1dc217"
+        },
+        "shader_graphs": {
+          "count": 28,
+          "sha256": "b515ac304adbd71130fc04ff0e780a30c8c78c2ee0854906c02a620992941445"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/07_Food-and-kitchens/LASTEGG-57/LASTEGG-57.blend",
+      "sha256": "97b185285837397c06b6f736b40eabf9667b688a27a3890519c723117f5cd7f4",
+      "signature": {
+        "objects": {
+          "count": 348,
+          "sha256": "97ec1b17d678c7edd05024beee295584247af4ae9bd844d6f7498414a9178f37"
+        },
+        "mesh_geometry": {
+          "count": 306,
+          "sha256": "70f1864562364997d6b0a3531b740d42759e4d34e001b56b7b3de758bfdd0dd8"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "b1352f41be3f52d96225b92775b4478f0b768ffd67317829dfeaf04711c80ff4"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/07_Food-and-kitchens/PINCH-52/PINCH-52.blend",
+      "sha256": "ec44913ee570dd7b3b6e60457e9c6ff498ee795a67cb99378bfab4c390f2e499",
+      "signature": {
+        "objects": {
+          "count": 338,
+          "sha256": "e51049f2be2891bff58c4cfa12bc5bbdf2937e486aa49c6f2681abaec191e2fc"
+        },
+        "mesh_geometry": {
+          "count": 296,
+          "sha256": "c592aff7e62d8830bb1a1a31bf89a01789025df20db6cffed45266b161eeedd6"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "701a36f3e31c3b47b2512a43161562d50085e9602df489dba507ef126eb2d318"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/07_Food-and-kitchens/SIXTOP-56/SIXTOP-56.blend",
+      "sha256": "459e4addd6859a00705de49f3599f3804d1fab14c32930e144fd5ba72eb0f8e2",
+      "signature": {
+        "objects": {
+          "count": 344,
+          "sha256": "9fc781d2e9ecb2326de5f0db8b9014e97c627b57f386766a71ca99df010e1cf0"
+        },
+        "mesh_geometry": {
+          "count": 302,
+          "sha256": "fdc14183ec0c2601897f8965aec8946fd564a504fd8dd4403c230b9b801993ca"
+        },
+        "shader_graphs": {
+          "count": 27,
+          "sha256": "9a3cf887187ae7adc771d072094f442a5d54b402db508a3d2192ad95181bffab"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/08_Travel-and-places/CHALKMARK-65/CHALKMARK-65.blend",
+      "sha256": "911fc038fe45012114c102550d5cf2a0f6572d59a19eb87846307de19dca79c7",
+      "signature": {
+        "objects": {
+          "count": 347,
+          "sha256": "442b5ea027f0005d801eaf9aae17c985494a6d151f84dd37e263ad46fb89f77f"
+        },
+        "mesh_geometry": {
+          "count": 308,
+          "sha256": "9e95d3ac930855be042e7448b75a8b423ad76771981dca48bd395f5435b5714f"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "ac0ca2b2c77a5e03f1e3e5a18571b58cc8c47056de6aa443e09c3d33638b3889"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/08_Travel-and-places/CHILANGO-60/CHILANGO-60.blend",
+      "sha256": "0b2498b1446e905c957722bb19680a5c4b1d1c09c8b14aa75d7c0cfb27f5db2d",
+      "signature": {
+        "objects": {
+          "count": 333,
+          "sha256": "0d4574a95b5a57db94e27dc345e35b22561c2db590027d759107e32e0f9136cc"
+        },
+        "mesh_geometry": {
+          "count": 291,
+          "sha256": "0d46551e51cdf5f05a736c363c416513f85b5e916dfb1787b90ff00212d5a383"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "76cf12e2596f205fb4a0c8092ae32fa779df02d1dd3672cb6b59e56f434f73ba"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/08_Travel-and-places/FALSEWALL-66/FALSEWALL-66.blend",
+      "sha256": "4facd6fc082121105c08532551c7020d3a1214bf1eeefc3ba0411919eb80f5d3",
+      "signature": {
+        "objects": {
+          "count": 329,
+          "sha256": "0f16df06d7ea11f0697ba2d61825cf0056b528e31f597c8597fc7bfa3c93017d"
+        },
+        "mesh_geometry": {
+          "count": 288,
+          "sha256": "8afc66ffbf5cc6626d9c7d16ca406c56e424ca26234fdceb69eb1ed84a1a487c"
+        },
+        "shader_graphs": {
+          "count": 22,
+          "sha256": "1e902ceb0988822153fa722eeb41b0dcc5f294f5f2e803c8f025bef5e357ea56"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/08_Travel-and-places/FLIGHTCASE-63/FLIGHTCASE-63.blend",
+      "sha256": "d67c19879dd66fc023a59ea9c4ed75a46b5e4563eda452f0967e7352da883698",
+      "signature": {
+        "objects": {
+          "count": 313,
+          "sha256": "58d89269b599bf5267eeff12e08c7c2a5e4e50947771fe9cd7e72c28a7da670b"
+        },
+        "mesh_geometry": {
+          "count": 274,
+          "sha256": "7bfc5dde0ce002c87bd09603ded29c1a64806dad75aa7bb3b959c75bffd59a49"
+        },
+        "shader_graphs": {
+          "count": 23,
+          "sha256": "9516cb75dd6fef81eaee17ca02d246c17282c673f2df5de16256c54352bd4daf"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/08_Travel-and-places/GROUNDLEVEL-68/GROUNDLEVEL-68.blend",
+      "sha256": "30889dae304715f45094719a85e7765a2ee1d018d21bc667347456df0db1bfdb",
+      "signature": {
+        "objects": {
+          "count": 271,
+          "sha256": "98d358c3ea56cf3c4e7cbf18464e8fa49b4b37dcfde656d7debfbb5ce4ad2064"
+        },
+        "mesh_geometry": {
+          "count": 232,
+          "sha256": "e3f264cec01d6e397a6497f323af5a3589c61149087274c0d92bb6e2282f5e41"
+        },
+        "shader_graphs": {
+          "count": 22,
+          "sha256": "d370746db647c294231d53d8ed9444798f247e5bc4a3fc4343f437339778c56d"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/08_Travel-and-places/LANDING-62/LANDING-62.blend",
+      "sha256": "42e248509292f3bf8f069dbcb82fb234af984857c1001bf66bd2fcb4cc7dbf4f",
+      "signature": {
+        "objects": {
+          "count": 370,
+          "sha256": "2763a2fe7db5bf39e2e32529ca4a58d84055a6bfb4fd53033e7a0ee168f87450"
+        },
+        "mesh_geometry": {
+          "count": 329,
+          "sha256": "afc3de6b02c485363e3fe75116a0e4c046cf17196b1f91a4ddcdff80b2b86911"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "581f0e583a9b4522f64b4bb14968a712d051d60384d60815d1dfaef7519dd8aa"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/08_Travel-and-places/LAYOVER-59/LAYOVER-59.blend",
+      "sha256": "056aa2a977cdbacf3d452b2ab1dff348e51678e7cfbe5921d8ece228d8f42b9c",
+      "signature": {
+        "objects": {
+          "count": 308,
+          "sha256": "20656808b01deebf9a38933c67328e746517b46d0c0fe9e6ef852e72a117eedf"
+        },
+        "mesh_geometry": {
+          "count": 269,
+          "sha256": "ff3776348698559122fae114e0ad726dd01c34197baf962ae83271feff7cee75"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "2c7afedfa64423d4c37e2ef4f7ea1085358aa79fd3cc675dd90d51f71d003091"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/08_Travel-and-places/RESERVE-64/RESERVE-64.blend",
+      "sha256": "66d3ff115dc18309804e7e5bb275501445eb33be6df0f682e0ae66b099bc917c",
+      "signature": {
+        "objects": {
+          "count": 357,
+          "sha256": "c6b0d5a8ac0fd21bab1c35761a56f68061bfc8e3a40762b344e98a87a0a97bf8"
+        },
+        "mesh_geometry": {
+          "count": 317,
+          "sha256": "3dd2a5e3a5d132087189782ca02126c7f2370169f51735d72dcbef6fa3368749"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "585111ac0fd0cedc5a127ce7d6c1de352f61d4cb14abd3e54e908329ccf60cb3"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/08_Travel-and-places/THIRDPLACE-61/THIRDPLACE-61.blend",
+      "sha256": "da75257426bf860c10e241b7a4b8cae5ad75684a1eadcffceac3f7cd5c208d37",
+      "signature": {
+        "objects": {
+          "count": 379,
+          "sha256": "92dd1895cefd3b0eefdd59b5daa46e2d0c10b24bee15f000f09533269c4207b8"
+        },
+        "mesh_geometry": {
+          "count": 339,
+          "sha256": "511a7ea7b52acdc2f980a069ce6083112d1e60820fae44b256272b9300e8d20c"
+        },
+        "shader_graphs": {
+          "count": 30,
+          "sha256": "d35434e11a1fd758cc1bb72c027734b43dcaf559a4fee40dbade63d123d3311d"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/09_Sport-and-clubs/BLUEICE-72/BLUEICE-72.blend",
+      "sha256": "4b02376360ab19d5c5db26d2d0d8650bdadb5a9fd09eed71d1dbf43b78022bb3",
+      "signature": {
+        "objects": {
+          "count": 417,
+          "sha256": "1537e95e2cec829f0cfaf3bbdac185474878bdee8ebe69c62d564e354af87272"
+        },
+        "mesh_geometry": {
+          "count": 375,
+          "sha256": "ad5636e590e92c1975a8411edd2feed1e7c392c1f544d2d79e191e074f547578"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "196a820e5f1878f67dba204c88b3251fb5a583c3cd4c2e8947d6138cffcf093b"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/09_Sport-and-clubs/PRESSBOX-74/PRESSBOX-74.blend",
+      "sha256": "f9f76e408401b817401b114de6ae983b3b4f35ffed351405e8969a33f1ae7085",
+      "signature": {
+        "objects": {
+          "count": 302,
+          "sha256": "cb84ad1553e39ee6536c3845bc553f58f29fd54bbc102d774b655039f8837aad"
+        },
+        "mesh_geometry": {
+          "count": 252,
+          "sha256": "c2af766347fe14fd9418b1cd704b6d69759193abec20f7b506be107b62bc4907"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "101d3d0311d74348db4c6b1d33147a4ec0421323ecd4f6a99417acad69e89b30"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "247503762768018fa076f81832f003f45211eb89a94aeb00d8984c782440af9f"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/09_Sport-and-clubs/ROUNDBELL-75/ROUNDBELL-75.blend",
+      "sha256": "0315e8d2d30267465adca49aecdb7fef2bff0d05faf428b0e4cbd0490ef62ba6",
+      "signature": {
+        "objects": {
+          "count": 380,
+          "sha256": "9eb9e0c46324d3b94ec1930def2571eec6ba80a9e030042e6f881cbd04801f1c"
+        },
+        "mesh_geometry": {
+          "count": 339,
+          "sha256": "878a37c850d5f45614d1c72566f2e1f8061f4fe325086cb6c7bf284ffc859277"
+        },
+        "shader_graphs": {
+          "count": 31,
+          "sha256": "d2127bb71431cb7bdcca765903a0324b1acc7d51b9a3960c4d260ddb2cf728f6"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/09_Sport-and-clubs/SIGHTLINE-73/SIGHTLINE-73.blend",
+      "sha256": "3957a979866426a19142391815d8e90afea8bd3e6f4de35365b5d224315e5abd",
+      "signature": {
+        "objects": {
+          "count": 347,
+          "sha256": "8b28b9ea2a496effa4caeb39bd046ad034ebe66dd5537d14e610bf41fc08b16d"
+        },
+        "mesh_geometry": {
+          "count": 308,
+          "sha256": "d330c9f1d24e2708efd9bae0bdf2268d81bf24b4178e4a25efa2ddb9c03a2722"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "548c0d0972012bf14141e4df1abd4a0b2a8fd32ca8cbc07d261413ad99e7ae81"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/09_Sport-and-clubs/SPLITTIME-70/SPLITTIME-70.blend",
+      "sha256": "946e1101772da99941c32c7c7bd2730b7d33ababe2502191f0840f99054d2ac5",
+      "signature": {
+        "objects": {
+          "count": 343,
+          "sha256": "79ddc002e2fecf63cfeb485f42bc22bfc91252883d7e1c9d6edd9932587ab690"
+        },
+        "mesh_geometry": {
+          "count": 302,
+          "sha256": "2236df3582ade26ff8fc3417a98519a3de9ec287fa74f6e3f4994c022c96641e"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "1013976ad7f8bd340595d18175b2fdc29fc5c73c9cde536df3ecc1d6a0590f4d"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/10_Engineering-and-making/BREADBOARD-78/BREADBOARD-78.blend",
+      "sha256": "e5128b58195c51ec94404931d5943ad7875d7586f2d3842bb8b4807a95e290a3",
+      "signature": {
+        "objects": {
+          "count": 370,
+          "sha256": "9552c7eb06075213cbdef38de025a8b641ea397edd5959cbee073b834b7a518b"
+        },
+        "mesh_geometry": {
+          "count": 328,
+          "sha256": "3ee8eb38e1207d758968a37c432663175db6bc8bf26d24c3b3e65bd164ba2d47"
+        },
+        "shader_graphs": {
+          "count": 28,
+          "sha256": "e799589071d321f79408dfc29d5b9d5d310350f1f250c49262324371d1548199"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/10_Engineering-and-making/CALIPER-10/CALIPER-10.blend",
+      "sha256": "76fefcdf3a05072dadc4b5cd824b349664e02046983d68c9b5cefc7aa7862db1",
+      "signature": {
+        "objects": {
+          "count": 337,
+          "sha256": "d77c816a67ee32c71cf8f1f7610383b5fa16533ec8521091de5d233c901b9043"
+        },
+        "mesh_geometry": {
+          "count": 297,
+          "sha256": "83341832b47261896a1444c50cd4463dffe28a03e4817999b46eed68070dc3ac"
+        },
+        "shader_graphs": {
+          "count": 26,
+          "sha256": "0058f246ebe7935e8e398f08f4d3f23934fe744aafd761b93c47b80aeafc6b7d"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/10_Engineering-and-making/CASTING-80/CASTING-80.blend",
+      "sha256": "f48a887d4b25b871f1e90190426e16113bb99e08c52794ba063597700d336dba",
+      "signature": {
+        "objects": {
+          "count": 339,
+          "sha256": "04171d3030360bcc4c44cba27c6ac7e0f47dcfdb2a87b5f6f67b3786c4e86ab3"
+        },
+        "mesh_geometry": {
+          "count": 301,
+          "sha256": "94ce075cc722b042074cfa4e3d167c1e5df75983fc11de893f81b7faddd24cb1"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "6ba71cf32f2a64166932d07c9491282031d7579fcf4d3df642b7f57f632101cd"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/10_Engineering-and-making/DYELOT-92/DYELOT-92.blend",
+      "sha256": "986646346d423d8597fb18aef15e273e9d80526e06bb0668ee264d6b5327ea60",
+      "signature": {
+        "objects": {
+          "count": 356,
+          "sha256": "3c203bf7e9929af592f6d9d5f30d1ec8fd1fedc7e4a5d1c147b5ecb6f3c39c92"
+        },
+        "mesh_geometry": {
+          "count": 316,
+          "sha256": "a7043181d7d006ea267edfb8090520a953eb750adabd47d83323116996bb85fd"
+        },
+        "shader_graphs": {
+          "count": 27,
+          "sha256": "71d09b5bec7e94e14b1eb4a7fb033179553317c4021e6787a7ee187882ef8a59"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/10_Engineering-and-making/GRAFT-98/GRAFT-98.blend",
+      "sha256": "300127b4ea7cd6235fc1019fe70ed77d4ebd2065d7830cd9153254e5d4324802",
+      "signature": {
+        "objects": {
+          "count": 486,
+          "sha256": "f52de4597b903f3f13cfbf501bbe9f75a9bce732d606d272db88a77919a21271"
+        },
+        "mesh_geometry": {
+          "count": 446,
+          "sha256": "a2a33b4a27cbd0b61881460b91ac4349522b9d3c5ac4bd469204a4d2ad40d350"
+        },
+        "shader_graphs": {
+          "count": 27,
+          "sha256": "6988ad13976dab93a695b0bfd063ae5937dbcc7711fde73c4f259604daccaaf9"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/10_Engineering-and-making/KERF-82/KERF-82.blend",
+      "sha256": "4770beef476fc028f4c0bd0503b658389b0657782654c1b22a92b4d54d9ace09",
+      "signature": {
+        "objects": {
+          "count": 348,
+          "sha256": "a35458e15bb8887cba501d197c05b48a617e9413b79e148c098d6ee937b4e204"
+        },
+        "mesh_geometry": {
+          "count": 307,
+          "sha256": "e48d7ff0bc69e5f3b2f354ae54bfde656b10aaaffdea8485035887f706e83f32"
+        },
+        "shader_graphs": {
+          "count": 23,
+          "sha256": "6875412e8bf6b559e279fe89204b84870d02b0539d2af286a755e9a191267649"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/10_Engineering-and-making/MAGPIE-77/MAGPIE-77.blend",
+      "sha256": "d26f572abc603e3c3fc9da4602e66868f43bd6ae1c0aea88a73ea07a26038526",
+      "signature": {
+        "objects": {
+          "count": 354,
+          "sha256": "01f6c6cef67e0a1c2047a5a0f1f9f8bb5ba65998c5edf99a664d8f747e20cbf4"
+        },
+        "mesh_geometry": {
+          "count": 313,
+          "sha256": "3bc06318ea8222d85f8c160f8a8e1431ac2de4e3d372cd7adf987a062b96a57b"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "e014b78c752078ed7f8c95aec3d5a4a33bfb5da389bf8ebda330cd2369724eee"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/10_Engineering-and-making/PORTAGE-79/PORTAGE-79.blend",
+      "sha256": "2926359142e5eebefe5cf089e7988e1626a9e5bbb8ef3b343326a11fdc752be5",
+      "signature": {
+        "objects": {
+          "count": 366,
+          "sha256": "4f667941588c4020de5db57b98ba7f9773e3a49c3f00cde02afa0170fcd82eed"
+        },
+        "mesh_geometry": {
+          "count": 325,
+          "sha256": "cfbbd537c183faff6755c20427e00d19b65dd37060dbbc7c7b7ed23975a66c75"
+        },
+        "shader_graphs": {
+          "count": 25,
+          "sha256": "ecc04ba82d15cc8b33d12924152d80dce33b0303c1249e40e5531102f0472ba8"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/10_Engineering-and-making/RIGBAY-91/RIGBAY-91.blend",
+      "sha256": "d43e4fc069e98ce5eff11a031600bb0ad8d8c79f0d5ca2f6b752b95f50282b49",
+      "signature": {
+        "objects": {
+          "count": 330,
+          "sha256": "d3b12acfd6665dcc6a3cc28a2f6bea2dbad6e8b46d16f9733dffa581dec22620"
+        },
+        "mesh_geometry": {
+          "count": 290,
+          "sha256": "bbfe0f1a6f1ae6d1358b808af6f42613ed44530c124821be8137787f1951fb3a"
+        },
+        "shader_graphs": {
+          "count": 26,
+          "sha256": "e5174215ae100eadee492777ca3611118abb7512e40afe87d20fa35c784fb1a0"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/10_Engineering-and-making/SWITCHYARD-76/SWITCHYARD-76.blend",
+      "sha256": "895671217f01e4a870757eaf27f7daef12ea5aae4e9d131f1c2ebd46d2543903",
+      "signature": {
+        "objects": {
+          "count": 472,
+          "sha256": "176ab4f9beced28ac9da2462628827e947b291f2a959eda6f6d755fa47a6b9da"
+        },
+        "mesh_geometry": {
+          "count": 432,
+          "sha256": "5cfbea599c21ac82f0c758d71130e90a528e4d8b2e3b60ccf47e78b1070a31e6"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "5628ce963a1cc60b6112ec803ca6cd096b99d038500bd44cbe479fee52456f72"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/10_Engineering-and-making/THUMBPRINT-81/THUMBPRINT-81.blend",
+      "sha256": "ea051a2bc2e1c2ddcd58b237c4ef005d48525720ee3ab8d43dfdd9748df1b3fa",
+      "signature": {
+        "objects": {
+          "count": 353,
+          "sha256": "b71c074b509dae3203d8c5850a4eebdaf75b73286863de09b05160ac7904dd4c"
+        },
+        "mesh_geometry": {
+          "count": 312,
+          "sha256": "28461a7d82d62fe94484b31993ebc036f31df56fd87b506bec236fb74fc64473"
+        },
+        "shader_graphs": {
+          "count": 30,
+          "sha256": "c6e247f693ae10ed0ae3ca6ccc7aa03552c5395e2d149025264620b9f8c299d6"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/11_Commerce-and-finance/BACKLABEL-84/BACKLABEL-84.blend",
+      "sha256": "d13176b51e7054d4341f2b68090f3a20b5eaac6bd3a6929e6cfb98f94578641f",
+      "signature": {
+        "objects": {
+          "count": 395,
+          "sha256": "138a59b17f95dcead8317bcfea46fafbbce433e8cbe165d2011ae68282b93aad"
+        },
+        "mesh_geometry": {
+          "count": 355,
+          "sha256": "fc1b99de265ed4cd94dd930b74a6fecea066dd4fdd7958d57020e3619f4e216e"
+        },
+        "shader_graphs": {
+          "count": 28,
+          "sha256": "ac86c8dbc3737b0e78f0cb640e6122dd8af3c2ce863a89a71935bf245fa2debf"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/11_Commerce-and-finance/BAROMETER-96/BAROMETER-96.blend",
+      "sha256": "b877ff25a38e09cb3963a69ed398061ca21f8802eb905fff1777f7983fa22c57",
+      "signature": {
+        "objects": {
+          "count": 341,
+          "sha256": "0783847b25760aa988e2197f078c053cf459993a88c0041f4c5feacbfb90fb9f"
+        },
+        "mesh_geometry": {
+          "count": 301,
+          "sha256": "da42aa427fdd5342af2e2d8f42c11305feefecd1907bcda01d5dcd9c213d8bad"
+        },
+        "shader_graphs": {
+          "count": 21,
+          "sha256": "f345a8aadde4bb5e0f3b959093ef2163bc7cc3c4d2e934228782d35e02998569"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/11_Commerce-and-finance/BOTTLECAP-85/BOTTLECAP-85.blend",
+      "sha256": "cc8e3e1383331d2c633f17673eeadce4e8b719d127da0a8605737f7f94ff707e",
+      "signature": {
+        "objects": {
+          "count": 382,
+          "sha256": "5a70af88d4e52d5509f97eedbaa0605b70a22b8b241e23de9692de30a9ccd6e0"
+        },
+        "mesh_geometry": {
+          "count": 342,
+          "sha256": "06b47f9a1c5bd97406008bc394d8e4bf32177ce10be8d6cf73dafed48c00ed2f"
+        },
+        "shader_graphs": {
+          "count": 26,
+          "sha256": "17aeda38e595a36a514f5cf3c3c0817b58baeaaa368939a702a4ee3be037d88e"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/11_Commerce-and-finance/CURBSIDE-88/CURBSIDE-88.blend",
+      "sha256": "f8147a6042b2ecb553494c155d7024d76c90a8af82b36798216e26b76a231d1b",
+      "signature": {
+        "objects": {
+          "count": 411,
+          "sha256": "570e9fc9762009e8a3bdbafcdd76e5660736653662f3935f36a5d79c748f44d7"
+        },
+        "mesh_geometry": {
+          "count": 370,
+          "sha256": "b0015cc52728cffb9011bd15e99e9d1a575a636dfa2fde146cbd277eb90690f2"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "2fa97e3dc8ac277042b8ee1640499a22dc5bb77162d332c5d641cbd24f897836"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/11_Commerce-and-finance/NAMEPLATE-87/NAMEPLATE-87.blend",
+      "sha256": "dab55424909b104095f7698b04bfc2adf10a792306f91be62a45009f78b4faad",
+      "signature": {
+        "objects": {
+          "count": 354,
+          "sha256": "d8c2f6953aed5bdfbab5b0eeea29eb3d04c4a596e78b32c98e559c41283f4470"
+        },
+        "mesh_geometry": {
+          "count": 312,
+          "sha256": "2dc6bd825612b60b1baf96e58f04feba3c408f51f922835fef1bacb2373b952d"
+        },
+        "shader_graphs": {
+          "count": 22,
+          "sha256": "870be41f040a129c466bc19bdca4645ae6ece2cdecb5129a4206ee4c2d49bf41"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/11_Commerce-and-finance/ODDWEEK-95/ODDWEEK-95.blend",
+      "sha256": "e24d42e6dcf6eafd7f3e9a279efe6032de1779db7e8095683f48aadfc9eb4702",
+      "signature": {
+        "objects": {
+          "count": 390,
+          "sha256": "a4fbd3e7b1bf3945c7d16e1aa7b03434172695931e212a0f05e09de537fa4ced"
+        },
+        "mesh_geometry": {
+          "count": 348,
+          "sha256": "4827cd294e13693bba6b5b285c50971e09879a71008c29965f6a0ffe04520c56"
+        },
+        "shader_graphs": {
+          "count": 22,
+          "sha256": "765a83e27080f283f07bd63d0fd4c3ea9a433f1259dfd010097266602a235ec2"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/11_Commerce-and-finance/PARCEL-90/PARCEL-90.blend",
+      "sha256": "a4696126e5a25bcae6193c6078626d3f201c9cd662d246f2f8466d42c805d882",
+      "signature": {
+        "objects": {
+          "count": 341,
+          "sha256": "c4f11dbe3164ae1f44a2fb393ebda0fede1bf0a4d1bbbfd1005b0e6ab029233b"
+        },
+        "mesh_geometry": {
+          "count": 299,
+          "sha256": "493f42daf32e519548ed132c09fed406398f25c0cd3e91052dbbfd7d4e84e189"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "77563e2a6822ee176f67fd2e812ce0f95d7275c788db04b996528c3c8a038442"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/11_Commerce-and-finance/PARVALUE-94/PARVALUE-94.blend",
+      "sha256": "57b4ad7bf5ace280ab1d1857e67851a4c404069d010c3ebf9f5e12c15c300318",
+      "signature": {
+        "objects": {
+          "count": 375,
+          "sha256": "87752338eeaff6f4a52fb8051b6be317080cc4691e56f2db0da2aee01a7b3848"
+        },
+        "mesh_geometry": {
+          "count": 335,
+          "sha256": "5d96d538025b8cd80b8a979945fc7a2b9cd12936e8b5362b4ed706832ea7a47a"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "b075c8d10af446b28ff3ae9a091ad249d1707d3a70e7dd55612109f5c6a7b879"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/11_Commerce-and-finance/SHELFTEST-93/SHELFTEST-93.blend",
+      "sha256": "09306724f42346e302b0a28a112f3371541b665ed88832511c73810007ca6104",
+      "signature": {
+        "objects": {
+          "count": 375,
+          "sha256": "5a05c9588d49bbd300598c07c0ee964d1a46851a043518c43bcc94c3553cb544"
+        },
+        "mesh_geometry": {
+          "count": 336,
+          "sha256": "ce05ce49787ee32a7c5708d33fce4d185a605552fbb2e531858ba214410572ea"
+        },
+        "shader_graphs": {
+          "count": 26,
+          "sha256": "b9ab1195dd90913040fde79beff37c40bd7c40d2fa39071b70cf8bfc9d2976d1"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/11_Commerce-and-finance/SNAGLIST-86/SNAGLIST-86.blend",
+      "sha256": "a39cf89bac68e87fc9373d88b34bfd53b7232446dc5d3eeefc3aeb416d82ae27",
+      "signature": {
+        "objects": {
+          "count": 389,
+          "sha256": "bbc4cf7e1b567d8c3e0b82cf25d8a930248a5ad095657ad1bfffe0f23f65ee2c"
+        },
+        "mesh_geometry": {
+          "count": 348,
+          "sha256": "0ff6de61a55418915e17887cec610794aa3e002ed7e20150268515081ad712f6"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "d2d0a0debdbed70c7d383e628e4bcc5025dc37e62a8b820f3347a2959c6924fc"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/11_Commerce-and-finance/TIEBREAK-97/TIEBREAK-97.blend",
+      "sha256": "2078a8c18155d05dfdb4eccf659c511be3b4773eab6ca8d1762eccedd1d8645a",
+      "signature": {
+        "objects": {
+          "count": 308,
+          "sha256": "799ac428e7bfe97e73857c5666885f6811a32e359d21752ca08b5b78138f4cce"
+        },
+        "mesh_geometry": {
+          "count": 268,
+          "sha256": "7e7a792f545fe1468b1f63639b284c1c38323e61639fa9a65893cb21186766e2"
+        },
+        "shader_graphs": {
+          "count": 24,
+          "sha256": "786a523ba951876de2ed014f5c010cc93df241e6c5d687a9b4ddf450fa9a5468"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "rooms/11_Commerce-and-finance/VARIANT-89/VARIANT-89.blend",
+      "sha256": "e6d217171852742fa56ce9fb61c7e7dfcfbf33a538e0fe064e82f948669c5258",
+      "signature": {
+        "objects": {
+          "count": 438,
+          "sha256": "0e2d9b976a4bccfb7ab16f0fdd219827e752897cad9de99db581f9ce1c8d2425"
+        },
+        "mesh_geometry": {
+          "count": 394,
+          "sha256": "2453ef6122b68b44bd62d595d20150732846d3dd41f8b6612ed9a992a263c4aa"
+        },
+        "shader_graphs": {
+          "count": 28,
+          "sha256": "bd737a07a0b3d95c9e092b842341d1d7e927ef3dd17435bc213e8406e5c7198a"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "e46126f1c4531277ee52bcddcdc5b587e0cf41ecbb724d9644aa16f48ff2df83"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "workflow/Workflow-artifacts.blend",
+      "sha256": "7c41141a8d7472356b2ebb296219a18fa44b75b367fc1bcd23b608eda82b7969",
+      "signature": {
+        "objects": {
+          "count": 804,
+          "sha256": "f315f71f6dd9572fd0a8d64c94c395b3d1fd02654777298d0caef4f689242a6c"
+        },
+        "mesh_geometry": {
+          "count": 243,
+          "sha256": "ee7d89d5a51da6c2fb9beb4d5399b0cb86240c6e45024ed14f31f59f7027677d"
+        },
+        "shader_graphs": {
+          "count": 74,
+          "sha256": "b9c10f32ec318cbe096a913e968fe94d23c085d2a23a4490da94838c8382bf5b"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "0fb7fb2bf073db74682242e7d3f7475ea02dd099aa1c5292f4459769de0ef309"
+        },
+        "asset_records": {
+          "count": 536,
+          "sha256": "481a64ef40de0163247cca5eef15f014b6199e83562f20450ba99443a6013d1b"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "workflow/native-carriers/AL1C3-00.blend",
+      "sha256": "4669215bcad57308efaa2132a608454e93380cd093f66f4d9a04bb9688fb5b76",
+      "signature": {
+        "objects": {
+          "count": 8,
+          "sha256": "41a9b8e6f00d8e4c6dbde72e854ce91160d042594c1e7b841037053dd8268e4c"
+        },
+        "mesh_geometry": {
+          "count": 8,
+          "sha256": "9da287e687f96b3fa2e9e8de49548bd9d5f8a9ed5ac5a4d2fa4ee89fba82f192"
+        },
+        "shader_graphs": {
+          "count": 6,
+          "sha256": "6a893fb965799fb2a0fd78e725947b78e7abc0e6d1f890c818b9fb8f1a3fe8c4"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "98a29641ee03880229bc4f68832d3edcb01dadc4878acb8bed453318432dbaa0"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "workflow/native-carriers/CATGPT-00.blend",
+      "sha256": "cdeaf55f8bc3fc70e4e4308316f490b21792b564971fd6898778b4796dcdcdb5",
+      "signature": {
+        "objects": {
+          "count": 3,
+          "sha256": "4ebd507eab7119b7301339924fed9eee8041cfdd89ce816ea13300af0ededc1e"
+        },
+        "mesh_geometry": {
+          "count": 3,
+          "sha256": "661bfa29cea65d958d6af1ad90b5da54fc6b408d39bf9b4d71a2041dc4ae3fcb"
+        },
+        "shader_graphs": {
+          "count": 2,
+          "sha256": "010d1ce72cdf7eb9e06c31c63fea4d4e25b29e868ccc014d243cbc7f732b7d04"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "78384ad15e9416386225603da24f6bd271e19a4ba552bf3e4eae4f6ad7b19d74"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "workflow/native-carriers/CLIPS-00.blend",
+      "sha256": "6b6bde6f174e3761c2356e7492ea98aa21c0bc237c99de2dcf0c06310fd47b9f",
+      "signature": {
+        "objects": {
+          "count": 5,
+          "sha256": "93ccdb91a158ef765c7e651b7e9eaf6c7ed03491b81a8098cbb524579894bc0a"
+        },
+        "mesh_geometry": {
+          "count": 5,
+          "sha256": "2f516658f9393e6a0bad5d7b7eef4b535cfcefb39d151bedb15d6b99733858d1"
+        },
+        "shader_graphs": {
+          "count": 3,
+          "sha256": "deb67fc60655d83c3eb248baf9e84d97c1484eccbcab8f8dc3490827bc51f90c"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "9c08c5e257c6c9b6d09193e803b28b6078368b84c3fd0f512e0751c199ee0c4f"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "workflow/native-carriers/ECHO-19.blend",
+      "sha256": "c57d0be9a699013be5d8dc0d95f0b2ce50366e52a41268206c6e744c0fdd2f2c",
+      "signature": {
+        "objects": {
+          "count": 6,
+          "sha256": "a3ff13460775ca2949051fecabc09e1252fb7e75857ba4133359ed777891f765"
+        },
+        "mesh_geometry": {
+          "count": 6,
+          "sha256": "f8a972060087b5ad681ce949c7805846e0306dae97e24592fd0f3e681aea3739"
+        },
+        "shader_graphs": {
+          "count": 3,
+          "sha256": "985828eae777f39b40f99086fd53ec88275cd148932f2b8b763ab7377ca1af36"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "34c65e28d8fd6737a4596d6c0df38e998fdb44e653b8d3ea68d9aa6b64325af2"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "workflow/native-carriers/INDEX-09.blend",
+      "sha256": "0639ac4e742a8b0a62b9aa458121d0757be3702d6f5a86955287155e71a9bb6a",
+      "signature": {
+        "objects": {
+          "count": 6,
+          "sha256": "320842ee3e0b7f18ed13d8bb21483fdc33ce82e50442e4d57bea6134ed4edf63"
+        },
+        "mesh_geometry": {
+          "count": 6,
+          "sha256": "086ec086a6c4b47c65a8beb862061719fb8f6ffd9e7fec79c2ffb44fc256ad82"
+        },
+        "shader_graphs": {
+          "count": 4,
+          "sha256": "ffffc46ffe4bfd5a5961683ca75cc736c8e473c8a06978caad1efac8cc8aae12"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "83468696527e34c7af4817abb837e3758c2b1537b45cf1c30993f53d5b5d1c67"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "workflow/native-carriers/LATCH-03.blend",
+      "sha256": "4cfe4aab02095276ce5e74af765ce6ca596208eb47377ae6ef9c14a87d46dfab",
+      "signature": {
+        "objects": {
+          "count": 4,
+          "sha256": "dad6d6af166dca1405d1a48c44c942d81dbdc8dfd1bd014b2c258ca2eca6119b"
+        },
+        "mesh_geometry": {
+          "count": 4,
+          "sha256": "49a839409967e02a613cc515b174c3580328dcf68f4871fedcce982c56d853f7"
+        },
+        "shader_graphs": {
+          "count": 4,
+          "sha256": "d167d2b15bd5365d21f8f8a5fff02d39ba99164bc7d026b4a99f079da18feef7"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "9507aa98e65dd387bd13e06b4672dada6f1ad6213fb2fab2bf6197eda0594cab"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "workflow/native-carriers/MOTH-07.blend",
+      "sha256": "9d9c0d90c29c4748b4d04490b20d36b8203c845477829615dee98d793f46b2e6",
+      "signature": {
+        "objects": {
+          "count": 4,
+          "sha256": "c27335a01f6aad7887afc9429185c47336c2ae9b1e36a687459b5ca89121f8cb"
+        },
+        "mesh_geometry": {
+          "count": 4,
+          "sha256": "9c94dcf757cdf2412f6d64088ec810129be8a4ed583c6408789c4473c5c7f734"
+        },
+        "shader_graphs": {
+          "count": 4,
+          "sha256": "ffffc46ffe4bfd5a5961683ca75cc736c8e473c8a06978caad1efac8cc8aae12"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "31ff9cfe70901b600b6c5a3c2df3b183734e8a6947dc62cfe55c7c87d8e901fe"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "workflow/native-carriers/RAVEL-12.blend",
+      "sha256": "a2e25b059c3a4448f6ec5fa368d6c9add5bce6c94229701d30ff2275d8d793cf",
+      "signature": {
+        "objects": {
+          "count": 6,
+          "sha256": "66cd9a36864d34d53e038b4c2f99a39f0a137366166fc82cbdf3a5b788da67bc"
+        },
+        "mesh_geometry": {
+          "count": 6,
+          "sha256": "d8bc67b32b26de25da7d8f47819e9e16d5c2e549578242f06af5b06d7abedf82"
+        },
+        "shader_graphs": {
+          "count": 4,
+          "sha256": "ffffc46ffe4bfd5a5961683ca75cc736c8e473c8a06978caad1efac8cc8aae12"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "d5129ea2b459562e5645da5005e5459d0b5ef06c1bf55a12d35da37a0f848931"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "workflow/native-carriers/THE-BACKROOMS.blend",
+      "sha256": "371f252d70be5fc80f8d70fcc85bf6fb50d51dc7b0576444541a6238760e107b",
+      "signature": {
+        "objects": {
+          "count": 6,
+          "sha256": "3fc7310e8df7f253c3deeaeb49c0cd33e3767633500fbd448ee4af967a814d0d"
+        },
+        "mesh_geometry": {
+          "count": 6,
+          "sha256": "3800a52f4baadf586869c1285f67678343a1421547d2649ff731fbe523cf24c7"
+        },
+        "shader_graphs": {
+          "count": 5,
+          "sha256": "fc07820178f4a11ca1f0a18681abc7a4000a58683400dfb4f4937447b97b9191"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "b5ba1d86c3b5e9a9c26532ac83ad99b97b8e3e5fa73a3dbd62967e6f8c494bd8"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    },
+    {
+      "relative_file": "workflow/native-carriers/VESPER-04.blend",
+      "sha256": "19b4c2a976de692f3e8a42cb5f5650cdc3236571d44a15baf11437809b3760a7",
+      "signature": {
+        "objects": {
+          "count": 7,
+          "sha256": "f165c135267d10629e9094ec88e6a0ce3580564f10ea003a3866dac54615cc9c"
+        },
+        "mesh_geometry": {
+          "count": 7,
+          "sha256": "cc9c54079d46ed5af3441a6c4439b7bc3570603f5627e8d7b20f560d92f5aafb"
+        },
+        "shader_graphs": {
+          "count": 5,
+          "sha256": "4efca272050880148d33241990a5d82cb4272f3232a5e8a775728f34a0695ec9"
+        },
+        "scene_cameras": {
+          "count": 1,
+          "sha256": "4c3989796d6d82dd5b50db096af51d34d20345c4dbdbe23b0b691ea2f56bb175"
+        },
+        "asset_records": {
+          "count": 0,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      },
+      "errors": {}
+    }
+  ],
+  "private_rebind_test": {
+    "owner_relative_file": "featured/GRAIN-02/GRAIN-02.blend",
+    "tested_bindings_reopened": 29,
+    "packed_media_integrity": "Each restored item matched its private native source name and packed content SHA-256."
+  }
+}

@@ -1,0 +1,646 @@
+{
+  "format": "spawn-reference-art-silhouettes/v1",
+  "revision": 6,
+  "units": "meters",
+  "coordinateSystem": "glTF-Y-up",
+  "baseCommit": "cf9d22ba28093ef4081d74fa7e280e0752dd3ab3",
+  "assetSHA256": "9ce89a9be4370d4c62f0300eb5b03233765442b70b109c311ed26813d58f0203",
+  "designIntent": "Differentiate the two distant hubs without moving their source instances: substantial unequal vertical service housings on the left; broad low horizontal eaves and open supported canopies on the right. Existing stone, master crowns, room geometry and sockets are untouched.",
+  "roofs": [
+    {
+      "id": "left-outboard-service-riser",
+      "instanceId": "upper-left-utility-13",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_solid_utility_stack",
+      "treatment": "risers",
+      "support": {
+        "sourcePart": "Utility_left_vertical_blade",
+        "sourceBounds": {
+          "min": [
+            -2.73,
+            -0.175,
+            -2.65
+          ],
+          "max": [
+            -2.31,
+            5.975,
+            2.05
+          ]
+        },
+        "contactBox": "utility-side-mount",
+        "contact": "Side mount overlaps the existing outer blade by 0.03 m. Two horizontal carriers meet the mount and riser below the preserved pyramid floor. The riser and rain cap remain outside the pyramid world X extent."
+      },
+      "boxes": [
+        {
+          "name": "utility-side-mount",
+          "material": "graphite",
+          "position": [
+            -2.8,
+            4.42,
+            0.65
+          ],
+          "size": [
+            0.2,
+            1.8,
+            0.65
+          ]
+        },
+        {
+          "name": "utility-upper-carrier",
+          "material": "graphite",
+          "position": [
+            -5.55,
+            5.05,
+            0.65
+          ],
+          "size": [
+            5.5,
+            0.4,
+            0.8
+          ]
+        },
+        {
+          "name": "utility-lower-carrier",
+          "material": "graphite",
+          "position": [
+            -5.55,
+            3.82,
+            0.65
+          ],
+          "size": [
+            5.5,
+            0.4,
+            0.8
+          ]
+        },
+        {
+          "name": "utility-outboard-riser",
+          "material": "canopy",
+          "position": [
+            -8.3,
+            9.35,
+            0.65
+          ],
+          "size": [
+            1.8,
+            11.46,
+            1.6
+          ]
+        },
+        {
+          "name": "utility-rain-cap",
+          "material": "graphite",
+          "position": [
+            -8.3,
+            15.19,
+            0.65
+          ],
+          "size": [
+            2.35,
+            0.22,
+            2.05
+          ]
+        },
+        {
+          "name": "utility-riser-band-1",
+          "material": "graphite",
+          "position": [
+            -8.3,
+            6.0,
+            0.65
+          ],
+          "size": [
+            2.0,
+            0.2,
+            1.8
+          ]
+        },
+        {
+          "name": "utility-riser-band-2",
+          "material": "graphite",
+          "position": [
+            -8.3,
+            9.5,
+            0.65
+          ],
+          "size": [
+            2.0,
+            0.2,
+            1.8
+          ]
+        },
+        {
+          "name": "utility-riser-band-3",
+          "material": "graphite",
+          "position": [
+            -8.3,
+            13.0,
+            0.65
+          ],
+          "size": [
+            2.0,
+            0.2,
+            1.8
+          ]
+        }
+      ],
+      "variant": "outboard-service-riser"
+    },
+    {
+      "id": "left-unequal-service-crown",
+      "instanceId": "upper-left-spine-14",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_service_spine",
+      "treatment": "risers",
+      "support": {
+        "sourcePart": "Spine_offset_head",
+        "sourceBounds": {
+          "min": [
+            -2.48,
+            8.08,
+            -3.0
+          ],
+          "max": [
+            1.92,
+            8.42,
+            1.4
+          ]
+        },
+        "contactBox": "spine-roof-base",
+        "contact": "Base bottom is exactly 8.42 m on the existing head. Its X range 0.15 to 1.85 avoids the existing roof plant and antenna; both service bodies meet its top at 8.64 m."
+      },
+      "boxes": [
+        {
+          "name": "spine-roof-base",
+          "material": "graphite",
+          "position": [
+            1.0,
+            8.53,
+            -0.55
+          ],
+          "size": [
+            1.7,
+            0.22,
+            3.2
+          ]
+        },
+        {
+          "name": "spine-high-riser",
+          "material": "canopy",
+          "position": [
+            0.95,
+            12.81,
+            0.2
+          ],
+          "size": [
+            1.6,
+            8.34,
+            1.4
+          ]
+        },
+        {
+          "name": "spine-high-rain-cap",
+          "material": "graphite",
+          "position": [
+            0.95,
+            17.09,
+            0.2
+          ],
+          "size": [
+            1.95,
+            0.22,
+            1.75
+          ]
+        },
+        {
+          "name": "spine-low-riser",
+          "material": "canopy",
+          "position": [
+            1.0,
+            11.62,
+            -1.3
+          ],
+          "size": [
+            1.15,
+            5.96,
+            1.2
+          ]
+        },
+        {
+          "name": "spine-low-rain-cap",
+          "material": "graphite",
+          "position": [
+            1.0,
+            14.71,
+            -1.3
+          ],
+          "size": [
+            1.5,
+            0.22,
+            1.55
+          ]
+        }
+      ],
+      "variant": "unequal-service-risers"
+    },
+    {
+      "id": "right-low-transfer-eave",
+      "instanceId": "upper-right-hall-11",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_split_transfer_hall",
+      "treatment": "canopy",
+      "support": {
+        "sourcePart": "Transfer_hall_lintel",
+        "sourceBounds": {
+          "min": [
+            -5,
+            1.8425,
+            1.925
+          ],
+          "max": [
+            5,
+            2.75,
+            2.475
+          ]
+        },
+        "contactBoxes": [
+          "inner-hall-lintel-anchor-1",
+          "inner-hall-lintel-anchor-2",
+          "inner-hall-lintel-anchor-3"
+        ],
+        "contact": "Three anchors embed in the existing solid front lintel above the slit glazing. Outriggers meet the canopy underside at 2.72 m; the canopy rear edge overlaps the retained metal overhang. All new geometry stays below local Y=3.12, leaving the preserved upper-right pyramid untouched."
+      },
+      "boxes": [
+        {
+          "name": "inner-hall-low-canopy",
+          "material": "canopy",
+          "position": [
+            0.1,
+            2.92,
+            4.6
+          ],
+          "size": [
+            18.0,
+            0.4,
+            4.8
+          ]
+        },
+        {
+          "name": "inner-hall-outrigger-1",
+          "material": "graphite",
+          "position": [
+            -4.4,
+            2.6,
+            4.45
+          ],
+          "size": [
+            0.24,
+            0.24,
+            5.5
+          ]
+        },
+        {
+          "name": "inner-hall-outrigger-2",
+          "material": "graphite",
+          "position": [
+            0,
+            2.6,
+            4.45
+          ],
+          "size": [
+            0.24,
+            0.24,
+            5.5
+          ]
+        },
+        {
+          "name": "inner-hall-outrigger-3",
+          "material": "graphite",
+          "position": [
+            4.4,
+            2.6,
+            4.45
+          ],
+          "size": [
+            0.24,
+            0.24,
+            5.5
+          ]
+        },
+        {
+          "name": "inner-hall-lintel-anchor-1",
+          "material": "graphite",
+          "position": [
+            -4.4,
+            2.42,
+            2.15
+          ],
+          "size": [
+            0.24,
+            0.72,
+            0.35
+          ]
+        },
+        {
+          "name": "inner-hall-lintel-anchor-2",
+          "material": "graphite",
+          "position": [
+            0,
+            2.42,
+            2.15
+          ],
+          "size": [
+            0.24,
+            0.72,
+            0.35
+          ]
+        },
+        {
+          "name": "inner-hall-lintel-anchor-3",
+          "material": "graphite",
+          "position": [
+            4.4,
+            2.42,
+            2.15
+          ],
+          "size": [
+            0.24,
+            0.72,
+            0.35
+          ]
+        },
+        {
+          "name": "inner-hall-back-eave",
+          "material": "graphite",
+          "position": [
+            0.1,
+            2.64,
+            2.4
+          ],
+          "size": [
+            17.6,
+            0.44,
+            0.32
+          ]
+        },
+        {
+          "name": "inner-hall-front-eave",
+          "material": "graphite",
+          "position": [
+            0.1,
+            2.64,
+            6.8
+          ],
+          "size": [
+            18.0,
+            0.44,
+            0.32
+          ]
+        }
+      ],
+      "variant": "low-transfer-eave"
+    },
+    {
+      "id": "right-open-transfer-canopy",
+      "instanceId": "upper-right-hall-15",
+      "assetId": "kit",
+      "node": "CLUSTER_R3_split_transfer_hall",
+      "treatment": "canopy",
+      "support": {
+        "sourcePart": "Transfer_hall_roof",
+        "sourceBounds": {
+          "min": [
+            -5.25,
+            2.75,
+            -2.6
+          ],
+          "max": [
+            5.09,
+            3.02,
+            2.44
+          ]
+        },
+        "contactBoxes": [
+          "outer-hall-roof-stanchion-1",
+          "outer-hall-roof-stanchion-2",
+          "outer-hall-roof-stanchion-3",
+          "outer-hall-roof-stanchion-4"
+        ],
+        "contact": "Four stanchions start exactly on the concrete roof at Y=3.02, in front of the offset rear head. Cross-beams and seven ribs meet the canopy underside at Y=3.94, leaving the open gap legible."
+      },
+      "boxes": [
+        {
+          "name": "outer-hall-roof-stanchion-1",
+          "material": "graphite",
+          "position": [
+            -3.6,
+            3.48,
+            0.4
+          ],
+          "size": [
+            0.22,
+            0.92,
+            0.22
+          ]
+        },
+        {
+          "name": "outer-hall-roof-stanchion-2",
+          "material": "graphite",
+          "position": [
+            -3.6,
+            3.48,
+            2.0
+          ],
+          "size": [
+            0.22,
+            0.92,
+            0.22
+          ]
+        },
+        {
+          "name": "outer-hall-roof-stanchion-3",
+          "material": "graphite",
+          "position": [
+            3.6,
+            3.48,
+            0.4
+          ],
+          "size": [
+            0.22,
+            0.92,
+            0.22
+          ]
+        },
+        {
+          "name": "outer-hall-roof-stanchion-4",
+          "material": "graphite",
+          "position": [
+            3.6,
+            3.48,
+            2.0
+          ],
+          "size": [
+            0.22,
+            0.92,
+            0.22
+          ]
+        },
+        {
+          "name": "outer-hall-long-canopy",
+          "material": "canopy",
+          "position": [
+            1.25,
+            4.215,
+            1.5
+          ],
+          "size": [
+            21.0,
+            0.55,
+            3.0
+          ]
+        },
+        {
+          "name": "outer-hall-back-beam",
+          "material": "graphite",
+          "position": [
+            1.25,
+            3.78,
+            0.4
+          ],
+          "size": [
+            20.4,
+            0.32,
+            0.28
+          ]
+        },
+        {
+          "name": "outer-hall-front-beam",
+          "material": "graphite",
+          "position": [
+            1.25,
+            3.78,
+            2.0
+          ],
+          "size": [
+            20.4,
+            0.32,
+            0.28
+          ]
+        },
+        {
+          "name": "outer-hall-under-rib-1",
+          "material": "graphite",
+          "position": [
+            -8,
+            3.87,
+            1.5
+          ],
+          "size": [
+            0.14,
+            0.14,
+            2.8
+          ]
+        },
+        {
+          "name": "outer-hall-under-rib-2",
+          "material": "graphite",
+          "position": [
+            -5,
+            3.87,
+            1.5
+          ],
+          "size": [
+            0.14,
+            0.14,
+            2.8
+          ]
+        },
+        {
+          "name": "outer-hall-under-rib-3",
+          "material": "graphite",
+          "position": [
+            -2,
+            3.87,
+            1.5
+          ],
+          "size": [
+            0.14,
+            0.14,
+            2.8
+          ]
+        },
+        {
+          "name": "outer-hall-under-rib-4",
+          "material": "graphite",
+          "position": [
+            1,
+            3.87,
+            1.5
+          ],
+          "size": [
+            0.14,
+            0.14,
+            2.8
+          ]
+        },
+        {
+          "name": "outer-hall-under-rib-5",
+          "material": "graphite",
+          "position": [
+            4,
+            3.87,
+            1.5
+          ],
+          "size": [
+            0.14,
+            0.14,
+            2.8
+          ]
+        },
+        {
+          "name": "outer-hall-under-rib-6",
+          "material": "graphite",
+          "position": [
+            7,
+            3.87,
+            1.5
+          ],
+          "size": [
+            0.14,
+            0.14,
+            2.8
+          ]
+        },
+        {
+          "name": "outer-hall-under-rib-7",
+          "material": "graphite",
+          "position": [
+            10,
+            3.87,
+            1.5
+          ],
+          "size": [
+            0.14,
+            0.14,
+            2.8
+          ]
+        },
+        {
+          "name": "outer-hall-front-fascia",
+          "material": "graphite",
+          "position": [
+            1.25,
+            4.05,
+            2.95
+          ],
+          "size": [
+            21.0,
+            0.5,
+            0.25
+          ]
+        }
+      ],
+      "variant": "open-transfer-canopy"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "format": "spawn-model-parts/v1",
+  "file": "cluster-02-web.glb",
+  "byteLength": 21328124,
+  "sha256": "e1257bc0e571653500bdd73780999f016aea67b9ac9d79499137be7c64f6d0b0",
+  "parts": [
+    {
+      "file": "cluster-02-web.part01.bin",
+      "byteLength": 8388608,
+      "sha256": "4267e96c608210ad843ff2a2dacc978cfbeb5d13e43772346336e43d6621f0b4"
+    },
+    {
+      "file": "cluster-02-web.part02.bin",
+      "byteLength": 8388608,
+      "sha256": "bee42cd825b5815a2f2155c0f9a62df487ac8c83524cf3ce5b0a0d6fc04c896b"
+    },
+    {
+      "file": "cluster-02-web.part03.bin",
+      "byteLength": 4550908,
+      "sha256": "ef97934e7dde77fec9af4a52c7b53156fa1de0f6e2973c718e54228c408919b9"
+    }
+  ]
+}

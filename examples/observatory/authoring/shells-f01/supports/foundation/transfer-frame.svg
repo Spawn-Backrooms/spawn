@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="454" viewBox="0 0 820 454" role="img" aria-labelledby="title desc">
+<title id="title">GRAIN-02 rear transfer frame, plan and section</title>
+<desc id="desc">Two crown-mounted girder feet stand 3.20 metres apart, 1.86 metres behind the rear slot. The west girder spans 3.96 metres and rises 0.490 metres. The east girder spans 3.28 metres and rises 0.543 metres.</desc>
+<style>text{font-family:system-ui,sans-serif;fill:#1c3231}.h{font-size:19px;font-weight:700}.l{font-size:14px}.s{font-size:12px}.m{fill:#216b55;font-weight:650}.datum{stroke:#51605c;stroke-width:1.1;stroke-dasharray:5 5}.frame{stroke:#286b5a;stroke-width:6;stroke-linecap:round}.tie{stroke:#68897c;stroke-width:3}.dim{stroke:#3a524a;stroke-width:1;fill:none}</style>
+<rect width="820" height="454" fill="#faf9f5"/>
+<text x="26" y="35" class="h">GRAIN-02 · rear transfer frame</text>
+<text x="26" y="57" class="l">Plan and west girder section · metres · local site coordinates</text>
+<g transform="translate(28,81)">
+<text class="h" x="0" y="21">Plan</text>
+<rect x="16" y="45" width="313" height="59" rx="2" fill="#d8d5ce"/>
+<text class="s" x="177" y="62">Utility-stack crown</text>
+<rect x="16" y="213" width="313" height="93" fill="#e7ebe5"/>
+<text class="s" x="17" y="301">Replacement shell underside</text>
+<path class="datum" d="M15,165H330"/><text class="s" x="162" y="159">Rear site datum</text>
+<path class="frame" d="M73,67V276 M243,67V240"/>
+<path class="tie" d="M73,136L243,124 M73,217L243,192"/>
+<g fill="#1c5142"><rect x="65" y="62" width="16" height="10"/><rect x="235" y="62" width="16" height="10"/><rect x="65" y="271" width="16" height="10"/><rect x="235" y="235" width="16" height="10"/></g>
+<path class="dim" d="M73,322v12m0,-6h170m0,-6v12"/>
+<text class="l m" x="96" y="348">3.20 m between girders</text>
+<text class="s" x="29" y="265">West</text><text class="s" x="257" y="237">East</text>
+</g>
+<g transform="translate(395,81)">
+<text class="h" x="0" y="21">West section</text>
+<text class="s" x="0" y="44">Vertical scale ×2.1 for readability</text>
+<path fill="#d8d5ce" d="M8 241H119V284H8z"/>
+<path fill="#e7ebe5" d="M237 132H390V179L237 181z"/>
+<path class="datum" d="M186 63V292"/>
+<text class="s" x="193" y="80">Rear site datum</text>
+<path stroke="#286b5a" stroke-width="10" fill="none" d="M73 229L314 193"/>
+<path stroke="#1c5142" stroke-width="7" d="M73 228V240 M313 194V178"/>
+<path stroke="#1c5142" stroke-width="5" d="M63 241H83 M302 178H324"/>
+<text class="s" x="12" y="266">Utility crown</text><text class="s" x="240" y="153">Shell underside</text>
+<path class="dim" d="M73 297v12m0 -6h241m0 -6v12"/>
+<text class="l m" x="134" y="324">3.96 m span</text>
+<path class="dim" d="M345 178h12m-6 0v63m-6 0h12"/>
+<text class="s m" x="316" y="264">0.490 m rise</text>
+</g>
+<text x="423" y="425" class="s">Surfaces shown locally at measured contacts. No load rating.</text>
+</svg>

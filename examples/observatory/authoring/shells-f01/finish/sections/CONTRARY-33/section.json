@@ -1,0 +1,89 @@
+{
+  "room": "CONTRARY-33",
+  "site": "F01-05-06",
+  "campus": "Learning & reflection",
+  "proxy_sha256": "0b486b38ebf249721fbf1ea875a985fa1abd82ea7ebbba3b4d588366293b8c3e",
+  "survey_sha256": "84eeef677a4694019dbabed3272a650cae85aa3f641251613ae139a33cdd1cfa",
+  "placement_receipt_sha256": "747bcab6f016e18c02e0fdca9b49b7769f9db98e8f8f523a3c11bb8a0a7d703d",
+  "installed_scale_m_per_proxy_unit": 7.954970432154938,
+  "axis_basis": {
+    "axes_in_proxy_blender_world": [
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "projected_front_left_bottom_origin": [
+      -0.4904937744140625,
+      -0.292633056640625,
+      0.0
+    ],
+    "order": [
+      "right",
+      "toward rear",
+      "up"
+    ]
+  },
+  "facade_axis": "+X",
+  "dimensions_m": {
+    "width": 7.802998645944947,
+    "outer_depth": 4.657231224684458,
+    "height": 3.5616263186689787
+  },
+  "plan_height_m": 1.5314993170276607,
+  "longitudinal_station_m": 4.681799187566968,
+  "longitudinal_station_fraction": 0.6,
+  "selected_clear_run": {
+    "start_m": 0.21218798962766938,
+    "end_m": 4.566539362393429,
+    "length_m": 4.354351372765759,
+    "sample_pitch_m": 0.05655001782812675,
+    "minimum_headroom_m": 1.378428273035503
+  },
+  "projected_width_across_depth_m": {
+    "0": 0.0,
+    "0.05": 6.464201505124006,
+    "0.95": 6.523545217961703,
+    "1": 0.0
+  },
+  "exterior_edges_on_selected_lane_m": [
+    0.07081294505735253,
+    4.651364389135619
+  ],
+  "triangle_count": 74543,
+  "cut_triangles": {
+    "plan": 2136,
+    "longitudinal": 560
+  },
+  "closed_contours": [
+    10,
+    4
+  ],
+  "geometry_method": "Transformed triangles of the evaluated Blender shell collection intersected at both stated planes. Coordinates transformed by measured survey axes and uniform installed scale. Display line simplification tolerance 1.4 mm.",
+  "measurement": "Maximum verified run among sampled lanes and heights. Values reference the envelope front plane. Widths at 5% and 95% include all projected exterior features, irrespective of plan cut height.",
+  "svg_stroke_order_sha256": [
+    "c7d0761c1beeaa255606a41617194bba682630cace8c9ea5e6621fe224197c21",
+    "00f5ecb3fc51f665532a48cc4de4f897361358447e7e37031f085c49980c7ef3",
+    "70c089a1a1f863e7cdc71299e97571054514b6ea75ba64cdc974ec5630b8d3f6",
+    "3915012c731dcc481870ce358a1993c7b39c5a5cfae841109abee415b4a400a7",
+    "01058b86d6ec2050f3572a240013dd810e706870909b5f6760f539c06adcbef4",
+    "612ac54732fc8c03cfdad9114bb16645c7d946f93af8a60b1783579b97674b4b",
+    "78029a152d188865f71c912e5258743d52d851595a3627acb4d2f6bd70aa1785",
+    "17aee6e13a163180b950e9c3b3fae767425c71f21537b596f631beef34cafac7",
+    "1c215437f59a6b5093087f03f08c9a61392f98c0bfc569d1010bd88e562e5586",
+    "652a032133f8323a8ead199ee2543a9b0736ff590b7149bee466884652d4904b",
+    "243effece53c7e5628ca86c3c9d37eab13a96523703bd77855ce7cf5601eaf62"
+  ],
+  "svg_sha256": "0e8bf0c4ac5fc26b2f33a65b71e253949beacc99c4f5201f48fca19d208546d5"
+}

@@ -1,0 +1,16 @@
+{
+  "format": "spawn-reference-art-rebase/v1",
+  "repository": "Spawn-Backrooms/spawn",
+  "integrationBranch": "feat/spawn-observatory",
+  "pinnedBase": "cf9d22ba28093ef4081d74fa7e280e0752dd3ab3",
+  "observedBase": "cf9d22ba28093ef4081d74fa7e280e0752dd3ab3",
+  "patchBranch": "review/grain-art-pass-06",
+  "patchCommit": "23ac21e21e46674bd06a746b26a9a5f5a06a779e",
+  "workingBranch": "feat/observatory-grain-family-comparison",
+  "result": "Patch base already equals observed current integration branch; git rebase reports up to date. Original patch packet retained byte-for-byte.",
+  "newRecipeSHA256": "d1876e57899791c092907be3e86e0e6803b3071e0991a31cd0c1a60e176e6e72",
+  "sceneSHA256": "22ee4d1794e78fd6faf3cf2439361c0e775dfabd00e65a55853a3f51829a346d",
+  "visualStatus": "pending",
+  "productionApproved": false,
+  "installed": false
+}

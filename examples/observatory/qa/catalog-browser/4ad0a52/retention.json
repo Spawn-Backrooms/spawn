@@ -1,0 +1,75 @@
+{
+  "format": "spawn-observatory-browser-retention/v1",
+  "sourceHead": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+  "workflowRun": 47754381992,
+  "jobId": 146414299129,
+  "artifactId": 16031018142,
+  "archiveSha256": "e721d3daefb80bbcd883734c4c368010cebbfa5a126a61bbc2a338a4ded13dce",
+  "files": [
+    {
+      "path": "catalog-acoustic.png",
+      "bytes": 200458,
+      "sha256": "c882f6fbaa779dedbf499fb0d894656b8302a7c7ef2e5fc262659143c95ff747"
+    },
+    {
+      "path": "catalog-browser.json",
+      "bytes": 97683,
+      "sha256": "0c702908ce3d8a0447fc0735c125fd72734b89815200939893fda56de361c189"
+    },
+    {
+      "path": "catalog-commerce.png",
+      "bytes": 217387,
+      "sha256": "b929aee89dce4a00353c74121eb4a0a2b355be2cb94eeb2ba0968e88a0fd1d11"
+    },
+    {
+      "path": "catalog-explicit-proof.png",
+      "bytes": 489891,
+      "sha256": "d0d78dcd5c4e6e271d195ec4b8362ccde675714c61c3144d757d327f6ed0edb8"
+    },
+    {
+      "path": "catalog-five-stage-track.png",
+      "bytes": 189619,
+      "sha256": "25124eb0b8ccea05d8da593ce1c1f8cc39ba524ec6ebc0d4cba6400c9fa8727d"
+    },
+    {
+      "path": "catalog-grain-restoration.png",
+      "bytes": 235452,
+      "sha256": "85e2f92456e16351a39410763b315298ebf7a2b6cea0c06b44729e3f5ecc698e"
+    },
+    {
+      "path": "catalog-graphics-fallback.png",
+      "bytes": 526602,
+      "sha256": "a686c832215f506a5cfe7d9738f2a2c7d44791d898f835e26d6acd2c1bb5547e"
+    },
+    {
+      "path": "catalog-portrait-reduced-motion.png",
+      "bytes": 199125,
+      "sha256": "dc311d297b03aab34f5cf647e7f66e8c3430205f89815b2e2be3ea4909ab1dff"
+    },
+    {
+      "path": "catalog-short-desktop.png",
+      "bytes": 212051,
+      "sha256": "9781ed6026d595b86165b5af42e5139e848ba56a8132a9566230c17d10ba700d"
+    },
+    {
+      "path": "catalog-three-ledger-hardware.png",
+      "bytes": 198020,
+      "sha256": "8c7dc811312a849933ae9f0d9a43cdf964018154b1b1d22d8a05c2ee889f7eea"
+    },
+    {
+      "path": "catalog-three-stage-track.png",
+      "bytes": 195083,
+      "sha256": "927fdf37a26e28813724d7cd5c2752baa051a5393a0acc539b100faaacfff906"
+    },
+    {
+      "path": "catalog-workshop.png",
+      "bytes": 216594,
+      "sha256": "1ed2bd01a401e6a7395df5297a1d1ca3031f850970b29171c0c91687ade9112d"
+    }
+  ],
+  "receiptInputsMatched": 232,
+  "rawEvidenceModified": false,
+  "screenshotsRetouched": false,
+  "browserResult": "PASS",
+  "visualAcceptance": "CATALOG-VISUAL-01 resolved in four directly reviewed corrected captures; 18px measured caption/footer clearance at 1440x720. No final architectural, material, hardware or production acceptance."
+}

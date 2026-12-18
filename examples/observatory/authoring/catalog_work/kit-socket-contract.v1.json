@@ -1,0 +1,629 @@
+{
+  "format": "spawn-observatory.kit-socket-contract/v1",
+  "revision": "catalog-v1",
+  "status": "authored-candidate-interface-contract",
+  "sourcePins": [
+    {
+      "path": "authoring/catalog_work/kits.py",
+      "bytes": 14547,
+      "sha256": "53b479fae97dc2f3db1567d11055c3f5bb864f70cf1383855bcfb75c90ef15f6"
+    },
+    {
+      "path": "authoring/catalog_work/common.py",
+      "bytes": 8834,
+      "sha256": "5102a86421448d90862bf55622a4354b760697f579bbd24f3aefc17ff1a22c99"
+    }
+  ],
+  "derivation": {
+    "method": "Independent transcription of the literal kit builder anchor calls and the three-ledger loop; no expected frame is inferred from exported GLB observations.",
+    "anchorImplementation": "common.py AssetBuilder.anchor creates root-parented empties with the supplied position; all registered Socket_* calls omit rotation and retain unit scale.",
+    "authoringCoordinates": "Blender Z-up, front -Y, metres",
+    "targetCoordinates": "glTF Y-up, front +Z, metres; positions are local to the candidate root",
+    "positionTransform": [
+      "x",
+      "z",
+      "-y"
+    ],
+    "orientationTransform": "All source frames have identity orientation; basis conversion preserves identity quaternion.",
+    "expectedParent": "Each Socket_* node is a direct child of its named candidate root.",
+    "perLodPolicy": "Every listed socket name and root-local TRS frame is identical at LOD0, LOD1 and LOD2."
+  },
+  "counts": {
+    "assets": 11,
+    "socketDefinitions": 17,
+    "lodFiles": 33,
+    "socketFramesAcrossLODs": 51
+  },
+  "tolerances": {
+    "positionMetres": 1e-05,
+    "rotationQuaternion": 1e-05,
+    "scale": 1e-05
+  },
+  "authority": {
+    "productionApproved": false,
+    "installed": false,
+    "meaning": "Attachment frames are geometry contracts only; no receipt, dispatch, custody, economic effect, governance grant or participant assignment is established."
+  },
+  "ownerIssues": [
+    810,
+    843,
+    849,
+    868
+  ],
+  "assets": [
+    {
+      "sourceAssetId": "PORT_IN_ReceiptAirlock",
+      "rootNode": "Root_PORT_IN_ReceiptAirlock",
+      "sourceBuilder": "in_port",
+      "expectedLods": [
+        0,
+        1,
+        2
+      ],
+      "sockets": [
+        {
+          "name": "Socket_Mount",
+          "semanticRole": "Mounting interface",
+          "sourceStatement": "b.anchor('Socket_Mount', (0, 0.42, 0.95))",
+          "sourcePositionBlender": [
+            0,
+            0.42,
+            0.95
+          ],
+          "position": [
+            0,
+            0.95,
+            -0.42
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "name": "Socket_Receipt",
+          "semanticRole": "Receipt-side interface",
+          "sourceStatement": "b.anchor('Socket_Receipt', (0, -0.43, 0.95))",
+          "sourcePositionBlender": [
+            0,
+            -0.43,
+            0.95
+          ],
+          "position": [
+            0,
+            0.95,
+            0.43
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "PORT_OUT_ReverseIris",
+      "rootNode": "Root_PORT_OUT_ReverseIris",
+      "sourceBuilder": "out_port",
+      "expectedLods": [
+        0,
+        1,
+        2
+      ],
+      "sockets": [
+        {
+          "name": "Socket_Dispatch",
+          "semanticRole": "Dispatch-side interface",
+          "sourceStatement": "b.anchor('Socket_Dispatch', (0, -1.08, 0.28))",
+          "sourcePositionBlender": [
+            0,
+            -1.08,
+            0.28
+          ],
+          "position": [
+            0,
+            0.28,
+            1.08
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "name": "Socket_Mount",
+          "semanticRole": "Mounting interface",
+          "sourceStatement": "b.anchor('Socket_Mount', (0, 1.03, 0.76))",
+          "sourcePositionBlender": [
+            0,
+            1.03,
+            0.76
+          ],
+          "position": [
+            0,
+            0.76,
+            -1.03
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "PORT_ECON_ThreeLedger",
+      "rootNode": "Root_PORT_ECON_ThreeLedger",
+      "sourceBuilder": "econ_port",
+      "expectedLods": [
+        0,
+        1,
+        2
+      ],
+      "sockets": [
+        {
+          "name": "Socket_Ledger_1",
+          "semanticRole": "First independent ledger interface",
+          "sourceStatement": "for i, x in enumerate((-0.72, 0, 0.72)): b.anchor(f'Socket_Ledger_{i + 1}', (x, -0.22, 0.06))",
+          "sourcePositionBlender": [
+            -0.72,
+            -0.22,
+            0.06
+          ],
+          "position": [
+            -0.72,
+            0.06,
+            0.22
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "name": "Socket_Ledger_2",
+          "semanticRole": "Second independent ledger interface",
+          "sourceStatement": "for i, x in enumerate((-0.72, 0, 0.72)): b.anchor(f'Socket_Ledger_{i + 1}', (x, -0.22, 0.06))",
+          "sourcePositionBlender": [
+            0,
+            -0.22,
+            0.06
+          ],
+          "position": [
+            0,
+            0.06,
+            0.22
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "name": "Socket_Ledger_3",
+          "semanticRole": "Third independent ledger interface",
+          "sourceStatement": "for i, x in enumerate((-0.72, 0, 0.72)): b.anchor(f'Socket_Ledger_{i + 1}', (x, -0.22, 0.06))",
+          "sourcePositionBlender": [
+            0.72,
+            -0.22,
+            0.06
+          ],
+          "position": [
+            0.72,
+            0.06,
+            0.22
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "name": "Socket_Mount",
+          "semanticRole": "Mounting interface",
+          "sourceStatement": "b.anchor('Socket_Mount', (0, 0.35, 1.13))",
+          "sourcePositionBlender": [
+            0,
+            0.35,
+            1.13
+          ],
+          "position": [
+            0,
+            1.13,
+            -0.35
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "PORT_GOV_StewardCrown",
+      "rootNode": "Root_PORT_GOV_StewardCrown",
+      "sourceBuilder": "gov_port",
+      "expectedLods": [
+        0,
+        1,
+        2
+      ],
+      "sockets": [
+        {
+          "name": "Socket_Mount",
+          "semanticRole": "Mounting interface",
+          "sourceStatement": "b.anchor('Socket_Mount', (0, 0, 0))",
+          "sourcePositionBlender": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "name": "Socket_Wallet_Tether",
+          "semanticRole": "Unbound wallet-tether interface",
+          "sourceStatement": "b.anchor('Socket_Wallet_Tether', (0, 0, 1.03))",
+          "sourcePositionBlender": [
+            0,
+            0,
+            1.03
+          ],
+          "position": [
+            0,
+            1.03,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "ART_ExchangeBriefCapsule",
+      "rootNode": "Root_ART_ExchangeBriefCapsule",
+      "sourceBuilder": "exchange_capsule",
+      "expectedLods": [
+        0,
+        1,
+        2
+      ],
+      "sockets": [
+        {
+          "name": "Socket_Brief",
+          "semanticRole": "Unbound brief attachment",
+          "sourceStatement": "b.anchor('Socket_Brief', (0, 0, 0.07))",
+          "sourcePositionBlender": [
+            0,
+            0,
+            0.07
+          ],
+          "position": [
+            0,
+            0.07,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "ART_MethodCartridge",
+      "rootNode": "Root_ART_MethodCartridge",
+      "sourceBuilder": "method_cartridge",
+      "expectedLods": [
+        0,
+        1,
+        2
+      ],
+      "sockets": [
+        {
+          "name": "Socket_Method",
+          "semanticRole": "Unbound method cartridge attachment",
+          "sourceStatement": "b.anchor('Socket_Method', (0.255, 0, 0.14))",
+          "sourcePositionBlender": [
+            0.255,
+            0,
+            0.14
+          ],
+          "position": [
+            0.255,
+            0.14,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "PROP_ThreeStateStasisPod",
+      "rootNode": "Root_PROP_ThreeStateStasisPod",
+      "sourceBuilder": "stasis_pod",
+      "expectedLods": [
+        0,
+        1,
+        2
+      ],
+      "sockets": [
+        {
+          "name": "Socket_Quarantine",
+          "semanticRole": "Unbound quarantine visualization interface",
+          "sourceStatement": "b.anchor('Socket_Quarantine', (0, 0, 1.05))",
+          "sourcePositionBlender": [
+            0,
+            0,
+            1.05
+          ],
+          "position": [
+            0,
+            1.05,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "PROP_FirewallEmitter",
+      "rootNode": "Root_PROP_FirewallEmitter",
+      "sourceBuilder": "firewall",
+      "expectedLods": [
+        0,
+        1,
+        2
+      ],
+      "sockets": [
+        {
+          "name": "Socket_Field_Origin",
+          "semanticRole": "Unbound field visualization origin",
+          "sourceStatement": "b.anchor('Socket_Field_Origin', (0, -0.18, 1.14))",
+          "sourcePositionBlender": [
+            0,
+            -0.18,
+            1.14
+          ],
+          "position": [
+            0,
+            1.14,
+            0.18
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "INT_StewardConsole",
+      "rootNode": "Root_INT_StewardConsole",
+      "sourceBuilder": "steward_console",
+      "expectedLods": [
+        0,
+        1,
+        2
+      ],
+      "sockets": [
+        {
+          "name": "Socket_Review",
+          "semanticRole": "Unbound review-display interface",
+          "sourceStatement": "b.anchor('Socket_Review', (0, 0.10, 1.19))",
+          "sourcePositionBlender": [
+            0,
+            0.1,
+            1.19
+          ],
+          "position": [
+            0,
+            1.19,
+            -0.1
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "PROP_BountyPylon",
+      "rootNode": "Root_PROP_BountyPylon",
+      "sourceBuilder": "bounty",
+      "expectedLods": [
+        0,
+        1,
+        2
+      ],
+      "sockets": [
+        {
+          "name": "Socket_Declaration",
+          "semanticRole": "Unbound declaration attachment",
+          "sourceStatement": "b.anchor('Socket_Declaration', (0, 0, 1.68))",
+          "sourcePositionBlender": [
+            0,
+            0,
+            1.68
+          ],
+          "position": [
+            0,
+            1.68,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "AGENT_Rig_Pack_3Bots",
+      "rootNode": "Root_AGENT_Rig_Pack_3Bots",
+      "sourceBuilder": "agents",
+      "expectedLods": [
+        0,
+        1,
+        2
+      ],
+      "sockets": [
+        {
+          "name": "Socket_Rig_Origin",
+          "semanticRole": "Unassigned rig assembly origin",
+          "sourceStatement": "b.anchor('Socket_Rig_Origin', (0, 0, 0))",
+          "sourcePositionBlender": [
+            0,
+            0,
+            0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  ]
+}

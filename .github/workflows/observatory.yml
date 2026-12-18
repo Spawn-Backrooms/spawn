@@ -1,0 +1,214 @@
+name: observatory
+
+on:
+  pull_request:
+    paths:
+      - examples/observatory/**
+      - backrooms/catalogue/**
+      - .github/workflows/observatory.yml
+  push:
+    branches: [main]
+    paths:
+      - examples/observatory/**
+      - backrooms/catalogue/**
+      - .github/workflows/observatory.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: observatory-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: examples/observatory
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      # Includes source/coverage drift, world contracts, ownership, creative fixtures and geometry checks before installation.
+      # Supplied Rust/WebGPU scaffolds are retained as reference source, not executed by this workflow.
+      - name: Check staged catalog publication and failure recovery
+        run: python3 -m unittest discover -s authoring/catalog_pipeline -p 'test_*.py' -v
+      - name: Check independent staged catalog validation
+        run: node --test authoring/catalog_pipeline/*.test.mjs
+      - run: npm run check
+      - run: python3 scripts/check-reference-art-source.test.py
+      - run: npm ci --ignore-scripts
+      - run: npm run vendor:check
+      - run: npm audit --audit-level=high
+
+  journey-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: examples/observatory
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install the pinned browser test runner
+        run: npm install --prefix "$RUNNER_TEMP/observatory-browser" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.62.1
+      - name: Install Chromium and its system dependencies
+        run: node "$RUNNER_TEMP/observatory-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Qualify the five-place fixture in Chromium
+        env:
+          OBSERVATORY_PLAYWRIGHT_MODULE: ${{ runner.temp }}/observatory-browser/node_modules/playwright/index.mjs
+          OBSERVATORY_BROWSER_OUTPUT: ${{ runner.temp }}/observatory-browser-evidence
+        run: node scripts/check-journey-browser.mjs
+      - name: Retain exact-head browser evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: observatory-journey-browser-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/observatory-browser-evidence
+          if-no-files-found: warn
+          retention-days: 14
+
+  atlas-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: examples/observatory
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install the pinned atlas browser runner
+        run: npm install --prefix "$RUNNER_TEMP/observatory-atlas-browser" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.62.1
+      - name: Install Chromium and its system dependencies
+        run: node "$RUNNER_TEMP/observatory-atlas-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Qualify the complete public atlas in Chromium
+        env:
+          OBSERVATORY_PLAYWRIGHT_MODULE: ${{ runner.temp }}/observatory-atlas-browser/node_modules/playwright/index.mjs
+          OBSERVATORY_ATLAS_OUTPUT: ${{ runner.temp }}/observatory-atlas-browser-evidence
+        run: node scripts/check-atlas-browser.mjs
+      - name: Retain exact-head atlas evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: observatory-atlas-browser-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/observatory-atlas-browser-evidence
+          if-no-files-found: warn
+          retention-days: 14
+
+  catalog-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: examples/observatory
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install the pinned catalog browser runner
+        run: npm install --prefix "$RUNNER_TEMP/observatory-catalog-browser" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.62.1
+      - name: Install Chromium and its system dependencies
+        run: node "$RUNNER_TEMP/observatory-catalog-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Qualify the complete model catalog in Chromium
+        env:
+          OBSERVATORY_PLAYWRIGHT_MODULE: ${{ runner.temp }}/observatory-catalog-browser/node_modules/playwright/index.mjs
+          OBSERVATORY_CATALOG_OUTPUT: ${{ runner.temp }}/observatory-catalog-browser-evidence
+        run: node scripts/check-catalog-browser.mjs
+      - name: Retain exact-head catalog evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: observatory-catalog-browser-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/observatory-catalog-browser-evidence
+          if-no-files-found: warn
+          retention-days: 14
+
+  reference-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: examples/observatory
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install the pinned reference browser runner
+        run: npm install --prefix "$RUNNER_TEMP/observatory-reference-browser" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.62.1
+      - name: Install Chromium and its system dependencies
+        run: node "$RUNNER_TEMP/observatory-reference-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Qualify the reference comparison on exact source
+        env:
+          OBSERVATORY_PLAYWRIGHT_MODULE: ${{ runner.temp }}/observatory-reference-browser/node_modules/playwright/index.mjs
+          OBSERVATORY_REFERENCE_OUTPUT: ${{ runner.temp }}/observatory-reference-browser-evidence
+        run: node scripts/check-reference-browser.mjs
+      - name: Retain exact-source comparison evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: observatory-reference-browser-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/observatory-reference-browser-evidence
+          if-no-files-found: warn
+          retention-days: 14
+
+  texture-specimen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: examples/observatory
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Check the isolated texture sources, payload profile and decoder
+        run: |
+          node authoring/texture_specimen/vendor-decoder.mjs --check
+          python -m unittest discover -s authoring/texture_specimen -p 'test_*.py'
+          node --test authoring/texture_specimen/validate.test.mjs
+          node authoring/texture_specimen/validate.mjs
+      - name: Install the pinned texture browser runner
+        run: npm install --prefix "$RUNNER_TEMP/observatory-texture-browser" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.62.1
+      - name: Install Chromium and its system dependencies
+        run: node "$RUNNER_TEMP/observatory-texture-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Decode and compare the actual texture specimen on exact source
+        env:
+          OBSERVATORY_PLAYWRIGHT_MODULE: ${{ runner.temp }}/observatory-texture-browser/node_modules/playwright/index.mjs
+          OBSERVATORY_TEXTURE_OUTPUT: ${{ runner.temp }}/observatory-texture-browser-evidence
+        run: node authoring/texture_specimen/check-browser.mjs
+      - name: Retain exact-source texture evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: observatory-texture-browser-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/observatory-texture-browser-evidence
+          if-no-files-found: warn
+          retention-days: 14

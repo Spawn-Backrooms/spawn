@@ -1,0 +1,717 @@
+{
+  "status": "PASS",
+  "scope": "source pins, artifact integrity and required view presence; not visual acceptance",
+  "base": "34a793d0c86a8439881d630681f5a8f15e880fe1",
+  "productionApproved": false,
+  "installed": false,
+  "primaryBlueprints": 10,
+  "workflowStages": 36,
+  "preservedSourcePortFrames": 20,
+  "remainingMappings": 30,
+  "preservedExistingObservatoryFiles": 812,
+  "sourceFileCount": 48,
+  "packets": {
+    "backroom_07_acoustic": {
+      "blueprints": [
+        "BEND-19",
+        "DOGEAR-13"
+      ],
+      "viewPresence": {
+        "front": true,
+        "rear": true,
+        "side": true,
+        "top": true,
+        "isometric": true,
+        "occupied cutaway": true,
+        "detail": true
+      },
+      "visualFileCount": 10,
+      "editableBlenderScenes": [
+        "backroom_07_acoustic/backroom_07_acoustic.blend"
+      ]
+    },
+    "backroom_08_amphitheater": {
+      "blueprints": [
+        "CONTRARY-33",
+        "PETTY-25"
+      ],
+      "viewPresence": {
+        "front": true,
+        "rear": true,
+        "side": true,
+        "top": true,
+        "isometric": true,
+        "occupied cutaway": true,
+        "detail": true
+      },
+      "visualFileCount": 9,
+      "editableBlenderScenes": [
+        "backroom_08_amphitheater/amphitheater.blend"
+      ]
+    },
+    "backroom_09_galley": {
+      "blueprints": [
+        "DAYBREAK-58",
+        "EMBER-51"
+      ],
+      "viewPresence": {
+        "front": true,
+        "rear": true,
+        "side": true,
+        "top": true,
+        "isometric": true,
+        "occupied cutaway": true,
+        "detail": true
+      },
+      "visualFileCount": 16,
+      "editableBlenderScenes": [
+        "backroom_09_galley/galley.blend"
+      ]
+    },
+    "backroom_10_observatory": {
+      "blueprints": [
+        "CHALKMARK-65",
+        "FLYPOST-22"
+      ],
+      "viewPresence": {
+        "front": true,
+        "rear": true,
+        "side": true,
+        "top": true,
+        "isometric": true,
+        "occupied cutaway": true,
+        "detail": true
+      },
+      "visualFileCount": 16,
+      "editableBlenderScenes": [
+        "backroom_10_observatory/observatory-schematic.blend"
+      ]
+    },
+    "backroom_11_arena": {
+      "blueprints": [
+        "ROUNDBELL-75",
+        "SIGHTLINE-73"
+      ],
+      "viewPresence": {
+        "front": true,
+        "rear": true,
+        "side": true,
+        "top": true,
+        "isometric": true,
+        "occupied cutaway": true,
+        "detail": true
+      },
+      "visualFileCount": 14,
+      "editableBlenderScenes": [
+        "backroom_11_arena/arena.blend"
+      ]
+    }
+  },
+  "files": [
+    {
+      "path": "INTEGRATION-REVIEW.md",
+      "sha256": "0778ee5cea8db48c1be5df5fdf1afb61cacb56bdac26f129a25d76feeca92e16",
+      "bytes": 2201
+    },
+    {
+      "path": "README.md",
+      "sha256": "55f767c98afc9ac9a3a3a674d9b2a2afe65f3b17160844b0df554b7cbafc066a",
+      "bytes": 2666
+    },
+    {
+      "path": "backroom_07_acoustic/acoustic.py",
+      "sha256": "cec748dc94b4f3edf7b473bac4463f239481930b71cbab20d5fc883c920bd0c4",
+      "bytes": 17298
+    },
+    {
+      "path": "backroom_07_acoustic/backroom_07_acoustic.blend",
+      "sha256": "5409db795f9cdac2fb27c6a8a8d75c15df8ca08f25609e92c7b35c39b1db98c3",
+      "bytes": 149711
+    },
+    {
+      "path": "backroom_07_acoustic/bend-desk-detail.svg",
+      "sha256": "9fe0a1cc1b5e6c6d291a2aeb26bd923e739e5537853b02c0ba1e59ef6ccd934a",
+      "bytes": 269087
+    },
+    {
+      "path": "backroom_07_acoustic/brief.md",
+      "sha256": "5b76aa1750907258d50ff7f7567ae2df10d8f47ee0a7d3ec53bfa11aa126483c",
+      "bytes": 3625
+    },
+    {
+      "path": "backroom_07_acoustic/dogear-desk-detail.svg",
+      "sha256": "d78ca1be530e8b87964f7e2d9991fd38a04371e51b2e57fbf5c59ca5d7c5e134",
+      "bytes": 38675
+    },
+    {
+      "path": "backroom_07_acoustic/front.svg",
+      "sha256": "88c7f0fb757036277cdd4040146b2a665d2d184425a444f2f80a0f1e57cd852f",
+      "bytes": 46761
+    },
+    {
+      "path": "backroom_07_acoustic/isometric.svg",
+      "sha256": "6cbb0204f300f7a132a6abe6ea3d0729277033f7cac2b07df0eeb08339ec4fa2",
+      "bytes": 429080
+    },
+    {
+      "path": "backroom_07_acoustic/occupied-cutaway.svg",
+      "sha256": "e7604d2044a9aae17f2b041fb1ab007e566993868ed41d955aec6df2f8bdc328",
+      "bytes": 375733
+    },
+    {
+      "path": "backroom_07_acoustic/prepare-requirements.py",
+      "sha256": "f87e7bc7710c5614431eb002ce59a6060be1aaba172416aefdd8fdcdc25e9883",
+      "bytes": 3833
+    },
+    {
+      "path": "backroom_07_acoustic/qualification.json",
+      "sha256": "f7585770bd61f82495aba3a15d6e23a42a5b49451dea2d134893c7297f189b51",
+      "bytes": 5338
+    },
+    {
+      "path": "backroom_07_acoustic/rear.svg",
+      "sha256": "05bcac05c0ae43d672e1e5d08bbe1479a4f81c8741a750117bb317507eb1515b",
+      "bytes": 56041
+    },
+    {
+      "path": "backroom_07_acoustic/requirements.json",
+      "sha256": "0b59771bf20d24e5e52614879877953f68bad06c602ae3fc1188cdbd2d77e227",
+      "bytes": 26465
+    },
+    {
+      "path": "backroom_07_acoustic/review-board.jpg",
+      "sha256": "2532106da4f042e75b786514253ca944c55226183448b1baa2c8487808ffbe23",
+      "bytes": 186128
+    },
+    {
+      "path": "backroom_07_acoustic/review.md",
+      "sha256": "f14f151a0fa5106f38372ffaef110cc8cdbc8ca77a19506c71f8ee36a7db0584",
+      "bytes": 3347
+    },
+    {
+      "path": "backroom_07_acoustic/right-side.svg",
+      "sha256": "4274a3b5b7e226badb84cc41246809cf928c95a704e92a72044854b5e85ff433",
+      "bytes": 51150
+    },
+    {
+      "path": "backroom_07_acoustic/service-and-material-detail.svg",
+      "sha256": "98d78df23bc241158ef9f5c95593613bb3c36acf345d3766996cc14bec318915",
+      "bytes": 22487
+    },
+    {
+      "path": "backroom_07_acoustic/top.svg",
+      "sha256": "23bdcc70ca61421d8ab7779f35a7a25e272314e219e09f3f33db613b33a1efb9",
+      "bytes": 38980
+    },
+    {
+      "path": "backroom_07_acoustic/verify-blend.py",
+      "sha256": "c5c3f4718ff72c2ce3944283f0ed8e5ba0f2712439ba96e743b9907c12ebb40a",
+      "bytes": 2807
+    },
+    {
+      "path": "backroom_08_amphitheater/SHA256SUMS",
+      "sha256": "5b3e6457211b8b8b6b0ca778de96ac5b8c2befcd800cd40868cc8c86f99583f4",
+      "bytes": 1530
+    },
+    {
+      "path": "backroom_08_amphitheater/amphitheater.blend",
+      "sha256": "19abe17ed5ae9396a9243ce6967128095ccd30dec373f38ae619e73b217ea0cf",
+      "bytes": 136969
+    },
+    {
+      "path": "backroom_08_amphitheater/brief.md",
+      "sha256": "16b9186d3d47a4071f8d14b8e55ba0a10005f279f0cdc2c5fc8956c357ae4a38",
+      "bytes": 2952
+    },
+    {
+      "path": "backroom_08_amphitheater/contact.jpg",
+      "sha256": "cbdb0abddbcac434ef29feeca2120c282333d170d95d6c73c5a0376d5dfcca72",
+      "bytes": 213333
+    },
+    {
+      "path": "backroom_08_amphitheater/draw.py",
+      "sha256": "ff9df9a63f76d4d02f28b0e4ab89cb958475faeb7c9dbf8795ec379295937522",
+      "bytes": 7272
+    },
+    {
+      "path": "backroom_08_amphitheater/model.py",
+      "sha256": "645138cbdb1eca94c415e6517e4e9f34387e3e141d6f5aa4ba46e33aa5609367",
+      "bytes": 6203
+    },
+    {
+      "path": "backroom_08_amphitheater/requirements.json",
+      "sha256": "720c517325e5feeffd6ab897397ec59af117c2050861d660af2bde15f12a3fe8",
+      "bytes": 22368
+    },
+    {
+      "path": "backroom_08_amphitheater/requirements.py",
+      "sha256": "f610ce4edb0bcbbea2feb17413318470e7c10064a36252b5f32cb64b80ac01bf",
+      "bytes": 2970
+    },
+    {
+      "path": "backroom_08_amphitheater/review.md",
+      "sha256": "2afa07779370a33edbd8907378925c3a1b2d4cc1fd14b2ec0c2c15eb5c537ea8",
+      "bytes": 1908
+    },
+    {
+      "path": "backroom_08_amphitheater/source.py",
+      "sha256": "59dbb7b1efaf60161f89dbbef976c3a5f5671f6dd423c47e38ad1a7135c1d452",
+      "bytes": 2777
+    },
+    {
+      "path": "backroom_08_amphitheater/validate_blend.py",
+      "sha256": "34ca685fbf4aa500ffd32d407fddac99e207bac00fd8bd3496f8bbaa78a24bb5",
+      "bytes": 1094
+    },
+    {
+      "path": "backroom_08_amphitheater/views/01-front.svg",
+      "sha256": "bd0061c2c79780a99d5001402e2e42161d3807fa4e7b9f3dd3638c3cb12d5808",
+      "bytes": 30810
+    },
+    {
+      "path": "backroom_08_amphitheater/views/02-rear.svg",
+      "sha256": "506b11d82f126ed6df3b451fbdeae4097a3863f4fa0fd85929bf0862e3eb5e05",
+      "bytes": 30804
+    },
+    {
+      "path": "backroom_08_amphitheater/views/03-side.svg",
+      "sha256": "0e974e9e27aa9bc7bb02c5b5ed47db38fc5c32cd721d83eede61744321aceac8",
+      "bytes": 31127
+    },
+    {
+      "path": "backroom_08_amphitheater/views/04-top.svg",
+      "sha256": "391480b1d9848adb348aece9ef93cf0d4605e5e47064567c7c658105692f5525",
+      "bytes": 29604
+    },
+    {
+      "path": "backroom_08_amphitheater/views/05-isometric.svg",
+      "sha256": "da81a662b60cec5fa7eed2f282f9a281a1607e082bd28fda8eccbc31111fca2f",
+      "bytes": 71750
+    },
+    {
+      "path": "backroom_08_amphitheater/views/06-occupied-cutaway.svg",
+      "sha256": "018b9618b0cc585f06a2520a4c1790e2e592bb347b36359fb58fe67502f11eba",
+      "bytes": 96464
+    },
+    {
+      "path": "backroom_08_amphitheater/views/07-workfaces.svg",
+      "sha256": "d3208d36ad6cea540a3618168f2fdcad96c1e04f08b4aa2a59fafbd8fbea8589",
+      "bytes": 19840
+    },
+    {
+      "path": "backroom_08_amphitheater/views/08-service-section.svg",
+      "sha256": "369cf33971463f85eb7bc5f4bd1d43a7fa974e70bd52b9fd9ea17cdfc1604050",
+      "bytes": 8237
+    },
+    {
+      "path": "backroom_09_galley/SHA256SUMS",
+      "sha256": "93a30652a0999522eada77365c1e1a64bb4687f62844e57d536190a7a4b5a9c3",
+      "bytes": 2121
+    },
+    {
+      "path": "backroom_09_galley/audit-blend.py",
+      "sha256": "3a12ad4589350288ea6783f4596be42294810d9544ba5e5511884ed7c1fe52fb",
+      "bytes": 1902
+    },
+    {
+      "path": "backroom_09_galley/brief.md",
+      "sha256": "0742b56c7c5957f8b9ca645244053c636d403f7ee1f341cec4c2c766b2cfd5fd",
+      "bytes": 4618
+    },
+    {
+      "path": "backroom_09_galley/build.py",
+      "sha256": "347517970b1f2e73d4bf5c20541d3f8924a7a131d11590edbef76ae7f1710473",
+      "bytes": 12838
+    },
+    {
+      "path": "backroom_09_galley/galley.blend",
+      "sha256": "0662a04ea46be773357881200037f177dcd2552b228494ef33d36889912f0af5",
+      "bytes": 158732
+    },
+    {
+      "path": "backroom_09_galley/requirements.json",
+      "sha256": "8d049192f2766ff1e5e03fc39b1936ab9f0a750e00c48d63d04ba341f9e0b8a9",
+      "bytes": 22551
+    },
+    {
+      "path": "backroom_09_galley/review.md",
+      "sha256": "ffe14b43bca0ba1f5ab1d5b61840ffdf3bdbe051925ab8d776a34632506ce1ed",
+      "bytes": 3554
+    },
+    {
+      "path": "backroom_09_galley/scene-audit.json",
+      "sha256": "2f024b68a889e0d813b248cf941d2fb85e79c2174d031c5da681a7c15f2bf37a",
+      "bytes": 180
+    },
+    {
+      "path": "backroom_09_galley/sheets.py",
+      "sha256": "2dd93ba57f083f5ddeba1097dca532e6147d7dfa86bd045d02d31e28dd13b751",
+      "bytes": 6080
+    },
+    {
+      "path": "backroom_09_galley/verify.py",
+      "sha256": "d560d7971b378e4080734c1020757a5ce9766eef73c30c6fca497a6d23d96189",
+      "bytes": 1610
+    },
+    {
+      "path": "backroom_09_galley/views/evidence-detail.jpg",
+      "sha256": "fd98a7e9947f80096dd9fd65014028d2d4250ddc35974b82b67a250a955adb3c",
+      "bytes": 72420
+    },
+    {
+      "path": "backroom_09_galley/views/evidence-detail.svg",
+      "sha256": "ecf0d11ff51e85c4e8e78024a754e44c12e0c612a0959ffafd3dc7b3b27451a7",
+      "bytes": 99489
+    },
+    {
+      "path": "backroom_09_galley/views/front.jpg",
+      "sha256": "98bd359cc0b8e8799835d98589d7be8c416fb1b91ff3d8fb26860e746c4be26e",
+      "bytes": 43798
+    },
+    {
+      "path": "backroom_09_galley/views/front.svg",
+      "sha256": "d46890a015b6f9a469a0c28c810cade79b98e4c1144602579a1b8735b9034b7d",
+      "bytes": 60894
+    },
+    {
+      "path": "backroom_09_galley/views/hood-detail.jpg",
+      "sha256": "e195a17f2f698ce44341eac2a220526155dc091c208e356d573448e69299dd22",
+      "bytes": 65164
+    },
+    {
+      "path": "backroom_09_galley/views/hood-detail.svg",
+      "sha256": "78206b452f0afe98de482fa9b3531bc9a85f2758ef5f154d4283f679f8610554",
+      "bytes": 89174
+    },
+    {
+      "path": "backroom_09_galley/views/isometric.jpg",
+      "sha256": "aa358dc6ccb0bf8bc8d3563fdf2dd50833faccf23da812cb72bcb7bb7cb1e3a4",
+      "bytes": 37388
+    },
+    {
+      "path": "backroom_09_galley/views/isometric.svg",
+      "sha256": "5368d07a016a1e913cad72f9ba95db2aeebaa90d26e183db9bfe07dd5a832bb5",
+      "bytes": 51149
+    },
+    {
+      "path": "backroom_09_galley/views/occupied-cutaway.jpg",
+      "sha256": "dd1c907cecb1e1330791bfe207a3424e5fad4df6c63954576cf2771f006e5d6a",
+      "bytes": 55654
+    },
+    {
+      "path": "backroom_09_galley/views/occupied-cutaway.svg",
+      "sha256": "d74748d4c5726710664e7023e2dd66ffad6ecfaf0190e43bdc92f37d01e5a162",
+      "bytes": 76805
+    },
+    {
+      "path": "backroom_09_galley/views/rear.jpg",
+      "sha256": "6960c9f8feb8a2a521e346a00cd6e905bac95956f9a9d6867aae6980d7c15cba",
+      "bytes": 20310
+    },
+    {
+      "path": "backroom_09_galley/views/rear.svg",
+      "sha256": "0c96640b9c7b4453d39b1e767abd9532673f3549894526288b0e45d21096a466",
+      "bytes": 29566
+    },
+    {
+      "path": "backroom_09_galley/views/side.jpg",
+      "sha256": "57378cdda8be46883d1ba48ebee3fe58bf6a74becdf2b7005ee17759afb37af8",
+      "bytes": 23660
+    },
+    {
+      "path": "backroom_09_galley/views/side.svg",
+      "sha256": "e1896e8d08ce3ca40ab62c999cb3e2aa0aea8f4273965627af6f154c8a35259f",
+      "bytes": 34040
+    },
+    {
+      "path": "backroom_09_galley/views/top.jpg",
+      "sha256": "b36b07f30c6bd7bd85fae07282a946aea86da360c14ed94266191c097a8470b9",
+      "bytes": 22868
+    },
+    {
+      "path": "backroom_09_galley/views/top.svg",
+      "sha256": "0fbd2ede701001eb93b4da4f23e662e81f06cb52df462687883a833abaa758fb",
+      "bytes": 32975
+    },
+    {
+      "path": "backroom_10_observatory/SHA256SUMS",
+      "sha256": "2710378ebb502fb90375cf9086e95195bfdf1a16777a6285918314317d9d45fd",
+      "bytes": 1935
+    },
+    {
+      "path": "backroom_10_observatory/brief.md",
+      "sha256": "b34757545b950b739f78d56c4bd220bf4e400a3c59e708a94f1859b28cdaf7ac",
+      "bytes": 3012
+    },
+    {
+      "path": "backroom_10_observatory/build.py",
+      "sha256": "5710ed4f49ea4c66bdc749697f3f927f2fda75f4797869de5b0f899968378ace",
+      "bytes": 15787
+    },
+    {
+      "path": "backroom_10_observatory/observatory-schematic.blend",
+      "sha256": "630200bea0629e387f6b556b6275ba8c638dd07b50b34e35196001315a2ce4a7",
+      "bytes": 169360
+    },
+    {
+      "path": "backroom_10_observatory/requirements.json",
+      "sha256": "8493894be359d58b98e06857d7e4c3bbd20f7bc74799d564776f18f81d32b41e",
+      "bytes": 21776
+    },
+    {
+      "path": "backroom_10_observatory/review.md",
+      "sha256": "263760516bd9ebd7c242c22da131ff561bf56118f3c6bbdacbf75a3c5a9ed42f",
+      "bytes": 3063
+    },
+    {
+      "path": "backroom_10_observatory/verification.txt",
+      "sha256": "c080e7e73087fc9630af3c3b9357fc3982d633f4b3e244fad1aabc8cb1415378",
+      "bytes": 277
+    },
+    {
+      "path": "backroom_10_observatory/verify.py",
+      "sha256": "696d886e2a161aa57e9ee69d1ffe720fa61c8ab4dd158cdff2f75c3f8748dccb",
+      "bytes": 2828
+    },
+    {
+      "path": "backroom_10_observatory/views/front.png",
+      "sha256": "7896591cdad6a720ad7eb018d3f19961e2b6e8625208b0dc44440aee6b936ae3",
+      "bytes": 38227
+    },
+    {
+      "path": "backroom_10_observatory/views/front.svg",
+      "sha256": "9dc6ece4ba4d85ba764089f0be5e62a5725f2c1b35e0e6a59353d9af4fcd557e",
+      "bytes": 293043
+    },
+    {
+      "path": "backroom_10_observatory/views/gov-detail.png",
+      "sha256": "596ecb3f3370fa974df84f0b8f3204b554f1ecb7f89a6226bb2e1aa7bb93b732",
+      "bytes": 67449
+    },
+    {
+      "path": "backroom_10_observatory/views/gov-detail.svg",
+      "sha256": "ce291df23269205c6aeac7e232d558a4a22964ff90ef0bbd2a1818ecb887c0bd",
+      "bytes": 5957
+    },
+    {
+      "path": "backroom_10_observatory/views/isometric.png",
+      "sha256": "f39c202dd7bc659e364c538e27e6259125fd74624e8be2101ce787209b20d641",
+      "bytes": 89632
+    },
+    {
+      "path": "backroom_10_observatory/views/isometric.svg",
+      "sha256": "e5978176db1526bc6a62e387d2728bdac4e834bc176351270b873597d0dfa0f3",
+      "bytes": 273955
+    },
+    {
+      "path": "backroom_10_observatory/views/occupied-cutaway.png",
+      "sha256": "c62ce5df988ab4e94c822bb2dc420037688ce279c62385a0521d72d3cf3588ff",
+      "bytes": 118404
+    },
+    {
+      "path": "backroom_10_observatory/views/occupied-cutaway.svg",
+      "sha256": "a98b59b49884b98741ee7c897f9ebfd0d229f82e414f388d842eb7c08a7dd918",
+      "bytes": 258066
+    },
+    {
+      "path": "backroom_10_observatory/views/rear.png",
+      "sha256": "1c0e57e0884ab329e59dba082ac347e1032c7151704d849e4e0ea9cd6ca68bc6",
+      "bytes": 35996
+    },
+    {
+      "path": "backroom_10_observatory/views/rear.svg",
+      "sha256": "793697908c3f2110a739b1f10621d9dce71e49ce8e47c9f05ec57b171d046530",
+      "bytes": 293056
+    },
+    {
+      "path": "backroom_10_observatory/views/side.png",
+      "sha256": "3314e595cfa8d24acf4de303945a500ed59b1ea5b3ff1c10e3010494841e53dc",
+      "bytes": 45647
+    },
+    {
+      "path": "backroom_10_observatory/views/side.svg",
+      "sha256": "da6c1f7ce119e335ffb9bd1cbf07bee78c9fc1f8d2707185a536809a842b7cab",
+      "bytes": 296969
+    },
+    {
+      "path": "backroom_10_observatory/views/top.png",
+      "sha256": "f6d8b619f98fd768727cfee78eef1e63e74c733af65bffa2ea3412c65a13cc75",
+      "bytes": 45012
+    },
+    {
+      "path": "backroom_10_observatory/views/top.svg",
+      "sha256": "31e4e0df02d2c72bc189fbee1cd7145009fec09f4819035bb60c786b226f21d7",
+      "bytes": 336038
+    },
+    {
+      "path": "backroom_10_observatory/views/workstations-detail.png",
+      "sha256": "28b2f5e60b357ef823e375806dfae8b9fc5b47999fb2ef68cfc07308bc00ad32",
+      "bytes": 51064
+    },
+    {
+      "path": "backroom_10_observatory/views/workstations-detail.svg",
+      "sha256": "3d8ec5d5bd203c0bb33ef62aa36cee0414a716c9d822c957b6c0529b7d9d523b",
+      "bytes": 34586
+    },
+    {
+      "path": "backroom_11_arena/arena.blend",
+      "sha256": "ca2469c90cdb5f18f8f0763e7250a4e4d630118a778f29651cab0510b4f673c7",
+      "bytes": 128887
+    },
+    {
+      "path": "backroom_11_arena/brief.md",
+      "sha256": "720c79622358f41149cffac5b42321c7907d110fbedc1e08d708ab8e125bf6d8",
+      "bytes": 4264
+    },
+    {
+      "path": "backroom_11_arena/qualification.json",
+      "sha256": "c5efeceddecd8382e0e37d910cd69b9a25d613f64188587b12062309b9e4ed55",
+      "bytes": 5979
+    },
+    {
+      "path": "backroom_11_arena/requirements.json",
+      "sha256": "ac80540ade53e2459fc90f9aba04b0ec8f043d9febd0811dc2343a92ca9eb903",
+      "bytes": 11688
+    },
+    {
+      "path": "backroom_11_arena/review.md",
+      "sha256": "26419a3dc779e75586e248a661899b0fc5a1aa4a6a6ef2ffc0d659b126d444fe",
+      "bytes": 2706
+    },
+    {
+      "path": "backroom_11_arena/source/audit_blend.py",
+      "sha256": "79e6bd263467f9646455183c922433fc5278ada87d7baa39e4fde76d9532c56f",
+      "bytes": 2318
+    },
+    {
+      "path": "backroom_11_arena/source/bind_source.py",
+      "sha256": "6755e12d29f9228157669bdade09f2436df5a206afd00ad11ded0cf1997da2f3",
+      "bytes": 3283
+    },
+    {
+      "path": "backroom_11_arena/source/build_arena.py",
+      "sha256": "8da26ef3720187085ffa2591082e76441ba55520cd6892d8b118c14f171bc2d6",
+      "bytes": 15550
+    },
+    {
+      "path": "backroom_11_arena/views/cutaway.png",
+      "sha256": "f7de58e3e34af821e9e2d382338418e7a899db5b04c871ffd57237130f528451",
+      "bytes": 275512
+    },
+    {
+      "path": "backroom_11_arena/views/cutaway.svg",
+      "sha256": "40bf6dad15ea6555fe9e82d22a26e19624432b273b89ea581d817df229e5f6c5",
+      "bytes": 59363
+    },
+    {
+      "path": "backroom_11_arena/views/detail.png",
+      "sha256": "941ac917e82d186554ec7a0f2fd1821ee2cabfe56d8e007138533eda2f01f210",
+      "bytes": 185070
+    },
+    {
+      "path": "backroom_11_arena/views/detail.svg",
+      "sha256": "5537e8cadd2c273f791184aaeda986308658c314451f7b617627e670d1e24c3e",
+      "bytes": 21401
+    },
+    {
+      "path": "backroom_11_arena/views/front.png",
+      "sha256": "00265ad674a37e8a3894ee4b841e49fe85693146bc5c3368691c9aad63c6667c",
+      "bytes": 134959
+    },
+    {
+      "path": "backroom_11_arena/views/front.svg",
+      "sha256": "ea6fd1de7f8d0500036be0dc9c43c29d9b3ed74302db9b2a4544ae1afb9c24e2",
+      "bytes": 25940
+    },
+    {
+      "path": "backroom_11_arena/views/isometric.png",
+      "sha256": "2152d40906e74d063605f7a07c3999a751017f3a9b350d92c56ff13a3de5b89a",
+      "bytes": 252664
+    },
+    {
+      "path": "backroom_11_arena/views/isometric.svg",
+      "sha256": "b58da6c39f8783a4284e2c6cb905d596ebb0c3c9d52a5b203116613d156c8b15",
+      "bytes": 59218
+    },
+    {
+      "path": "backroom_11_arena/views/rear.png",
+      "sha256": "3ca1085eb1c422890bb1d0163a87d7834a0bde25c719754bba5777314d3f0a37",
+      "bytes": 131577
+    },
+    {
+      "path": "backroom_11_arena/views/rear.svg",
+      "sha256": "994b4ac66680b53fd1b4b9fc0774cd278c7a8cb93da8858dbf050f13b468bd33",
+      "bytes": 26522
+    },
+    {
+      "path": "backroom_11_arena/views/side.png",
+      "sha256": "5fd1eb5b9ea92051c613ac4ea5797ec19cbaceebbbac24874ec777925376bc1f",
+      "bytes": 144289
+    },
+    {
+      "path": "backroom_11_arena/views/side.svg",
+      "sha256": "5f3c3633e3a2a8e693b732f6b54a8801b50756c8c0bfb3c9e862075a0e18e19e",
+      "bytes": 24269
+    },
+    {
+      "path": "backroom_11_arena/views/top.png",
+      "sha256": "5eaae5c4ba10fcdcc533d2d2b29318ffbec1956d9696b6998f9d912a9a2c28e5",
+      "bytes": 128114
+    },
+    {
+      "path": "backroom_11_arena/views/top.svg",
+      "sha256": "f9060b5550a3a09f9972f8b2a401bf180a4f12f140269fcf2cf8f9c615b62ab4",
+      "bytes": 24180
+    },
+    {
+      "path": "editable-audits/backroom_07_acoustic.json",
+      "sha256": "30ce1704fc16476c161c3a59de6847c3800b6949c4e93773295f95f7ca7c6938",
+      "bytes": 1118
+    },
+    {
+      "path": "editable-audits/backroom_08_amphitheater.json",
+      "sha256": "bbc4fc47ed0bf7f3f3e92d002c5a5a90d2b3003d126e59a7003e465e6e20f1e4",
+      "bytes": 1126
+    },
+    {
+      "path": "editable-audits/backroom_09_galley.json",
+      "sha256": "56df9b6b7e30526c2587d1cf93dd86e589bb3d1d7ac0578ce62d72ab3d6344ad",
+      "bytes": 1107
+    },
+    {
+      "path": "editable-audits/backroom_10_observatory.json",
+      "sha256": "3025a3215f7751a9b33ccc307eea11fe17c415dbebee24f627ba759d8419d158",
+      "bytes": 1117
+    },
+    {
+      "path": "editable-audits/backroom_11_arena.json",
+      "sha256": "d832a75304d937a5ab79265095b8b8a9e268608f9cb9cdd3c5b77cfe1504e290",
+      "bytes": 1110
+    },
+    {
+      "path": "inspect_editable.py",
+      "sha256": "e87d98e2abb0e2cab2b9c52af77a25e3a3f32d3638677676abb6ba6065cd86f5",
+      "bytes": 2495
+    },
+    {
+      "path": "make_review_board.py",
+      "sha256": "d8db4b5fa86cd2a702e48673abf9bc130e11bbd4616cc5bd529bff40c28b353d",
+      "bytes": 2526
+    },
+    {
+      "path": "review-board.jpg",
+      "sha256": "c04e8b50313fda2e7858384d198a80bebc1b8459dc8fdb040e8e2c0fa908ad58",
+      "bytes": 273711
+    },
+    {
+      "path": "source-bindings.json",
+      "sha256": "54646dbd408a72cdb3e205888dc94abee243d8733bb5a49ef371206e694a9d16",
+      "bytes": 116970
+    },
+    {
+      "path": "verify_packets.py",
+      "sha256": "d20a56c1d7fac535e25cd6a29ada5c2514f0cb4db127dfc131c6b351f3577508",
+      "bytes": 10926
+    }
+  ]
+}

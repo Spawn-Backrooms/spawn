@@ -1,0 +1,2430 @@
+{
+  "format": "spawn-observatory.catalog-plan/v1",
+  "revision": "catalog-v1",
+  "status": "authored-design-proposal",
+  "sourcePins": [
+    {
+      "id": "catalogue",
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "bytes": 4586,
+      "sha256": "309d354a9f46fa2aac4600bda1d999d41262932e5033621841b7b69ee9c1e1bc"
+    },
+    {
+      "id": "atlas",
+      "path": "web/fixtures/bull-atlas.v1.json",
+      "bytes": 77598,
+      "sha256": "d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c"
+    },
+    {
+      "id": "metadata",
+      "path": "web/fixtures/atlas-metadata.v1.json",
+      "bytes": 211980,
+      "sha256": "4ce5e867a7b788e53c2ddc2fe8e635c5225e1a3f088158ba6eb04bfb4639215b"
+    },
+    {
+      "id": "registry",
+      "path": "authoring/asset-registry.json",
+      "bytes": 31049,
+      "sha256": "cb026a1992776d9983014b4ccfb407f39a8270d246cc55b46326f805d1a4079d"
+    },
+    {
+      "id": "prompts",
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+      "bytes": 5666,
+      "sha256": "a1920fe2f26e43af3550c5543ef00d2109e03638bf36d2110063921133771c13"
+    },
+    {
+      "id": "derivatives",
+      "path": "authoring/catalog_work/derivatives.json",
+      "bytes": 1482,
+      "sha256": "7c2c7e076f9b0444ca2bb6a75d8130352768b15d7b7939e2abe71b3c36f3959b"
+    },
+    {
+      "id": "artSpec",
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+      "bytes": 8510,
+      "sha256": "c45454b143942a934ed8d4fd8a71d4322218892872a0f61fdb74eb9d3efb1143"
+    },
+    {
+      "id": "publicDisplay",
+      "path": "coverage/sources/public-catalog/backrooms-rendered.html",
+      "bytes": 38985,
+      "sha256": "af463775938c05aa6464bf1d1b05ef4cfb2fbddf6c7ad86fea0e11fc35498f80"
+    }
+  ],
+  "interpretation": "A model candidate is neither an approved production asset nor an installed room. Source delivery status is historical and independent from actual candidate exports.",
+  "materialDecision": {
+    "baseline": "neutral stone, natural nonemissive copper and SPAWN green",
+    "canonicalGreen": "#4CFFA9",
+    "alternatePackPaletteAccepted": false,
+    "ownerIssue": 841
+  },
+  "counts": {
+    "sourceProposals": 37,
+    "authoredDerivatives": 3,
+    "totalCandidates": 40,
+    "expectedLODOutputs": 120,
+    "sharedKitEntries": 12,
+    "shellFamilies": 10,
+    "privateVariants": 1,
+    "nativeHeroProposals": 11,
+    "launchpadProposals": 3,
+    "preservedMasters": 4
+  },
+  "referenceGaps": [
+    {
+      "id": "grain-restoration-reference",
+      "sourcePromptId": "backroom_grain02_restoration",
+      "status": "source-sheet-not-supplied",
+      "ownerIssue": 843
+    },
+    {
+      "id": "protocol-hardware-reference",
+      "sourcePromptId": "kit_protocol_v2_hardware",
+      "status": "source-sheet-not-supplied",
+      "ownerIssue": 843
+    },
+    {
+      "id": "workspace-units-reference",
+      "sourcePromptId": "kit_workspace_interior_units",
+      "status": "source-sheet-not-supplied",
+      "ownerIssue": 843
+    }
+  ],
+  "promptOnlyFamilies": [
+    "backroom_07_acoustic",
+    "backroom_08_amphitheater",
+    "backroom_09_galley",
+    "backroom_10_observatory",
+    "backroom_11_arena"
+  ],
+  "stageTrackPolicy": {
+    "sourceKitId": "INT_StageTrack_4Step",
+    "sourceSlots": 4,
+    "allowedBlueprintStageCounts": [
+      3,
+      4,
+      5
+    ],
+    "derivativeAssets": {
+      "3": "derived_INT_StageTrack_3Step",
+      "5": "derived_INT_StageTrack_5Step"
+    },
+    "policy": "The four-pad source kit and explicit three-/five-pad derivatives supply matching candidate units. Exact stage identity, placement, interaction and participant bindings still require blueprint-specific integration.",
+    "ownerIssue": 849
+  },
+  "portRoles": {
+    "IN": "PORT_IN_ReceiptAirlock",
+    "OUT": "PORT_OUT_ReverseIris",
+    "ECON": "PORT_ECON_ThreeLedger",
+    "GOV": "PORT_GOV_StewardCrown"
+  },
+  "zones": [
+    "memory",
+    "stewardship",
+    "work",
+    "exchange",
+    "resources"
+  ],
+  "assets": [
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "PORT_IN_ReceiptAirlock",
+      "proposalId": "production-pack-v2/PORT_IN_ReceiptAirlock",
+      "candidateAssetId": "catalog-v1/PORT_IN_ReceiptAirlock",
+      "category": "ExchangePort",
+      "sourceRow": {
+        "asset_id": "PORT_IN_ReceiptAirlock",
+        "tier": "Tier1_Kit",
+        "category": "ExchangePort",
+        "district": "shared",
+        "footprint_m": "1.15x1.80x1.05",
+        "lod0_tris_max": "8000",
+        "lod1_tris_max": "2500",
+        "lod2_tris_max": "500",
+        "trim_sheets": "TRIM_02+ATLAS_04",
+        "turnaround_status": "READY_asset-07",
+        "gate": "Gate2"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "READY_asset-07",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-07-kit-exchange-ports.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/PORT_IN_ReceiptAirlock/lod0.glb",
+        "web/assets/catalog-v1/PORT_IN_ReceiptAirlock/lod1.glb",
+        "web/assets/catalog-v1/PORT_IN_ReceiptAirlock/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 8000,
+        "lod1": 2500,
+        "lod2": 500
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "PORT_OUT_ReverseIris",
+      "proposalId": "production-pack-v2/PORT_OUT_ReverseIris",
+      "candidateAssetId": "catalog-v1/PORT_OUT_ReverseIris",
+      "category": "ExchangePort",
+      "sourceRow": {
+        "asset_id": "PORT_OUT_ReverseIris",
+        "tier": "Tier1_Kit",
+        "category": "ExchangePort",
+        "district": "shared",
+        "footprint_m": "1.40x1.20x2.30",
+        "lod0_tris_max": "9000",
+        "lod1_tris_max": "2800",
+        "lod2_tris_max": "600",
+        "trim_sheets": "TRIM_02+ATLAS_04",
+        "turnaround_status": "READY_asset-07",
+        "gate": "Gate2"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "READY_asset-07",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-07-kit-exchange-ports.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/PORT_OUT_ReverseIris/lod0.glb",
+        "web/assets/catalog-v1/PORT_OUT_ReverseIris/lod1.glb",
+        "web/assets/catalog-v1/PORT_OUT_ReverseIris/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 9000,
+        "lod1": 2800,
+        "lod2": 600
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "PORT_ECON_ThreeLedger",
+      "proposalId": "production-pack-v2/PORT_ECON_ThreeLedger",
+      "candidateAssetId": "catalog-v1/PORT_ECON_ThreeLedger",
+      "category": "ExchangePort",
+      "sourceRow": {
+        "asset_id": "PORT_ECON_ThreeLedger",
+        "tier": "Tier1_Kit",
+        "category": "ExchangePort",
+        "district": "shared",
+        "footprint_m": "2.20x1.35x0.85",
+        "lod0_tris_max": "10000",
+        "lod1_tris_max": "3000",
+        "lod2_tris_max": "650",
+        "trim_sheets": "TRIM_01+TRIM_03+ATLAS_04",
+        "turnaround_status": "PROMPT_READY",
+        "gate": "Gate3"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "PROMPT_READY",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+        "classification": "source-specification; new geometry is an authored concept",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/PORT_ECON_ThreeLedger/lod0.glb",
+        "web/assets/catalog-v1/PORT_ECON_ThreeLedger/lod1.glb",
+        "web/assets/catalog-v1/PORT_ECON_ThreeLedger/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 10000,
+        "lod1": 3000,
+        "lod2": 650
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "PORT_GOV_StewardCrown",
+      "proposalId": "production-pack-v2/PORT_GOV_StewardCrown",
+      "candidateAssetId": "catalog-v1/PORT_GOV_StewardCrown",
+      "category": "ExchangePort",
+      "sourceRow": {
+        "asset_id": "PORT_GOV_StewardCrown",
+        "tier": "Tier1_Kit",
+        "category": "ExchangePort",
+        "district": "shared",
+        "footprint_m": "1.20x1.05x1.20",
+        "lod0_tris_max": "6000",
+        "lod1_tris_max": "1800",
+        "lod2_tris_max": "400",
+        "trim_sheets": "TRIM_02+ATLAS_04",
+        "turnaround_status": "READY_asset-07",
+        "gate": "Gate2"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "READY_asset-07",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-07-kit-exchange-ports.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/PORT_GOV_StewardCrown/lod0.glb",
+        "web/assets/catalog-v1/PORT_GOV_StewardCrown/lod1.glb",
+        "web/assets/catalog-v1/PORT_GOV_StewardCrown/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 6000,
+        "lod1": 1800,
+        "lod2": 400
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "ART_ExchangeBriefCapsule",
+      "proposalId": "production-pack-v2/ART_ExchangeBriefCapsule",
+      "candidateAssetId": "catalog-v1/ART_ExchangeBriefCapsule",
+      "category": "ProtocolArtifact",
+      "sourceRow": {
+        "asset_id": "ART_ExchangeBriefCapsule",
+        "tier": "Tier1_Kit",
+        "category": "ProtocolArtifact",
+        "district": "shared",
+        "footprint_m": "0.42x0.14x0.42",
+        "lod0_tris_max": "2500",
+        "lod1_tris_max": "800",
+        "lod2_tris_max": "200",
+        "trim_sheets": "TRIM_02+ATLAS_04",
+        "turnaround_status": "PROMPT_READY",
+        "gate": "Gate3"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "PROMPT_READY",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+        "classification": "source-specification; new geometry is an authored concept",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/ART_ExchangeBriefCapsule/lod0.glb",
+        "web/assets/catalog-v1/ART_ExchangeBriefCapsule/lod1.glb",
+        "web/assets/catalog-v1/ART_ExchangeBriefCapsule/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 2500,
+        "lod1": 800,
+        "lod2": 200
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "ART_MethodCartridge",
+      "proposalId": "production-pack-v2/ART_MethodCartridge",
+      "candidateAssetId": "catalog-v1/ART_MethodCartridge",
+      "category": "ProtocolArtifact",
+      "sourceRow": {
+        "asset_id": "ART_MethodCartridge",
+        "tier": "Tier1_Kit",
+        "category": "ProtocolArtifact",
+        "district": "shared",
+        "footprint_m": "0.55x0.28x0.35",
+        "lod0_tris_max": "3500",
+        "lod1_tris_max": "1000",
+        "lod2_tris_max": "250",
+        "trim_sheets": "TRIM_02+ATLAS_04",
+        "turnaround_status": "PROMPT_READY",
+        "gate": "Gate3"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "PROMPT_READY",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+        "classification": "source-specification; new geometry is an authored concept",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/ART_MethodCartridge/lod0.glb",
+        "web/assets/catalog-v1/ART_MethodCartridge/lod1.glb",
+        "web/assets/catalog-v1/ART_MethodCartridge/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 3500,
+        "lod1": 1000,
+        "lod2": 250
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "PROP_ThreeStateStasisPod",
+      "proposalId": "production-pack-v2/PROP_ThreeStateStasisPod",
+      "candidateAssetId": "catalog-v1/PROP_ThreeStateStasisPod",
+      "category": "GovernanceProp",
+      "sourceRow": {
+        "asset_id": "PROP_ThreeStateStasisPod",
+        "tier": "Tier1_Kit",
+        "category": "GovernanceProp",
+        "district": "shared",
+        "footprint_m": "1.60x2.10x1.60",
+        "lod0_tris_max": "7000",
+        "lod1_tris_max": "2000",
+        "lod2_tris_max": "450",
+        "trim_sheets": "TRIM_02+ATLAS_04",
+        "turnaround_status": "PROMPT_READY",
+        "gate": "Gate3"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "PROMPT_READY",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+        "classification": "source-specification; new geometry is an authored concept",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/PROP_ThreeStateStasisPod/lod0.glb",
+        "web/assets/catalog-v1/PROP_ThreeStateStasisPod/lod1.glb",
+        "web/assets/catalog-v1/PROP_ThreeStateStasisPod/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 7000,
+        "lod1": 2000,
+        "lod2": 450
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "PROP_FirewallEmitter",
+      "proposalId": "production-pack-v2/PROP_FirewallEmitter",
+      "candidateAssetId": "catalog-v1/PROP_FirewallEmitter",
+      "category": "GovernanceProp",
+      "sourceRow": {
+        "asset_id": "PROP_FirewallEmitter",
+        "tier": "Tier1_Kit",
+        "category": "GovernanceProp",
+        "district": "shared",
+        "footprint_m": "0.55x2.20x0.55",
+        "lod0_tris_max": "3000",
+        "lod1_tris_max": "900",
+        "lod2_tris_max": "200",
+        "trim_sheets": "TRIM_02+ATLAS_04",
+        "turnaround_status": "READY_asset-08",
+        "gate": "Gate2"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "READY_asset-08",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-08-kit-agents-and-firewall.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/PROP_FirewallEmitter/lod0.glb",
+        "web/assets/catalog-v1/PROP_FirewallEmitter/lod1.glb",
+        "web/assets/catalog-v1/PROP_FirewallEmitter/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 3000,
+        "lod1": 900,
+        "lod2": 200
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "INT_StewardConsole",
+      "proposalId": "production-pack-v2/INT_StewardConsole",
+      "candidateAssetId": "catalog-v1/INT_StewardConsole",
+      "category": "InteriorUnit",
+      "sourceRow": {
+        "asset_id": "INT_StewardConsole",
+        "tier": "Tier1_Kit",
+        "category": "InteriorUnit",
+        "district": "shared",
+        "footprint_m": "1.10x1.35x0.80",
+        "lod0_tris_max": "5500",
+        "lod1_tris_max": "1500",
+        "lod2_tris_max": "300",
+        "trim_sheets": "TRIM_01+TRIM_02+ATLAS_04",
+        "turnaround_status": "PROMPT_READY",
+        "gate": "Gate3"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "PROMPT_READY",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+        "classification": "source-specification; new geometry is an authored concept",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/INT_StewardConsole/lod0.glb",
+        "web/assets/catalog-v1/INT_StewardConsole/lod1.glb",
+        "web/assets/catalog-v1/INT_StewardConsole/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 5500,
+        "lod1": 1500,
+        "lod2": 300
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "INT_StageTrack_4Step",
+      "proposalId": "production-pack-v2/INT_StageTrack_4Step",
+      "candidateAssetId": "catalog-v1/INT_StageTrack_4Step",
+      "category": "InteriorUnit",
+      "sourceRow": {
+        "asset_id": "INT_StageTrack_4Step",
+        "tier": "Tier1_Kit",
+        "category": "InteriorUnit",
+        "district": "shared",
+        "footprint_m": "3.80x0.45x1.10",
+        "lod0_tris_max": "6500",
+        "lod1_tris_max": "1800",
+        "lod2_tris_max": "350",
+        "trim_sheets": "TRIM_02+ATLAS_04",
+        "turnaround_status": "PROMPT_READY",
+        "gate": "Gate3"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "PROMPT_READY",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+        "classification": "source-specification; new geometry is an authored concept",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/INT_StageTrack_4Step/lod0.glb",
+        "web/assets/catalog-v1/INT_StageTrack_4Step/lod1.glb",
+        "web/assets/catalog-v1/INT_StageTrack_4Step/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 6500,
+        "lod1": 1800,
+        "lod2": 350
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "PROP_BountyPylon",
+      "proposalId": "production-pack-v2/PROP_BountyPylon",
+      "candidateAssetId": "catalog-v1/PROP_BountyPylon",
+      "category": "WorkspaceProp",
+      "sourceRow": {
+        "asset_id": "PROP_BountyPylon",
+        "tier": "Tier1_Kit",
+        "category": "WorkspaceProp",
+        "district": "shared",
+        "footprint_m": "0.48x1.85x0.48",
+        "lod0_tris_max": "3000",
+        "lod1_tris_max": "900",
+        "lod2_tris_max": "200",
+        "trim_sheets": "TRIM_01+TRIM_02+ATLAS_04",
+        "turnaround_status": "PROMPT_READY",
+        "gate": "Gate3"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "PROMPT_READY",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+        "classification": "source-specification; new geometry is an authored concept",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/PROP_BountyPylon/lod0.glb",
+        "web/assets/catalog-v1/PROP_BountyPylon/lod1.glb",
+        "web/assets/catalog-v1/PROP_BountyPylon/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 3000,
+        "lod1": 900,
+        "lod2": 200
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "AGENT_Rig_Pack_3Bots",
+      "proposalId": "production-pack-v2/AGENT_Rig_Pack_3Bots",
+      "candidateAssetId": "catalog-v1/AGENT_Rig_Pack_3Bots",
+      "category": "Agents",
+      "sourceRow": {
+        "asset_id": "AGENT_Rig_Pack_3Bots",
+        "tier": "Tier1_Kit",
+        "category": "Agents",
+        "district": "shared",
+        "footprint_m": "1.65_max_h",
+        "lod0_tris_max": "18000",
+        "lod1_tris_max": "5000",
+        "lod2_tris_max": "900",
+        "trim_sheets": "TRIM_02+TRIM_03+ATLAS_04",
+        "turnaround_status": "READY_asset-08",
+        "gate": "Gate2"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "READY_asset-08",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-08-kit-agents-and-firewall.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/AGENT_Rig_Pack_3Bots/lod0.glb",
+        "web/assets/catalog-v1/AGENT_Rig_Pack_3Bots/lod1.glb",
+        "web/assets/catalog-v1/AGENT_Rig_Pack_3Bots/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 18000,
+        "lod1": 5000,
+        "lod2": 900
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "backroom_01_workshop",
+      "proposalId": "production-pack-v2/backroom_01_workshop",
+      "candidateAssetId": "catalog-v1/backroom_01_workshop",
+      "category": "ShellFamily",
+      "sourceRow": {
+        "asset_id": "backroom_01_workshop",
+        "tier": "Tier2_District",
+        "category": "ShellFamily",
+        "district": "engineering_making",
+        "footprint_m": "8.0x5.2x7.0",
+        "lod0_tris_max": "55000",
+        "lod1_tris_max": "12000",
+        "lod2_tris_max": "2200",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "READY_asset-01",
+        "gate": "Gate3"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "READY_asset-01",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-01-workshop-turnaround.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/backroom_01_workshop/lod0.glb",
+        "web/assets/catalog-v1/backroom_01_workshop/lod1.glb",
+        "web/assets/catalog-v1/backroom_01_workshop/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 55000,
+        "lod1": 12000,
+        "lod2": 2200
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "backroom_02_commerce",
+      "proposalId": "production-pack-v2/backroom_02_commerce",
+      "candidateAssetId": "catalog-v1/backroom_02_commerce",
+      "category": "ShellFamily",
+      "sourceRow": {
+        "asset_id": "backroom_02_commerce",
+        "tier": "Tier2_District",
+        "category": "ShellFamily",
+        "district": "commerce_finance",
+        "footprint_m": "8.4x6.2x8.4",
+        "lod0_tris_max": "48000",
+        "lod1_tris_max": "11000",
+        "lod2_tris_max": "2000",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "READY_asset-02",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "READY_asset-02",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-02-commerce-pyramid-turnaround.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/backroom_02_commerce/lod0.glb",
+        "web/assets/catalog-v1/backroom_02_commerce/lod1.glb",
+        "web/assets/catalog-v1/backroom_02_commerce/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 48000,
+        "lod1": 11000,
+        "lod2": 2000
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "backroom_03_cinema",
+      "proposalId": "production-pack-v2/backroom_03_cinema",
+      "candidateAssetId": "catalog-v1/backroom_03_cinema",
+      "category": "ShellFamily",
+      "sourceRow": {
+        "asset_id": "backroom_03_cinema",
+        "tier": "Tier2_District",
+        "category": "ShellFamily",
+        "district": "film_visual_art",
+        "footprint_m": "10.2x4.8x5.6",
+        "lod0_tris_max": "52000",
+        "lod1_tris_max": "11500",
+        "lod2_tris_max": "2100",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "READY_asset-03",
+        "gate": "Gate3"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "READY_asset-03",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-03-cinema-bay-turnaround.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/backroom_03_cinema/lod0.glb",
+        "web/assets/catalog-v1/backroom_03_cinema/lod1.glb",
+        "web/assets/catalog-v1/backroom_03_cinema/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 52000,
+        "lod1": 11500,
+        "lod2": 2100
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "backroom_04_research",
+      "proposalId": "production-pack-v2/backroom_04_research",
+      "candidateAssetId": "catalog-v1/backroom_04_research",
+      "category": "ShellFamily",
+      "sourceRow": {
+        "asset_id": "backroom_04_research",
+        "tier": "Tier2_District",
+        "category": "ShellFamily",
+        "district": "research_public_life",
+        "footprint_m": "7.8x6.0x7.8",
+        "lod0_tris_max": "54000",
+        "lod1_tris_max": "12000",
+        "lod2_tris_max": "2200",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "READY_asset-04",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "READY_asset-04",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-04-research-rotunda-turnaround.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/backroom_04_research/lod0.glb",
+        "web/assets/catalog-v1/backroom_04_research/lod1.glb",
+        "web/assets/catalog-v1/backroom_04_research/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 54000,
+        "lod1": 12000,
+        "lod2": 2200
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "backroom_05_simulation",
+      "proposalId": "production-pack-v2/backroom_05_simulation",
+      "candidateAssetId": "catalog-v1/backroom_05_simulation",
+      "category": "ShellFamily",
+      "sourceRow": {
+        "asset_id": "backroom_05_simulation",
+        "tier": "Tier2_District",
+        "category": "ShellFamily",
+        "district": "games_worlds",
+        "footprint_m": "8.6x5.4x7.4",
+        "lod0_tris_max": "50000",
+        "lod1_tris_max": "11000",
+        "lod2_tris_max": "2000",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "READY_asset-05",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "READY_asset-05",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-05-simulation-dome-turnaround.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/backroom_05_simulation/lod0.glb",
+        "web/assets/catalog-v1/backroom_05_simulation/lod1.glb",
+        "web/assets/catalog-v1/backroom_05_simulation/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 50000,
+        "lod1": 11000,
+        "lod2": 2000
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "backroom_06_vault",
+      "proposalId": "production-pack-v2/backroom_06_vault",
+      "candidateAssetId": "catalog-v1/backroom_06_vault",
+      "category": "PrivateVariant",
+      "sourceRow": {
+        "asset_id": "backroom_06_vault",
+        "tier": "Tier2_District",
+        "category": "PrivateVariant",
+        "district": "shared",
+        "footprint_m": "8.0x6.4x7.2",
+        "lod0_tris_max": "32000",
+        "lod1_tris_max": "8000",
+        "lod2_tris_max": "1500",
+        "trim_sheets": "TRIM_01+TRIM_02+ATLAS_04",
+        "turnaround_status": "READY_asset-06",
+        "gate": "Gate3"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "READY_asset-06",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-06-private-vault-turnaround.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": "Source sheet contains inconsistent port labels; use explicit IN/OUT/ECON/GOV contracts."
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/backroom_06_vault/lod0.glb",
+        "web/assets/catalog-v1/backroom_06_vault/lod1.glb",
+        "web/assets/catalog-v1/backroom_06_vault/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 32000,
+        "lod1": 8000,
+        "lod2": 1500
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "backroom_07_acoustic",
+      "proposalId": "production-pack-v2/backroom_07_acoustic",
+      "candidateAssetId": "catalog-v1/backroom_07_acoustic",
+      "category": "ShellFamily",
+      "sourceRow": {
+        "asset_id": "backroom_07_acoustic",
+        "tier": "Tier2_District",
+        "category": "ShellFamily",
+        "district": "writing_music",
+        "footprint_m": "8.4x5.2x6.8",
+        "lod0_tris_max": "48000",
+        "lod1_tris_max": "11000",
+        "lod2_tris_max": "2000",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "PROMPT_READY",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "PROMPT_READY",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+        "classification": "source-prompt-only; new geometry is an authored concept",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/backroom_07_acoustic/lod0.glb",
+        "web/assets/catalog-v1/backroom_07_acoustic/lod1.glb",
+        "web/assets/catalog-v1/backroom_07_acoustic/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 48000,
+        "lod1": 11000,
+        "lod2": 2000
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "backroom_08_amphitheater",
+      "proposalId": "production-pack-v2/backroom_08_amphitheater",
+      "candidateAssetId": "catalog-v1/backroom_08_amphitheater",
+      "category": "ShellFamily",
+      "sourceRow": {
+        "asset_id": "backroom_08_amphitheater",
+        "tier": "Tier2_District",
+        "category": "ShellFamily",
+        "district": "learning_reflection",
+        "footprint_m": "8.8x5.4x7.6",
+        "lod0_tris_max": "50000",
+        "lod1_tris_max": "11000",
+        "lod2_tris_max": "2000",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "PROMPT_READY",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "PROMPT_READY",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+        "classification": "source-prompt-only; new geometry is an authored concept",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/backroom_08_amphitheater/lod0.glb",
+        "web/assets/catalog-v1/backroom_08_amphitheater/lod1.glb",
+        "web/assets/catalog-v1/backroom_08_amphitheater/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 50000,
+        "lod1": 11000,
+        "lod2": 2000
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "backroom_09_galley",
+      "proposalId": "production-pack-v2/backroom_09_galley",
+      "candidateAssetId": "catalog-v1/backroom_09_galley",
+      "category": "ShellFamily",
+      "sourceRow": {
+        "asset_id": "backroom_09_galley",
+        "tier": "Tier2_District",
+        "category": "ShellFamily",
+        "district": "food_kitchens",
+        "footprint_m": "8.2x4.8x6.6",
+        "lod0_tris_max": "46000",
+        "lod1_tris_max": "10500",
+        "lod2_tris_max": "1900",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "PROMPT_READY",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "PROMPT_READY",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+        "classification": "source-prompt-only; new geometry is an authored concept",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/backroom_09_galley/lod0.glb",
+        "web/assets/catalog-v1/backroom_09_galley/lod1.glb",
+        "web/assets/catalog-v1/backroom_09_galley/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 46000,
+        "lod1": 10500,
+        "lod2": 1900
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "backroom_10_observatory",
+      "proposalId": "production-pack-v2/backroom_10_observatory",
+      "candidateAssetId": "catalog-v1/backroom_10_observatory",
+      "category": "ShellFamily",
+      "sourceRow": {
+        "asset_id": "backroom_10_observatory",
+        "tier": "Tier2_District",
+        "category": "ShellFamily",
+        "district": "travel_places",
+        "footprint_m": "8.6x5.8x7.4",
+        "lod0_tris_max": "52000",
+        "lod1_tris_max": "11500",
+        "lod2_tris_max": "2100",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "PROMPT_READY",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "PROMPT_READY",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+        "classification": "source-prompt-only; new geometry is an authored concept",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/backroom_10_observatory/lod0.glb",
+        "web/assets/catalog-v1/backroom_10_observatory/lod1.glb",
+        "web/assets/catalog-v1/backroom_10_observatory/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 52000,
+        "lod1": 11500,
+        "lod2": 2100
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "backroom_11_arena",
+      "proposalId": "production-pack-v2/backroom_11_arena",
+      "candidateAssetId": "catalog-v1/backroom_11_arena",
+      "category": "ShellFamily",
+      "sourceRow": {
+        "asset_id": "backroom_11_arena",
+        "tier": "Tier2_District",
+        "category": "ShellFamily",
+        "district": "sport_clubs",
+        "footprint_m": "9.6x5.0x7.2",
+        "lod0_tris_max": "50000",
+        "lod1_tris_max": "11000",
+        "lod2_tris_max": "2000",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "PROMPT_READY",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "PROMPT_READY",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+        "classification": "source-prompt-only; new geometry is an authored concept",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/backroom_11_arena/lod0.glb",
+        "web/assets/catalog-v1/backroom_11_arena/lod1.glb",
+        "web/assets/catalog-v1/backroom_11_arena/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 50000,
+        "lod1": 11000,
+        "lod2": 2000
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "native_CLIPS_00",
+      "proposalId": "production-pack-v2/native_CLIPS_00",
+      "candidateAssetId": "catalog-v1/native_CLIPS_00",
+      "category": "HeroRoom",
+      "sourceRow": {
+        "asset_id": "native_CLIPS_00",
+        "tier": "Tier3_Native",
+        "category": "HeroRoom",
+        "district": "central_native",
+        "footprint_m": "10.2x4.8x5.6",
+        "lod0_tris_max": "65000",
+        "lod1_tris_max": "14000",
+        "lod2_tris_max": "2400",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "BASE_asset-03",
+        "gate": "Gate3"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "BASE_asset-03",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-03-cinema-bay-turnaround.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": "backroom_03_cinema",
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/native_CLIPS_00/lod0.glb",
+        "web/assets/catalog-v1/native_CLIPS_00/lod1.glb",
+        "web/assets/catalog-v1/native_CLIPS_00/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 65000,
+        "lod1": 14000,
+        "lod2": 2400
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "native_VESPER_04",
+      "proposalId": "production-pack-v2/native_VESPER_04",
+      "candidateAssetId": "catalog-v1/native_VESPER_04",
+      "category": "HeroRoom",
+      "sourceRow": {
+        "asset_id": "native_VESPER_04",
+        "tier": "Tier3_Native",
+        "category": "HeroRoom",
+        "district": "central_native",
+        "footprint_m": "8.4x5.6x7.2",
+        "lod0_tris_max": "65000",
+        "lod1_tris_max": "14000",
+        "lod2_tris_max": "2400",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "BASE_asset-01",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "BASE_asset-01",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-01-workshop-turnaround.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": "backroom_01_workshop",
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/native_VESPER_04/lod0.glb",
+        "web/assets/catalog-v1/native_VESPER_04/lod1.glb",
+        "web/assets/catalog-v1/native_VESPER_04/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 65000,
+        "lod1": 14000,
+        "lod2": 2400
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "native_RAVEL_12",
+      "proposalId": "production-pack-v2/native_RAVEL_12",
+      "candidateAssetId": "catalog-v1/native_RAVEL_12",
+      "category": "HeroRoom",
+      "sourceRow": {
+        "asset_id": "native_RAVEL_12",
+        "tier": "Tier3_Native",
+        "category": "HeroRoom",
+        "district": "central_native",
+        "footprint_m": "7.8x6.0x7.8",
+        "lod0_tris_max": "65000",
+        "lod1_tris_max": "14000",
+        "lod2_tris_max": "2400",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "BASE_asset-04",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "BASE_asset-04",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-04-research-rotunda-turnaround.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": "backroom_04_research",
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/native_RAVEL_12/lod0.glb",
+        "web/assets/catalog-v1/native_RAVEL_12/lod1.glb",
+        "web/assets/catalog-v1/native_RAVEL_12/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 65000,
+        "lod1": 14000,
+        "lod2": 2400
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "native_INDEX_09",
+      "proposalId": "production-pack-v2/native_INDEX_09",
+      "candidateAssetId": "catalog-v1/native_INDEX_09",
+      "category": "HeroRoom",
+      "sourceRow": {
+        "asset_id": "native_INDEX_09",
+        "tier": "Tier3_Native",
+        "category": "HeroRoom",
+        "district": "central_native",
+        "footprint_m": "7.8x6.0x7.8",
+        "lod0_tris_max": "62000",
+        "lod1_tris_max": "13000",
+        "lod2_tris_max": "2300",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "BASE_asset-04",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "BASE_asset-04",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-04-research-rotunda-turnaround.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": "backroom_04_research",
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/native_INDEX_09/lod0.glb",
+        "web/assets/catalog-v1/native_INDEX_09/lod1.glb",
+        "web/assets/catalog-v1/native_INDEX_09/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 62000,
+        "lod1": 13000,
+        "lod2": 2300
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "native_LATCH_03",
+      "proposalId": "production-pack-v2/native_LATCH_03",
+      "candidateAssetId": "catalog-v1/native_LATCH_03",
+      "category": "HeroRoom",
+      "sourceRow": {
+        "asset_id": "native_LATCH_03",
+        "tier": "Tier3_Native",
+        "category": "HeroRoom",
+        "district": "central_native",
+        "footprint_m": "8.0x5.2x7.0",
+        "lod0_tris_max": "65000",
+        "lod1_tris_max": "14000",
+        "lod2_tris_max": "2400",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "BASE_asset-01",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "BASE_asset-01",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-01-workshop-turnaround.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": "backroom_01_workshop",
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/native_LATCH_03/lod0.glb",
+        "web/assets/catalog-v1/native_LATCH_03/lod1.glb",
+        "web/assets/catalog-v1/native_LATCH_03/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 65000,
+        "lod1": 14000,
+        "lod2": 2400
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "native_MOTH_07",
+      "proposalId": "production-pack-v2/native_MOTH_07",
+      "candidateAssetId": "catalog-v1/native_MOTH_07",
+      "category": "HeroRoom",
+      "sourceRow": {
+        "asset_id": "native_MOTH_07",
+        "tier": "Tier3_Native",
+        "category": "HeroRoom",
+        "district": "central_native",
+        "footprint_m": "10.2x4.8x5.6",
+        "lod0_tris_max": "62000",
+        "lod1_tris_max": "13000",
+        "lod2_tris_max": "2300",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "BASE_asset-03",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "BASE_asset-03",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-03-cinema-bay-turnaround.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": "backroom_03_cinema",
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/native_MOTH_07/lod0.glb",
+        "web/assets/catalog-v1/native_MOTH_07/lod1.glb",
+        "web/assets/catalog-v1/native_MOTH_07/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 62000,
+        "lod1": 13000,
+        "lod2": 2300
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "native_ECHO_19",
+      "proposalId": "production-pack-v2/native_ECHO_19",
+      "candidateAssetId": "catalog-v1/native_ECHO_19",
+      "category": "HeroRoom",
+      "sourceRow": {
+        "asset_id": "native_ECHO_19",
+        "tier": "Tier3_Native",
+        "category": "HeroRoom",
+        "district": "central_native",
+        "footprint_m": "8.4x5.2x6.8",
+        "lod0_tris_max": "60000",
+        "lod1_tris_max": "13000",
+        "lod2_tris_max": "2200",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "BASE_asset-07",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "BASE_asset-07",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-07-kit-exchange-ports.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": "BASE_asset-07 names the ports sheet, not an acoustic room. Acoustic family reuse is an explicit design proposal, not a corrected source assertion."
+      },
+      "familyDerivationProposal": "backroom_07_acoustic",
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/native_ECHO_19/lod0.glb",
+        "web/assets/catalog-v1/native_ECHO_19/lod1.glb",
+        "web/assets/catalog-v1/native_ECHO_19/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 60000,
+        "lod1": 13000,
+        "lod2": 2200
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "native_AL1C3_00",
+      "proposalId": "production-pack-v2/native_AL1C3_00",
+      "candidateAssetId": "catalog-v1/native_AL1C3_00",
+      "category": "HeroRoom",
+      "sourceRow": {
+        "asset_id": "native_AL1C3_00",
+        "tier": "Tier3_Native",
+        "category": "HeroRoom",
+        "district": "central_native",
+        "footprint_m": "8.0x5.2x7.0",
+        "lod0_tris_max": "65000",
+        "lod1_tris_max": "14000",
+        "lod2_tris_max": "2400",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "BASE_asset-01",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "BASE_asset-01",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-01-workshop-turnaround.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": "backroom_01_workshop",
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/native_AL1C3_00/lod0.glb",
+        "web/assets/catalog-v1/native_AL1C3_00/lod1.glb",
+        "web/assets/catalog-v1/native_AL1C3_00/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 65000,
+        "lod1": 14000,
+        "lod2": 2400
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "native_CHAR_67",
+      "proposalId": "production-pack-v2/native_CHAR_67",
+      "candidateAssetId": "catalog-v1/native_CHAR_67",
+      "category": "HeroRoom",
+      "sourceRow": {
+        "asset_id": "native_CHAR_67",
+        "tier": "Tier3_Native",
+        "category": "HeroRoom",
+        "district": "central_native",
+        "footprint_m": "8.4x5.2x6.8",
+        "lod0_tris_max": "60000",
+        "lod1_tris_max": "13000",
+        "lod2_tris_max": "2200",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "BASE_asset-07",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "BASE_asset-07",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-07-kit-exchange-ports.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": "BASE_asset-07 names the ports sheet, not an acoustic room. Acoustic family reuse is an explicit design proposal, not a corrected source assertion."
+      },
+      "familyDerivationProposal": "backroom_07_acoustic",
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/native_CHAR_67/lod0.glb",
+        "web/assets/catalog-v1/native_CHAR_67/lod1.glb",
+        "web/assets/catalog-v1/native_CHAR_67/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 60000,
+        "lod1": 13000,
+        "lod2": 2200
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "native_CATGPT_00",
+      "proposalId": "production-pack-v2/native_CATGPT_00",
+      "candidateAssetId": "catalog-v1/native_CATGPT_00",
+      "category": "HeroRoom",
+      "sourceRow": {
+        "asset_id": "native_CATGPT_00",
+        "tier": "Tier3_Native",
+        "category": "HeroRoom",
+        "district": "central_native",
+        "footprint_m": "8.6x5.4x7.4",
+        "lod0_tris_max": "60000",
+        "lod1_tris_max": "13000",
+        "lod2_tris_max": "2200",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "BASE_asset-05",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "BASE_asset-05",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-05-simulation-dome-turnaround.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-sheet; candidate likeness requires review",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": "backroom_05_simulation",
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/native_CATGPT_00/lod0.glb",
+        "web/assets/catalog-v1/native_CATGPT_00/lod1.glb",
+        "web/assets/catalog-v1/native_CATGPT_00/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 60000,
+        "lod1": 13000,
+        "lod2": 2200
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "native_THE_BACKROOMS",
+      "proposalId": "production-pack-v2/native_THE_BACKROOMS",
+      "candidateAssetId": "catalog-v1/native_THE_BACKROOMS",
+      "category": "HeroRoom",
+      "sourceRow": {
+        "asset_id": "native_THE_BACKROOMS",
+        "tier": "Tier3_Native",
+        "category": "HeroRoom",
+        "district": "central_native",
+        "footprint_m": "10.0x6.4x8.4",
+        "lod0_tris_max": "70000",
+        "lod1_tris_max": "15000",
+        "lod2_tris_max": "2600",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "CUSTOM_HERO",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "CUSTOM_HERO",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-specification; new geometry is an authored concept",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/native_THE_BACKROOMS/lod0.glb",
+        "web/assets/catalog-v1/native_THE_BACKROOMS/lod1.glb",
+        "web/assets/catalog-v1/native_THE_BACKROOMS/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 70000,
+        "lod1": 15000,
+        "lod2": 2600
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "launchpad_META_00",
+      "proposalId": "production-pack-v2/launchpad_META_00",
+      "candidateAssetId": "catalog-v1/launchpad_META_00",
+      "category": "InstitutionalMonolith",
+      "sourceRow": {
+        "asset_id": "launchpad_META_00",
+        "tier": "Tier3_Launchpad",
+        "category": "InstitutionalMonolith",
+        "district": "launchpad",
+        "footprint_m": "14.0x9.5x12.0",
+        "lod0_tris_max": "75000",
+        "lod1_tris_max": "16000",
+        "lod2_tris_max": "2800",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "GATE4_SPEC",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "GATE4_SPEC",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-specification; new geometry is an authored concept",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/launchpad_META_00/lod0.glb",
+        "web/assets/catalog-v1/launchpad_META_00/lod1.glb",
+        "web/assets/catalog-v1/launchpad_META_00/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 75000,
+        "lod1": 16000,
+        "lod2": 2800
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "launchpad_ANTHROPIC_00",
+      "proposalId": "production-pack-v2/launchpad_ANTHROPIC_00",
+      "candidateAssetId": "catalog-v1/launchpad_ANTHROPIC_00",
+      "category": "InstitutionalMonolith",
+      "sourceRow": {
+        "asset_id": "launchpad_ANTHROPIC_00",
+        "tier": "Tier3_Launchpad",
+        "category": "InstitutionalMonolith",
+        "district": "launchpad",
+        "footprint_m": "14.0x9.5x12.0",
+        "lod0_tris_max": "75000",
+        "lod1_tris_max": "16000",
+        "lod2_tris_max": "2800",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "GATE4_SPEC",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "GATE4_SPEC",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-specification; new geometry is an authored concept",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/launchpad_ANTHROPIC_00/lod0.glb",
+        "web/assets/catalog-v1/launchpad_ANTHROPIC_00/lod1.glb",
+        "web/assets/catalog-v1/launchpad_ANTHROPIC_00/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 75000,
+        "lod1": 16000,
+        "lod2": 2800
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "source-catalog-candidate",
+      "sourceAssetId": "launchpad_TTWO_00",
+      "proposalId": "production-pack-v2/launchpad_TTWO_00",
+      "candidateAssetId": "catalog-v1/launchpad_TTWO_00",
+      "category": "InstitutionalMonolith",
+      "sourceRow": {
+        "asset_id": "launchpad_TTWO_00",
+        "tier": "Tier3_Launchpad",
+        "category": "InstitutionalMonolith",
+        "district": "launchpad",
+        "footprint_m": "14.0x9.5x12.0",
+        "lod0_tris_max": "75000",
+        "lod1_tris_max": "16000",
+        "lod2_tris_max": "2800",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "GATE4_SPEC",
+        "gate": "Gate4"
+      },
+      "sourceDeliveryStatus": "not-supplied",
+      "reference": {
+        "sourceStatus": "GATE4_SPEC",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "source-specification; new geometry is an authored concept",
+        "ambiguity": null
+      },
+      "familyDerivationProposal": null,
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/launchpad_TTWO_00/lod0.glb",
+        "web/assets/catalog-v1/launchpad_TTWO_00/lod1.glb",
+        "web/assets/catalog-v1/launchpad_TTWO_00/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 75000,
+        "lod1": 16000,
+        "lod2": 2800
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      }
+    },
+    {
+      "kind": "authored-derivative-candidate",
+      "sourceAssetId": "derived_GRAIN_02_restoration",
+      "proposalId": null,
+      "candidateAssetId": "catalog-v1/derived_GRAIN_02_restoration",
+      "category": "ShellFamily",
+      "sourceRow": {
+        "asset_id": "backroom_01_workshop",
+        "tier": "Tier2_District",
+        "category": "ShellFamily",
+        "district": "engineering_making",
+        "footprint_m": "8.0x5.2x7.0",
+        "lod0_tris_max": "55000",
+        "lod1_tris_max": "12000",
+        "lod2_tris_max": "2200",
+        "trim_sheets": "ALL_4_TRIMS",
+        "turnaround_status": "READY_asset-01",
+        "gate": "Gate3"
+      },
+      "sourceDeliveryStatus": "not-in-original-source-catalog",
+      "reference": {
+        "sourceStatus": "READY_asset-01",
+        "sourceSheet": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/turnarounds-full-sheets/asset-01-workshop-turnaround.png",
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": null,
+        "classification": "explicit authored derivative; source parent and design rationale retained",
+        "ambiguity": null,
+        "derivativeReason": "The supplied GRAIN-02 slice explicitly chooses the workshop shell and photo-restoration insert. Add the dedicated optical table, twin gantries, source archive and human review station described by its pending reference prompt; retain design-proposal and installation-unknown status."
+      },
+      "familyDerivationProposal": "backroom_01_workshop",
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/derived_GRAIN_02_restoration/lod0.glb",
+        "web/assets/catalog-v1/derived_GRAIN_02_restoration/lod1.glb",
+        "web/assets/catalog-v1/derived_GRAIN_02_restoration/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 55000,
+        "lod1": 12000,
+        "lod2": 2200
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845,
+          849
+        ]
+      },
+      "derivedFrom": "backroom_01_workshop",
+      "derivativeSpec": {
+        "asset_id": "derived_GRAIN_02_restoration",
+        "derivedFrom": "backroom_01_workshop",
+        "footprint_m": "8.0x5.2x7.0",
+        "lod0_tris_max": 55000,
+        "lod1_tris_max": 12000,
+        "lod2_tris_max": 2200,
+        "designReason": "The supplied GRAIN-02 slice explicitly chooses the workshop shell and photo-restoration insert. Add the dedicated optical table, twin gantries, source archive and human review station described by its pending reference prompt; retain design-proposal and installation-unknown status."
+      }
+    },
+    {
+      "kind": "authored-derivative-candidate",
+      "sourceAssetId": "derived_INT_StageTrack_3Step",
+      "proposalId": null,
+      "candidateAssetId": "catalog-v1/derived_INT_StageTrack_3Step",
+      "category": "InteriorUnit",
+      "sourceRow": {
+        "asset_id": "INT_StageTrack_4Step",
+        "tier": "Tier1_Kit",
+        "category": "InteriorUnit",
+        "district": "shared",
+        "footprint_m": "3.80x0.45x1.10",
+        "lod0_tris_max": "6500",
+        "lod1_tris_max": "1800",
+        "lod2_tris_max": "350",
+        "trim_sheets": "TRIM_02+ATLAS_04",
+        "turnaround_status": "PROMPT_READY",
+        "gate": "Gate3"
+      },
+      "sourceDeliveryStatus": "not-in-original-source-catalog",
+      "reference": {
+        "sourceStatus": "PROMPT_READY",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+        "classification": "explicit authored derivative; source parent and design rationale retained",
+        "ambiguity": null,
+        "derivativeReason": "Preserve the 77 three-stage public workflows with three physical pads; the source four-pad kit is a reusable proposal, not a universal workflow length."
+      },
+      "familyDerivationProposal": "INT_StageTrack_4Step",
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/derived_INT_StageTrack_3Step/lod0.glb",
+        "web/assets/catalog-v1/derived_INT_StageTrack_3Step/lod1.glb",
+        "web/assets/catalog-v1/derived_INT_StageTrack_3Step/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 6500,
+        "lod1": 1800,
+        "lod2": 300
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845
+        ]
+      },
+      "derivedFrom": "INT_StageTrack_4Step",
+      "derivativeSpec": {
+        "asset_id": "derived_INT_StageTrack_3Step",
+        "derivedFrom": "INT_StageTrack_4Step",
+        "footprint_m": "2.95x0.45x1.10",
+        "lod0_tris_max": 6500,
+        "lod1_tris_max": 1800,
+        "lod2_tris_max": 300,
+        "designReason": "Preserve the 77 three-stage public workflows with three physical pads; the source four-pad kit is a reusable proposal, not a universal workflow length."
+      }
+    },
+    {
+      "kind": "authored-derivative-candidate",
+      "sourceAssetId": "derived_INT_StageTrack_5Step",
+      "proposalId": null,
+      "candidateAssetId": "catalog-v1/derived_INT_StageTrack_5Step",
+      "category": "InteriorUnit",
+      "sourceRow": {
+        "asset_id": "INT_StageTrack_4Step",
+        "tier": "Tier1_Kit",
+        "category": "InteriorUnit",
+        "district": "shared",
+        "footprint_m": "3.80x0.45x1.10",
+        "lod0_tris_max": "6500",
+        "lod1_tris_max": "1800",
+        "lod2_tris_max": "350",
+        "trim_sheets": "TRIM_02+ATLAS_04",
+        "turnaround_status": "PROMPT_READY",
+        "gate": "Gate3"
+      },
+      "sourceDeliveryStatus": "not-in-original-source-catalog",
+      "reference": {
+        "sourceStatus": "PROMPT_READY",
+        "sourceSheet": null,
+        "specSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+        "promptSource": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+        "classification": "explicit authored derivative; source parent and design rationale retained",
+        "ambiguity": null,
+        "derivativeReason": "Preserve all five stages of EMBER-51 and PETTY-25 with five physical pads and explicit source order. Wider geometry is a versioned derivative proposal rather than a replacement for the four-pad source kit."
+      },
+      "familyDerivationProposal": "INT_StageTrack_4Step",
+      "expectedLODPaths": [
+        "web/assets/catalog-v1/derived_INT_StageTrack_5Step/lod0.glb",
+        "web/assets/catalog-v1/derived_INT_StageTrack_5Step/lod1.glb",
+        "web/assets/catalog-v1/derived_INT_StageTrack_5Step/lod2.glb"
+      ],
+      "triangleBudgets": {
+        "lod0": 6500,
+        "lod1": 1800,
+        "lod2": 450
+      },
+      "deliveryEvidence": {
+        "manifest": "web/assets/catalog-v1/catalog.json",
+        "joinKey": "sourceAssetId",
+        "status": "read-actual-manifest; no delivery claim from this plan"
+      },
+      "acceptance": {
+        "design": "proposed",
+        "productionApproved": false,
+        "installed": false,
+        "ownerIssue": 843,
+        "dependencies": [
+          810,
+          841,
+          845
+        ]
+      },
+      "derivedFrom": "INT_StageTrack_4Step",
+      "derivativeSpec": {
+        "asset_id": "derived_INT_StageTrack_5Step",
+        "derivedFrom": "INT_StageTrack_4Step",
+        "footprint_m": "4.65x0.45x1.10",
+        "lod0_tris_max": 6500,
+        "lod1_tris_max": 1800,
+        "lod2_tris_max": 450,
+        "designReason": "Preserve all five stages of EMBER-51 and PETTY-25 with five physical pads and explicit source order. Wider geometry is a versioned derivative proposal rather than a replacement for the four-pad source kit."
+      }
+    }
+  ]
+}

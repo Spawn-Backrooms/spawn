@@ -1,0 +1,862 @@
+{
+  "version": 1,
+  "title": "SPAWN / Observatory",
+  "assetId": "spawn.architectural-family.02",
+  "units": "meters",
+  "coordinateSystem": "glTF Y-up; Blender (x,y,z) becomes (x,z,-y)",
+  "status": "Interactive design prototype",
+  "evidence": "Illustrative assembly and playback; no live task, permission, balance or payment data",
+  "roleDisclosure": "Building roles are proposed design assignments.",
+  "model": {
+    "url": "./assets/model-parts.json",
+    "bytes": 21328124,
+    "triangles": 624394,
+    "compression": "Meshopt; no simplification; 16-bit position quantization",
+    "sourceSHA256": "74ed428bf215f09eca486db67f0281f5920380eed52416aec340d501a7df523e",
+    "poster": "./assets/cluster-poster.jpg",
+    "delivery": "SHA-256 verified binary parts; exact GLB reassembly"
+  },
+  "bounds": {
+    "min": [
+      -17.2451171875,
+      -1.8499046564102173,
+      -15.908452033996582
+    ],
+    "max": [
+      16.558982849121094,
+      15.329998016357422,
+      12.814530372619629
+    ]
+  },
+  "buildings": [
+    {
+      "id": "splice-01",
+      "label": "SPLICE-01",
+      "node": "INSTANCE_splice-01",
+      "surfaceNode": "splice-01::Surfaces",
+      "role": "Film / editorial room",
+      "description": "An open editing room with a working desk, storyboard wall, archive and four physical connection ports.",
+      "features": [
+        "Editing room and storyboard wall",
+        "Archive, desk and production equipment",
+        "Independent input, output, economic and policy ports"
+      ],
+      "roleStatus": "Proposed design role",
+      "center": [
+        -6.561753610652271,
+        2.644000470638275,
+        9.142132100715331
+      ],
+      "bounds": {
+        "min": [
+          -13.68083488511656,
+          -1.6019994020462036,
+          5.469732966416404
+        ],
+        "max": [
+          0.5573276638120177,
+          6.890000343322754,
+          12.814531235014258
+        ]
+      },
+      "triangles": 295698,
+      "ports": {
+        "IN": {
+          "node": "splice-01::Anchor_IN",
+          "label": "IN",
+          "description": "Incoming work attachment",
+          "position": [
+            -13.586000766434253,
+            1.7200000286102295,
+            10.343947376014347
+          ],
+          "direction": [
+            -0.9961947110819919,
+            5.960463766478447e-08,
+            -0.08715559426831636
+          ]
+        },
+        "OUT": {
+          "node": "splice-01::Anchor_OUT",
+          "label": "OUT",
+          "description": "Outgoing work attachment",
+          "position": [
+            0.5151300570889772,
+            2,
+            11.17610879368381
+          ],
+          "direction": [
+            0.9961946954972813,
+            -3.576278508576817e-07,
+            0.08715577240178042
+          ]
+        },
+        "ECON": {
+          "node": "splice-01::Anchor_ECON",
+          "label": "ECON",
+          "description": "Economic connection attachment",
+          "position": [
+            -5.775450947083751,
+            -0.7900000214576721,
+            11.940760113535845
+          ],
+          "direction": [
+            -0.08715574271287797,
+            -3.029462793027393e-07,
+            0.9961946980947423
+          ]
+        },
+        "GOV": {
+          "node": "splice-01::Anchor_GOV",
+          "label": "GOV",
+          "description": "Policy and permission attachment",
+          "position": [
+            -5.657564508937448,
+            6.110000133514404,
+            8.528046911338114
+          ],
+          "direction": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "dome-01",
+      "label": "DOME-01",
+      "node": "INSTANCE_dome-01",
+      "surfaceNode": "dome-01::Surfaces",
+      "role": "Coordination chamber",
+      "description": "A six-seat collaboration space beneath a triangulated glass canopy. Proposed meeting point for incoming work and synthesis.",
+      "features": [
+        "Geodesic canopy with inset glazing",
+        "Six-seat collaboration interior",
+        "Underslung copper service manifold"
+      ],
+      "roleStatus": "Proposed design role",
+      "center": [
+        -2.035552603241248,
+        6.212249882519245,
+        -4.521977025234783
+      ],
+      "bounds": {
+        "min": [
+          -6.872808893912125,
+          3.0674998909235,
+          -9.843874720267399
+        ],
+        "max": [
+          2.8017036874296286,
+          9.35699987411499,
+          0.7999206697978325
+        ]
+      },
+      "triangles": 112808,
+      "ports": {
+        "IN": {
+          "node": "dome-01::Anchor_IN",
+          "label": "IN",
+          "description": "Incoming work attachment",
+          "position": [
+            -2.790503477245568,
+            5.75,
+            0.6247233861885197
+          ],
+          "direction": [
+            -0.13917312816574506,
+            -4.7153371152919527e-07,
+            0.9902680649179487
+          ]
+        },
+        "OUT": {
+          "node": "dome-01::Anchor_OUT",
+          "label": "OUT",
+          "description": "Outgoing work attachment",
+          "position": [
+            2.7620117666193327,
+            4.920000076293945,
+            -3.6036661514540826
+          ],
+          "direction": [
+            0.9902680732134145,
+            -1.192092894861072e-07,
+            0.1391730691411866
+          ]
+        },
+        "ECON": {
+          "node": "dome-01::Anchor_ECON",
+          "label": "ECON",
+          "description": "Economic connection attachment",
+          "position": [
+            -6.876775678885941,
+            3.3499999046325684,
+            -5.867154449794501
+          ],
+          "direction": [
+            -0.9902680732134145,
+            -1.192092894861072e-07,
+            -0.1391730691411866
+          ]
+        },
+        "GOV": {
+          "node": "dome-01::Anchor_GOV",
+          "label": "GOV",
+          "description": "Policy and permission attachment",
+          "position": [
+            -1.3264019717132278,
+            5.079999923706055,
+            -9.792898060103155
+          ],
+          "direction": [
+            0.1391730603583674,
+            -1.3435886101106605e-07,
+            -0.990268074447757
+          ]
+        }
+      }
+    },
+    {
+      "id": "pyramid-01",
+      "label": "PYRAMID-01",
+      "node": "INSTANCE_pyramid-01",
+      "surfaceNode": "pyramid-01::Surfaces",
+      "role": "Policy terraces",
+      "description": "A terraced stone structure with a continuous stair, upper chamber and two furnished lower bays. Proposed home for review and policy.",
+      "features": [
+        "Seven terraces and a 21-riser stair",
+        "Upper chamber and furnished lower bays",
+        "Service annex and copper loops"
+      ],
+      "roleStatus": "Proposed design role",
+      "center": [
+        10.97411894737524,
+        7.451631759440204,
+        -9.922186375999559
+      ],
+      "bounds": {
+        "min": [
+          5.389254594556744,
+          3.888763615122088,
+          -15.455120216168742
+        ],
+        "max": [
+          16.558983300193738,
+          11.01449990375832,
+          -4.389252535830373
+        ]
+      },
+      "triangles": 145228,
+      "ports": {
+        "IN": {
+          "node": "pyramid-01::Anchor_IN",
+          "label": "IN",
+          "description": "Incoming work attachment",
+          "position": [
+            5.890374313960514,
+            5.939999103546143,
+            -8.78092824481986
+          ],
+          "direction": [
+            -0.9659258437443932,
+            0,
+            -0.25881897995835307
+          ]
+        },
+        "OUT": {
+          "node": "pyramid-01::Anchor_OUT",
+          "label": "OUT",
+          "description": "Outgoing work attachment",
+          "position": [
+            16.1166821401846,
+            6.419999122619629,
+            -9.04309911253974
+          ],
+          "direction": [
+            0.9659258283175721,
+            -1.192092857937025e-07,
+            0.25881903753201413
+          ]
+        },
+        "ECON": {
+          "node": "pyramid-01::Anchor_ECON",
+          "label": "ECON",
+          "description": "Economic connection attachment",
+          "position": [
+            14.78941510728923,
+            5.859999179840088,
+            -13.633018054101784
+          ],
+          "direction": [
+            0.2588189907726884,
+            -1.343588382024142e-07,
+            -0.9659258408466922
+          ]
+        },
+        "GOV": {
+          "node": "pyramid-01::Anchor_GOV",
+          "label": "GOV",
+          "description": "Policy and permission attachment",
+          "position": [
+            11.773868826966494,
+            10.089999675750732,
+            -12.888117526885445
+          ],
+          "direction": [
+            0.2588189907726884,
+            -1.343588382024142e-07,
+            -0.9659258408466922
+          ]
+        }
+      }
+    },
+    {
+      "id": "tower-01",
+      "label": "TOWER-01",
+      "node": "INSTANCE_tower-01",
+      "surfaceNode": "tower-01::Surfaces",
+      "role": "Infrastructure stack",
+      "description": "Three staggered service volumes around an exposed structural spine, with a maintenance room, server drawers and a green beacon.",
+      "features": [
+        "Three staggered service volumes",
+        "Maintenance room and server drawers",
+        "Copper risers, antennae and beacon"
+      ],
+      "roleStatus": "Proposed design role",
+      "center": [
+        -14.823784036969116,
+        9.9899982213974,
+        -13.785153001646513
+      ],
+      "bounds": {
+        "min": [
+          -17.24511786050613,
+          4.649998426437378,
+          -15.908452065326665
+        ],
+        "max": [
+          -12.402450213432099,
+          15.329998016357422,
+          -11.66185393796636
+        ]
+      },
+      "triangles": 53188,
+      "ports": {
+        "IN": {
+          "node": "tower-01::Anchor_IN",
+          "label": "IN",
+          "description": "Incoming work attachment",
+          "position": [
+            -17.14358754801201,
+            7.669999122619629,
+            -13.322098889728476
+          ],
+          "direction": [
+            -0.9659258283175721,
+            -1.192092857937025e-07,
+            0.25881903753201413
+          ]
+        },
+        "OUT": {
+          "node": "tower-01::Anchor_OUT",
+          "label": "OUT",
+          "description": "Outgoing work attachment",
+          "position": [
+            -12.793057032050667,
+            12.209998607635498,
+            -14.48781840274287
+          ],
+          "direction": [
+            0.9659258437443932,
+            0,
+            -0.25881897995835307
+          ]
+        },
+        "ECON": {
+          "node": "tower-01::Anchor_ECON",
+          "label": "ECON",
+          "description": "Economic connection attachment",
+          "position": [
+            -16.311747781671958,
+            7.97999906539917,
+            -15.495449859983797
+          ],
+          "direction": [
+            -0.25881913386113686,
+            -1.3435883820241429e-07,
+            -0.9659258025062551
+          ]
+        },
+        "GOV": {
+          "node": "tower-01::Anchor_GOV",
+          "label": "GOV",
+          "description": "Policy and permission attachment",
+          "position": [
+            -13.889891451461668,
+            13.360000133514404,
+            -13.488899895374397
+          ],
+          "direction": [
+            0.25881906631883783,
+            -3.0294627880971373e-07,
+            0.9659258206041256
+          ]
+        }
+      }
+    }
+  ],
+  "workRoutes": [
+    {
+      "id": "work-1",
+      "node": "WORK_ROUTE_1",
+      "source": "tower-01",
+      "target": "dome-01",
+      "sourcePort": "OUT",
+      "targetPort": "IN",
+      "points": [
+        [
+          -12.793057441711426,
+          12.209999084472656,
+          -14.487818717956543
+        ],
+        [
+          -9.076204922927943,
+          13.009999084472657,
+          -15.483746080079946
+        ],
+        [
+          -3.326036881323418,
+          6.549998185552985,
+          4.435243584218441
+        ],
+        [
+          -2.7905030250549316,
+          5.75,
+          0.624722957611084
+        ]
+      ],
+      "meaning": "Proposed work exchange",
+      "evidence": "Illustrative; no observed delivery"
+    },
+    {
+      "id": "work-2",
+      "node": "WORK_ROUTE_2",
+      "source": "splice-01",
+      "target": "dome-01",
+      "sourcePort": "OUT",
+      "targetPort": "IN",
+      "points": [
+        [
+          0.5151305794715881,
+          2,
+          11.176109313964844
+        ],
+        [
+          2.841380369681004,
+          2.7999991648904405,
+          11.37962986891417
+        ],
+        [
+          -3.115491164082054,
+          6.5499988989048,
+          2.937133261217995
+        ],
+        [
+          -2.7905030250549316,
+          5.75,
+          0.624722957611084
+        ]
+      ],
+      "meaning": "Proposed work exchange",
+      "evidence": "Illustrative; no observed delivery"
+    },
+    {
+      "id": "work-3",
+      "node": "WORK_ROUTE_3",
+      "source": "dome-01",
+      "target": "pyramid-01",
+      "sourcePort": "OUT",
+      "targetPort": "IN",
+      "points": [
+        [
+          2.7620115280151367,
+          4.920000076293945,
+          -3.6036665439605713
+        ],
+        [
+          5.039628096405989,
+          5.7199998021125795,
+          -3.283568484935842
+        ],
+        [
+          3.668745219879839,
+          6.739999580383301,
+          -9.376212265659584
+        ],
+        [
+          5.890374660491943,
+          5.939999580383301,
+          -8.780928611755371
+        ]
+      ],
+      "meaning": "Proposed work exchange",
+      "evidence": "Illustrative; no observed delivery"
+    }
+  ],
+  "economicLinks": [
+    {
+      "id": "econ-1",
+      "source": "tower-01",
+      "target": "dome-01",
+      "sourcePort": "ECON",
+      "targetPort": "ECON",
+      "nodes": [
+        "ECON_CABLE_1_1",
+        "ECON_CABLE_1_2",
+        "ECON_CABLE_1_3"
+      ],
+      "curves": [
+        {
+          "node": "ECON_CABLE_1_1",
+          "points": [
+            [
+              -16.426027048838822,
+              7.979999542236328,
+              -15.383466028411336
+            ],
+            [
+              -13.87858440281221,
+              4.021751848181221,
+              -12.783826264579243
+            ],
+            [
+              -9.538496931803909,
+              1.891952014883492,
+              -8.354810370643087
+            ],
+            [
+              -6.991054285777297,
+              3.3499999046325684,
+              -5.755170606810994
+            ]
+          ]
+        },
+        {
+          "node": "ECON_CABLE_1_2",
+          "points": [
+            [
+              -16.311748504638672,
+              7.979999542236328,
+              -15.495450019836426
+            ],
+            [
+              -13.76430585861206,
+              4.021751848181221,
+              -12.895810256004333
+            ],
+            [
+              -9.424218387603759,
+              1.891952014883492,
+              -8.466794362068176
+            ],
+            [
+              -6.876775741577148,
+              3.3499999046325684,
+              -5.867154598236084
+            ]
+          ]
+        },
+        {
+          "node": "ECON_CABLE_1_3",
+          "points": [
+            [
+              -16.19746996043852,
+              7.979999542236328,
+              -15.607434011261516
+            ],
+            [
+              -13.65002731441191,
+              4.021751848181221,
+              -13.007794247429423
+            ],
+            [
+              -9.309939843403608,
+              1.891952014883492,
+              -8.578778353493266
+            ],
+            [
+              -6.762497197377,
+              3.3499999046325684,
+              -5.979138589661174
+            ]
+          ]
+        }
+      ],
+      "meaning": "Proposed economic attachment",
+      "evidence": "Illustrative; no balances, payment amounts or settlement claims"
+    },
+    {
+      "id": "econ-2",
+      "source": "dome-01",
+      "target": "splice-01",
+      "sourcePort": "ECON",
+      "targetPort": "ECON",
+      "nodes": [
+        "ECON_CABLE_2_1",
+        "ECON_CABLE_2_2",
+        "ECON_CABLE_2_3"
+      ],
+      "curves": [
+        {
+          "node": "ECON_CABLE_2_1",
+          "points": [
+            [
+              -7.036470635242606,
+              3.3499999046325684,
+              -5.857278316689959
+            ],
+            [
+              -6.739112875766898,
+              -1.2478323180031792,
+              -1.0491412097945112
+            ],
+            [
+              -6.232503359623099,
+              -3.1522322840046897,
+              7.142499787138471
+            ],
+            [
+              -5.935145600147391,
+              -0.7900000214576721,
+              11.950636894033918
+            ]
+          ]
+        },
+        {
+          "node": "ECON_CABLE_2_2",
+          "points": [
+            [
+              -6.876775741577148,
+              3.3499999046325684,
+              -5.867154598236084
+            ],
+            [
+              -6.5794179821014405,
+              -1.2478323180031792,
+              -1.0590174913406365
+            ],
+            [
+              -6.072808465957642,
+              -3.1522322840046897,
+              7.1326235055923455
+            ],
+            [
+              -5.775450706481934,
+              -0.7900000214576721,
+              11.940760612487793
+            ]
+          ]
+        },
+        {
+          "node": "ECON_CABLE_2_3",
+          "points": [
+            [
+              -6.717080847911691,
+              3.3499999046325684,
+              -5.877030879782209
+            ],
+            [
+              -6.419723088435983,
+              -1.2478323180031792,
+              -1.0688937728867618
+            ],
+            [
+              -5.913113572292184,
+              -3.1522322840046897,
+              7.12274722404622
+            ],
+            [
+              -5.615755812816476,
+              -0.7900000214576721,
+              11.930884330941668
+            ]
+          ]
+        }
+      ],
+      "meaning": "Proposed economic attachment",
+      "evidence": "Illustrative; no balances, payment amounts or settlement claims"
+    },
+    {
+      "id": "econ-3",
+      "source": "dome-01",
+      "target": "pyramid-01",
+      "sourcePort": "ECON",
+      "targetPort": "ECON",
+      "nodes": [
+        "ECON_CABLE_3_1",
+        "ECON_CABLE_3_2",
+        "ECON_CABLE_3_3"
+      ],
+      "curves": [
+        {
+          "node": "ECON_CABLE_3_1",
+          "points": [
+            [
+              -6.822789709345156,
+              3.3499999046325684,
+              -5.71653750649731
+            ],
+            [
+              -0.9729181120551171,
+              -0.37125180078170317,
+              -7.8133205007676345
+            ],
+            [
+              8.993529794439024,
+              0.783348085158849,
+              -11.385617453968928
+            ],
+            [
+              14.843401391729062,
+              5.859999656677246,
+              -13.482400448239254
+            ]
+          ]
+        },
+        {
+          "node": "ECON_CABLE_3_2",
+          "points": [
+            [
+              -6.876775741577148,
+              3.3499999046325684,
+              -5.867154598236084
+            ],
+            [
+              -1.0269041442871094,
+              -0.37125180078170317,
+              -7.963937592506409
+            ],
+            [
+              8.93954376220703,
+              0.783348085158849,
+              -11.536234545707703
+            ],
+            [
+              14.78941535949707,
+              5.859999656677246,
+              -13.633017539978027
+            ]
+          ]
+        },
+        {
+          "node": "ECON_CABLE_3_3",
+          "points": [
+            [
+              -6.930761773809141,
+              3.3499999046325684,
+              -6.017771689974858
+            ],
+            [
+              -1.0808901765191017,
+              -0.37125180078170317,
+              -8.114554684245183
+            ],
+            [
+              8.885557729975037,
+              0.783348085158849,
+              -11.686851637446477
+            ],
+            [
+              14.735429327265079,
+              5.859999656677246,
+              -13.7836346317168
+            ]
+          ]
+        }
+      ],
+      "meaning": "Proposed economic attachment",
+      "evidence": "Illustrative; no balances, payment amounts or settlement claims"
+    }
+  ],
+  "portDescriptions": {
+    "IN": "Incoming work attachment",
+    "OUT": "Outgoing work attachment",
+    "ECON": "Economic connection attachment",
+    "GOV": "Policy and permission attachment"
+  },
+  "legend": {
+    "work": {
+      "color": "#4CFFA9",
+      "meaning": "Proposed work route; moving bead marks demo progress, not observed traffic"
+    },
+    "economic": {
+      "color": "#B97946",
+      "meaning": "Natural copper attachment; no amount or transfer rate encoded"
+    },
+    "selection": {
+      "color": "#4CFFA9",
+      "meaning": "Selected building or selected port"
+    }
+  },
+  "playback": {
+    "duration": 24,
+    "positionUnit": "Normalized progress from 0 to 1",
+    "clock": "Application-owned elapsed active playback time; pauses when page is hidden",
+    "meaning": "Illustrative work handoff, shown one route at a time. One bead indicates the currently demonstrated handoff; no quantity, speed, capacity or performance measurement.",
+    "stages": [
+      {
+        "at": 0,
+        "title": "Ready to trace",
+        "detail": "An illustrative sequence across three proposed work routes."
+      },
+      {
+        "at": 0.08,
+        "title": "Infrastructure handoff",
+        "detail": "TOWER-01 OUT to DOME-01 IN"
+      },
+      {
+        "at": 0.28,
+        "title": "Editorial handoff",
+        "detail": "SPLICE-01 OUT to DOME-01 IN"
+      },
+      {
+        "at": 0.5,
+        "title": "Coordination",
+        "detail": "Incoming work meets in DOME-01."
+      },
+      {
+        "at": 0.58,
+        "title": "Review handoff",
+        "detail": "DOME-01 OUT to PYRAMID-01 IN"
+      },
+      {
+        "at": 0.8,
+        "title": "Review point",
+        "detail": "The proposed workflow reaches PYRAMID-01."
+      },
+      {
+        "at": 1,
+        "title": "Sequence complete",
+        "detail": "Replay or scrub to inspect the illustrative handoffs."
+      }
+    ],
+    "routeWindows": [
+      {
+        "route": "work-1",
+        "start": 0.08,
+        "end": 0.28
+      },
+      {
+        "route": "work-2",
+        "start": 0.28,
+        "end": 0.5
+      },
+      {
+        "route": "work-3",
+        "start": 0.58,
+        "end": 0.8
+      }
+    ]
+  }
+}

@@ -1,0 +1,1887 @@
+{
+  "format": "spawn-observatory.blueprint-use/v1",
+  "revision": "catalog-v1",
+  "status": "authored-design-proposal",
+  "sourcePins": [
+    {
+      "path": "authoring/blueprint-assets.v1.json",
+      "bytes": 861444,
+      "sha256": "d6e03ec2604af00ac8ed1c8bb2f43913a639b51c7e16f1e535fc6e8aa4ccc8ed"
+    },
+    {
+      "path": "web/assets/catalog-v1/catalog.json",
+      "bytes": 178058,
+      "sha256": "3f3127642b0c004790f18978bf48c76621b128529eef6709276957551149ebbf"
+    }
+  ],
+  "productionApproved": false,
+  "installed": false,
+  "blueprints": [
+    {
+      "blueprintId": "BACKLABEL-84",
+      "definitionHash": "sha256:b0f18997b687da60e6277df3999b785eea47dd268c395a3b015fb7bf0e6ea4bf",
+      "sourceAssetId": "backroom_02_commerce",
+      "familySourceAssetId": "backroom_02_commerce",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Claim and disclosure bench",
+      "rationale": "Separate offer, evidence and decision surfaces support business proposals without implying transactions.",
+      "requiredFeatures": [
+        "offer-version rack",
+        "phone-size placement comparison",
+        "source-linked claim board"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "BAROMETER-96",
+      "definitionHash": "sha256:3c772220afc82cea2a47023c38c0539c0c28de79b028d3f8f3a1f58775b2f76c",
+      "sourceAssetId": "backroom_02_commerce",
+      "familySourceAssetId": "backroom_02_commerce",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Sealed forecast ledger",
+      "rationale": "Separated ledgers retain assumptions, dated observations and decisions without creating financial authority.",
+      "requiredFeatures": [
+        "pre-outcome registration display",
+        "dated observation shelf",
+        "calibration and misses board"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "BEATMAP-21",
+      "definitionHash": "sha256:b1d5399ab7a33bbaeb5ccfc064b1df969c8e050717adcfe624f4d1533b541fa6",
+      "sourceAssetId": "backroom_03_cinema",
+      "familySourceAssetId": "backroom_03_cinema",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Cue-to-frame timing bench",
+      "rationale": "A large shared frame surface and linear edit bench support frame, cue and shot-order inspection.",
+      "requiredFeatures": [
+        "cue ID strip",
+        "frame-accurate sequence display",
+        "accepted treatment rack"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "BEND-19",
+      "definitionHash": "sha256:725fe4ddcc9bb3e6e742424cba0f533b8b47b029fb128be2f8c8b91b8b3f24c3",
+      "sourceAssetId": "backroom_07_acoustic",
+      "familySourceAssetId": "backroom_07_acoustic",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Two-take practice desk",
+      "rationale": "An acoustic room and comparison desk support recordings, stems, timing and listening evidence.",
+      "requiredFeatures": [
+        "paired take playback",
+        "target note/beat reference",
+        "learner-controlled exercise archive"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "BLINDSTAIR-42",
+      "definitionHash": "sha256:28aa3efd8043d5613a32307afb1997dcdaa12f5f528b9395b4c4ff4e80449458",
+      "sourceAssetId": "backroom_05_simulation",
+      "familySourceAssetId": "backroom_05_simulation",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Clue and theory table",
+      "rationale": "A shared scenario table and separated record displays support state, clues and referee boundaries.",
+      "requiredFeatures": [
+        "public clue board",
+        "separately sealed answer storage",
+        "returning-party state record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "BLUEICE-72",
+      "definitionHash": "sha256:d9391f88bc0be6c84bef6b1fd8ed0f204fe1a5d6ed4ef13fb53b326c07c35cee",
+      "sourceAssetId": "backroom_02_commerce",
+      "familySourceAssetId": "backroom_02_commerce",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Rink calendar desk",
+      "rationale": "The task is a dated tariff and recomputation workflow, so a ledger/calendar layout is proposed over a tactical court.",
+      "requiredFeatures": [
+        "tariff and signed-term comparison",
+        "disputed meter readings",
+        "recomputable date calendar"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "BOTTLECAP-85",
+      "definitionHash": "sha256:f755bb7637b0b54cde0d45c91f6d8ee634ea859521fb1c89c91175fd366947cb",
+      "sourceAssetId": "backroom_02_commerce",
+      "familySourceAssetId": "backroom_02_commerce",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Demand experiment board",
+      "rationale": "Separate offer, evidence and decision surfaces support business proposals without implying transactions.",
+      "requiredFeatures": [
+        "hypothesis and threshold board",
+        "stopping-date marker",
+        "failed-trial archive"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "BREADBOARD-78",
+      "definitionHash": "sha256:9ddeaf42efd21d2a7aa2e152371cd186b112b928955f96a4dcdc98277436bc03",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Sensor test bench",
+      "rationale": "A fabrication/measurement bench supports instruments, materials and physical fit evidence.",
+      "requiredFeatures": [
+        "pin-map board",
+        "instrument settings",
+        "expected-versus-observed trace display"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "CALIPER-10",
+      "definitionHash": "sha256:aa93955b4078a5f4bf56aacc555e1ae00b6e7a385799633c74081e9abaad16e5",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Measured-fit bench",
+      "rationale": "A fabrication/measurement bench supports instruments, materials and physical fit evidence.",
+      "requiredFeatures": [
+        "parametric revision display",
+        "material and slicer record",
+        "physical fit-test tray"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "CARRY-34",
+      "definitionHash": "sha256:33a20c64b23dbd8129acf97e767b3bb7934642bc18cb1f639eb7c1997785ff05",
+      "sourceAssetId": "backroom_08_amphitheater",
+      "familySourceAssetId": "backroom_08_amphitheater",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Worked-example table",
+      "rationale": "A demonstration surface and learner stations support explanations and retained practice evidence.",
+      "requiredFeatures": [
+        "multiple representation panels",
+        "learner evidence station",
+        "private preference record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "CASTING-80",
+      "definitionHash": "sha256:dc4fab7fc20c16fc1dca7c2f9fde9c89c04bc8d77914ee474aeac8288bccba5a",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Capability audition bench",
+      "rationale": "A controlled evaluation bench and release archive support capability evidence and method transfer.",
+      "requiredFeatures": [
+        "requirements board",
+        "dated audition evidence",
+        "expired-offer shelf"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "CHALKMARK-65",
+      "definitionHash": "sha256:1b12c1aae2057dc677f2856578f78d072b6848173e0e2eb2526063a4362b412e",
+      "sourceAssetId": "backroom_10_observatory",
+      "familySourceAssetId": "backroom_10_observatory",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Route and spoiler table",
+      "rationale": "A map surface and dated local observations support public-place and route discovery.",
+      "requiredFeatures": [
+        "playable route edition",
+        "separate spoiler key",
+        "step-free route comparison"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "CHILANGO-60",
+      "definitionHash": "sha256:f89526a70a63493498420e3c7d5acdaadb00d60455118db0ccae977dae552f15",
+      "sourceAssetId": "backroom_10_observatory",
+      "familySourceAssetId": "backroom_10_observatory",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Neighbourhood errand map",
+      "rationale": "A map surface and dated local observations support public-place and route discovery.",
+      "requiredFeatures": [
+        "dated errand cards",
+        "local correction board",
+        "verification history"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "CHIMERA-00",
+      "definitionHash": "sha256:5af4d419e34ef7ee922c2efe0beb1c10eee56c18ebffcee25ed40527d118737a",
+      "sourceAssetId": "backroom_05_simulation",
+      "familySourceAssetId": "backroom_05_simulation",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Bestiary construction table",
+      "rationale": "A construction/playtest surface and lineage archive support builds, canon branches and credits.",
+      "requiredFeatures": [
+        "lineage display",
+        "habitat-rule board",
+        "accepted-sighting archive"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "COINOP-40",
+      "definitionHash": "sha256:9e2beb19ddff642c67ee4dc44a60b1f024f2bd5a1c8df9b842f1e8bb94ae19ef",
+      "sourceAssetId": "backroom_05_simulation",
+      "familySourceAssetId": "backroom_05_simulation",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Arcade playtest bench",
+      "rationale": "A construction/playtest surface and lineage archive support builds, canon branches and credits.",
+      "requiredFeatures": [
+        "build revision selector",
+        "control map",
+        "credits and failed-playtest record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "CONTRARY-33",
+      "definitionHash": "sha256:c62494a999f583d6823b0813645b18389544c1c96a3d0bd4aebf4a1ec556a608",
+      "sourceAssetId": "backroom_08_amphitheater",
+      "familySourceAssetId": "backroom_08_amphitheater",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Disagreement table",
+      "rationale": "A deliberation surface supports distinct viewpoints, reasons and later observations; privacy requires separate disclosure controls.",
+      "requiredFeatures": [
+        "separate assumptions/replies",
+        "acceptable-test board",
+        "minority-position retention"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "COUNTERFOIL-29",
+      "definitionHash": "sha256:03a727e77d338ba908d6bf6c35e0364a20ac45f6558c5a0d5bb4055215b9122a",
+      "sourceAssetId": "backroom_04_research",
+      "familySourceAssetId": "backroom_04_research",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Ward result audit desk",
+      "rationale": "Parallel evidence boards and an archive retain observations, denominators, versions and corrections.",
+      "requiredFeatures": [
+        "versioned notice panel",
+        "field provenance",
+        "denominator and correction board"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "COVERS-53",
+      "definitionHash": "sha256:92d0c7d6876ffe4301acd638a0e2762b1ad05ec55aa16a38f4b3a23de43a6dc9",
+      "sourceAssetId": "backroom_09_galley",
+      "familySourceAssetId": "backroom_09_galley",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Recipe cost island",
+      "rationale": "Prep and thermal bays with dated operational records support batches, costs and shift observations.",
+      "requiredFeatures": [
+        "supplier-date shelf",
+        "waste assumptions",
+        "separate channel cost cards"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "CRISPER-54",
+      "definitionHash": "sha256:b6b391b3c7a5e0522afaba0b95e463ca6fa19fee7f8c2cd43986ad4f7e070f2f",
+      "sourceAssetId": "backroom_09_galley",
+      "familySourceAssetId": "backroom_09_galley",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Pantry and supper table",
+      "rationale": "A shared table with separated accounting/food records supports community portions and agreed contributions.",
+      "requiredFeatures": [
+        "shared pantry tally",
+        "actual portion record",
+        "tested salvage recipe board"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "CROSSING-49",
+      "definitionHash": "sha256:0ac22d4a53ae29d1e97ff8959b7403803835d1318fdeed86a67827d97a3938ba",
+      "sourceAssetId": "backroom_08_amphitheater",
+      "familySourceAssetId": "backroom_08_amphitheater",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Private decision desk",
+      "rationale": "A deliberation surface supports distinct viewpoints, reasons and later observations; privacy requires separate disclosure controls.",
+      "requiredFeatures": [
+        "original-reasons record",
+        "chosen trial surface",
+        "participant-controlled outcome archive"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "CURBSIDE-88",
+      "definitionHash": "sha256:178201efbfd3d60f66b6c5f11a34798de8beddc2d7e69b5cba76adf4b0a1d318",
+      "sourceAssetId": "backroom_02_commerce",
+      "familySourceAssetId": "backroom_02_commerce",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Repair and resale bench",
+      "rationale": "Parallel item/scope comparison surfaces retain costs, conditions and unresolved differences.",
+      "requiredFeatures": [
+        "condition and repair tray",
+        "time/fee ledger",
+        "realized-proceeds and misses display"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "CURFEW-23",
+      "definitionHash": "sha256:a7e48ad87c74c7213baa74a9c06c5cca0a3d37daeb11bf00acf76603e4c96979",
+      "sourceAssetId": "backroom_07_acoustic",
+      "familySourceAssetId": "backroom_07_acoustic",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Show-clock control desk",
+      "rationale": "A cue/control surface and rehearsal area support live timing, calls and performance preparation.",
+      "requiredFeatures": [
+        "one-page running order",
+        "alternative cut cards",
+        "named caller responsibility board"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "CUTDECK-46",
+      "definitionHash": "sha256:000f30e6ba79f10502157daa254250146a035c8243bfe9efbbc9ab8c3f10ddad",
+      "sourceAssetId": "backroom_08_amphitheater",
+      "familySourceAssetId": "backroom_08_amphitheater",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Optional reading table",
+      "rationale": "Parallel reading and participant reflection surfaces keep interpretations and source editions distinct.",
+      "requiredFeatures": [
+        "credited layout cards",
+        "private participant journal",
+        "interpretation boundary notice"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "DAYBREAK-58",
+      "definitionHash": "sha256:3d6b1ec3149a76c847ed2a7b2c5ab04eb9201aa9f11776f3301d9fe002975a91",
+      "sourceAssetId": "backroom_09_galley",
+      "familySourceAssetId": "backroom_09_galley",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Bakery shift station",
+      "rationale": "Prep and thermal bays with dated operational records support batches, costs and shift observations.",
+      "requiredFeatures": [
+        "oven-specific timing board",
+        "batch/yield tray",
+        "accepted-bake photograph display"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "DERMIS-05",
+      "definitionHash": "sha256:2f4650c89b4cfade05f4fba2c788da057feadebbdf53da513ff8118c22c695ac",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Placement and motif bench",
+      "rationale": "A broad making bench and reference wall support layered image construction and placement review.",
+      "requiredFeatures": [
+        "placement sheet",
+        "motif revision comparison",
+        "wearer-controlled brief/retention display"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "DICEWELL-38",
+      "definitionHash": "sha256:b0e27af9564714d849de52c67a02f8541e335e8722d19aad7a8af04bccdc37cc",
+      "sourceAssetId": "backroom_05_simulation",
+      "familySourceAssetId": "backroom_05_simulation",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Campaign state table",
+      "rationale": "A shared scenario table and separated record displays support state, clues and referee boundaries.",
+      "requiredFeatures": [
+        "public lore map",
+        "separately sealed referee notes",
+        "inventory and roll-history panels"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "DOCKET-28",
+      "definitionHash": "sha256:a21a41bce639a0288f4661bcdd25db2d2020a0022532f90c5ead782266a019a0",
+      "sourceAssetId": "backroom_04_research",
+      "familySourceAssetId": "backroom_04_research",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Case citation desk",
+      "rationale": "An archive core and reading desks retain citations, alternate identities and exact source editions.",
+      "requiredFeatures": [
+        "official judgment shelf",
+        "pinpoint comparison",
+        "open jurisdiction/history gaps"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "DOGEAR-13",
+      "definitionHash": "sha256:11cdcaf957180743fc0bdb1a6bb0f458af7d44c1cf06ad2bc790a2d695f26bb3",
+      "sourceAssetId": "backroom_07_acoustic",
+      "familySourceAssetId": "backroom_07_acoustic",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Manuscript branch desk",
+      "rationale": "A quiet editorial surface and rehearsal area support passage, voice and scene comparison.",
+      "requiredFeatures": [
+        "protected-line panel",
+        "chapter comparison",
+        "author-rationale record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "DRAFTLOT-71",
+      "definitionHash": "sha256:0aadbee4ab275b3758c2133e4b1d98aa9bb7fd3dd48cd30377e14d2d8ec7cc15",
+      "sourceAssetId": "backroom_05_simulation",
+      "familySourceAssetId": "backroom_05_simulation",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Fictional club ledger",
+      "rationale": "A scenario table and retained ledger surfaces support fictional state, choices and replay.",
+      "requiredFeatures": [
+        "roster/cap boards",
+        "draft-history rack",
+        "season-snapshot comparison"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "DRUMHOUR-55",
+      "definitionHash": "sha256:ca3bd16684c4fea10688f8464bb38e0875174414c7eb561db1feb53289990c98",
+      "sourceAssetId": "backroom_09_galley",
+      "familySourceAssetId": "backroom_09_galley",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Roaster evidence desk",
+      "rationale": "Prep and thermal bays with dated operational records support batches, costs and shift observations.",
+      "requiredFeatures": [
+        "equipment dossier shelf",
+        "competing-hour estimates",
+        "dated maintenance record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "DYELOT-92",
+      "definitionHash": "sha256:5065d21e93953924d4b2b090fa9a4b01a474e190b944486b2d6cf5eddb7c6869",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Swatch and batch bench",
+      "rationale": "A fabrication/measurement bench supports instruments, materials and physical fit evidence.",
+      "requiredFeatures": [
+        "physical swatch grid",
+        "stock/pack rounding board",
+        "observed colour-difference record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "EARWORM-20",
+      "definitionHash": "sha256:f16a3c16716e2c23c2173a1147c773f0eb00cc1b62c630e069622958d78691ab",
+      "sourceAssetId": "backroom_07_acoustic",
+      "familySourceAssetId": "backroom_07_acoustic",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Recording comparison desk",
+      "rationale": "An acoustic room and comparison desk support recordings, stems, timing and listening evidence.",
+      "requiredFeatures": [
+        "candidate audio trail",
+        "recording-ID record",
+        "explicitly unresolved match shelf"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "ELSEWHERE-16",
+      "definitionHash": "sha256:dd708ea3851ae985d85601e2d0221b3d23f70c3946280071d8b0101231c12847",
+      "sourceAssetId": "backroom_07_acoustic",
+      "familySourceAssetId": "backroom_07_acoustic",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Fictional canon desk",
+      "rationale": "A quiet editorial surface and rehearsal area support passage, voice and scene comparison.",
+      "requiredFeatures": [
+        "versioned rulebook",
+        "named exceptions board",
+        "story-use references"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "EMBER-51",
+      "definitionHash": "sha256:594b4d0d2c1bdfb41eb070e996299bc1a4164c9d4416ef36ddb6b7c56d5de50c",
+      "sourceAssetId": "backroom_09_galley",
+      "familySourceAssetId": "backroom_09_galley",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_5Step",
+      "stageCount": 5,
+      "workSurface": "Five-stage recipe trial island",
+      "rationale": "A prep island, comparison bays and record surface support measurements, tasting and recipe revisions.",
+      "requiredFeatures": [
+        "three distinct blind-coded trial records",
+        "pan and measurement board",
+        "dissenting tasting notes"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "FALSEWALL-66",
+      "definitionHash": "sha256:e845796a01ae95291045078f8228c907a23e675a0cbcc1e608f37cce1619ff83",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Scale-plan and clearance bench",
+      "rationale": "A scale-plan bench and clearance display support household layouts and access decisions.",
+      "requiredFeatures": [
+        "household choice board",
+        "tested clearance model",
+        "costed materials tray"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "FIELDNOTE-26",
+      "definitionHash": "sha256:aa72cc4ac5a84d6f43a5a5caa73461a3476694376ef91c7d12255629e44f44a4",
+      "sourceAssetId": "backroom_04_research",
+      "familySourceAssetId": "backroom_04_research",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Investigation timeline desk",
+      "rationale": "An archive core and reading desks retain citations, alternate identities and exact source editions.",
+      "requiredFeatures": [
+        "source snapshot archive",
+        "claim timeline",
+        "changed-conclusion reasons"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "FLIGHTCASE-63",
+      "definitionHash": "sha256:43f4d72e54663e3cb14e8464ce5c0379ec74400671565d5d0f1add62a4b9ccc3",
+      "sourceAssetId": "backroom_10_observatory",
+      "familySourceAssetId": "backroom_10_observatory",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Case and carrier desk",
+      "rationale": "A route surface and separate evidence cards support access constraints, dates and fallback legs.",
+      "requiredFeatures": [
+        "dated carrier allowance cards",
+        "case measurement surface",
+        "private fee calculation"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "FLYPOST-22",
+      "definitionHash": "sha256:99b69463caa3765aebc17dddc908385164a4571a16bf7fd7cb7c7669ff99ce44",
+      "sourceAssetId": "backroom_10_observatory",
+      "familySourceAssetId": "backroom_10_observatory",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Dated gig map",
+      "rationale": "Dated venue discovery is proposed on a geographic map with corrections, not a live sound-control surface.",
+      "requiredFeatures": [
+        "local venue map",
+        "correction history",
+        "optional private taste notes"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "FOURTRACK-17",
+      "definitionHash": "sha256:1e89bd010a20ba6f741bea58df19da7752eb940b46954cb2d7b281a801c8311c",
+      "sourceAssetId": "backroom_07_acoustic",
+      "familySourceAssetId": "backroom_07_acoustic",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Song arrangement console",
+      "rationale": "An acoustic room and comparison desk support recordings, stems, timing and listening evidence.",
+      "requiredFeatures": [
+        "song-form/chord panels",
+        "permitted stem rack",
+        "composer approval record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "GHOSTBOX-67",
+      "definitionHash": "sha256:ff80633164c9451008f45239b06720cf299217038e304cc3fe9ec23c82f74934",
+      "sourceAssetId": "backroom_04_research",
+      "familySourceAssetId": "backroom_04_research",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Private collection archive",
+      "rationale": "Archive organization, permissions and redacted exhibit views drive the spatial proposal; the private vault is optional visual treatment only.",
+      "requiredFeatures": [
+        "source provenance drawers",
+        "display-permission record",
+        "redacted exhibit comparison"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "GLOSS-47",
+      "definitionHash": "sha256:efa96a4740c3e2d1356d8ce00d2117340ed3aee135ca6bd16412673e0a230ffc",
+      "sourceAssetId": "backroom_08_amphitheater",
+      "familySourceAssetId": "backroom_08_amphitheater",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Parallel edition desk",
+      "rationale": "Parallel reading and participant reflection surfaces keep interpretations and source editions distinct.",
+      "requiredFeatures": [
+        "side-by-side source editions",
+        "dated citation panels",
+        "competing interpretation record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "GRAFT-98",
+      "definitionHash": "sha256:304414288529bd59ce4f067432bf79191a7c5ef421065a377ca60d7cd36d897c",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Method release and evaluation bench",
+      "rationale": "A controlled evaluation bench and release archive support capability evidence and method transfer.",
+      "requiredFeatures": [
+        "attribution tree",
+        "release/correction notices",
+        "independent child-test record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "GRAIN-02",
+      "definitionHash": "sha256:a37157c7a38d8071b7de480e02baa30c44d95cac843abc3170f9963fbf937293",
+      "sourceAssetId": "derived_GRAIN_02_restoration",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Restoration and mask-comparison bench",
+      "rationale": "Restoration needs a precision image/mask bench and retained-original archive. The district cinema shell alone does not provide that task-specific interior.",
+      "requiredFeatures": [
+        "retained original/checksum",
+        "exact edit-mask/candidate comparison",
+        "accepted lossless-master settings"
+      ],
+      "interiorStatus": "dedicated-restoration-candidate; visual-and-runtime-acceptance-pending",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "GROUNDLEVEL-68",
+      "definitionHash": "sha256:d39d203c877ce266cffc8afb96a555163124a0263ea5c918597d81406070b587",
+      "sourceAssetId": "backroom_08_amphitheater",
+      "familySourceAssetId": "backroom_08_amphitheater",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Home access decision desk",
+      "rationale": "The output is a private decision sheet and follow-up responsibility rather than a fabricated construction plan.",
+      "requiredFeatures": [
+        "cost-gap board",
+        "confirmed-date cards",
+        "responsible-person follow-up record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "GUTTER-07",
+      "definitionHash": "sha256:12718dc21f68f4006f681844a787e97376b6f97fff172517515fc71229392088",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Layered comic assembly bench",
+      "rationale": "A broad making bench and reference wall support layered image construction and placement review.",
+      "requiredFeatures": [
+        "page/layer comparison",
+        "lettering and reading-order panels",
+        "correction history"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "HALFROLL-11",
+      "definitionHash": "sha256:0940a3396c3f4cbab5a8fa528e5a67d8913caee67f144f06dfb91ac96c890683",
+      "sourceAssetId": "backroom_03_cinema",
+      "familySourceAssetId": "backroom_03_cinema",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Photo sequence bench",
+      "rationale": "A large shared frame surface and linear edit bench support frame, cue and shot-order inspection.",
+      "requiredFeatures": [
+        "numbered image strip",
+        "continuity notes",
+        "selected frame-order record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "HOTMIC-15",
+      "definitionHash": "sha256:5770f64515609344abad47c60898d1fb251b557f4746bbfd4f43872477376808",
+      "sourceAssetId": "backroom_07_acoustic",
+      "familySourceAssetId": "backroom_07_acoustic",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Dialogue rehearsal desk",
+      "rationale": "A quiet editorial surface and rehearsal area support passage, voice and scene comparison.",
+      "requiredFeatures": [
+        "playable scene surface",
+        "timing notes",
+        "approved voice-cue reference"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "KEDAI-35",
+      "definitionHash": "sha256:76aed4edb47ce74fea947c6b4f86792ad64749066745a3f0a3b6b9c5e1cfe3c4",
+      "sourceAssetId": "backroom_08_amphitheater",
+      "familySourceAssetId": "backroom_08_amphitheater",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Phrase practice desk",
+      "rationale": "A demonstration surface and learner stations support explanations and retained practice evidence.",
+      "requiredFeatures": [
+        "learner-selected phrases",
+        "correction/context cards",
+        "participant-controlled phrasebook"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "KERF-82",
+      "definitionHash": "sha256:0c968c6c6df63be797c8e87ab38ef83dcd51f4ff16b179a25607928b64e9d531",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Physical calibration bench",
+      "rationale": "A fabrication/measurement bench supports instruments, materials and physical fit evidence.",
+      "requiredFeatures": [
+        "failed-coupon tray",
+        "measured tolerance table",
+        "material-lot and printer record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "KINLOOM-27",
+      "definitionHash": "sha256:a10eabc57c8e77757bfaf2347ddcf67243edc47899f311809cfaa213dad7e556",
+      "sourceAssetId": "backroom_04_research",
+      "familySourceAssetId": "backroom_04_research",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Family source-tree desk",
+      "rationale": "An archive core and reading desks retain citations, alternate identities and exact source editions.",
+      "requiredFeatures": [
+        "source identity comparisons",
+        "alternate/confidence labels",
+        "shareable branch view"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "LANDING-62",
+      "definitionHash": "sha256:6394eada964a43337cc062d7ea5a08719260133e29b8b2e410d0629e02d9a0d6",
+      "sourceAssetId": "backroom_10_observatory",
+      "familySourceAssetId": "backroom_10_observatory",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Level-change route table",
+      "rationale": "A route surface and separate evidence cards support access constraints, dates and fallback legs.",
+      "requiredFeatures": [
+        "gradient and interchange model",
+        "explicit access gaps",
+        "expiry/recheck markers"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "LASTEGG-57",
+      "definitionHash": "sha256:6ad2a93a646eaf55144a8a7f672648145693ae7eb33cfa76b8b87dba45c6e2d2",
+      "sourceAssetId": "backroom_09_galley",
+      "familySourceAssetId": "backroom_09_galley",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Substitution trial island",
+      "rationale": "A prep island, comparison bays and record surface support measurements, tasting and recipe revisions.",
+      "requiredFeatures": [
+        "ingredient-function cards",
+        "cooking-stage controls",
+        "tested-outcome notebook"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "LAYOVER-59",
+      "definitionHash": "sha256:58192b4557bf57c090a4b13b2d2610d989f6b213ab43b595223207cefef5b5bf",
+      "sourceAssetId": "backroom_10_observatory",
+      "familySourceAssetId": "backroom_10_observatory",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Group itinerary table",
+      "rationale": "A route surface and separate evidence cards support access constraints, dates and fallback legs.",
+      "requiredFeatures": [
+        "accepted-decision cards",
+        "open-leg display",
+        "dated prices and constraints"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "LIVERY-83",
+      "definitionHash": "sha256:de0309e81a8ada46e2e2a49fd75cf2c8d040a9a76235889ba8834f892f88b1bc",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Identity-kit proof bench",
+      "rationale": "Configurable display planes and a making bench support print, identity and exhibition arrangement.",
+      "requiredFeatures": [
+        "source asset shelf",
+        "approved-use boards",
+        "versioned exception record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "LOOPBACK-69",
+      "definitionHash": "sha256:2c1e49d4e8d752a5f37ea5c76502c318c7119455ec5943a2ceeefa92e9481d10",
+      "sourceAssetId": "backroom_08_amphitheater",
+      "familySourceAssetId": "backroom_08_amphitheater",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Private habit experiment desk",
+      "rationale": "A deliberation surface supports distinct viewpoints, reasons and later observations; privacy requires separate disclosure controls.",
+      "requiredFeatures": [
+        "participant wording",
+        "observed habit record",
+        "chosen next-step card"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "LOTMARK-31",
+      "definitionHash": "sha256:a785c28b1945e43109fcc6f29e76ec9e52f71b9cca11d0c6e3b70aa2b30a95e9",
+      "sourceAssetId": "backroom_04_research",
+      "familySourceAssetId": "backroom_04_research",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Recall notice comparison desk",
+      "rationale": "Side-by-side source surfaces expose contradictory evidence and unresolved explanations.",
+      "requiredFeatures": [
+        "private item match",
+        "notice revision",
+        "exact matching criteria board"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "MAGPIE-77",
+      "definitionHash": "sha256:97fc275547d44ce257519056d2b9315bb488b7227f94ec7bdeffdc5d9a876c56",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Pinned software comparison bench",
+      "rationale": "A versioned build/test bench supports runnable examples, compatibility and observed interface outcomes.",
+      "requiredFeatures": [
+        "release/version rack",
+        "failing examples",
+        "adoption and reversal-cost record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "MARGIN-14",
+      "definitionHash": "sha256:920eb236a96ef4a8d11ec02a885b1a1e4d1be4f651036b61b98d8e0a8eae3047",
+      "sourceAssetId": "backroom_08_amphitheater",
+      "familySourceAssetId": "backroom_08_amphitheater",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Blind reading panel",
+      "rationale": "Distinct blind readers need separate passage-anchored response surfaces and optional author review.",
+      "requiredFeatures": [
+        "passage-linked response stations",
+        "separated reader reactions",
+        "optional author revision notes"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "NAMEPLATE-87",
+      "definitionHash": "sha256:74758aab28111d2e25798ac05170d51d0fbb69296fd698b92e1c321970b211bb",
+      "sourceAssetId": "backroom_02_commerce",
+      "familySourceAssetId": "backroom_02_commerce",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Name-testing proof desk",
+      "rationale": "Separate offer, evidence and decision surfaces support business proposals without implying transactions.",
+      "requiredFeatures": [
+        "spelling-test panels",
+        "language notes",
+        "rejected-candidate shelf"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "NEEDLEDROP-18",
+      "definitionHash": "sha256:3e7a3ddbcca7c5eca5892444c9256ef4be41b33ada68d1c201487d75cdf8b6f3",
+      "sourceAssetId": "backroom_07_acoustic",
+      "familySourceAssetId": "backroom_07_acoustic",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "DJ cue console",
+      "rationale": "A cue/control surface and rehearsal area support live timing, calls and performance preparation.",
+      "requiredFeatures": [
+        "tempo/entry-point strip",
+        "alternate mixes",
+        "rehearsal revision notes"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "NIB-09",
+      "definitionHash": "sha256:83e2f0c3386e43a9f2e17231fce2b11e69f149c49c98721279dde5f78d6ea717",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Character inking bench",
+      "rationale": "A broad making bench and reference wall support layered image construction and placement review.",
+      "requiredFeatures": [
+        "accepted sample sheets",
+        "palette/line recipe",
+        "reference revision rack"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "NIGHTJAR-48",
+      "definitionHash": "sha256:c39ec790065f813c218b1ce145a81c3f7cbf993e6e58c2c8173ff42e2741eba1",
+      "sourceAssetId": "backroom_08_amphitheater",
+      "familySourceAssetId": "backroom_08_amphitheater",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Private motif journal desk",
+      "rationale": "Parallel reading and participant reflection surfaces keep interpretations and source editions distinct.",
+      "requiredFeatures": [
+        "original-entry anchors",
+        "editable motif index",
+        "participant-controlled display"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "NIGHTWIRE-32",
+      "definitionHash": "sha256:48c8740d45f67812b49abb761b9043ca7ba5888085ab7eff519143ff660fba99",
+      "sourceAssetId": "backroom_04_research",
+      "familySourceAssetId": "backroom_04_research",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Local news timeline desk",
+      "rationale": "Parallel evidence boards and an archive retain observations, denominators, versions and corrections.",
+      "requiredFeatures": [
+        "dated edition rack",
+        "source/beat timeline",
+        "visible correction panel"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "ODDLIGHT-99",
+      "definitionHash": "sha256:7aca776d188914c5527fa23ccaac51a632f4d7f00a8ac68bb883fb083f0f62bf",
+      "sourceAssetId": "backroom_04_research",
+      "familySourceAssetId": "backroom_04_research",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Incident reconstruction desk",
+      "rationale": "Side-by-side source surfaces expose contradictory evidence and unresolved explanations.",
+      "requiredFeatures": [
+        "original provenance",
+        "labelled reconstruction attempts",
+        "unresolved-explanation board"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "ODDWEEK-95",
+      "definitionHash": "sha256:f7e82810ab6505f93950af488738bdc53a46452b5c182405970e9ef57f9d0453",
+      "sourceAssetId": "backroom_02_commerce",
+      "familySourceAssetId": "backroom_02_commerce",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Private cash calendar",
+      "rationale": "Separated ledgers retain assumptions, dated observations and decisions without creating financial authority.",
+      "requiredFeatures": [
+        "irregular-pay periods",
+        "explicit assumptions",
+        "reusable budget template"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "PARALLAX-37",
+      "definitionHash": "sha256:facdee354457eec16417d8dba8bef28a33d30826b0459dac23594a88ec9fbd9e",
+      "sourceAssetId": "backroom_08_amphitheater",
+      "familySourceAssetId": "backroom_08_amphitheater",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Audience explanation stage",
+      "rationale": "A demonstration surface and learner stations support explanations and retained practice evidence.",
+      "requiredFeatures": [
+        "fixed-fact board",
+        "audience-specific displays",
+        "observed misunderstanding notes"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "PARCEL-90",
+      "definitionHash": "sha256:0602aeb98a203d3bba0604c8c5d07c342582dd3618687d0b86602a2904f9077a",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Opt-in gift design table",
+      "rationale": "Recipient constraints and tested ideas benefit from a design-comparison bench rather than transaction-like ledger hardware.",
+      "requiredFeatures": [
+        "recipient constraints",
+        "candidate ideas",
+        "actual feedback record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "PARVALUE-94",
+      "definitionHash": "sha256:3a33e4f3465205862bb3879a18e4a610cd0ed9e6940b3b04e1eb1acc96ef948d",
+      "sourceAssetId": "backroom_02_commerce",
+      "familySourceAssetId": "backroom_02_commerce",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Valuation reconciliation desk",
+      "rationale": "Separated ledgers retain assumptions, dated observations and decisions without creating financial authority.",
+      "requiredFeatures": [
+        "dated filing lines",
+        "model sensitivity panels",
+        "assumption bridge"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "PETTY-25",
+      "definitionHash": "sha256:f1c08c3c78e8989ed1119e39bbe4e54edfb6e59a5355ed809d5c71b0bdd040e6",
+      "sourceAssetId": "backroom_08_amphitheater",
+      "familySourceAssetId": "backroom_08_amphitheater",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_5Step",
+      "stageCount": 5,
+      "workSurface": "Five-stage moderated hearing",
+      "rationale": "Five ordered hearing stages need participant/vote/ruling separation and an audience arrangement, not an acoustic mixing desk.",
+      "requiredFeatures": [
+        "opt-in case card",
+        "separate participant/vote records",
+        "ruling and precedent archive"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "PINCH-52",
+      "definitionHash": "sha256:ad3d1da2a1f04623e9d5f82a49c932571e6538b143b8ff335e15199d1be2107d",
+      "sourceAssetId": "backroom_09_galley",
+      "familySourceAssetId": "backroom_09_galley",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Family recipe capture island",
+      "rationale": "A prep island, comparison bays and record surface support measurements, tasting and recipe revisions.",
+      "requiredFeatures": [
+        "voice-cue display",
+        "measurement tray",
+        "unresolved-guess record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "PORTAGE-79",
+      "definitionHash": "sha256:6f2e65dbfc45c63119228dfae303ce8e3c60a1e40642f9f56b51fa03e853b483",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Compatibility test bench",
+      "rationale": "A versioned build/test bench supports runnable examples, compatibility and observed interface outcomes.",
+      "requiredFeatures": [
+        "exact version-pair display",
+        "runnable client slots",
+        "failing-request trace"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "PRESSBOX-74",
+      "definitionHash": "sha256:d4757b3bcdc1c62a6858a19f823a407089057281f556b6c4d80e9ab56fe19c6c",
+      "sourceAssetId": "backroom_04_research",
+      "familySourceAssetId": "backroom_04_research",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Rumour evidence desk",
+      "rationale": "An evidence desk is proposed for reporting tasks rather than treating a sport topic as a need for a court.",
+      "requiredFeatures": [
+        "source dependency graph",
+        "correction trail",
+        "dated eventual-outcome record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "RELIEF-04",
+      "definitionHash": "sha256:d409fa07ecff435b02fe7eae26dd3a9fcb82217e2d0e39dcb71c38db96f1ef43",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Relief print bench",
+      "rationale": "Configurable display planes and a making bench support print, identity and exhibition arrangement.",
+      "requiredFeatures": [
+        "editable terrain-layer display",
+        "place-name decisions",
+        "print-master proof"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "RESERVE-64",
+      "definitionHash": "sha256:56f070575794607b8b3bbc22d37491187eb4717612c203b017fcafaf39757bb3",
+      "sourceAssetId": "backroom_10_observatory",
+      "familySourceAssetId": "backroom_10_observatory",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Charging-leg route table",
+      "rationale": "A route surface and separate evidence cards support access constraints, dates and fallback legs.",
+      "requiredFeatures": [
+        "range assumptions",
+        "dated charger observations",
+        "fallback/expiry cards"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "RIGBAY-91",
+      "definitionHash": "sha256:0c764a9bb9627a81d0023e4f3587b0c6854bbd508b6c227137d300b83aebb371",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Component compatibility bench",
+      "rationale": "A fabrication/measurement bench supports instruments, materials and physical fit evidence.",
+      "requiredFeatures": [
+        "parts/constraint grid",
+        "dated quote board",
+        "actual owner benchmark record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "ROUNDBELL-75",
+      "definitionHash": "sha256:7ec6214bb89bd006e16be765a63b871cc8535fca3a9ead1bb8b04ba1a1878a6a",
+      "sourceAssetId": "backroom_11_arena",
+      "familySourceAssetId": "backroom_11_arena",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Training video review console",
+      "rationale": "A tactical/practice surface and timestamped review display support athlete-controlled evidence.",
+      "requiredFeatures": [
+        "timestamped cue panels",
+        "attendance record",
+        "athlete reflection station"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "RUSHES-03",
+      "definitionHash": "sha256:5d9c5e7946ce0aa268e1c86f5b95552e002435a27fdd8b7732cf20b78cf7b2f9",
+      "sourceAssetId": "backroom_03_cinema",
+      "familySourceAssetId": "backroom_03_cinema",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Treatment comparison screen",
+      "rationale": "A large shared frame surface and linear edit bench support frame, cue and shot-order inspection.",
+      "requiredFeatures": [
+        "director treatment",
+        "alternate lookbook",
+        "reasons-for-dropping record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "SALON-06",
+      "definitionHash": "sha256:ef49ed03320605b261c18317c9361d33bbdc8aa5e42a1dc49edba12a8a095084",
+      "sourceAssetId": "backroom_04_research",
+      "familySourceAssetId": "backroom_04_research",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Exhibition sequence gallery",
+      "rationale": "Exhibition order, display rights and wall-label provenance need display/archive surfaces; final gallery adaptation remains a requirement.",
+      "requiredFeatures": [
+        "ordered display planes",
+        "approved wall labels",
+        "per-work display terms"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "SCENESHOP-44",
+      "definitionHash": "sha256:19fb380c36f3387c29a0c349d54b36d0360bc5f5ae580f7403a070b757e1e3b8",
+      "sourceAssetId": "backroom_05_simulation",
+      "familySourceAssetId": "backroom_05_simulation",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Scenario playtest table",
+      "rationale": "A shared scenario table and separated record displays support state, clues and referee boundaries.",
+      "requiredFeatures": [
+        "role brief slots",
+        "reference-rights shelf",
+        "playtest revision history"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "SHELFTEST-93",
+      "definitionHash": "sha256:22ad2fa8d32ed377f9cca651eb9fdaf88c704377e21acb39058e2cbfe9ac501d",
+      "sourceAssetId": "backroom_02_commerce",
+      "familySourceAssetId": "backroom_02_commerce",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Garment fit comparison desk",
+      "rationale": "Parallel item/scope comparison surfaces retain costs, conditions and unresolved differences.",
+      "requiredFeatures": [
+        "product revision cards",
+        "size-chart comparison",
+        "verified fit notes"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "SHOEBOX-36",
+      "definitionHash": "sha256:91dbeff80fcb3f5b6f00755698a01f57a676b52f1e21515b03f2e32ab9a43155",
+      "sourceAssetId": "backroom_08_amphitheater",
+      "familySourceAssetId": "backroom_08_amphitheater",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Source-linked deck table",
+      "rationale": "A demonstration surface and learner stations support explanations and retained practice evidence.",
+      "requiredFeatures": [
+        "passage reference rack",
+        "versioned card grid",
+        "optional review history"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "SIDECANON-45",
+      "definitionHash": "sha256:5f5094ff2e985454c28325fe0c45d01983c1e30c3b600b7f8606610cb41b9776",
+      "sourceAssetId": "backroom_05_simulation",
+      "familySourceAssetId": "backroom_05_simulation",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Branching canon table",
+      "rationale": "A construction/playtest surface and lineage archive support builds, canon branches and credits.",
+      "requiredFeatures": [
+        "separate branch displays",
+        "source/credit shelf",
+        "approved-change history"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "SIDECAR-08",
+      "definitionHash": "sha256:48643e7c5caea227a6be3b1e17ecd739bcf81e8b6127b555132ded31b0447be6",
+      "sourceAssetId": "backroom_04_research",
+      "familySourceAssetId": "backroom_04_research",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Accessible image catalog desk",
+      "rationale": "An archive and source-comparison surface support asset provenance, captions and retained originals.",
+      "requiredFeatures": [
+        "asset-ID captions",
+        "controlled-tag board",
+        "retrieval test cases"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "SIEVE-50",
+      "definitionHash": "sha256:60b2fb28a6a73c4ed0c83629f90f6d35c36c7cbf1d857c6237d5e87a0bf6f63c",
+      "sourceAssetId": "backroom_04_research",
+      "familySourceAssetId": "backroom_04_research",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Study design comparison desk",
+      "rationale": "Side-by-side source surfaces expose contradictory evidence and unresolved explanations.",
+      "requiredFeatures": [
+        "source/version cards",
+        "design-limit board",
+        "linked corrections"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "SIGHTLINE-73",
+      "definitionHash": "sha256:eb7101b09374bba2f7304719cf38f7d206c7a0bb544da9383ea3a57007ae984a",
+      "sourceAssetId": "backroom_11_arena",
+      "familySourceAssetId": "backroom_11_arena",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Venue sightline model",
+      "rationale": "A venue model and annotated observation display support access, scheduling and sightline evidence.",
+      "requiredFeatures": [
+        "redacted view atlas",
+        "obstruction evidence",
+        "private ticket-holder packet"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "SIXTOP-56",
+      "definitionHash": "sha256:9baf9d8e29c44885405e0b6e8c273494d3a8efd107424f468c1258e5d4cf51bc",
+      "sourceAssetId": "backroom_09_galley",
+      "familySourceAssetId": "backroom_09_galley",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Bill reconciliation table",
+      "rationale": "A shared table with separated accounting/food records supports community portions and agreed contributions.",
+      "requiredFeatures": [
+        "redacted line items",
+        "agreed-share panels",
+        "disputed-line record"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "SNAGLIST-86",
+      "definitionHash": "sha256:a4a31457b664f7ce0d0704c7f749edd2b7cbfe2fd21ace7025349e938b823cfb",
+      "sourceAssetId": "backroom_02_commerce",
+      "familySourceAssetId": "backroom_02_commerce",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Scope and quote comparison desk",
+      "rationale": "Parallel item/scope comparison surfaces retain costs, conditions and unresolved differences.",
+      "requiredFeatures": [
+        "versioned scope boards",
+        "bid comparison",
+        "homeowner-accepted answers"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "SPLICE-01",
+      "definitionHash": "sha256:d5238c1c7c79e79c254e99a30bd782270e40000a1dc3cca9200265d9b164ddef",
+      "sourceAssetId": "backroom_03_cinema",
+      "familySourceAssetId": "backroom_03_cinema",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Shot-planning and integration screen",
+      "rationale": "A large shared frame surface and linear edit bench support frame, cue and shot-order inspection.",
+      "requiredFeatures": [
+        "numbered shot board",
+        "exact contribution/cut evidence",
+        "director-accepted sequence"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "SPLITSHEET-24",
+      "definitionHash": "sha256:14811444c60c946bbd7c56f43821988ab0a99920d7f9bf85b577d2883e6c4373",
+      "sourceAssetId": "backroom_04_research",
+      "familySourceAssetId": "backroom_04_research",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Recording credit archive",
+      "rationale": "This recording task concerns source-linked credit claims and restricted documents; the proposal prioritizes archive/comparison space.",
+      "requiredFeatures": [
+        "source-linked contributor map",
+        "disputed/confirmed entries",
+        "limited-access document shelf"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "SPLITTIME-70",
+      "definitionHash": "sha256:a4dae713ae58881211da3123caa087910320b1620338c92355501b48ea2575ac",
+      "sourceAssetId": "backroom_11_arena",
+      "familySourceAssetId": "backroom_11_arena",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Training split review table",
+      "rationale": "A tactical/practice surface and timestamped review display support athlete-controlled evidence.",
+      "requiredFeatures": [
+        "planned-versus-actual timeline",
+        "athlete-controlled block",
+        "reasons-for-change notes"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "SWITCHYARD-76",
+      "definitionHash": "sha256:c6e6ff9c6f899f18f4f3508073bc0f4c92be7db10d57b00a574c717b274a9e05",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Troubleshooting recovery bench",
+      "rationale": "A fabrication/measurement bench supports instruments, materials and physical fit evidence.",
+      "requiredFeatures": [
+        "symptom/version cards",
+        "verified fix sequence",
+        "retained failed attempts"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "THIRDPLACE-61",
+      "definitionHash": "sha256:5cc7fea71af617a0c3c754d28b1bd3a94ea37f57d7642e61e61e5a072e073b5d",
+      "sourceAssetId": "backroom_10_observatory",
+      "familySourceAssetId": "backroom_10_observatory",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Public-place map table",
+      "rationale": "A map surface and dated local observations support public-place and route discovery.",
+      "requiredFeatures": [
+        "dated place cards",
+        "house-custom notes",
+        "expiry/recheck markers"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "THUMBPRINT-81",
+      "definitionHash": "sha256:7689bc34c73a2d4a4040167094122f0e63d666d66fba58320fe5c4e356aa628b",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Interface observation bench",
+      "rationale": "A versioned build/test bench supports runnable examples, compatibility and observed interface outcomes.",
+      "requiredFeatures": [
+        "screen-version/device viewports",
+        "observed task record",
+        "reusable pattern library"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "TIEBREAK-97",
+      "definitionHash": "sha256:270c6940c514e5096697a9bea1529658b72595008bb01d502808925d394bcbf5",
+      "sourceAssetId": "backroom_02_commerce",
+      "familySourceAssetId": "backroom_02_commerce",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Group decision table",
+      "rationale": "Separated ledgers retain assumptions, dated observations and decisions without creating financial authority.",
+      "requiredFeatures": [
+        "separate alternatives",
+        "minority reasons",
+        "revisit-condition board"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "TOPLINE-30",
+      "definitionHash": "sha256:c0c87e5572ad3a9dfdc8b42cfbed2dcc4c907a9adf3843d0099a5bdd00b73c39",
+      "sourceAssetId": "backroom_04_research",
+      "familySourceAssetId": "backroom_04_research",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Poll denominator desk",
+      "rationale": "Parallel evidence boards and an archive retain observations, denominators, versions and corrections.",
+      "requiredFeatures": [
+        "exact question display",
+        "sample/funding dates",
+        "unsupported-inference warnings"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "TOUCHLINE-41",
+      "definitionHash": "sha256:90acd629ca0b2a522599377ec03b220f2f2e985886675e759889befc45e77d7b",
+      "sourceAssetId": "backroom_05_simulation",
+      "familySourceAssetId": "backroom_05_simulation",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Fictional season table",
+      "rationale": "A scenario table and retained ledger surfaces support fictional state, choices and replay.",
+      "requiredFeatures": [
+        "relationship/commitment boards",
+        "selection history",
+        "explicit fictional-state labels"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "TURNAROUND-12",
+      "definitionHash": "sha256:4c7933c8e707d6b5aab4fa4f8c003af3a6e3b255ab139a2302b5a1eaba3f3268",
+      "sourceAssetId": "backroom_01_workshop",
+      "familySourceAssetId": "backroom_01_workshop",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Character sheet proof bench",
+      "rationale": "A broad making bench and reference wall support layered image construction and placement review.",
+      "requiredFeatures": [
+        "approved feature sheet",
+        "reference permissions",
+        "revision comparison"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "TWENTY-43",
+      "definitionHash": "sha256:5b9e0ce7decf43352cf039ce73e560783a8e52066e15c299191d847c43521865",
+      "sourceAssetId": "backroom_05_simulation",
+      "familySourceAssetId": "backroom_05_simulation",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Question-tree game table",
+      "rationale": "A construction/playtest surface and lineage archive support builds, canon branches and credits.",
+      "requiredFeatures": [
+        "roster fact cards",
+        "versioned question tree",
+        "public wall of misses"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "VARIANT-89",
+      "definitionHash": "sha256:d53c2b60fd185f04198b1a05e9b500c5a8045afd545c7da8e60a9b46cd8ba4f4",
+      "sourceAssetId": "backroom_02_commerce",
+      "familySourceAssetId": "backroom_02_commerce",
+      "stageTrackSourceAssetId": "derived_INT_StageTrack_3Step",
+      "stageCount": 3,
+      "workSurface": "Edition comparison desk",
+      "rationale": "Parallel item/scope comparison surfaces retain costs, conditions and unresolved differences.",
+      "requiredFeatures": [
+        "ambiguous-mark tray",
+        "condition grades",
+        "matched comparable records"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "blueprintId": "WAYBILL-39",
+      "definitionHash": "sha256:b3e79a1b9c9c90840fa73af3c4ae2845a498b059815fec21a0c95851d0d9ad36",
+      "sourceAssetId": "backroom_05_simulation",
+      "familySourceAssetId": "backroom_05_simulation",
+      "stageTrackSourceAssetId": "INT_StageTrack_4Step",
+      "stageCount": 4,
+      "workSurface": "Travelling cinema scenario table",
+      "rationale": "A scenario table and retained ledger surfaces support fictional state, choices and replay.",
+      "requiredFeatures": [
+        "branching route map",
+        "supply ledger",
+        "separate expedition diaries"
+      ],
+      "interiorStatus": "blueprint-specific-adaptation-required",
+      "productionApproved": false,
+      "installed": false
+    }
+  ],
+  "nativeReferences": [
+    {
+      "label": "CATGPT-00",
+      "roomId": "room_2548ba93bade47ab8ded616368996b1c",
+      "sourceAssetId": "native_CATGPT_00",
+      "availability": "unverified",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "label": "CLIPS-00",
+      "roomId": "room_352cc372cf5a46f99e8f5311244ed2a6",
+      "sourceAssetId": "native_CLIPS_00",
+      "availability": "unverified",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "label": "ECHO-19",
+      "roomId": "room_01b49ff35c274e99bb301253207064db",
+      "sourceAssetId": "native_ECHO_19",
+      "availability": "unverified",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "label": "INDEX-09",
+      "roomId": "room_db715b16b4804a4d8f71bf1fe96746e2",
+      "sourceAssetId": "native_INDEX_09",
+      "availability": "unverified",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "label": "LATCH-03",
+      "roomId": "room_1cb124f4af3f4e95bdad3bc6d7edb50e",
+      "sourceAssetId": "native_LATCH_03",
+      "availability": "unverified",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "label": "MOTH-07",
+      "roomId": "room_f5415d222ee048b19c1fdc69828104df",
+      "sourceAssetId": "native_MOTH_07",
+      "availability": "unverified",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "label": "RAVEL-12",
+      "roomId": "room_4523ea5ba1464fdb8ab60cd771944f30",
+      "sourceAssetId": "native_RAVEL_12",
+      "availability": "unverified",
+      "productionApproved": false,
+      "installed": false
+    },
+    {
+      "label": "VESPER-04",
+      "roomId": "room_925a343a01154dccbb16e559bccca0a1",
+      "sourceAssetId": "native_VESPER_04",
+      "availability": "unverified",
+      "productionApproved": false,
+      "installed": false
+    }
+  ]
+}

@@ -1,0 +1,183 @@
+{
+  "format": "spawn-reference-browser-inputs/v1",
+  "renderInputDigest": "627d63e40280f88d1e7481d3d2f83460cb71316ce714c828a581e08d80b9c7ac",
+  "files": [
+    {
+      "id": "file-reference-app.js",
+      "url": "reference/app.js",
+      "bytes": 19978,
+      "sha256": "18e43a25cab5eba94e0eb0a06380ce9b84e7ca06f8cddcf3eabef561d7292a7d",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "file-reference-architectural-materials.js",
+      "url": "reference/architectural-materials.js",
+      "bytes": 4735,
+      "sha256": "0cef41ab1ff469d338e6feb5ebb55496f80e4b73e2931c5d7a8d9ee9539ffd34",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "file-reference-browser-presentation.js",
+      "url": "reference/browser-presentation.js",
+      "bytes": 3753,
+      "sha256": "ef7701e3517567074a5a57fd98986058e2aea743ee5059e622089e214f8d2f1f",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "file-reference.html",
+      "url": "reference/entry-source.txt",
+      "bytes": 8312,
+      "sha256": "13ed18ea4f6d8599c046b010fa50ac92639b7eec9d6bf83afe09b25794460b1c",
+      "mimeType": "text/plain",
+      "sourceUrl": "reference.html",
+      "role": "entry-source"
+    },
+    {
+      "id": "file-reference-integrity.js",
+      "url": "reference/integrity.js",
+      "bytes": 25481,
+      "sha256": "498899c5b6b54246f26cc60950a8792a26c4e1678390f469854f316f26c17170",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "file-reference-practical-light-shader.js",
+      "url": "reference/practical-light-shader.js",
+      "bytes": 3404,
+      "sha256": "e91bfc33b9b7b8239c5b2f66b4f03137624b2dfb904952491c9f42c466c9495d",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "file-reference-proofs-interior.jpg",
+      "url": "reference/proofs/interior.jpg",
+      "bytes": 551536,
+      "sha256": "e076f3036acc0474add84eed4173ff7fc03aee53e3f96c5a9857bad01e8d2043",
+      "mimeType": "image/jpeg"
+    },
+    {
+      "id": "file-reference-proofs-interior.receipt.json",
+      "url": "reference/proofs/interior.receipt.json",
+      "bytes": 37830,
+      "sha256": "33f7d7d1e2f059269bb22f12ba9c3466056496219e70da1931d3587256f3141f",
+      "mimeType": "application/json"
+    },
+    {
+      "id": "file-reference-proofs-neutral.jpg",
+      "url": "reference/proofs/neutral.jpg",
+      "bytes": 317910,
+      "sha256": "1b035f9563770447c566a2b4447df9113c5ba7fe58045375603258609e336d66",
+      "mimeType": "image/jpeg"
+    },
+    {
+      "id": "file-reference-proofs-neutral.receipt.json",
+      "url": "reference/proofs/neutral.receipt.json",
+      "bytes": 37836,
+      "sha256": "e2a4b5869f808add299847bb654eb5d50be3479e472cb872aaa2f36287946a43",
+      "mimeType": "application/json"
+    },
+    {
+      "id": "file-reference-proofs-room.jpg",
+      "url": "reference/proofs/room.jpg",
+      "bytes": 351622,
+      "sha256": "054deb74c597bc3b2a490c91d508562fdd2ca4adb23dbd91dc80a0e8367f22eb",
+      "mimeType": "image/jpeg"
+    },
+    {
+      "id": "file-reference-proofs-room.receipt.json",
+      "url": "reference/proofs/room.receipt.json",
+      "bytes": 36304,
+      "sha256": "8a72964f62a4c34cd1de08b0f595c4c32f2e3e65707c6648a8050ca429ed1c86",
+      "mimeType": "application/json"
+    },
+    {
+      "id": "file-reference-proofs-world.jpg",
+      "url": "reference/proofs/world.jpg",
+      "bytes": 327572,
+      "sha256": "e9942de8ea3a6d102b1885a413d818fb6a66f23fc25d3d65095196081beb8420",
+      "mimeType": "image/jpeg"
+    },
+    {
+      "id": "file-reference-proofs-world.receipt.json",
+      "url": "reference/proofs/world.receipt.json",
+      "bytes": 36306,
+      "sha256": "8926250d819c7c1ef7c0a94c169d0f17a2bb4aba43631dc54bec703a67a76d2e",
+      "mimeType": "application/json"
+    },
+    {
+      "id": "file-reference-reference-art-r6.js",
+      "url": "reference/reference-art-r6.js",
+      "bytes": 15554,
+      "sha256": "645a51efa0d2cc63bf301b7394df9e0cc9d639c2032b08b2537c64eff552408a",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "file-reference-review-images.json",
+      "url": "reference/review-images.json",
+      "bytes": 2942,
+      "sha256": "7b3fa30a1aa9c2fc27a6984418bf4a8c85daf1365b65526a1756ced5e7a20f13",
+      "mimeType": "application/json"
+    },
+    {
+      "id": "file-reference-review.css",
+      "url": "reference/review.css",
+      "bytes": 10329,
+      "sha256": "2b4507df5c94bb8f519649fc68473c41fcad14e88351905b59c46cf2ea7b9d4f",
+      "mimeType": "text/css"
+    },
+    {
+      "id": "file-reference-scene.js",
+      "url": "reference/scene.js",
+      "bytes": 33633,
+      "sha256": "09bc5c6b6df4b6524497a6e22d19d127317a6e92ffa34b509e867d9c5615f5ae",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "file-reference-work-link-glow.js",
+      "url": "reference/work-link-glow.js",
+      "bytes": 7452,
+      "sha256": "6b5243ee866773861fb5baaf75fe9d19710aaa7006dfcdcef026ebbb1bdc53d4",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "file-vendor-BufferGeometryUtils.js",
+      "url": "vendor/BufferGeometryUtils.js",
+      "bytes": 35551,
+      "sha256": "248b3e8420bd3de805ca01845c1b0cc62aa2766f3c56bdcead265e306f8e715c",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "file-vendor-GLTFLoader.js",
+      "url": "vendor/GLTFLoader.js",
+      "bytes": 114744,
+      "sha256": "2904f2823e23d5bc1d64512bf4c0d777ac44d728d47c34a9e3d48ce8ef6b761d",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "file-vendor-OrbitControls.js",
+      "url": "vendor/OrbitControls.js",
+      "bytes": 38715,
+      "sha256": "06864a0fcb647730bfbc690b6c25a121199d716a3e299a40158509cbd247c3bf",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "file-vendor-meshopt_decoder.module.js",
+      "url": "vendor/meshopt_decoder.module.js",
+      "bytes": 24848,
+      "sha256": "784315b6959c85459eab77f51776158cc381d7e7d77b919ff7c4935f088a7c5c",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "file-vendor-three.core.js",
+      "url": "vendor/three.core.js",
+      "bytes": 1403455,
+      "sha256": "eb077d2417f61d3e6d9264c317cabc4ea35769ed6b0ab533067292a550784c20",
+      "mimeType": "text/javascript"
+    },
+    {
+      "id": "file-vendor-three.module.js",
+      "url": "vendor/three.module.js",
+      "bytes": 603113,
+      "sha256": "c8211c69345d2e9949dc7a8ac969380497aa0600a5a8ac6a459c8cd02dd9cb8a",
+      "mimeType": "text/javascript"
+    }
+  ]
+}

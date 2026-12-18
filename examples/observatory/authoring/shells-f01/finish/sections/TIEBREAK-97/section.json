@@ -1,0 +1,93 @@
+{
+  "room": "TIEBREAK-97",
+  "site": "F01-11-01",
+  "campus": "Commerce & finance",
+  "proxy_sha256": "187cfb38992b3087e12bb1bf185e7de563424babb2d9332536c7b1111faad25e",
+  "survey_sha256": "2a13221a450c09a49bd0edaddcc89faf3acf6c8bbca9c40bad28e9d89e58dfdc",
+  "placement_receipt_sha256": "747bcab6f016e18c02e0fdca9b49b7769f9db98e8f8f523a3c11bb8a0a7d703d",
+  "installed_scale_m_per_proxy_unit": 1.0036901999866072,
+  "axis_basis": {
+    "axes_in_proxy_blender_world": [
+      [
+        0.9480213952187949,
+        -0.3182065904525069,
+        0.0
+      ],
+      [
+        0.3182065904525069,
+        0.9480213952187949,
+        -0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "projected_front_left_bottom_origin": [
+      -5.585325229307406,
+      -0.2528699063865179,
+      -0.2854999899864197
+    ],
+    "order": [
+      "right",
+      "toward rear",
+      "up"
+    ]
+  },
+  "facade_axis": "-Y",
+  "dimensions_m": {
+    "width": 7.135946579466972,
+    "outer_depth": 6.902235270846144,
+    "height": 3.3240517777481586
+  },
+  "plan_height_m": 1.7949879599840057,
+  "longitudinal_station_m": 3.567973289733486,
+  "longitudinal_station_fraction": 0.5,
+  "selected_clear_run": {
+    "start_m": 0.20289599423670243,
+    "end_m": 6.687962489800767,
+    "length_m": 6.485066495564064,
+    "sample_pitch_m": 0.0842216427995333,
+    "minimum_headroom_m": 1.738300785410729
+  },
+  "projected_width_across_depth_m": {
+    "0": 0.0,
+    "0.05": 4.155517754921661,
+    "0.95": 4.505587616209571,
+    "1": 0.0
+  },
+  "exterior_edges_on_selected_lane_m": [
+    0.07656353003740249,
+    6.898516596799601
+  ],
+  "triangle_count": 92904,
+  "cut_triangles": {
+    "plan": 1522,
+    "longitudinal": 1057
+  },
+  "closed_contours": [
+    25,
+    9
+  ],
+  "geometry_method": "Transformed triangles of the evaluated Blender shell collection intersected at both stated planes. Coordinates transformed by measured survey axes and uniform installed scale. Display line simplification tolerance 1.4 mm.",
+  "measurement": "Maximum verified run among sampled lanes and heights. Values reference the envelope front plane. Widths at 5% and 95% include all projected exterior features, irrespective of plan cut height.",
+  "svg_stroke_order_sha256": [
+    "b6b35952cf8cf10cfb9cb6b7829afcc5ceba5c830c7224061f8454563a7d2c9d",
+    "d3c47695f28e278a00507f3c6d79e5c9b271f3063cc10e14ecf7359913b8456f",
+    "a084f089593155d381d860ce6fd2e8662d4b07cab3d401deb8dd6e15a4ef2986",
+    "2325d9436c240e7e6612e202222274a9aa408d53275a144a6fe50906036b5cb2",
+    "79d85e9b9b9995d47147f56f7d6db7778307b40066331115216f3fddc8137d3d",
+    "e848c80a7aff23ef66addeea9eb07ca14658ac7f38e250f9961ed725ca2ce6dc",
+    "012b50e3c76dc1e5769c98248bc8eefabaf4867a6b99b7d79cf05d65b999bdfb",
+    "784d4ab82ed889877749cd7e7920d04eb7f2a0481e6c241f6be09f76bc9c135f",
+    "7e13e0dd9dd2b9bf96df383496b6a199d9056806920577d661f3d1fd7fc58c92",
+    "f617048e7c8092b3150eb0393e3a9d1cb91b2d28454f911e4f0f05bb2bcc0f34",
+    "0fc7dd7c30e75e4921144e6c65bec6234ed5576a6e995004b7459fa6cbbd82bf",
+    "8d41cc4937caa9ab9f0e9b74481398fd70695b560f4f89817f5b008732223d28",
+    "85004b13bc34189d596cebd7183a222acb6c96fe4a2bc903d3d5c93ae20a04b0",
+    "2f59123be6ffff5a9812b07d74a6a9c8ed77b8786eebbc73cb2c8805aea1570e",
+    "9798cfb37376e73db7b1959648bd42b9ba5eb927a486cd2000643e33d16691be"
+  ],
+  "svg_sha256": "69c0175b7157f9601455b610fff05172134d5347662e8e214a5e9a63ca5fdda2"
+}

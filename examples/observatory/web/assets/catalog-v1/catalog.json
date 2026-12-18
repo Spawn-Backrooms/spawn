@@ -1,0 +1,6464 @@
+{
+  "format": "spawn-production-catalog/v1",
+  "revision": "catalog-v1",
+  "status": "authored-candidate",
+  "completeSourceCohort": true,
+  "sourceCount": 37,
+  "derivativeCount": 3,
+  "units": "metres",
+  "coordinates": {
+    "authoring": "Blender Z-up; front -Y",
+    "delivery": "glTF Y-up; front +Z",
+    "origin": "bottom-centre"
+  },
+  "sourcePins": [
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "bytes": 4586,
+      "sha256": "309d354a9f46fa2aac4600bda1d999d41262932e5033621841b7b69ee9c1e1bc"
+    },
+    {
+      "path": "authoring/catalog_work/derivatives.json",
+      "bytes": 1482,
+      "sha256": "7c2c7e076f9b0444ca2bb6a75d8130352768b15d7b7939e2abe71b3c36f3959b"
+    },
+    {
+      "path": "authoring/catalog_work/common.py",
+      "bytes": 8834,
+      "sha256": "5102a86421448d90862bf55622a4354b760697f579bbd24f3aefc17ff1a22c99"
+    },
+    {
+      "path": "authoring/catalog_work/families.py",
+      "bytes": 34424,
+      "sha256": "5f078a75faa894b48e3452589caa073a81563159db5e5e5f35eb387ce1c2dbb2"
+    },
+    {
+      "path": "authoring/catalog_work/kits.py",
+      "bytes": 14547,
+      "sha256": "53b479fae97dc2f3db1567d11055c3f5bb864f70cf1383855bcfb75c90ef15f6"
+    },
+    {
+      "path": "authoring/catalog_work/build_catalog.py",
+      "bytes": 24790,
+      "sha256": "2ddb019b67d923095699c0dbd0fc5b27d151b067604a109e559f0fa7711b8288"
+    },
+    {
+      "path": "authoring/asset_work/fonts/DejaVuSansMono.ttf",
+      "bytes": 343140,
+      "sha256": "54bf827eb99404e8f430c330ad30f063334f637eba0109b6a18d4f566a8e9dd8"
+    },
+    {
+      "path": "authoring/asset_work/fonts/DejaVu-LICENSE.txt",
+      "bytes": 3859,
+      "sha256": "63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9"
+    }
+  ],
+  "toolchain": {
+    "blender": "4.3.2",
+    "python": "3.13.5",
+    "exporter": "Bundled Blender glTF 2.0 exporter",
+    "compression": "none"
+  },
+  "materialPolicy": {
+    "canonicalGreen": "#4CFFA9",
+    "copperEmissive": false,
+    "textureDelivery": "material-factors-only",
+    "ktx2Qualified": false
+  },
+  "acceptance": {
+    "productionApproved": false,
+    "installed": false,
+    "scope": "Measured static geometry candidates; independent visual and production acceptance remain separate"
+  },
+  "assets": [
+    {
+      "assetId": "catalog-v1/PORT_IN_ReceiptAirlock",
+      "sourceAssetId": "PORT_IN_ReceiptAirlock",
+      "category": "ExchangePort",
+      "tier": "Tier1_Kit",
+      "district": "shared",
+      "sourceReference": "READY_asset-07",
+      "sourceFootprint": "1.15x1.80x1.05",
+      "rootNode": "Root_PORT_IN_ReceiptAirlock",
+      "requiredStructures": [],
+      "anchors": [],
+      "lods": [
+        {
+          "level": 0,
+          "path": "PORT_IN_ReceiptAirlock/lod0.glb",
+          "triangleBudget": 8000,
+          "meshCleanup": {
+            "processedMeshObjects": 17,
+            "removedDegenerateTriangles": 4,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 73716,
+          "sha256": "aaa7b007e5ae011ced0217929a73231425e1141bb47bc42e8b6ddbab95177276",
+          "triangles": 772,
+          "bounds": {
+            "min": [
+              -0.574999988079071,
+              0.0,
+              -0.5249999761581421
+            ],
+            "max": [
+              0.574999988079071,
+              1.7699999809265137,
+              0.5249999761581421
+            ]
+          },
+          "meshNodes": 17
+        },
+        {
+          "level": 1,
+          "path": "PORT_IN_ReceiptAirlock/lod1.glb",
+          "triangleBudget": 2500,
+          "meshCleanup": {
+            "processedMeshObjects": 14,
+            "removedDegenerateTriangles": 4,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 46328,
+          "sha256": "9b6ea86b2c360abed4c2a8239773556ee5701372ce706c0d512fb7a9481f5d68",
+          "triangles": 496,
+          "bounds": {
+            "min": [
+              -0.574999988079071,
+              0.0,
+              -0.5249999761581421
+            ],
+            "max": [
+              0.574999988079071,
+              1.7699999809265137,
+              0.5249999761581421
+            ]
+          },
+          "meshNodes": 14
+        },
+        {
+          "level": 2,
+          "path": "PORT_IN_ReceiptAirlock/lod2.glb",
+          "triangleBudget": 500,
+          "meshCleanup": {
+            "processedMeshObjects": 5,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 14096,
+          "sha256": "f72d1cf60cec1285f8ddab94fce40099d998ac66395aa1c556d08a8b8a7a06e5",
+          "triangles": 164,
+          "bounds": {
+            "min": [
+              -0.574999988079071,
+              0.0,
+              -0.5249999761581421
+            ],
+            "max": [
+              0.574999988079071,
+              1.7699999809265137,
+              0.5249999761581421
+            ]
+          },
+          "meshNodes": 5
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "PORT_IN_ReceiptAirlock/proof-hero.png",
+          "bytes": 369713,
+          "sha256": "d2434a87a4dd58756d87e0e7813f79fd52f1a5b16fc4799f61002c6a17a63efc",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/PORT_OUT_ReverseIris",
+      "sourceAssetId": "PORT_OUT_ReverseIris",
+      "category": "ExchangePort",
+      "tier": "Tier1_Kit",
+      "district": "shared",
+      "sourceReference": "READY_asset-07",
+      "sourceFootprint": "1.40x1.20x2.30",
+      "rootNode": "Root_PORT_OUT_ReverseIris",
+      "requiredStructures": [],
+      "anchors": [],
+      "lods": [
+        {
+          "level": 0,
+          "path": "PORT_OUT_ReverseIris/lod0.glb",
+          "triangleBudget": 9000,
+          "meshCleanup": {
+            "processedMeshObjects": 16,
+            "removedDegenerateTriangles": 4,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 83156,
+          "sha256": "c085631e7f5c9089b255cde6a97d9283793329cb6d91ab0788df04cc368edcd3",
+          "triangles": 870,
+          "bounds": {
+            "min": [
+              -0.699999988079071,
+              0.0,
+              -1.149999976158142
+            ],
+            "max": [
+              0.699999988079071,
+              1.184999942779541,
+              1.149999976158142
+            ]
+          },
+          "meshNodes": 16
+        },
+        {
+          "level": 1,
+          "path": "PORT_OUT_ReverseIris/lod1.glb",
+          "triangleBudget": 2800,
+          "meshCleanup": {
+            "processedMeshObjects": 16,
+            "removedDegenerateTriangles": 4,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 50056,
+          "sha256": "adf5d9b6d96bd3b5d78bbfc8658486271b8c5acf2709878e0b22d1d06bd003a5",
+          "triangles": 550,
+          "bounds": {
+            "min": [
+              -0.699999988079071,
+              0.0,
+              -1.149999976158142
+            ],
+            "max": [
+              0.699999988079071,
+              1.184999942779541,
+              1.149999976158142
+            ]
+          },
+          "meshNodes": 16
+        },
+        {
+          "level": 2,
+          "path": "PORT_OUT_ReverseIris/lod2.glb",
+          "triangleBudget": 600,
+          "meshCleanup": {
+            "processedMeshObjects": 7,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 17544,
+          "sha256": "fe072f091baadc2866ffcc4b5a07c257ef78888d8535aebd17b20268e2f97c0c",
+          "triangles": 188,
+          "bounds": {
+            "min": [
+              -0.699999988079071,
+              0.0,
+              -1.149999976158142
+            ],
+            "max": [
+              0.699999988079071,
+              1.184999942779541,
+              1.149999976158142
+            ]
+          },
+          "meshNodes": 7
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "PORT_OUT_ReverseIris/proof-hero.png",
+          "bytes": 364787,
+          "sha256": "cbb59b865b56283acb609a1acb4813d843a35e5c42d094a3ef5400b5b24f59bb",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/PORT_ECON_ThreeLedger",
+      "sourceAssetId": "PORT_ECON_ThreeLedger",
+      "category": "ExchangePort",
+      "tier": "Tier1_Kit",
+      "district": "shared",
+      "sourceReference": "PROMPT_READY",
+      "sourceFootprint": "2.20x1.35x0.85",
+      "rootNode": "Root_PORT_ECON_ThreeLedger",
+      "requiredStructures": [],
+      "anchors": [],
+      "lods": [
+        {
+          "level": 0,
+          "path": "PORT_ECON_ThreeLedger/lod0.glb",
+          "triangleBudget": 10000,
+          "meshCleanup": {
+            "processedMeshObjects": 44,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 153680,
+          "sha256": "71873d3edefd1a6c67ccc16bce7d6af647110cc961f29d33ea4419e50b8cac80",
+          "triangles": 2556,
+          "bounds": {
+            "min": [
+              -1.100000023841858,
+              0.0,
+              -0.3500000238418579
+            ],
+            "max": [
+              1.100000023841858,
+              1.3300000429153442,
+              0.3700000047683716
+            ]
+          },
+          "meshNodes": 44
+        },
+        {
+          "level": 1,
+          "path": "PORT_ECON_ThreeLedger/lod1.glb",
+          "triangleBudget": 3000,
+          "meshCleanup": {
+            "processedMeshObjects": 35,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 106800,
+          "sha256": "541786a6098d9d01fcc573a59344d15a68ce96c2083d2f6dd9bea921790c55b8",
+          "triangles": 1856,
+          "bounds": {
+            "min": [
+              -1.100000023841858,
+              0.0,
+              -0.3500000238418579
+            ],
+            "max": [
+              1.100000023841858,
+              1.3300000429153442,
+              0.3700000047683716
+            ]
+          },
+          "meshNodes": 35
+        },
+        {
+          "level": 2,
+          "path": "PORT_ECON_ThreeLedger/lod2.glb",
+          "triangleBudget": 650,
+          "meshCleanup": {
+            "processedMeshObjects": 14,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 31536,
+          "sha256": "319c618690d7aaae3e28db9cac669395a72a5e7876565c0ee0a0d6bd315153cf",
+          "triangles": 288,
+          "bounds": {
+            "min": [
+              -1.100000023841858,
+              0.0,
+              -0.3500000238418579
+            ],
+            "max": [
+              1.100000023841858,
+              1.3300000429153442,
+              0.3700000047683716
+            ]
+          },
+          "meshNodes": 14
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "PORT_ECON_ThreeLedger/proof-hero.png",
+          "bytes": 331545,
+          "sha256": "1654fa6b32eb5c1d72bc257b9acc12fbe93b61f104969f987f5f00e46de9ba31",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "front",
+          "path": "PORT_ECON_ThreeLedger/proof-front.png",
+          "bytes": 312636,
+          "sha256": "6d48ad0498bfb6e870b14c09f8c9623407ac6916d3fdbebb43f3e414161e003f",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "right",
+          "path": "PORT_ECON_ThreeLedger/proof-right.png",
+          "bytes": 329176,
+          "sha256": "afbf6d6f4230216e65362aa6962b72530f0e749b0c7ef5f2663bde7cb7ed1f15",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "back",
+          "path": "PORT_ECON_ThreeLedger/proof-back.png",
+          "bytes": 283681,
+          "sha256": "4bc18ed33ebe13a72778037c969cd140c9c336a1e84be277087a62173e3d536b",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/PORT_GOV_StewardCrown",
+      "sourceAssetId": "PORT_GOV_StewardCrown",
+      "category": "ExchangePort",
+      "tier": "Tier1_Kit",
+      "district": "shared",
+      "sourceReference": "READY_asset-07",
+      "sourceFootprint": "1.20x1.05x1.20",
+      "rootNode": "Root_PORT_GOV_StewardCrown",
+      "requiredStructures": [],
+      "anchors": [],
+      "lods": [
+        {
+          "level": 0,
+          "path": "PORT_GOV_StewardCrown/lod0.glb",
+          "triangleBudget": 6000,
+          "meshCleanup": {
+            "processedMeshObjects": 9,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 38396,
+          "sha256": "f8a9140015da38ef34cff5eae3c30fedc303c16b646b8565e5a7793de2438db5",
+          "triangles": 452,
+          "bounds": {
+            "min": [
+              -0.6000000238418579,
+              0.0,
+              -0.6000000238418579
+            ],
+            "max": [
+              0.6000000238418579,
+              1.0299999713897705,
+              0.6000000238418579
+            ]
+          },
+          "meshNodes": 9
+        },
+        {
+          "level": 1,
+          "path": "PORT_GOV_StewardCrown/lod1.glb",
+          "triangleBudget": 1800,
+          "meshCleanup": {
+            "processedMeshObjects": 9,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 31836,
+          "sha256": "6cb3c0a6ec8cc929d4ac3af49183bd862a717ab896c67e463250b07cd16070c4",
+          "triangles": 388,
+          "bounds": {
+            "min": [
+              -0.6000000238418579,
+              0.0,
+              -0.6000000238418579
+            ],
+            "max": [
+              0.6000000238418579,
+              1.0299999713897705,
+              0.6000000238418579
+            ]
+          },
+          "meshNodes": 9
+        },
+        {
+          "level": 2,
+          "path": "PORT_GOV_StewardCrown/lod2.glb",
+          "triangleBudget": 400,
+          "meshCleanup": {
+            "processedMeshObjects": 8,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 20020,
+          "sha256": "de184c4bf2f4ba581227c989ab4dd042314bb691f2d1b7d4eff3fcf9b8279b14",
+          "triangles": 184,
+          "bounds": {
+            "min": [
+              -0.6000000238418579,
+              0.0,
+              -0.6000000238418579
+            ],
+            "max": [
+              0.6000000238418579,
+              1.0299999713897705,
+              0.6000000238418579
+            ]
+          },
+          "meshNodes": 8
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "PORT_GOV_StewardCrown/proof-hero.png",
+          "bytes": 314792,
+          "sha256": "3b93b6897a555c02b3e5aea2af5e33c925a703bfe32a6e778a41f3b82ea389d1",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/ART_ExchangeBriefCapsule",
+      "sourceAssetId": "ART_ExchangeBriefCapsule",
+      "category": "ProtocolArtifact",
+      "tier": "Tier1_Kit",
+      "district": "shared",
+      "sourceReference": "PROMPT_READY",
+      "sourceFootprint": "0.42x0.14x0.42",
+      "rootNode": "Root_ART_ExchangeBriefCapsule",
+      "requiredStructures": [],
+      "anchors": [],
+      "lods": [
+        {
+          "level": 0,
+          "path": "ART_ExchangeBriefCapsule/lod0.glb",
+          "triangleBudget": 2500,
+          "meshCleanup": {
+            "processedMeshObjects": 5,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 28292,
+          "sha256": "1c35a640d03d2a682c1e9d272cc27fff81dba91966c9745900a6b893ea6a103a",
+          "triangles": 788,
+          "bounds": {
+            "min": [
+              -0.19200000166893005,
+              0.017500001937150955,
+              -0.19200000166893005
+            ],
+            "max": [
+              0.19200000166893005,
+              0.13300000131130219,
+              0.19200000166893005
+            ]
+          },
+          "meshNodes": 5
+        },
+        {
+          "level": 1,
+          "path": "ART_ExchangeBriefCapsule/lod1.glb",
+          "triangleBudget": 800,
+          "meshCleanup": {
+            "processedMeshObjects": 5,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 18276,
+          "sha256": "7ac2bab791d540319e69e07d2e92f039a2a913ede620507ff8431713dca3afcc",
+          "triangles": 404,
+          "bounds": {
+            "min": [
+              -0.19200000166893005,
+              0.017500001937150955,
+              -0.19200000166893005
+            ],
+            "max": [
+              0.19200000166893005,
+              0.13300000131130219,
+              0.19200000166893005
+            ]
+          },
+          "meshNodes": 5
+        },
+        {
+          "level": 2,
+          "path": "ART_ExchangeBriefCapsule/lod2.glb",
+          "triangleBudget": 200,
+          "meshCleanup": {
+            "processedMeshObjects": 5,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 12096,
+          "sha256": "9174b5a47c85dd68e958e749ffd41769851346f5c28509b7c886fafba73794b2",
+          "triangles": 164,
+          "bounds": {
+            "min": [
+              -0.19200000166893005,
+              0.017500001937150955,
+              -0.18000000715255737
+            ],
+            "max": [
+              0.19200000166893005,
+              0.1320621818304062,
+              0.18000000715255737
+            ]
+          },
+          "meshNodes": 5
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "ART_ExchangeBriefCapsule/proof-hero.png",
+          "bytes": 373312,
+          "sha256": "3db538a4546aa502c1f02ddf778fb74be4f866ac3ebcf777849fa355c75b9048",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/ART_MethodCartridge",
+      "sourceAssetId": "ART_MethodCartridge",
+      "category": "ProtocolArtifact",
+      "tier": "Tier1_Kit",
+      "district": "shared",
+      "sourceReference": "PROMPT_READY",
+      "sourceFootprint": "0.55x0.28x0.35",
+      "rootNode": "Root_ART_MethodCartridge",
+      "requiredStructures": [],
+      "anchors": [],
+      "lods": [
+        {
+          "level": 0,
+          "path": "ART_MethodCartridge/lod0.glb",
+          "triangleBudget": 3500,
+          "meshCleanup": {
+            "processedMeshObjects": 18,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 40564,
+          "sha256": "145e568c18bfdc4b2ce9dee3f8aa422ec02d47e76c4ad19c3ea690fedd5f0cdc",
+          "triangles": 392,
+          "bounds": {
+            "min": [
+              -0.2525000274181366,
+              0.004999976605176926,
+              -0.13500000536441803
+            ],
+            "max": [
+              0.2525000274181366,
+              0.27500003576278687,
+              0.13500000536441803
+            ]
+          },
+          "meshNodes": 18
+        },
+        {
+          "level": 1,
+          "path": "ART_MethodCartridge/lod1.glb",
+          "triangleBudget": 1000,
+          "meshCleanup": {
+            "processedMeshObjects": 4,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 12224,
+          "sha256": "f26a0068f5a223ba2846bfc7264084c4ac71e555ff6852833fffcbc1af716fc7",
+          "triangles": 112,
+          "bounds": {
+            "min": [
+              -0.2525000274181366,
+              0.004999976605176926,
+              -0.13500000536441803
+            ],
+            "max": [
+              0.2525000274181366,
+              0.27500003576278687,
+              0.13500000536441803
+            ]
+          },
+          "meshNodes": 4
+        },
+        {
+          "level": 2,
+          "path": "ART_MethodCartridge/lod2.glb",
+          "triangleBudget": 250,
+          "meshCleanup": {
+            "processedMeshObjects": 4,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 10540,
+          "sha256": "30c957ec4f5afceb1ab5bc09ecb8246277da9e316498a86dd4fcf4bb8625f444",
+          "triangles": 80,
+          "bounds": {
+            "min": [
+              -0.2525000274181366,
+              0.01999996043741703,
+              -0.13500000536441803
+            ],
+            "max": [
+              0.2525000274181366,
+              0.2600000500679016,
+              0.13500000536441803
+            ]
+          },
+          "meshNodes": 4
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "ART_MethodCartridge/proof-hero.png",
+          "bytes": 317525,
+          "sha256": "b04a97690da68f9c19ed158754f03659083560425be44cbd7b64e2288daf4559",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/PROP_ThreeStateStasisPod",
+      "sourceAssetId": "PROP_ThreeStateStasisPod",
+      "category": "GovernanceProp",
+      "tier": "Tier1_Kit",
+      "district": "shared",
+      "sourceReference": "PROMPT_READY",
+      "sourceFootprint": "1.60x2.10x1.60",
+      "rootNode": "Root_PROP_ThreeStateStasisPod",
+      "requiredStructures": [],
+      "anchors": [],
+      "lods": [
+        {
+          "level": 0,
+          "path": "PROP_ThreeStateStasisPod/lod0.glb",
+          "triangleBudget": 7000,
+          "meshCleanup": {
+            "processedMeshObjects": 13,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 52436,
+          "sha256": "99539fafa93793d1816429f69cad273a0aeca6504d97e6c914d73b00450f796e",
+          "triangles": 1104,
+          "bounds": {
+            "min": [
+              -0.6746410131454468,
+              0.0,
+              -0.7699999809265137
+            ],
+            "max": [
+              0.6746410131454468,
+              2.0999999046325684,
+              0.7699999809265137
+            ]
+          },
+          "meshNodes": 13
+        },
+        {
+          "level": 1,
+          "path": "PROP_ThreeStateStasisPod/lod1.glb",
+          "triangleBudget": 2000,
+          "meshCleanup": {
+            "processedMeshObjects": 13,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 46080,
+          "sha256": "80a58c399c7c7c7c1d73c5fd2385f47e7a1ed097af6e744c122c05e364e0726a",
+          "triangles": 816,
+          "bounds": {
+            "min": [
+              -0.6746410131454468,
+              0.0,
+              -0.7699999809265137
+            ],
+            "max": [
+              0.6746410131454468,
+              2.0999999046325684,
+              0.7699999809265137
+            ]
+          },
+          "meshNodes": 13
+        },
+        {
+          "level": 2,
+          "path": "PROP_ThreeStateStasisPod/lod2.glb",
+          "triangleBudget": 450,
+          "meshCleanup": {
+            "processedMeshObjects": 12,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 28288,
+          "sha256": "7802ca030913efe10dc7d507af111c34b1511b56990cec05c88780787e81881d",
+          "triangles": 372,
+          "bounds": {
+            "min": [
+              -0.6746410131454468,
+              0.0,
+              -0.7699999809265137
+            ],
+            "max": [
+              0.6746410131454468,
+              2.0999999046325684,
+              0.7699999809265137
+            ]
+          },
+          "meshNodes": 12
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "PROP_ThreeStateStasisPod/proof-hero.png",
+          "bytes": 346709,
+          "sha256": "e5548a05e91110db012ccff7c19556cd4823c9d05be25488ada604b76833bb4f",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/PROP_FirewallEmitter",
+      "sourceAssetId": "PROP_FirewallEmitter",
+      "category": "GovernanceProp",
+      "tier": "Tier1_Kit",
+      "district": "shared",
+      "sourceReference": "READY_asset-08",
+      "sourceFootprint": "0.55x2.20x0.55",
+      "rootNode": "Root_PROP_FirewallEmitter",
+      "requiredStructures": [],
+      "anchors": [],
+      "lods": [
+        {
+          "level": 0,
+          "path": "PROP_FirewallEmitter/lod0.glb",
+          "triangleBudget": 3000,
+          "meshCleanup": {
+            "processedMeshObjects": 7,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 54556,
+          "sha256": "c099bf34397843cb2e8372e91deb39acae950d08dbcaa5ed5e20d7289ff7c891",
+          "triangles": 500,
+          "bounds": {
+            "min": [
+              -0.2750000059604645,
+              0.0,
+              -0.2750000059604645
+            ],
+            "max": [
+              0.2750000059604645,
+              2.1999998092651367,
+              0.2750000059604645
+            ]
+          },
+          "meshNodes": 7
+        },
+        {
+          "level": 1,
+          "path": "PROP_FirewallEmitter/lod1.glb",
+          "triangleBudget": 900,
+          "meshCleanup": {
+            "processedMeshObjects": 7,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 28436,
+          "sha256": "1e508f64b7600f28b5efd6e85aa2842c5761da662be74f0c04863fc70dcc2f24",
+          "triangles": 244,
+          "bounds": {
+            "min": [
+              -0.2750000059604645,
+              0.0,
+              -0.2750000059604645
+            ],
+            "max": [
+              0.2750000059604645,
+              2.1999998092651367,
+              0.2750000059604645
+            ]
+          },
+          "meshNodes": 7
+        },
+        {
+          "level": 2,
+          "path": "PROP_FirewallEmitter/lod2.glb",
+          "triangleBudget": 200,
+          "meshCleanup": {
+            "processedMeshObjects": 4,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 10376,
+          "sha256": "f5bcbb6f4cfbddcc3c8178d58f61b0ebcaff66494b0d10cb35706b2dfa026186",
+          "triangles": 80,
+          "bounds": {
+            "min": [
+              -0.2750000059604645,
+              0.0,
+              -0.2750000059604645
+            ],
+            "max": [
+              0.2750000059604645,
+              2.1999998092651367,
+              0.2750000059604645
+            ]
+          },
+          "meshNodes": 4
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "PROP_FirewallEmitter/proof-hero.png",
+          "bytes": 294245,
+          "sha256": "cb4e04263e76a1de2dc6d5d2334e2f79d45a4abe775a384712ac6891bef7d79f",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/INT_StewardConsole",
+      "sourceAssetId": "INT_StewardConsole",
+      "category": "InteriorUnit",
+      "tier": "Tier1_Kit",
+      "district": "shared",
+      "sourceReference": "PROMPT_READY",
+      "sourceFootprint": "1.10x1.35x0.80",
+      "rootNode": "Root_INT_StewardConsole",
+      "requiredStructures": [],
+      "anchors": [],
+      "lods": [
+        {
+          "level": 0,
+          "path": "INT_StewardConsole/lod0.glb",
+          "triangleBudget": 5500,
+          "meshCleanup": {
+            "processedMeshObjects": 7,
+            "removedDegenerateTriangles": 4,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 67600,
+          "sha256": "0fada7c90aa2f8a0fda2bd2b1cc90d21d0a8b6d0ea59b39494bd1c1946cfd547",
+          "triangles": 764,
+          "bounds": {
+            "min": [
+              -0.550000011920929,
+              0.0,
+              -0.4000000059604645
+            ],
+            "max": [
+              0.550000011920929,
+              1.3451699018478394,
+              0.4000000059604645
+            ]
+          },
+          "meshNodes": 7
+        },
+        {
+          "level": 1,
+          "path": "INT_StewardConsole/lod1.glb",
+          "triangleBudget": 1500,
+          "meshCleanup": {
+            "processedMeshObjects": 7,
+            "removedDegenerateTriangles": 4,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 40744,
+          "sha256": "04ed4252848d10565d10b59af6d254f46baf6ae473ec1103ecd64b9390e0388a",
+          "triangles": 508,
+          "bounds": {
+            "min": [
+              -0.550000011920929,
+              0.0,
+              -0.4000000059604645
+            ],
+            "max": [
+              0.550000011920929,
+              1.3451699018478394,
+              0.4000000059604645
+            ]
+          },
+          "meshNodes": 7
+        },
+        {
+          "level": 2,
+          "path": "INT_StewardConsole/lod2.glb",
+          "triangleBudget": 300,
+          "meshCleanup": {
+            "processedMeshObjects": 6,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 13396,
+          "sha256": "6debfaa793843fd6b5f0e7e60986eb2620f810bc0b5230cae42ae58fcfdb0429",
+          "triangles": 88,
+          "bounds": {
+            "min": [
+              -0.550000011920929,
+              0.0,
+              -0.4000000059604645
+            ],
+            "max": [
+              0.550000011920929,
+              1.3486429452896118,
+              0.4000000059604645
+            ]
+          },
+          "meshNodes": 6
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "INT_StewardConsole/proof-hero.png",
+          "bytes": 313102,
+          "sha256": "c6e5573600929be46d0c13218fe5f699d829fa524507c290063ba26cc06634f6",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "front",
+          "path": "INT_StewardConsole/proof-front.png",
+          "bytes": 327722,
+          "sha256": "9972c852db1a322fcaa79a28242a79ebc9c51ffbc99e2fa8927ba79265b883ec",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "right",
+          "path": "INT_StewardConsole/proof-right.png",
+          "bytes": 307329,
+          "sha256": "720d3e45a2cf9875b67c1eaa0f62c9bc481547c7761409f7ea0e4daf4b35f51c",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "back",
+          "path": "INT_StewardConsole/proof-back.png",
+          "bytes": 303052,
+          "sha256": "ea5ff593cec471030447ecea1d763337d25636c8477ef1384425b817cc800b0a",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/INT_StageTrack_4Step",
+      "sourceAssetId": "INT_StageTrack_4Step",
+      "category": "InteriorUnit",
+      "tier": "Tier1_Kit",
+      "district": "shared",
+      "sourceReference": "PROMPT_READY",
+      "sourceFootprint": "3.80x0.45x1.10",
+      "rootNode": "Root_INT_StageTrack_4Step",
+      "requiredStructures": [],
+      "anchors": [
+        {
+          "name": "Anchor_Stage_01",
+          "position": [
+            -1.21875,
+            0.20999999344348907,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_Stage_02",
+          "position": [
+            -0.40625,
+            0.20999999344348907,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_Stage_03",
+          "position": [
+            0.40625,
+            0.20999999344348907,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_Stage_04",
+          "position": [
+            1.21875,
+            0.20999999344348907,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "INT_StageTrack_4Step/lod0.glb",
+          "triangleBudget": 6500,
+          "meshCleanup": {
+            "processedMeshObjects": 18,
+            "removedDegenerateTriangles": 4,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 123768,
+          "sha256": "6d68a7686096a2cdea34f3df0bf58e156f99b31382e58f097b4f90f4328a174f",
+          "triangles": 1492,
+          "bounds": {
+            "min": [
+              -1.899999976158142,
+              0.0,
+              -0.550000011920929
+            ],
+            "max": [
+              1.899999976158142,
+              0.44999998807907104,
+              0.550000011920929
+            ]
+          },
+          "meshNodes": 18
+        },
+        {
+          "level": 1,
+          "path": "INT_StageTrack_4Step/lod1.glb",
+          "triangleBudget": 1800,
+          "meshCleanup": {
+            "processedMeshObjects": 18,
+            "removedDegenerateTriangles": 4,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 78160,
+          "sha256": "021d6b3b96657237b164abbddda013780e09e089cc6a2f8d135f534bde7b6042",
+          "triangles": 1044,
+          "bounds": {
+            "min": [
+              -1.899999976158142,
+              0.0,
+              -0.550000011920929
+            ],
+            "max": [
+              1.899999976158142,
+              0.44999998807907104,
+              0.550000011920929
+            ]
+          },
+          "meshNodes": 18
+        },
+        {
+          "level": 2,
+          "path": "INT_StageTrack_4Step/lod2.glb",
+          "triangleBudget": 350,
+          "meshCleanup": {
+            "processedMeshObjects": 14,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 25072,
+          "sha256": "22561e958a92c1ae1eb3b7e99c53405cb5604b955f0126558d0c6f62616522e7",
+          "triangles": 168,
+          "bounds": {
+            "min": [
+              -1.899999976158142,
+              0.0,
+              -0.550000011920929
+            ],
+            "max": [
+              1.899999976158142,
+              0.44999998807907104,
+              0.550000011920929
+            ]
+          },
+          "meshNodes": 14
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "INT_StageTrack_4Step/proof-hero.png",
+          "bytes": 292461,
+          "sha256": "c4107eabf72cd47b50c6a49cd3e15a9c759f837281d5d64bea8abadc86f17358",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/PROP_BountyPylon",
+      "sourceAssetId": "PROP_BountyPylon",
+      "category": "WorkspaceProp",
+      "tier": "Tier1_Kit",
+      "district": "shared",
+      "sourceReference": "PROMPT_READY",
+      "sourceFootprint": "0.48x1.85x0.48",
+      "rootNode": "Root_PROP_BountyPylon",
+      "requiredStructures": [],
+      "anchors": [],
+      "lods": [
+        {
+          "level": 0,
+          "path": "PROP_BountyPylon/lod0.glb",
+          "triangleBudget": 3000,
+          "meshCleanup": {
+            "processedMeshObjects": 6,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 44520,
+          "sha256": "96817efc395a5f183d07b16592166a26508987d3576945afd21f3cda82573160",
+          "triangles": 752,
+          "bounds": {
+            "min": [
+              -0.23999999463558197,
+              0.0,
+              -0.23999999463558197
+            ],
+            "max": [
+              0.23999999463558197,
+              1.850000023841858,
+              0.23999999463558197
+            ]
+          },
+          "meshNodes": 6
+        },
+        {
+          "level": 1,
+          "path": "PROP_BountyPylon/lod1.glb",
+          "triangleBudget": 900,
+          "meshCleanup": {
+            "processedMeshObjects": 6,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 37544,
+          "sha256": "a9eb452c8bfdcc005cf88ce83c7a866db2bb9a0801511117fa97a0691dcaef80",
+          "triangles": 656,
+          "bounds": {
+            "min": [
+              -0.23999999463558197,
+              0.0,
+              -0.23999999463558197
+            ],
+            "max": [
+              0.23999999463558197,
+              1.850000023841858,
+              0.23999999463558197
+            ]
+          },
+          "meshNodes": 6
+        },
+        {
+          "level": 2,
+          "path": "PROP_BountyPylon/lod2.glb",
+          "triangleBudget": 200,
+          "meshCleanup": {
+            "processedMeshObjects": 5,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 14056,
+          "sha256": "d45f00e0db046b136a75d46b9617111ff61c44488a44a7ed5ac0bb57f037ff75",
+          "triangles": 160,
+          "bounds": {
+            "min": [
+              -0.23999999463558197,
+              0.0,
+              -0.23999999463558197
+            ],
+            "max": [
+              0.23999999463558197,
+              1.850000023841858,
+              0.23999999463558197
+            ]
+          },
+          "meshNodes": 5
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "PROP_BountyPylon/proof-hero.png",
+          "bytes": 281434,
+          "sha256": "ba2ca6555cb2d822871caf74f492e7b672e415fbd516b08445bde2658166588f",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/AGENT_Rig_Pack_3Bots",
+      "sourceAssetId": "AGENT_Rig_Pack_3Bots",
+      "category": "Agents",
+      "tier": "Tier1_Kit",
+      "district": "shared",
+      "sourceReference": "READY_asset-08",
+      "sourceFootprint": "1.65_max_h",
+      "rootNode": "Root_AGENT_Rig_Pack_3Bots",
+      "requiredStructures": [],
+      "anchors": [],
+      "lods": [
+        {
+          "level": 0,
+          "path": "AGENT_Rig_Pack_3Bots/lod0.glb",
+          "triangleBudget": 18000,
+          "meshCleanup": {
+            "processedMeshObjects": 26,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 87772,
+          "sha256": "8f0c05ff2d2a0f494f3011379d476a169079d460a0030100b6d4c4ca207e0061",
+          "triangles": 948,
+          "bounds": {
+            "min": [
+              -1.8147114515304565,
+              0.0,
+              -0.3499999940395355
+            ],
+            "max": [
+              1.875,
+              1.5750000476837158,
+              0.5349999666213989
+            ]
+          },
+          "meshNodes": 26
+        },
+        {
+          "level": 1,
+          "path": "AGENT_Rig_Pack_3Bots/lod1.glb",
+          "triangleBudget": 5000,
+          "meshCleanup": {
+            "processedMeshObjects": 26,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 65312,
+          "sha256": "a5040c3e6cb60804ca7b4114d6e51b0c88eb2c61545729f6c6eb3edd6b4b0475",
+          "triangles": 652,
+          "bounds": {
+            "min": [
+              -1.8147114515304565,
+              0.0,
+              -0.3499999940395355
+            ],
+            "max": [
+              1.875,
+              1.5750000476837158,
+              0.5349999666213989
+            ]
+          },
+          "meshNodes": 26
+        },
+        {
+          "level": 2,
+          "path": "AGENT_Rig_Pack_3Bots/lod2.glb",
+          "triangleBudget": 900,
+          "meshCleanup": {
+            "processedMeshObjects": 26,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 52840,
+          "sha256": "0accb12af156800b031f370c1bfc37eb71be6dcfab828537df6d84c9e9fcc995",
+          "triangles": 484,
+          "bounds": {
+            "min": [
+              -1.8147114515304565,
+              0.0,
+              -0.3499999940395355
+            ],
+            "max": [
+              1.875,
+              1.5750000476837158,
+              0.5349999666213989
+            ]
+          },
+          "meshNodes": 26
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "AGENT_Rig_Pack_3Bots/proof-hero.png",
+          "bytes": 291623,
+          "sha256": "9df4bbe0f2739e13899feace487a2f0229a39d21da4696df6b8c6756ba550d8d",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/backroom_01_workshop",
+      "sourceAssetId": "backroom_01_workshop",
+      "category": "ShellFamily",
+      "tier": "Tier2_District",
+      "district": "engineering_making",
+      "sourceReference": "READY_asset-01",
+      "sourceFootprint": "8.0x5.2x7.0",
+      "rootNode": "Root_backroom_01_workshop",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.6759999990463257,
+            3.184999942779541
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            4.757999897003174,
+            -0.8399999737739563
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.5999999046325684,
+            2.0280001163482666,
+            0.5600000023841858
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.5999999046325684,
+            2.0280001163482666,
+            0.5600000023841858
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "backroom_01_workshop/lod0.glb",
+          "triangleBudget": 55000,
+          "meshCleanup": {
+            "processedMeshObjects": 120,
+            "removedDegenerateTriangles": 12,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1050152,
+          "sha256": "76583af6a785efd071733e607aaf22a7f27ef3d0ef5f6d69b9e1db5886312d80",
+          "triangles": 12440,
+          "bounds": {
+            "min": [
+              -3.9200000762939453,
+              0.0,
+              -3.430000066757202
+            ],
+            "max": [
+              3.9200000762939453,
+              4.86799955368042,
+              3.430000066757202
+            ]
+          },
+          "meshNodes": 120
+        },
+        {
+          "level": 1,
+          "path": "backroom_01_workshop/lod1.glb",
+          "triangleBudget": 12000,
+          "meshCleanup": {
+            "processedMeshObjects": 95,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 373700,
+          "sha256": "409027d92d46cc3aa8c1a87b5f4c5c8ec3e0a89454153f548380baa5ea6dd77e",
+          "triangles": 3848,
+          "bounds": {
+            "min": [
+              -3.9200000762939453,
+              0.0,
+              -3.430000066757202
+            ],
+            "max": [
+              3.9200000762939453,
+              4.86799955368042,
+              3.430000066757202
+            ]
+          },
+          "meshNodes": 95
+        },
+        {
+          "level": 2,
+          "path": "backroom_01_workshop/lod2.glb",
+          "triangleBudget": 2200,
+          "meshCleanup": {
+            "processedMeshObjects": 50,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 92740,
+          "sha256": "248e175451bc57493a9a29dbcae675e67786c1286d9df83caa7bb0ced5d43f92",
+          "triangles": 844,
+          "bounds": {
+            "min": [
+              -3.9200000762939453,
+              0.0,
+              -3.430000066757202
+            ],
+            "max": [
+              3.9200000762939453,
+              4.86799955368042,
+              3.430000066757202
+            ]
+          },
+          "meshNodes": 50
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "backroom_01_workshop/proof-hero.png",
+          "bytes": 366504,
+          "sha256": "e1d652bc4c1e08af94e1f51db55ba92948b9ebc6913c83bf79875d11fae850c3",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/backroom_02_commerce",
+      "sourceAssetId": "backroom_02_commerce",
+      "category": "ShellFamily",
+      "tier": "Tier2_District",
+      "district": "commerce_finance",
+      "sourceReference": "READY_asset-02",
+      "sourceFootprint": "8.4x6.2x8.4",
+      "rootNode": "Root_backroom_02_commerce",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.8059999942779541,
+            3.822000026702881
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            5.672999858856201,
+            -1.0080000162124634
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.7799999713897705,
+            2.4179999828338623,
+            0.671999990940094
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.7799999713897705,
+            2.4179999828338623,
+            0.671999990940094
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "backroom_02_commerce/lod0.glb",
+          "triangleBudget": 48000,
+          "meshCleanup": {
+            "processedMeshObjects": 146,
+            "removedDegenerateTriangles": 12,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1291088,
+          "sha256": "cac971db2c286104a5480a37bf916c26368ac52f682ce4703614875c4831c25d",
+          "triangles": 14512,
+          "bounds": {
+            "min": [
+              -4.116000175476074,
+              0.0,
+              -4.116000175476074
+            ],
+            "max": [
+              4.116000175476074,
+              5.7829999923706055,
+              4.116000175476074
+            ]
+          },
+          "meshNodes": 146
+        },
+        {
+          "level": 1,
+          "path": "backroom_02_commerce/lod1.glb",
+          "triangleBudget": 11000,
+          "meshCleanup": {
+            "processedMeshObjects": 115,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 463004,
+          "sha256": "f2fd842a2d2a2fb4fd151bc26b625ae3da0ba342b710d4d7c13c34069ac36a28",
+          "triangles": 4500,
+          "bounds": {
+            "min": [
+              -4.116000175476074,
+              0.0,
+              -4.116000175476074
+            ],
+            "max": [
+              4.116000175476074,
+              5.7829999923706055,
+              4.116000175476074
+            ]
+          },
+          "meshNodes": 115
+        },
+        {
+          "level": 2,
+          "path": "backroom_02_commerce/lod2.glb",
+          "triangleBudget": 2000,
+          "meshCleanup": {
+            "processedMeshObjects": 81,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 139496,
+          "sha256": "ed99280643cb352706e107340c22e3b3ea98a2e2b7141a5be0d2afcf0d70f6e2",
+          "triangles": 1132,
+          "bounds": {
+            "min": [
+              -4.116000175476074,
+              0.0,
+              -4.116000175476074
+            ],
+            "max": [
+              4.116000175476074,
+              5.7829999923706055,
+              4.116000175476074
+            ]
+          },
+          "meshNodes": 81
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "backroom_02_commerce/proof-hero.png",
+          "bytes": 346668,
+          "sha256": "90047f23645c55ce95db2c3e80aec69ab16089fd2421281f4e234f82d621ff74",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/backroom_03_cinema",
+      "sourceAssetId": "backroom_03_cinema",
+      "category": "ShellFamily",
+      "tier": "Tier2_District",
+      "district": "film_visual_art",
+      "sourceReference": "READY_asset-03",
+      "sourceFootprint": "10.2x4.8x5.6",
+      "rootNode": "Root_backroom_03_cinema",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.6240000128746033,
+            2.5480000972747803
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            4.392000198364258,
+            -0.671999990940094
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -4.590000152587891,
+            1.871999979019165,
+            0.4480000138282776
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            4.590000152587891,
+            1.871999979019165,
+            0.4480000138282776
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "backroom_03_cinema/lod0.glb",
+          "triangleBudget": 52000,
+          "meshCleanup": {
+            "processedMeshObjects": 124,
+            "removedDegenerateTriangles": 16,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1007876,
+          "sha256": "6bec7584f678994c38f57d1c41e32c28f0e8d8fcfbf3be71d18c390e794fe389",
+          "triangles": 11588,
+          "bounds": {
+            "min": [
+              -4.998000144958496,
+              0.0,
+              -2.74399995803833
+            ],
+            "max": [
+              4.998000144958496,
+              4.501999855041504,
+              2.74399995803833
+            ]
+          },
+          "meshNodes": 124
+        },
+        {
+          "level": 1,
+          "path": "backroom_03_cinema/lod1.glb",
+          "triangleBudget": 11500,
+          "meshCleanup": {
+            "processedMeshObjects": 99,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 367000,
+          "sha256": "b50091b523adf6a3644eabac9dd0a01d5c0f06c1d650d74b05954027d5b36384",
+          "triangles": 3636,
+          "bounds": {
+            "min": [
+              -4.998000144958496,
+              0.0,
+              -2.74399995803833
+            ],
+            "max": [
+              4.998000144958496,
+              4.501999855041504,
+              2.74399995803833
+            ]
+          },
+          "meshNodes": 99
+        },
+        {
+          "level": 2,
+          "path": "backroom_03_cinema/lod2.glb",
+          "triangleBudget": 2100,
+          "meshCleanup": {
+            "processedMeshObjects": 46,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 83780,
+          "sha256": "3e9f29f5efc36eab15921122f6c9c974ae8a53be00546594e7caef44d3561e24",
+          "triangles": 712,
+          "bounds": {
+            "min": [
+              -4.998000144958496,
+              0.0,
+              -2.74399995803833
+            ],
+            "max": [
+              4.998000144958496,
+              4.501999855041504,
+              2.74399995803833
+            ]
+          },
+          "meshNodes": 46
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "backroom_03_cinema/proof-hero.png",
+          "bytes": 327579,
+          "sha256": "4deb182f475a4082d8673c1e1275f837b73b464370f77d8c0b218a38920dfb6c",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/backroom_04_research",
+      "sourceAssetId": "backroom_04_research",
+      "category": "ShellFamily",
+      "tier": "Tier2_District",
+      "district": "research_public_life",
+      "sourceReference": "READY_asset-04",
+      "sourceFootprint": "7.8x6.0x7.8",
+      "rootNode": "Root_backroom_04_research",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.7799999713897705,
+            3.5490000247955322
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            5.489999771118164,
+            -0.9359999895095825
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.509999990463257,
+            2.3399999141693115,
+            0.6240000128746033
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.509999990463257,
+            2.3399999141693115,
+            0.6240000128746033
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "backroom_04_research/lod0.glb",
+          "triangleBudget": 54000,
+          "meshCleanup": {
+            "processedMeshObjects": 107,
+            "removedDegenerateTriangles": 16,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 927776,
+          "sha256": "359f942cd54f7b9ea3cf18293d360d2ecbd5c00975e436e5de8aaafc2bdab5ac",
+          "triangles": 11226,
+          "bounds": {
+            "min": [
+              -3.822000026702881,
+              0.0,
+              -3.822000026702881
+            ],
+            "max": [
+              3.822000026702881,
+              5.599999904632568,
+              3.822000026702881
+            ]
+          },
+          "meshNodes": 107
+        },
+        {
+          "level": 1,
+          "path": "backroom_04_research/lod1.glb",
+          "triangleBudget": 12000,
+          "meshCleanup": {
+            "processedMeshObjects": 82,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 323452,
+          "sha256": "3b3520ba599ce215ad5d43ae693e0c4eb3b6ed489c06e48faa4f644b1773c824",
+          "triangles": 3526,
+          "bounds": {
+            "min": [
+              -3.822000026702881,
+              0.0,
+              -3.822000026702881
+            ],
+            "max": [
+              3.822000026702881,
+              5.599999904632568,
+              3.822000026702881
+            ]
+          },
+          "meshNodes": 82
+        },
+        {
+          "level": 2,
+          "path": "backroom_04_research/lod2.glb",
+          "triangleBudget": 2200,
+          "meshCleanup": {
+            "processedMeshObjects": 46,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 96332,
+          "sha256": "04087b08f65f77c149e6a2d962af87a877d9276a02968e09917d4d33e56a1622",
+          "triangles": 1014,
+          "bounds": {
+            "min": [
+              -3.822000026702881,
+              0.0,
+              -3.822000026702881
+            ],
+            "max": [
+              3.822000026702881,
+              5.599999904632568,
+              3.822000026702881
+            ]
+          },
+          "meshNodes": 46
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "backroom_04_research/proof-hero.png",
+          "bytes": 339310,
+          "sha256": "b9fd47f8203f99a581af6e7323a01a7b08b47da3fda66fa82cb076ba07645634",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/backroom_05_simulation",
+      "sourceAssetId": "backroom_05_simulation",
+      "category": "ShellFamily",
+      "tier": "Tier2_District",
+      "district": "games_worlds",
+      "sourceReference": "READY_asset-05",
+      "sourceFootprint": "8.6x5.4x7.4",
+      "rootNode": "Root_backroom_05_simulation",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.7020000219345093,
+            3.367000102996826
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            4.940999984741211,
+            -0.8880000114440918
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.869999885559082,
+            2.1059999465942383,
+            0.5920000076293945
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.869999885559082,
+            2.1059999465942383,
+            0.5920000076293945
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "backroom_05_simulation/lod0.glb",
+          "triangleBudget": 50000,
+          "meshCleanup": {
+            "processedMeshObjects": 118,
+            "removedDegenerateTriangles": 24,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1004008,
+          "sha256": "00a15370d1bc346aca98f8dd6db97e0d36df37dfc06f37628b700d87dc4ffba6",
+          "triangles": 12314,
+          "bounds": {
+            "min": [
+              -4.214000225067139,
+              0.0,
+              -3.625999927520752
+            ],
+            "max": [
+              4.214000225067139,
+              5.050999641418457,
+              3.625999927520752
+            ]
+          },
+          "meshNodes": 118
+        },
+        {
+          "level": 1,
+          "path": "backroom_05_simulation/lod1.glb",
+          "triangleBudget": 11000,
+          "meshCleanup": {
+            "processedMeshObjects": 93,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 352472,
+          "sha256": "ed5ed63beffc8909634669f458797546dd58b8fb47caaa706962f259ee081c17",
+          "triangles": 3800,
+          "bounds": {
+            "min": [
+              -4.214000225067139,
+              0.0,
+              -3.625999927520752
+            ],
+            "max": [
+              4.214000225067139,
+              5.050999641418457,
+              3.625999927520752
+            ]
+          },
+          "meshNodes": 93
+        },
+        {
+          "level": 2,
+          "path": "backroom_05_simulation/lod2.glb",
+          "triangleBudget": 2000,
+          "meshCleanup": {
+            "processedMeshObjects": 60,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 116288,
+          "sha256": "3c59df395bc5e68ab0cb9a74a601a0e0e4215a76c38062ab271d453a2ded9867",
+          "triangles": 1094,
+          "bounds": {
+            "min": [
+              -4.214000225067139,
+              0.0,
+              -3.625999927520752
+            ],
+            "max": [
+              4.214000225067139,
+              5.050999641418457,
+              3.625999927520752
+            ]
+          },
+          "meshNodes": 60
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "backroom_05_simulation/proof-hero.png",
+          "bytes": 354545,
+          "sha256": "cbb6f219b920cdb70ebfb086486383d6e7ef134abb214fad4850aeb5a8d55d11",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/backroom_06_vault",
+      "sourceAssetId": "backroom_06_vault",
+      "category": "PrivateVariant",
+      "tier": "Tier2_District",
+      "district": "shared",
+      "sourceReference": "READY_asset-06",
+      "sourceFootprint": "8.0x6.4x7.2",
+      "rootNode": "Root_backroom_06_vault",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.8320000171661377,
+            3.2760000228881836
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            5.855999946594238,
+            -0.8640000224113464
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.5999999046325684,
+            2.496000051498413,
+            0.5759999752044678
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.5999999046325684,
+            2.496000051498413,
+            0.5759999752044678
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "backroom_06_vault/lod0.glb",
+          "triangleBudget": 32000,
+          "meshCleanup": {
+            "processedMeshObjects": 78,
+            "removedDegenerateTriangles": 16,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 694108,
+          "sha256": "77e565adbad043ceecd4cd00d39f53af27da5123d1aa9801ecaf1d12271a3cf5",
+          "triangles": 8976,
+          "bounds": {
+            "min": [
+              -3.9200000762939453,
+              0.0,
+              -3.5280001163482666
+            ],
+            "max": [
+              3.9200000762939453,
+              5.965999603271484,
+              3.5280001163482666
+            ]
+          },
+          "meshNodes": 78
+        },
+        {
+          "level": 1,
+          "path": "backroom_06_vault/lod1.glb",
+          "triangleBudget": 8000,
+          "meshCleanup": {
+            "processedMeshObjects": 68,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 280284,
+          "sha256": "6830a4af33751d27d60f2fb503c6056d38371fa610173fbd2c9a91a42554ec64",
+          "triangles": 3028,
+          "bounds": {
+            "min": [
+              -3.9200000762939453,
+              0.0,
+              -3.5280001163482666
+            ],
+            "max": [
+              3.9200000762939453,
+              5.965999603271484,
+              3.5280001163482666
+            ]
+          },
+          "meshNodes": 68
+        },
+        {
+          "level": 2,
+          "path": "backroom_06_vault/lod2.glb",
+          "triangleBudget": 1500,
+          "meshCleanup": {
+            "processedMeshObjects": 46,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 85772,
+          "sha256": "a59098eabbb22c4c7618e3e37d2b3f33b829a9b5144993a22331bf7c4d8b36fb",
+          "triangles": 812,
+          "bounds": {
+            "min": [
+              -3.9200000762939453,
+              0.0,
+              -3.5280001163482666
+            ],
+            "max": [
+              3.9200000762939453,
+              5.965999603271484,
+              3.5280001163482666
+            ]
+          },
+          "meshNodes": 46
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "backroom_06_vault/proof-hero.png",
+          "bytes": 335848,
+          "sha256": "8a16cf9b8448843c05bbdfdcb7bf0f88b844320c80b331713f37fa6d2e0274b3",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/backroom_07_acoustic",
+      "sourceAssetId": "backroom_07_acoustic",
+      "category": "ShellFamily",
+      "tier": "Tier2_District",
+      "district": "writing_music",
+      "sourceReference": "PROMPT_READY",
+      "sourceFootprint": "8.4x5.2x6.8",
+      "rootNode": "Root_backroom_07_acoustic",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.6759999990463257,
+            3.0940001010894775
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            4.757999897003174,
+            -0.8159999847412109
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.7799999713897705,
+            2.0280001163482666,
+            0.5440000295639038
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.7799999713897705,
+            2.0280001163482666,
+            0.5440000295639038
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "backroom_07_acoustic/lod0.glb",
+          "triangleBudget": 48000,
+          "meshCleanup": {
+            "processedMeshObjects": 137,
+            "removedDegenerateTriangles": 20,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1102664,
+          "sha256": "f9e3f085c2df014685b2f7e3a03df2f4eaf5bc9e971e6c316647e57615ae9ae4",
+          "triangles": 12506,
+          "bounds": {
+            "min": [
+              -4.116000175476074,
+              0.0,
+              -3.3320000171661377
+            ],
+            "max": [
+              4.116000175476074,
+              4.86799955368042,
+              3.3320000171661377
+            ]
+          },
+          "meshNodes": 137
+        },
+        {
+          "level": 1,
+          "path": "backroom_07_acoustic/lod1.glb",
+          "triangleBudget": 11000,
+          "meshCleanup": {
+            "processedMeshObjects": 99,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 376728,
+          "sha256": "45b6395309b9460a5136b426812bc99c276bc41e76bbd8556d602415af70cef3",
+          "triangles": 3734,
+          "bounds": {
+            "min": [
+              -4.116000175476074,
+              0.0,
+              -3.3320000171661377
+            ],
+            "max": [
+              4.116000175476074,
+              4.86799955368042,
+              3.3320000171661377
+            ]
+          },
+          "meshNodes": 99
+        },
+        {
+          "level": 2,
+          "path": "backroom_07_acoustic/lod2.glb",
+          "triangleBudget": 2000,
+          "meshCleanup": {
+            "processedMeshObjects": 52,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 92544,
+          "sha256": "41b898221f500d79a9addb3e727ed2d44d4e8afca1cdba6fde26ce367580b793",
+          "triangles": 766,
+          "bounds": {
+            "min": [
+              -4.116000175476074,
+              0.0,
+              -3.3320000171661377
+            ],
+            "max": [
+              4.116000175476074,
+              4.86799955368042,
+              3.3320000171661377
+            ]
+          },
+          "meshNodes": 52
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "backroom_07_acoustic/proof-hero.png",
+          "bytes": 342221,
+          "sha256": "ab5b646158ec637679f4e49795b7b68f9ab69b9e18b593c0eb703fb9ac9e12b8",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "front",
+          "path": "backroom_07_acoustic/proof-front.png",
+          "bytes": 349999,
+          "sha256": "2be2f942c1b691d8edbd4037bc7bc4f81a407703cadeefe523448370fdc5a93a",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "right",
+          "path": "backroom_07_acoustic/proof-right.png",
+          "bytes": 328843,
+          "sha256": "78ea6e72e319b9d1e7a0ec99f442a464857a2efa8b5d03d96979931133e57b65",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "back",
+          "path": "backroom_07_acoustic/proof-back.png",
+          "bytes": 283644,
+          "sha256": "13af37cd69448dc25e812398b8f366752e43b8fb0f3db166a3d73276cc6a37ad",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/backroom_08_amphitheater",
+      "sourceAssetId": "backroom_08_amphitheater",
+      "category": "ShellFamily",
+      "tier": "Tier2_District",
+      "district": "learning_reflection",
+      "sourceReference": "PROMPT_READY",
+      "sourceFootprint": "8.8x5.4x7.6",
+      "rootNode": "Root_backroom_08_amphitheater",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.7020000219345093,
+            3.4579999446868896
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            4.940999984741211,
+            -0.9120000004768372
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.9600000381469727,
+            2.1059999465942383,
+            0.6079999804496765
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.9600000381469727,
+            2.1059999465942383,
+            0.6079999804496765
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "backroom_08_amphitheater/lod0.glb",
+          "triangleBudget": 50000,
+          "meshCleanup": {
+            "processedMeshObjects": 82,
+            "removedDegenerateTriangles": 24,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 721508,
+          "sha256": "49ca7e0f73c0c14fad336f26ff4e3f865a3bead26e7c16f374dc57f930484ff7",
+          "triangles": 9532,
+          "bounds": {
+            "min": [
+              -4.311999797821045,
+              0.0,
+              -3.7239999771118164
+            ],
+            "max": [
+              4.311999797821045,
+              5.050999641418457,
+              3.7239999771118164
+            ]
+          },
+          "meshNodes": 82
+        },
+        {
+          "level": 1,
+          "path": "backroom_08_amphitheater/lod1.glb",
+          "triangleBudget": 11000,
+          "meshCleanup": {
+            "processedMeshObjects": 73,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 299916,
+          "sha256": "9c189902d5a9df7394a693673f050fa7b9101bb76036694b85258763d13f8e96",
+          "triangles": 3412,
+          "bounds": {
+            "min": [
+              -4.311999797821045,
+              0.0,
+              -3.7239999771118164
+            ],
+            "max": [
+              4.311999797821045,
+              5.050999641418457,
+              3.7239999771118164
+            ]
+          },
+          "meshNodes": 73
+        },
+        {
+          "level": 2,
+          "path": "backroom_08_amphitheater/lod2.glb",
+          "triangleBudget": 2000,
+          "meshCleanup": {
+            "processedMeshObjects": 45,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 87156,
+          "sha256": "2a798d07d2550348ca79543b44657ca78020077d7fdd3d6466307d5631f63587",
+          "triangles": 860,
+          "bounds": {
+            "min": [
+              -4.311999797821045,
+              0.0,
+              -3.7239999771118164
+            ],
+            "max": [
+              4.311999797821045,
+              5.050999641418457,
+              3.7239999771118164
+            ]
+          },
+          "meshNodes": 45
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "backroom_08_amphitheater/proof-hero.png",
+          "bytes": 332106,
+          "sha256": "85decbf19af8f499c9e2ed51c4015955b459a1798f8aaedc7921a6d19f29541d",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "front",
+          "path": "backroom_08_amphitheater/proof-front.png",
+          "bytes": 327183,
+          "sha256": "ccf64863f3c2f8730b9f5cc1242e5d0a3b30398cdd7158698f07c5ba7244cdc5",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "right",
+          "path": "backroom_08_amphitheater/proof-right.png",
+          "bytes": 306218,
+          "sha256": "90950515580e16ed82418863c9e4d42c7df48ff0bd63c13ce0faf0bf97bbe993",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "back",
+          "path": "backroom_08_amphitheater/proof-back.png",
+          "bytes": 297159,
+          "sha256": "9f18050f1b7b1b4cee2e991429494c18e76dd1a44431b7feec5f0a03f1fcd14a",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/backroom_09_galley",
+      "sourceAssetId": "backroom_09_galley",
+      "category": "ShellFamily",
+      "tier": "Tier2_District",
+      "district": "food_kitchens",
+      "sourceReference": "PROMPT_READY",
+      "sourceFootprint": "8.2x4.8x6.6",
+      "rootNode": "Root_backroom_09_galley",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.6240000128746033,
+            3.003000020980835
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            4.392000198364258,
+            -0.7919999957084656
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.690000057220459,
+            1.871999979019165,
+            0.527999997138977
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.690000057220459,
+            1.871999979019165,
+            0.527999997138977
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "backroom_09_galley/lod0.glb",
+          "triangleBudget": 46000,
+          "meshCleanup": {
+            "processedMeshObjects": 110,
+            "removedDegenerateTriangles": 12,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 942252,
+          "sha256": "f332ee12efe6f1a65e6521ceb939ef24fd9fa471eb83650f09af2ef4a6c2c84d",
+          "triangles": 10956,
+          "bounds": {
+            "min": [
+              -4.01800012588501,
+              0.0,
+              -3.2339999675750732
+            ],
+            "max": [
+              4.01800012588501,
+              4.501999855041504,
+              3.2339999675750732
+            ]
+          },
+          "meshNodes": 110
+        },
+        {
+          "level": 1,
+          "path": "backroom_09_galley/lod1.glb",
+          "triangleBudget": 10500,
+          "meshCleanup": {
+            "processedMeshObjects": 85,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 329808,
+          "sha256": "9ec3b04eb4390a9118a9c3107ba9c86f7dfc8d566b37be13b3b6d512d57061fc",
+          "triangles": 3372,
+          "bounds": {
+            "min": [
+              -4.01800012588501,
+              0.0,
+              -3.2339999675750732
+            ],
+            "max": [
+              4.01800012588501,
+              4.501999855041504,
+              3.2339999675750732
+            ]
+          },
+          "meshNodes": 85
+        },
+        {
+          "level": 2,
+          "path": "backroom_09_galley/lod2.glb",
+          "triangleBudget": 1900,
+          "meshCleanup": {
+            "processedMeshObjects": 46,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 87332,
+          "sha256": "589052e7a07a88b654e98f84c3ed4ef745b206cd7169bcc6e261b4ffffa8f4a4",
+          "triangles": 776,
+          "bounds": {
+            "min": [
+              -4.01800012588501,
+              0.0,
+              -3.2339999675750732
+            ],
+            "max": [
+              4.01800012588501,
+              4.501999855041504,
+              3.2339999675750732
+            ]
+          },
+          "meshNodes": 46
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "backroom_09_galley/proof-hero.png",
+          "bytes": 335059,
+          "sha256": "f9ee2b22bd4df53c4f538c4c14e67f657291370383cdfe300014a147cdcdcd04",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "front",
+          "path": "backroom_09_galley/proof-front.png",
+          "bytes": 326953,
+          "sha256": "0e27a0f3813df2428c99b9cbbe9968c616ebb776509470fd147b092c38f21665",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "right",
+          "path": "backroom_09_galley/proof-right.png",
+          "bytes": 326494,
+          "sha256": "8f9e002c385cd137d2e2f07fc8ce353c5e209e098978f1d68afc5c63a58f45a9",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "back",
+          "path": "backroom_09_galley/proof-back.png",
+          "bytes": 278284,
+          "sha256": "9503fb3137f060da724a73ee6186af99e8f5d9faa11a64769b82cdee29dcefa9",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/backroom_10_observatory",
+      "sourceAssetId": "backroom_10_observatory",
+      "category": "ShellFamily",
+      "tier": "Tier2_District",
+      "district": "travel_places",
+      "sourceReference": "PROMPT_READY",
+      "sourceFootprint": "8.6x5.8x7.4",
+      "rootNode": "Root_backroom_10_observatory",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.7540000081062317,
+            3.367000102996826
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            5.307000160217285,
+            -0.8880000114440918
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.869999885559082,
+            2.26200008392334,
+            0.5920000076293945
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.869999885559082,
+            2.26200008392334,
+            0.5920000076293945
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "backroom_10_observatory/lod0.glb",
+          "triangleBudget": 52000,
+          "meshCleanup": {
+            "processedMeshObjects": 105,
+            "removedDegenerateTriangles": 16,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 941484,
+          "sha256": "1a375e7e80a29478cdf2481e64bd4ac00d6800d2805537d93088a77809ca817c",
+          "triangles": 12240,
+          "bounds": {
+            "min": [
+              -4.214000225067139,
+              0.0,
+              -3.625999927520752
+            ],
+            "max": [
+              4.214000225067139,
+              5.416999816894531,
+              3.625999927520752
+            ]
+          },
+          "meshNodes": 105
+        },
+        {
+          "level": 1,
+          "path": "backroom_10_observatory/lod1.glb",
+          "triangleBudget": 11500,
+          "meshCleanup": {
+            "processedMeshObjects": 80,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 315152,
+          "sha256": "8d3390e6ca77d40a0645b8d23750e1a0e1dd16dbaa49f7ea3fc004068ecb5039",
+          "triangles": 3572,
+          "bounds": {
+            "min": [
+              -4.214000225067139,
+              0.0,
+              -3.625999927520752
+            ],
+            "max": [
+              4.214000225067139,
+              5.416999816894531,
+              3.625999927520752
+            ]
+          },
+          "meshNodes": 80
+        },
+        {
+          "level": 2,
+          "path": "backroom_10_observatory/lod2.glb",
+          "triangleBudget": 2100,
+          "meshCleanup": {
+            "processedMeshObjects": 47,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 92868,
+          "sha256": "25da3bd0514cfddd623a683457bb1c909b581ec8f37dbf26f342e00b6665fa70",
+          "triangles": 944,
+          "bounds": {
+            "min": [
+              -4.214000225067139,
+              0.0,
+              -3.625999927520752
+            ],
+            "max": [
+              4.214000225067139,
+              5.416999816894531,
+              3.625999927520752
+            ]
+          },
+          "meshNodes": 47
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "backroom_10_observatory/proof-hero.png",
+          "bytes": 340063,
+          "sha256": "2a23ee28ecdc2e96e4b6e97006ed952eea6e3a184e0cbd779d839774caf169ea",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "front",
+          "path": "backroom_10_observatory/proof-front.png",
+          "bytes": 341610,
+          "sha256": "8710c69afe2b9a553ea5ded1c457c6bcdf2864804a4747f3dfa93a8b5ec5ba7c",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "right",
+          "path": "backroom_10_observatory/proof-right.png",
+          "bytes": 336806,
+          "sha256": "56e027527a9e31a5e37409d6bc342c4e27891feb081ef3202055184f2d984455",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "back",
+          "path": "backroom_10_observatory/proof-back.png",
+          "bytes": 276951,
+          "sha256": "4fd4f1f6dbdfbc9a4aff8eb6e3954096b02cdaafdb39c78d258f475acf025dea",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/backroom_11_arena",
+      "sourceAssetId": "backroom_11_arena",
+      "category": "ShellFamily",
+      "tier": "Tier2_District",
+      "district": "sport_clubs",
+      "sourceReference": "PROMPT_READY",
+      "sourceFootprint": "9.6x5.0x7.2",
+      "rootNode": "Root_backroom_11_arena",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.6499999761581421,
+            3.2760000228881836
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            4.574999809265137,
+            -0.8640000224113464
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -4.320000171661377,
+            1.9500000476837158,
+            0.5759999752044678
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            4.320000171661377,
+            1.9500000476837158,
+            0.5759999752044678
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "backroom_11_arena/lod0.glb",
+          "triangleBudget": 50000,
+          "meshCleanup": {
+            "processedMeshObjects": 114,
+            "removedDegenerateTriangles": 12,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 971664,
+          "sha256": "9c786bdbf87979d10f6454e5fe3c051f8bad99380ba440dfec6013891d3b62e1",
+          "triangles": 11612,
+          "bounds": {
+            "min": [
+              -4.703999996185303,
+              0.0,
+              -3.5280001163482666
+            ],
+            "max": [
+              4.703999996185303,
+              4.684999942779541,
+              3.5280001163482666
+            ]
+          },
+          "meshNodes": 114
+        },
+        {
+          "level": 1,
+          "path": "backroom_11_arena/lod1.glb",
+          "triangleBudget": 11000,
+          "meshCleanup": {
+            "processedMeshObjects": 85,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 334528,
+          "sha256": "8302bb11c9bc6ec39adf553ce329be87464dab766744567f5fac839b23d5b059",
+          "triangles": 3500,
+          "bounds": {
+            "min": [
+              -4.703999996185303,
+              0.0,
+              -3.5280001163482666
+            ],
+            "max": [
+              4.703999996185303,
+              4.684999942779541,
+              3.5280001163482666
+            ]
+          },
+          "meshNodes": 85
+        },
+        {
+          "level": 2,
+          "path": "backroom_11_arena/lod2.glb",
+          "triangleBudget": 2000,
+          "meshCleanup": {
+            "processedMeshObjects": 50,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 95404,
+          "sha256": "53dcacd3af0946a73b7612189a2d24486c5d7848b92217d9b242bde4f25e5d40",
+          "triangles": 856,
+          "bounds": {
+            "min": [
+              -4.703999996185303,
+              0.0,
+              -3.5280001163482666
+            ],
+            "max": [
+              4.703999996185303,
+              4.684999942779541,
+              3.5280001163482666
+            ]
+          },
+          "meshNodes": 50
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "backroom_11_arena/proof-hero.png",
+          "bytes": 330548,
+          "sha256": "ed2d38076098933b1a445174a750d16d312e9e92b67e63327dc914066da0ff5f",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "front",
+          "path": "backroom_11_arena/proof-front.png",
+          "bytes": 322928,
+          "sha256": "d6bee17a661158bceda27e7c2daabaa57da81cc0c84dbabd39e697a4a9736b96",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "right",
+          "path": "backroom_11_arena/proof-right.png",
+          "bytes": 327104,
+          "sha256": "9acdbdd8cd5e9003f1b916eed86a98f0a947adc10fe3d9077a1f11843a284996",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "back",
+          "path": "backroom_11_arena/proof-back.png",
+          "bytes": 278513,
+          "sha256": "bbd98edb33e2e9767964aaedc39fd7307ea0fb9d38cb485d991304c414e4ad6b",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/native_CLIPS_00",
+      "sourceAssetId": "native_CLIPS_00",
+      "category": "HeroRoom",
+      "tier": "Tier3_Native",
+      "district": "central_native",
+      "sourceReference": "BASE_asset-03",
+      "sourceFootprint": "10.2x4.8x5.6",
+      "rootNode": "Root_native_CLIPS_00",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.6240000128746033,
+            2.5480000972747803
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            4.392000198364258,
+            -0.671999990940094
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -4.590000152587891,
+            1.871999979019165,
+            0.4480000138282776
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            4.590000152587891,
+            1.871999979019165,
+            0.4480000138282776
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "native_CLIPS_00/lod0.glb",
+          "triangleBudget": 65000,
+          "meshCleanup": {
+            "processedMeshObjects": 126,
+            "removedDegenerateTriangles": 16,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1014400,
+          "sha256": "f72c551cd697e761274de643828f973ae83550fc14a9606a7c15ccf4d32e6f2e",
+          "triangles": 11676,
+          "bounds": {
+            "min": [
+              -4.998000144958496,
+              0.0,
+              -2.74399995803833
+            ],
+            "max": [
+              4.998000144958496,
+              4.501999855041504,
+              2.74399995803833
+            ]
+          },
+          "meshNodes": 126
+        },
+        {
+          "level": 1,
+          "path": "native_CLIPS_00/lod1.glb",
+          "triangleBudget": 14000,
+          "meshCleanup": {
+            "processedMeshObjects": 101,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 373296,
+          "sha256": "366cce0e59db1aa1844566978de8565d5b78f837b29e45d1ce9ece8cc554d7b3",
+          "triangles": 3724,
+          "bounds": {
+            "min": [
+              -4.998000144958496,
+              0.0,
+              -2.74399995803833
+            ],
+            "max": [
+              4.998000144958496,
+              4.501999855041504,
+              2.74399995803833
+            ]
+          },
+          "meshNodes": 101
+        },
+        {
+          "level": 2,
+          "path": "native_CLIPS_00/lod2.glb",
+          "triangleBudget": 2400,
+          "meshCleanup": {
+            "processedMeshObjects": 48,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 90376,
+          "sha256": "5dfbd9156624a060e45365e4b6a6b31da1ead21302ea95ad93bb588440cb21db",
+          "triangles": 800,
+          "bounds": {
+            "min": [
+              -4.998000144958496,
+              0.0,
+              -2.74399995803833
+            ],
+            "max": [
+              4.998000144958496,
+              4.501999855041504,
+              2.74399995803833
+            ]
+          },
+          "meshNodes": 48
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "native_CLIPS_00/proof-hero.png",
+          "bytes": 326526,
+          "sha256": "a8d847afd22bb3e15eed9df547efb51323cf3708d2acf832c1a4a1a38483a4f6",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/native_VESPER_04",
+      "sourceAssetId": "native_VESPER_04",
+      "category": "HeroRoom",
+      "tier": "Tier3_Native",
+      "district": "central_native",
+      "sourceReference": "BASE_asset-01",
+      "sourceFootprint": "8.4x5.6x7.2",
+      "rootNode": "Root_native_VESPER_04",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.7279999852180481,
+            3.2760000228881836
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            5.124000072479248,
+            -0.8640000224113464
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.7799999713897705,
+            2.184000015258789,
+            0.5759999752044678
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.7799999713897705,
+            2.184000015258789,
+            0.5759999752044678
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "native_VESPER_04/lod0.glb",
+          "triangleBudget": 65000,
+          "meshCleanup": {
+            "processedMeshObjects": 120,
+            "removedDegenerateTriangles": 16,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1052932,
+          "sha256": "ab176b40173058d895205ba12efe4236f0baeee3e888673e53ac89bd6d3afabc",
+          "triangles": 12040,
+          "bounds": {
+            "min": [
+              -4.116000175476074,
+              0.0,
+              -3.5280001163482666
+            ],
+            "max": [
+              4.116000175476074,
+              5.233999729156494,
+              3.5280001163482666
+            ]
+          },
+          "meshNodes": 120
+        },
+        {
+          "level": 1,
+          "path": "native_VESPER_04/lod1.glb",
+          "triangleBudget": 14000,
+          "meshCleanup": {
+            "processedMeshObjects": 93,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 366624,
+          "sha256": "92dfc71d5da6b457072d5266b90667bb5100c7e638ef40ef8040c199b4757003",
+          "triangles": 3660,
+          "bounds": {
+            "min": [
+              -4.116000175476074,
+              0.0,
+              -3.5280001163482666
+            ],
+            "max": [
+              4.116000175476074,
+              5.233999729156494,
+              3.5280001163482666
+            ]
+          },
+          "meshNodes": 93
+        },
+        {
+          "level": 2,
+          "path": "native_VESPER_04/lod2.glb",
+          "triangleBudget": 2400,
+          "meshCleanup": {
+            "processedMeshObjects": 51,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 92288,
+          "sha256": "80aa78fc2326e92979971176ee52cd01e9051d45530f4214d8618f5ee978c186",
+          "triangles": 788,
+          "bounds": {
+            "min": [
+              -4.116000175476074,
+              0.0,
+              -3.5280001163482666
+            ],
+            "max": [
+              4.116000175476074,
+              5.233999729156494,
+              3.5280001163482666
+            ]
+          },
+          "meshNodes": 51
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "native_VESPER_04/proof-hero.png",
+          "bytes": 351888,
+          "sha256": "88c634faf1333964e1b98b1ca836b9bc326b2783bdb838d2cf91183d85bd7965",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/native_RAVEL_12",
+      "sourceAssetId": "native_RAVEL_12",
+      "category": "HeroRoom",
+      "tier": "Tier3_Native",
+      "district": "central_native",
+      "sourceReference": "BASE_asset-04",
+      "sourceFootprint": "7.8x6.0x7.8",
+      "rootNode": "Root_native_RAVEL_12",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.7799999713897705,
+            3.5490000247955322
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            5.489999771118164,
+            -0.9359999895095825
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.509999990463257,
+            2.3399999141693115,
+            0.6240000128746033
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.509999990463257,
+            2.3399999141693115,
+            0.6240000128746033
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "native_RAVEL_12/lod0.glb",
+          "triangleBudget": 65000,
+          "meshCleanup": {
+            "processedMeshObjects": 113,
+            "removedDegenerateTriangles": 12,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1005712,
+          "sha256": "454a278c1a260f5b15363463205153263d4c2dd0e2ad7b1062ee586e98c5fffc",
+          "triangles": 12556,
+          "bounds": {
+            "min": [
+              -3.822000026702881,
+              0.0,
+              -3.822000026702881
+            ],
+            "max": [
+              3.822000026702881,
+              5.599999904632568,
+              3.822000026702881
+            ]
+          },
+          "meshNodes": 113
+        },
+        {
+          "level": 1,
+          "path": "native_RAVEL_12/lod1.glb",
+          "triangleBudget": 14000,
+          "meshCleanup": {
+            "processedMeshObjects": 88,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 358200,
+          "sha256": "701979bb2475df895e4a3ee7a20569bd93482ef2156802e4dd3dc1da24fc4d13",
+          "triangles": 3992,
+          "bounds": {
+            "min": [
+              -3.822000026702881,
+              0.0,
+              -3.822000026702881
+            ],
+            "max": [
+              3.822000026702881,
+              5.599999904632568,
+              3.822000026702881
+            ]
+          },
+          "meshNodes": 88
+        },
+        {
+          "level": 2,
+          "path": "native_RAVEL_12/lod2.glb",
+          "triangleBudget": 2400,
+          "meshCleanup": {
+            "processedMeshObjects": 52,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 106812,
+          "sha256": "3f3249e8f89b76b25a06d43218d598b0842110ce0d833ddf35c8a69b622703ac",
+          "triangles": 1144,
+          "bounds": {
+            "min": [
+              -3.822000026702881,
+              0.0,
+              -3.822000026702881
+            ],
+            "max": [
+              3.822000026702881,
+              5.599999904632568,
+              3.822000026702881
+            ]
+          },
+          "meshNodes": 52
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "native_RAVEL_12/proof-hero.png",
+          "bytes": 340657,
+          "sha256": "cdf62603c00e6e8ea760046672b713a39650e1b6fadcdeb06d6e5df19dc79ac1",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/native_INDEX_09",
+      "sourceAssetId": "native_INDEX_09",
+      "category": "HeroRoom",
+      "tier": "Tier3_Native",
+      "district": "central_native",
+      "sourceReference": "BASE_asset-04",
+      "sourceFootprint": "7.8x6.0x7.8",
+      "rootNode": "Root_native_INDEX_09",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.7799999713897705,
+            3.5490000247955322
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            5.489999771118164,
+            -0.9359999895095825
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.509999990463257,
+            2.3399999141693115,
+            0.6240000128746033
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.509999990463257,
+            2.3399999141693115,
+            0.6240000128746033
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "native_INDEX_09/lod0.glb",
+          "triangleBudget": 62000,
+          "meshCleanup": {
+            "processedMeshObjects": 118,
+            "removedDegenerateTriangles": 16,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1053828,
+          "sha256": "1906ad93d0404e3873dcd6cce3c0da6f79fd9efca14bde000b9dd50310febc3d",
+          "triangles": 12260,
+          "bounds": {
+            "min": [
+              -3.822000026702881,
+              0.0,
+              -3.822000026702881
+            ],
+            "max": [
+              3.822000026702881,
+              5.599999904632568,
+              3.822000026702881
+            ]
+          },
+          "meshNodes": 118
+        },
+        {
+          "level": 1,
+          "path": "native_INDEX_09/lod1.glb",
+          "triangleBudget": 13000,
+          "meshCleanup": {
+            "processedMeshObjects": 90,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 366380,
+          "sha256": "d5ffbbbc76e6e193caed509e5e143fdbe633e572537d7713068a012a8c32162e",
+          "triangles": 3912,
+          "bounds": {
+            "min": [
+              -3.822000026702881,
+              0.0,
+              -3.822000026702881
+            ],
+            "max": [
+              3.822000026702881,
+              5.599999904632568,
+              3.822000026702881
+            ]
+          },
+          "meshNodes": 90
+        },
+        {
+          "level": 2,
+          "path": "native_INDEX_09/lod2.glb",
+          "triangleBudget": 2300,
+          "meshCleanup": {
+            "processedMeshObjects": 52,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 104508,
+          "sha256": "57efc29e3572063fb10014b6c9706e77c97cb865e34206cf3f38af48ad82d40d",
+          "triangles": 1072,
+          "bounds": {
+            "min": [
+              -3.822000026702881,
+              0.0,
+              -3.822000026702881
+            ],
+            "max": [
+              3.822000026702881,
+              5.599999904632568,
+              3.822000026702881
+            ]
+          },
+          "meshNodes": 52
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "native_INDEX_09/proof-hero.png",
+          "bytes": 340263,
+          "sha256": "5402d1afdc8a150fa3513500cfa966259af0d974adf9e85c5ba59f9d1d80b07d",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/native_LATCH_03",
+      "sourceAssetId": "native_LATCH_03",
+      "category": "HeroRoom",
+      "tier": "Tier3_Native",
+      "district": "central_native",
+      "sourceReference": "BASE_asset-01",
+      "sourceFootprint": "8.0x5.2x7.0",
+      "rootNode": "Root_native_LATCH_03",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.6759999990463257,
+            3.184999942779541
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            4.757999897003174,
+            -0.8399999737739563
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.5999999046325684,
+            2.0280001163482666,
+            0.5600000023841858
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.5999999046325684,
+            2.0280001163482666,
+            0.5600000023841858
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "native_LATCH_03/lod0.glb",
+          "triangleBudget": 65000,
+          "meshCleanup": {
+            "processedMeshObjects": 128,
+            "removedDegenerateTriangles": 16,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1138748,
+          "sha256": "08a8423eb96b1cd301c2917d960c0b6d579002a780027850b4f79a576eebb842",
+          "triangles": 12804,
+          "bounds": {
+            "min": [
+              -3.9200000762939453,
+              0.0,
+              -3.430000066757202
+            ],
+            "max": [
+              3.9200000762939453,
+              4.86799955368042,
+              3.430000066757202
+            ]
+          },
+          "meshNodes": 128
+        },
+        {
+          "level": 1,
+          "path": "native_LATCH_03/lod1.glb",
+          "triangleBudget": 14000,
+          "meshCleanup": {
+            "processedMeshObjects": 103,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 416188,
+          "sha256": "4ba0a85b5a4b9d613e7ea99cfb6e71f7b92146c58a3c0aa575063c9d0f7de74d",
+          "triangles": 4100,
+          "bounds": {
+            "min": [
+              -3.9200000762939453,
+              0.0,
+              -3.430000066757202
+            ],
+            "max": [
+              3.9200000762939453,
+              4.86799955368042,
+              3.430000066757202
+            ]
+          },
+          "meshNodes": 103
+        },
+        {
+          "level": 2,
+          "path": "native_LATCH_03/lod2.glb",
+          "triangleBudget": 2400,
+          "meshCleanup": {
+            "processedMeshObjects": 53,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 94480,
+          "sha256": "0984b81fe8157419cdb5eb63bd2305cb4803a2f3086f3666400dfd0371b20f47",
+          "triangles": 796,
+          "bounds": {
+            "min": [
+              -3.9200000762939453,
+              0.0,
+              -3.430000066757202
+            ],
+            "max": [
+              3.9200000762939453,
+              4.86799955368042,
+              3.430000066757202
+            ]
+          },
+          "meshNodes": 53
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "native_LATCH_03/proof-hero.png",
+          "bytes": 352735,
+          "sha256": "f925975f8d490f582d97a9f2addcb18c72a47492b841b67e4c5d1358fa4f43f5",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/native_MOTH_07",
+      "sourceAssetId": "native_MOTH_07",
+      "category": "HeroRoom",
+      "tier": "Tier3_Native",
+      "district": "central_native",
+      "sourceReference": "BASE_asset-03",
+      "sourceFootprint": "10.2x4.8x5.6",
+      "rootNode": "Root_native_MOTH_07",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.6240000128746033,
+            2.5480000972747803
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            4.392000198364258,
+            -0.671999990940094
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -4.590000152587891,
+            1.871999979019165,
+            0.4480000138282776
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            4.590000152587891,
+            1.871999979019165,
+            0.4480000138282776
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "native_MOTH_07/lod0.glb",
+          "triangleBudget": 62000,
+          "meshCleanup": {
+            "processedMeshObjects": 121,
+            "removedDegenerateTriangles": 16,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1003888,
+          "sha256": "f7ef4fdfa3e561c0c3433704a024958e0a91352a524e5b42f95fa1a1223985d1",
+          "triangles": 11556,
+          "bounds": {
+            "min": [
+              -4.998000144958496,
+              0.0,
+              -2.74399995803833
+            ],
+            "max": [
+              4.998000144958496,
+              4.501999855041504,
+              2.74399995803833
+            ]
+          },
+          "meshNodes": 121
+        },
+        {
+          "level": 1,
+          "path": "native_MOTH_07/lod1.glb",
+          "triangleBudget": 13000,
+          "meshCleanup": {
+            "processedMeshObjects": 94,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 357712,
+          "sha256": "66aba2f3e3192e8977538d36970bce715ef034d8afaf33a1cbdd4cced638c452",
+          "triangles": 3608,
+          "bounds": {
+            "min": [
+              -4.998000144958496,
+              0.0,
+              -2.74399995803833
+            ],
+            "max": [
+              4.998000144958496,
+              4.501999855041504,
+              2.74399995803833
+            ]
+          },
+          "meshNodes": 94
+        },
+        {
+          "level": 2,
+          "path": "native_MOTH_07/lod2.glb",
+          "triangleBudget": 2300,
+          "meshCleanup": {
+            "processedMeshObjects": 50,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 93052,
+          "sha256": "107928c58fde04f32dfaec02dc1265418b1cb5faf60e3f8c5bd6dd25a3f20c53",
+          "triangles": 824,
+          "bounds": {
+            "min": [
+              -4.998000144958496,
+              0.0,
+              -2.74399995803833
+            ],
+            "max": [
+              4.998000144958496,
+              4.501999855041504,
+              2.74399995803833
+            ]
+          },
+          "meshNodes": 50
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "native_MOTH_07/proof-hero.png",
+          "bytes": 324043,
+          "sha256": "f51d0002e6aa7139db7251178d4207895a7f953a0ca37dc0846e926f1446d25e",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/native_ECHO_19",
+      "sourceAssetId": "native_ECHO_19",
+      "category": "HeroRoom",
+      "tier": "Tier3_Native",
+      "district": "central_native",
+      "sourceReference": "BASE_asset-07",
+      "sourceFootprint": "8.4x5.2x6.8",
+      "rootNode": "Root_native_ECHO_19",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.6759999990463257,
+            3.0940001010894775
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            4.757999897003174,
+            -0.8159999847412109
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.7799999713897705,
+            2.0280001163482666,
+            0.5440000295639038
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.7799999713897705,
+            2.0280001163482666,
+            0.5440000295639038
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "native_ECHO_19/lod0.glb",
+          "triangleBudget": 60000,
+          "meshCleanup": {
+            "processedMeshObjects": 123,
+            "removedDegenerateTriangles": 12,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1112436,
+          "sha256": "5a8599990f2b9cccec540e46400b9044e0d34db34268d884c3131fa521fcf241",
+          "triangles": 12546,
+          "bounds": {
+            "min": [
+              -4.116000175476074,
+              0.0,
+              -3.3320000171661377
+            ],
+            "max": [
+              4.116000175476074,
+              4.86799955368042,
+              3.3320000171661377
+            ]
+          },
+          "meshNodes": 123
+        },
+        {
+          "level": 1,
+          "path": "native_ECHO_19/lod1.glb",
+          "triangleBudget": 13000,
+          "meshCleanup": {
+            "processedMeshObjects": 93,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 382784,
+          "sha256": "d51f003c37234aff37143c197ef69705b64947207f67462bbfa8d25a84424801",
+          "triangles": 3822,
+          "bounds": {
+            "min": [
+              -4.116000175476074,
+              0.0,
+              -3.3320000171661377
+            ],
+            "max": [
+              4.116000175476074,
+              4.86799955368042,
+              3.3320000171661377
+            ]
+          },
+          "meshNodes": 93
+        },
+        {
+          "level": 2,
+          "path": "native_ECHO_19/lod2.glb",
+          "triangleBudget": 2200,
+          "meshCleanup": {
+            "processedMeshObjects": 52,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 93008,
+          "sha256": "14c284e52aa5ed89448fddf91b3f010b9a994a096add9f58d2aca1cb2121ed83",
+          "triangles": 782,
+          "bounds": {
+            "min": [
+              -4.116000175476074,
+              0.0,
+              -3.3320000171661377
+            ],
+            "max": [
+              4.116000175476074,
+              4.86799955368042,
+              3.3320000171661377
+            ]
+          },
+          "meshNodes": 52
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "native_ECHO_19/proof-hero.png",
+          "bytes": 342760,
+          "sha256": "25040c4aede1e14c3881d54fad9e9ce42e707d4c2fedfb3edfb3f37376c773e9",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/native_AL1C3_00",
+      "sourceAssetId": "native_AL1C3_00",
+      "category": "HeroRoom",
+      "tier": "Tier3_Native",
+      "district": "central_native",
+      "sourceReference": "BASE_asset-01",
+      "sourceFootprint": "8.0x5.2x7.0",
+      "rootNode": "Root_native_AL1C3_00",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.6759999990463257,
+            3.184999942779541
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            4.757999897003174,
+            -0.8399999737739563
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.5999999046325684,
+            2.0280001163482666,
+            0.5600000023841858
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.5999999046325684,
+            2.0280001163482666,
+            0.5600000023841858
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "native_AL1C3_00/lod0.glb",
+          "triangleBudget": 65000,
+          "meshCleanup": {
+            "processedMeshObjects": 120,
+            "removedDegenerateTriangles": 12,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1043760,
+          "sha256": "32de197d782142965a24e4fffd9b996d4e729b38cc7a049dc0fdc6d50a8f9e1d",
+          "triangles": 11924,
+          "bounds": {
+            "min": [
+              -3.9200000762939453,
+              0.0,
+              -3.430000066757202
+            ],
+            "max": [
+              3.9200000762939453,
+              4.86799955368042,
+              3.430000066757202
+            ]
+          },
+          "meshNodes": 120
+        },
+        {
+          "level": 1,
+          "path": "native_AL1C3_00/lod1.glb",
+          "triangleBudget": 14000,
+          "meshCleanup": {
+            "processedMeshObjects": 95,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 374168,
+          "sha256": "0732e6fbc6eadf9e4cbcb2fe310157c14ee8b6d9fc3092f080ce372946173352",
+          "triangles": 3732,
+          "bounds": {
+            "min": [
+              -3.9200000762939453,
+              0.0,
+              -3.430000066757202
+            ],
+            "max": [
+              3.9200000762939453,
+              4.86799955368042,
+              3.430000066757202
+            ]
+          },
+          "meshNodes": 95
+        },
+        {
+          "level": 2,
+          "path": "native_AL1C3_00/lod2.glb",
+          "triangleBudget": 2400,
+          "meshCleanup": {
+            "processedMeshObjects": 51,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 91968,
+          "sha256": "49889b80653071d02551541f091a1a660c6aab5c438e1f288affd82de0f75317",
+          "triangles": 788,
+          "bounds": {
+            "min": [
+              -3.9200000762939453,
+              0.0,
+              -3.430000066757202
+            ],
+            "max": [
+              3.9200000762939453,
+              4.86799955368042,
+              3.430000066757202
+            ]
+          },
+          "meshNodes": 51
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "native_AL1C3_00/proof-hero.png",
+          "bytes": 351491,
+          "sha256": "1a0e6bbb4f225c253739984f0daf36100bbc6721adaa33491e8badfaa68c7420",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/native_CHAR_67",
+      "sourceAssetId": "native_CHAR_67",
+      "category": "HeroRoom",
+      "tier": "Tier3_Native",
+      "district": "central_native",
+      "sourceReference": "BASE_asset-07",
+      "sourceFootprint": "8.4x5.2x6.8",
+      "rootNode": "Root_native_CHAR_67",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.6759999990463257,
+            3.0940001010894775
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            4.757999897003174,
+            -0.8159999847412109
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.7799999713897705,
+            2.0280001163482666,
+            0.5440000295639038
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.7799999713897705,
+            2.0280001163482666,
+            0.5440000295639038
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "native_CHAR_67/lod0.glb",
+          "triangleBudget": 60000,
+          "meshCleanup": {
+            "processedMeshObjects": 120,
+            "removedDegenerateTriangles": 12,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1084292,
+          "sha256": "824e1c5cb7946abf451e6d0a80c0e0c3eb916276d18b9920a0897747d6fa02eb",
+          "triangles": 12250,
+          "bounds": {
+            "min": [
+              -4.116000175476074,
+              0.0,
+              -3.3320000171661377
+            ],
+            "max": [
+              4.116000175476074,
+              4.86799955368042,
+              3.3320000171661377
+            ]
+          },
+          "meshNodes": 120
+        },
+        {
+          "level": 1,
+          "path": "native_CHAR_67/lod1.glb",
+          "triangleBudget": 13000,
+          "meshCleanup": {
+            "processedMeshObjects": 88,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 359408,
+          "sha256": "eb549c091ad52ecc5d75ad94ba01b822298aeb57e7ff698ff231ade3710aeea4",
+          "triangles": 3602,
+          "bounds": {
+            "min": [
+              -4.116000175476074,
+              0.0,
+              -3.3320000171661377
+            ],
+            "max": [
+              4.116000175476074,
+              4.86799955368042,
+              3.3320000171661377
+            ]
+          },
+          "meshNodes": 88
+        },
+        {
+          "level": 2,
+          "path": "native_CHAR_67/lod2.glb",
+          "triangleBudget": 2200,
+          "meshCleanup": {
+            "processedMeshObjects": 48,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 86184,
+          "sha256": "80280464607b29597088b1ee9d8c5fd02422cb9eb4dec3e2242ddede4c7e38aa",
+          "triangles": 718,
+          "bounds": {
+            "min": [
+              -4.116000175476074,
+              0.0,
+              -3.3320000171661377
+            ],
+            "max": [
+              4.116000175476074,
+              4.86799955368042,
+              3.3320000171661377
+            ]
+          },
+          "meshNodes": 48
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "native_CHAR_67/proof-hero.png",
+          "bytes": 338058,
+          "sha256": "09724de408fa6515916fb0f0c7a721a02636fe6d033fdc9735b0c39a90dec0cc",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/native_CATGPT_00",
+      "sourceAssetId": "native_CATGPT_00",
+      "category": "HeroRoom",
+      "tier": "Tier3_Native",
+      "district": "central_native",
+      "sourceReference": "BASE_asset-05",
+      "sourceFootprint": "8.6x5.4x7.4",
+      "rootNode": "Root_native_CATGPT_00",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.7020000219345093,
+            3.367000102996826
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            4.940999984741211,
+            -0.8880000114440918
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.869999885559082,
+            2.1059999465942383,
+            0.5920000076293945
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.869999885559082,
+            2.1059999465942383,
+            0.5920000076293945
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "native_CATGPT_00/lod0.glb",
+          "triangleBudget": 60000,
+          "meshCleanup": {
+            "processedMeshObjects": 122,
+            "removedDegenerateTriangles": 20,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 973800,
+          "sha256": "149e0039fea7aac0b0a356b103fcbad4081c7c46e432e0eeae178950343d5e93",
+          "triangles": 11852,
+          "bounds": {
+            "min": [
+              -4.214000225067139,
+              0.0,
+              -3.625999927520752
+            ],
+            "max": [
+              4.214000225067139,
+              5.050999641418457,
+              3.625999927520752
+            ]
+          },
+          "meshNodes": 122
+        },
+        {
+          "level": 1,
+          "path": "native_CATGPT_00/lod1.glb",
+          "triangleBudget": 13000,
+          "meshCleanup": {
+            "processedMeshObjects": 97,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 350760,
+          "sha256": "8f15297605da8dfa5e8563b50024b57865ca0ac1e819fab92a53aff22f148c59",
+          "triangles": 3764,
+          "bounds": {
+            "min": [
+              -4.214000225067139,
+              0.0,
+              -3.625999927520752
+            ],
+            "max": [
+              4.214000225067139,
+              5.050999641418457,
+              3.625999927520752
+            ]
+          },
+          "meshNodes": 97
+        },
+        {
+          "level": 2,
+          "path": "native_CATGPT_00/lod2.glb",
+          "triangleBudget": 2200,
+          "meshCleanup": {
+            "processedMeshObjects": 64,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 122204,
+          "sha256": "3fec8b222e64653832bdc0ef9eefd84b8bc1e41a1f7c66da553fe23a473442b0",
+          "triangles": 1144,
+          "bounds": {
+            "min": [
+              -4.214000225067139,
+              0.0,
+              -3.625999927520752
+            ],
+            "max": [
+              4.214000225067139,
+              5.050999641418457,
+              3.625999927520752
+            ]
+          },
+          "meshNodes": 64
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "native_CATGPT_00/proof-hero.png",
+          "bytes": 334544,
+          "sha256": "cf337e425945e106bf4180f72f3485ef534460297ca2f6b94b425240378ed08c",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/native_THE_BACKROOMS",
+      "sourceAssetId": "native_THE_BACKROOMS",
+      "category": "HeroRoom",
+      "tier": "Tier3_Native",
+      "district": "central_native",
+      "sourceReference": "CUSTOM_HERO",
+      "sourceFootprint": "10.0x6.4x8.4",
+      "rootNode": "Root_native_THE_BACKROOMS",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.8320000171661377,
+            3.822000026702881
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            5.855999946594238,
+            -1.0080000162124634
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -4.5,
+            2.496000051498413,
+            0.671999990940094
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            4.5,
+            2.496000051498413,
+            0.671999990940094
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "native_THE_BACKROOMS/lod0.glb",
+          "triangleBudget": 70000,
+          "meshCleanup": {
+            "processedMeshObjects": 108,
+            "removedDegenerateTriangles": 16,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 939888,
+          "sha256": "98575b879a45104ccdc7c793f7cda268536a9d013739380d7872bf37a35e20e8",
+          "triangles": 11204,
+          "bounds": {
+            "min": [
+              -4.900000095367432,
+              0.0,
+              -4.116000175476074
+            ],
+            "max": [
+              4.900000095367432,
+              5.965999603271484,
+              4.116000175476074
+            ]
+          },
+          "meshNodes": 108
+        },
+        {
+          "level": 1,
+          "path": "native_THE_BACKROOMS/lod1.glb",
+          "triangleBudget": 15000,
+          "meshCleanup": {
+            "processedMeshObjects": 81,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 322420,
+          "sha256": "2199c40e231a00a1a8400cc0806bd576214226c56c1fdd6216de7e83103975c6",
+          "triangles": 3396,
+          "bounds": {
+            "min": [
+              -4.900000095367432,
+              0.0,
+              -4.116000175476074
+            ],
+            "max": [
+              4.900000095367432,
+              5.965999603271484,
+              4.116000175476074
+            ]
+          },
+          "meshNodes": 81
+        },
+        {
+          "level": 2,
+          "path": "native_THE_BACKROOMS/lod2.glb",
+          "triangleBudget": 2600,
+          "meshCleanup": {
+            "processedMeshObjects": 46,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 92348,
+          "sha256": "2a5b885b56e80ab0b87f1417108de921ed6c510a0e709c196cabdb6ba6787a8e",
+          "triangles": 896,
+          "bounds": {
+            "min": [
+              -4.900000095367432,
+              0.0,
+              -4.116000175476074
+            ],
+            "max": [
+              4.900000095367432,
+              5.965999603271484,
+              4.116000175476074
+            ]
+          },
+          "meshNodes": 46
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "native_THE_BACKROOMS/proof-hero.png",
+          "bytes": 334166,
+          "sha256": "170b6cb5441616afae1b32293b96bb87b05f1fcb6923aa5d96152bccb3b56d75",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/launchpad_META_00",
+      "sourceAssetId": "launchpad_META_00",
+      "category": "InstitutionalMonolith",
+      "tier": "Tier3_Launchpad",
+      "district": "launchpad",
+      "sourceReference": "GATE4_SPEC",
+      "sourceFootprint": "14.0x9.5x12.0",
+      "rootNode": "Root_launchpad_META_00",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            1.2350000143051147,
+            5.460000038146973
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            8.692500114440918,
+            -1.440000057220459
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -6.300000190734863,
+            3.7049999237060547,
+            0.9599999785423279
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            6.300000190734863,
+            3.7049999237060547,
+            0.9599999785423279
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "launchpad_META_00/lod0.glb",
+          "triangleBudget": 75000,
+          "meshCleanup": {
+            "processedMeshObjects": 115,
+            "removedDegenerateTriangles": 16,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1065620,
+          "sha256": "fe46c5d47dbcbb0eedf811bfc6ece1c2e49ab80a6ebfbe2990c0e6694760829d",
+          "triangles": 12692,
+          "bounds": {
+            "min": [
+              -6.860000133514404,
+              0.0,
+              -5.880000114440918
+            ],
+            "max": [
+              6.860000133514404,
+              8.80250072479248,
+              5.880000114440918
+            ]
+          },
+          "meshNodes": 115
+        },
+        {
+          "level": 1,
+          "path": "launchpad_META_00/lod1.glb",
+          "triangleBudget": 16000,
+          "meshCleanup": {
+            "processedMeshObjects": 90,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 381024,
+          "sha256": "4549754452f424a3f88dedde87c9d472e855ad516f577c53da7cb7550abef6ae",
+          "triangles": 4016,
+          "bounds": {
+            "min": [
+              -6.860000133514404,
+              0.0,
+              -5.880000114440918
+            ],
+            "max": [
+              6.860000133514404,
+              8.80250072479248,
+              5.880000114440918
+            ]
+          },
+          "meshNodes": 90
+        },
+        {
+          "level": 2,
+          "path": "launchpad_META_00/lod2.glb",
+          "triangleBudget": 2800,
+          "meshCleanup": {
+            "processedMeshObjects": 55,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 102248,
+          "sha256": "bec9f4f44bec3bca8b97070ea3a8633e46b419a799e58a0abc15d8908338a861",
+          "triangles": 956,
+          "bounds": {
+            "min": [
+              -6.860000133514404,
+              0.0,
+              -5.880000114440918
+            ],
+            "max": [
+              6.860000133514404,
+              8.80250072479248,
+              5.880000114440918
+            ]
+          },
+          "meshNodes": 55
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "launchpad_META_00/proof-hero.png",
+          "bytes": 336097,
+          "sha256": "95a21a05c8201283dd627e77136316b3014eef44e7bd23dbffe97f9d0ba17525",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/launchpad_ANTHROPIC_00",
+      "sourceAssetId": "launchpad_ANTHROPIC_00",
+      "category": "InstitutionalMonolith",
+      "tier": "Tier3_Launchpad",
+      "district": "launchpad",
+      "sourceReference": "GATE4_SPEC",
+      "sourceFootprint": "14.0x9.5x12.0",
+      "rootNode": "Root_launchpad_ANTHROPIC_00",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            1.2350000143051147,
+            5.460000038146973
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            8.692500114440918,
+            -1.440000057220459
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -6.300000190734863,
+            3.7049999237060547,
+            0.9599999785423279
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            6.300000190734863,
+            3.7049999237060547,
+            0.9599999785423279
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "launchpad_ANTHROPIC_00/lod0.glb",
+          "triangleBudget": 75000,
+          "meshCleanup": {
+            "processedMeshObjects": 119,
+            "removedDegenerateTriangles": 20,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1105380,
+          "sha256": "4580bed49fd6958a14aa921e624d5d85f0051c4efb27271524ad0b1c68a0ba71",
+          "triangles": 12760,
+          "bounds": {
+            "min": [
+              -6.860000133514404,
+              0.0,
+              -5.880000114440918
+            ],
+            "max": [
+              6.860000133514404,
+              8.80250072479248,
+              5.880000114440918
+            ]
+          },
+          "meshNodes": 119
+        },
+        {
+          "level": 1,
+          "path": "launchpad_ANTHROPIC_00/lod1.glb",
+          "triangleBudget": 16000,
+          "meshCleanup": {
+            "processedMeshObjects": 94,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 395428,
+          "sha256": "7afc77ccc47f07f2b066a20e86bf0f51b0da257e6c6b8aebcefe2167cfd1b375",
+          "triangles": 3960,
+          "bounds": {
+            "min": [
+              -6.860000133514404,
+              0.0,
+              -5.880000114440918
+            ],
+            "max": [
+              6.860000133514404,
+              8.80250072479248,
+              5.880000114440918
+            ]
+          },
+          "meshNodes": 94
+        },
+        {
+          "level": 2,
+          "path": "launchpad_ANTHROPIC_00/lod2.glb",
+          "triangleBudget": 2800,
+          "meshCleanup": {
+            "processedMeshObjects": 59,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 108496,
+          "sha256": "804be80ca7b1a9d5517d9225f26f5051e6a57581c050f5b9439bbeb81738b498",
+          "triangles": 932,
+          "bounds": {
+            "min": [
+              -6.860000133514404,
+              0.0,
+              -5.880000114440918
+            ],
+            "max": [
+              6.860000133514404,
+              8.80250072479248,
+              5.880000114440918
+            ]
+          },
+          "meshNodes": 59
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "launchpad_ANTHROPIC_00/proof-hero.png",
+          "bytes": 334100,
+          "sha256": "9b56c8ea045f3df1e9804c320b0f034d51e7550864c2d765d13e431fcc5092ee",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/launchpad_TTWO_00",
+      "sourceAssetId": "launchpad_TTWO_00",
+      "category": "InstitutionalMonolith",
+      "tier": "Tier3_Launchpad",
+      "district": "launchpad",
+      "sourceReference": "GATE4_SPEC",
+      "sourceFootprint": "14.0x9.5x12.0",
+      "rootNode": "Root_launchpad_TTWO_00",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            1.2350000143051147,
+            5.460000038146973
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            8.692500114440918,
+            -1.440000057220459
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -6.300000190734863,
+            3.7049999237060547,
+            0.9599999785423279
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            6.300000190734863,
+            3.7049999237060547,
+            0.9599999785423279
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "launchpad_TTWO_00/lod0.glb",
+          "triangleBudget": 75000,
+          "meshCleanup": {
+            "processedMeshObjects": 115,
+            "removedDegenerateTriangles": 20,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1078624,
+          "sha256": "b8db1bf54602fb3f7a822e3e8fc421b06e80c828709ccb56147f5f4bff9bbb61",
+          "triangles": 12274,
+          "bounds": {
+            "min": [
+              -6.860000133514404,
+              0.0,
+              -5.880000114440918
+            ],
+            "max": [
+              6.860000133514404,
+              8.80250072479248,
+              5.880000114440918
+            ]
+          },
+          "meshNodes": 115
+        },
+        {
+          "level": 1,
+          "path": "launchpad_TTWO_00/lod1.glb",
+          "triangleBudget": 16000,
+          "meshCleanup": {
+            "processedMeshObjects": 90,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 383124,
+          "sha256": "9b91cd211b60f63db60af16b00f4e9ee5305dc130bbe576f324bcfe66ded6f79",
+          "triangles": 3844,
+          "bounds": {
+            "min": [
+              -6.860000133514404,
+              0.0,
+              -5.880000114440918
+            ],
+            "max": [
+              6.860000133514404,
+              8.80250072479248,
+              5.880000114440918
+            ]
+          },
+          "meshNodes": 90
+        },
+        {
+          "level": 2,
+          "path": "launchpad_TTWO_00/lod2.glb",
+          "triangleBudget": 2800,
+          "meshCleanup": {
+            "processedMeshObjects": 55,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 100840,
+          "sha256": "bd47354ef24430d5e3d9180d5c1ada8cbdbd35685924e4f247203afda1716be4",
+          "triangles": 858,
+          "bounds": {
+            "min": [
+              -6.860000133514404,
+              0.0,
+              -5.880000114440918
+            ],
+            "max": [
+              6.860000133514404,
+              8.80250072479248,
+              5.880000114440918
+            ]
+          },
+          "meshNodes": 55
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "launchpad_TTWO_00/proof-hero.png",
+          "bytes": 356605,
+          "sha256": "7aa531597efde2d8893990c9c751e1fc6e5777f55c29a766836dafb6e5a79286",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/derived_GRAIN_02_restoration",
+      "sourceAssetId": "derived_GRAIN_02_restoration",
+      "category": "ShellFamily",
+      "tier": "Tier2_District",
+      "district": "engineering_making",
+      "sourceReference": "READY_asset-01",
+      "sourceFootprint": "8.0x5.2x7.0",
+      "rootNode": "Root_derived_GRAIN_02_restoration",
+      "requiredStructures": [
+        "Shell_Exterior",
+        "Interior_Static",
+        "BlastShutter_Front",
+        "Colliders_Raycast"
+      ],
+      "anchors": [
+        {
+          "name": "Anchor_ECON",
+          "position": [
+            0.0,
+            0.6759999990463257,
+            3.184999942779541
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_GOV",
+          "position": [
+            0.0,
+            4.757999897003174,
+            -0.8399999737739563
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_IN",
+          "position": [
+            -3.5999999046325684,
+            2.0280001163482666,
+            0.5600000023841858
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_OUT",
+          "position": [
+            3.5999999046325684,
+            2.0280001163482666,
+            0.5600000023841858
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "derived_GRAIN_02_restoration/lod0.glb",
+          "triangleBudget": 55000,
+          "meshCleanup": {
+            "processedMeshObjects": 127,
+            "removedDegenerateTriangles": 32,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 1110544,
+          "sha256": "ddc9d0e24201abe234910a416968ea1f946adb70c66ce217b936dc9bc2da2cc2",
+          "triangles": 13396,
+          "bounds": {
+            "min": [
+              -3.9200000762939453,
+              0.0,
+              -3.430000066757202
+            ],
+            "max": [
+              3.9200000762939453,
+              4.86799955368042,
+              3.430000066757202
+            ]
+          },
+          "meshNodes": 127
+        },
+        {
+          "level": 1,
+          "path": "derived_GRAIN_02_restoration/lod1.glb",
+          "triangleBudget": 12000,
+          "meshCleanup": {
+            "processedMeshObjects": 102,
+            "removedDegenerateTriangles": 8,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 395332,
+          "sha256": "45c54933f8ea914b7b55cad80e4ae56a2f4031c88ac7ae22337c3b171dbf2e8f",
+          "triangles": 4056,
+          "bounds": {
+            "min": [
+              -3.9200000762939453,
+              0.0,
+              -3.430000066757202
+            ],
+            "max": [
+              3.9200000762939453,
+              4.86799955368042,
+              3.430000066757202
+            ]
+          },
+          "meshNodes": 102
+        },
+        {
+          "level": 2,
+          "path": "derived_GRAIN_02_restoration/lod2.glb",
+          "triangleBudget": 2200,
+          "meshCleanup": {
+            "processedMeshObjects": 58,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 115480,
+          "sha256": "97d905d5c8f66c24214088d7c6058df4212c987141c66d2623a48f25379d25ea",
+          "triangles": 1080,
+          "bounds": {
+            "min": [
+              -3.9200000762939453,
+              0.0,
+              -3.430000066757202
+            ],
+            "max": [
+              3.9200000762939453,
+              4.86799955368042,
+              3.430000066757202
+            ]
+          },
+          "meshNodes": 58
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "derivedFrom": "backroom_01_workshop",
+      "designReason": "The supplied GRAIN-02 slice explicitly chooses the workshop shell and photo-restoration insert. Add the dedicated optical table, twin gantries, source archive and human review station described by its pending reference prompt; retain design-proposal and installation-unknown status.",
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "derived_GRAIN_02_restoration/proof-hero.png",
+          "bytes": 363330,
+          "sha256": "65f6c425121336e0d2a557df14adb4742baff62488fb8a9966b29befb82b9458",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "front",
+          "path": "derived_GRAIN_02_restoration/proof-front.png",
+          "bytes": 369745,
+          "sha256": "a48c623a9d2bc9d4cbd6aaa4ab646a9071fa31295c62a20ebf3c72611c3a6e1d",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "right",
+          "path": "derived_GRAIN_02_restoration/proof-right.png",
+          "bytes": 332807,
+          "sha256": "704a18c5eaf274a06e82eed4e74a0af2f7a336f63850ea7a4dbaf1b5ae676fe1",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        },
+        {
+          "view": "back",
+          "path": "derived_GRAIN_02_restoration/proof-back.png",
+          "bytes": 290624,
+          "sha256": "50a3a15bf1a08171aaf2ecdae91dd09144e228fc9710512d6e9d128c8f7a206a",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/derived_INT_StageTrack_3Step",
+      "sourceAssetId": "derived_INT_StageTrack_3Step",
+      "category": "InteriorUnit",
+      "tier": "Tier1_Kit",
+      "district": "shared",
+      "sourceReference": "PROMPT_READY",
+      "sourceFootprint": "2.95x0.45x1.10",
+      "rootNode": "Root_derived_INT_StageTrack_3Step",
+      "requiredStructures": [],
+      "anchors": [
+        {
+          "name": "Anchor_Stage_01",
+          "position": [
+            -0.800000011920929,
+            0.20999999344348907,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_Stage_02",
+          "position": [
+            0.0,
+            0.20999999344348907,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_Stage_03",
+          "position": [
+            0.800000011920929,
+            0.20999999344348907,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "derived_INT_StageTrack_3Step/lod0.glb",
+          "triangleBudget": 6500,
+          "meshCleanup": {
+            "processedMeshObjects": 15,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 104040,
+          "sha256": "5eb2d1425da7e59e1f9facb6f39b26c35f1dbcde00b1c04920ad5ccdb8887e9a",
+          "triangles": 1228,
+          "bounds": {
+            "min": [
+              -1.475000023841858,
+              0.0,
+              -0.550000011920929
+            ],
+            "max": [
+              1.475000023841858,
+              0.44999998807907104,
+              0.550000011920929
+            ]
+          },
+          "meshNodes": 15
+        },
+        {
+          "level": 1,
+          "path": "derived_INT_StageTrack_3Step/lod1.glb",
+          "triangleBudget": 1800,
+          "meshCleanup": {
+            "processedMeshObjects": 15,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 64960,
+          "sha256": "bac0c30f3f1bc2b1e62b362779492a331ce7e16864481477de6a1e615d0b2b4b",
+          "triangles": 844,
+          "bounds": {
+            "min": [
+              -1.475000023841858,
+              0.0,
+              -0.550000011920929
+            ],
+            "max": [
+              1.475000023841858,
+              0.44999998807907104,
+              0.550000011920929
+            ]
+          },
+          "meshNodes": 15
+        },
+        {
+          "level": 2,
+          "path": "derived_INT_StageTrack_3Step/lod2.glb",
+          "triangleBudget": 300,
+          "meshCleanup": {
+            "processedMeshObjects": 12,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 21912,
+          "sha256": "073e0543dc15f5d24b31a0b31de04afbdf32cd9fd42b7754b09e42cdcd6a46a0",
+          "triangles": 144,
+          "bounds": {
+            "min": [
+              -1.475000023841858,
+              0.0,
+              -0.550000011920929
+            ],
+            "max": [
+              1.475000023841858,
+              0.44999998807907104,
+              0.550000011920929
+            ]
+          },
+          "meshNodes": 12
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "derivedFrom": "INT_StageTrack_4Step",
+      "designReason": "Preserve the 77 three-stage public workflows with three physical pads; the source four-pad kit is a reusable proposal, not a universal workflow length.",
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "derived_INT_StageTrack_3Step/proof-hero.png",
+          "bytes": 296607,
+          "sha256": "0d71eee6dd31cb52d5d62ace64211897b929eb5310a2b3ab52495348eb892314",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    },
+    {
+      "assetId": "catalog-v1/derived_INT_StageTrack_5Step",
+      "sourceAssetId": "derived_INT_StageTrack_5Step",
+      "category": "InteriorUnit",
+      "tier": "Tier1_Kit",
+      "district": "shared",
+      "sourceReference": "PROMPT_READY",
+      "sourceFootprint": "4.65x0.45x1.10",
+      "rootNode": "Root_derived_INT_StageTrack_5Step",
+      "requiredStructures": [],
+      "anchors": [
+        {
+          "name": "Anchor_Stage_01",
+          "position": [
+            -1.6399999856948853,
+            0.20999999344348907,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_Stage_02",
+          "position": [
+            -0.8199999928474426,
+            0.20999999344348907,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_Stage_03",
+          "position": [
+            0.0,
+            0.20999999344348907,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_Stage_04",
+          "position": [
+            0.8199999928474426,
+            0.20999999344348907,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "name": "Anchor_Stage_05",
+          "position": [
+            1.6399999856948853,
+            0.20999999344348907,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      ],
+      "lods": [
+        {
+          "level": 0,
+          "path": "derived_INT_StageTrack_5Step/lod0.glb",
+          "triangleBudget": 6500,
+          "meshCleanup": {
+            "processedMeshObjects": 21,
+            "removedDegenerateTriangles": 4,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 145328,
+          "sha256": "5bbc6c66a372f1c07d65e36dc6ca9e478e784a4eed0d630a86ce70cc62cc0d0c",
+          "triangles": 1788,
+          "bounds": {
+            "min": [
+              -2.325000047683716,
+              0.0,
+              -0.550000011920929
+            ],
+            "max": [
+              2.325000047683716,
+              0.44999998807907104,
+              0.550000011920929
+            ]
+          },
+          "meshNodes": 21
+        },
+        {
+          "level": 1,
+          "path": "derived_INT_StageTrack_5Step/lod1.glb",
+          "triangleBudget": 1800,
+          "meshCleanup": {
+            "processedMeshObjects": 21,
+            "removedDegenerateTriangles": 4,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 93504,
+          "sha256": "1f9f36423b2cca9629faca76901fc350f512bc005cb6bfb3e2a5b13119723bc5",
+          "triangles": 1276,
+          "bounds": {
+            "min": [
+              -2.325000047683716,
+              0.0,
+              -0.550000011920929
+            ],
+            "max": [
+              2.325000047683716,
+              0.44999998807907104,
+              0.550000011920929
+            ]
+          },
+          "meshNodes": 21
+        },
+        {
+          "level": 2,
+          "path": "derived_INT_StageTrack_5Step/lod2.glb",
+          "triangleBudget": 450,
+          "meshCleanup": {
+            "processedMeshObjects": 16,
+            "removedDegenerateTriangles": 0,
+            "minimumSquaredDoubleArea": 1e-24
+          },
+          "bytes": 28780,
+          "sha256": "82f44688b686ebe03d526f862a2d35b0ff19abc9f4e14445bc08b8b79e546fb3",
+          "triangles": 192,
+          "bounds": {
+            "min": [
+              -2.325000047683716,
+              0.0,
+              -0.550000011920929
+            ],
+            "max": [
+              2.325000047683716,
+              0.44999998807907104,
+              0.550000011920929
+            ]
+          },
+          "meshNodes": 16
+        }
+      ],
+      "acceptance": {
+        "status": "pending-independent-visual-review",
+        "productionApproved": false,
+        "installed": false
+      },
+      "derivedFrom": "INT_StageTrack_4Step",
+      "designReason": "Preserve all five stages of EMBER-51 and PETTY-25 with five physical pads and explicit source order. Wider geometry is a versioned derivative proposal rather than a replacement for the four-pad source kit.",
+      "proofs": [
+        {
+          "view": "hero",
+          "path": "derived_INT_StageTrack_5Step/proof-hero.png",
+          "bytes": 289516,
+          "sha256": "4c830e26c650c9de3a23f47e9ee0e16e96737db97b90eb9a6ff9f19b4f8cfbc8",
+          "method": "CPU Cycles orthographic render after reimporting exported LOD0 GLB",
+          "width": 512,
+          "height": 512,
+          "samples": 16
+        }
+      ]
+    }
+  ]
+}

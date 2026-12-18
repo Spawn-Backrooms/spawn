@@ -1,0 +1,562 @@
+{
+  "schema": "F01/public-room-owners-v1",
+  "rooms": 110,
+  "physical_geometry_objects": 24100,
+  "owner_media_datablocks": 0,
+  "owner_asset_previews": 0,
+  "owner_external_fonts": 0,
+  "public_checkpoint_manifest_sha256": "5f133efbc952e64a690b803ffdcb3ce2865306c72af565956e23565b909552a8",
+  "selection_sha256": "8a4625f1391f7c5b5fce9eef1c5da6c03127cd37fed881150f448c96196fb19c",
+  "owners": {
+    "AL1C3-00": {
+      "path": "rooms/01_Native-Backrooms/AL1C3-00/AL1C3-00.blend",
+      "public_native_sha256": "3b26fb1612cb0903e1af9841818601a7920f75ff2f00edd0cb6f4c60cfab8ffe",
+      "physical_geometry_objects": 216
+    },
+    "BACKLABEL-84": {
+      "path": "rooms/11_Commerce-and-finance/BACKLABEL-84/BACKLABEL-84.blend",
+      "public_native_sha256": "d13176b51e7054d4341f2b68090f3a20b5eaac6bd3a6929e6cfb98f94578641f",
+      "physical_geometry_objects": 228
+    },
+    "BAROMETER-96": {
+      "path": "rooms/11_Commerce-and-finance/BAROMETER-96/BAROMETER-96.blend",
+      "public_native_sha256": "b877ff25a38e09cb3963a69ed398061ca21f8802eb905fff1777f7983fa22c57",
+      "physical_geometry_objects": 156
+    },
+    "BEATMAP-21": {
+      "path": "rooms/02_Film-and-visual-art/BEATMAP-21/BEATMAP-21.blend",
+      "public_native_sha256": "f6adfccc1454a5bf30f7d252c08f10bc182078f166025adc2b2702ce22130baa",
+      "physical_geometry_objects": 195
+    },
+    "BEND-19": {
+      "path": "rooms/03_Writing-and-music/BEND-19/BEND-19.blend",
+      "public_native_sha256": "26179c29190873816e8e0b148242e46e49af14762994edbda6a8ccb025183f70",
+      "physical_geometry_objects": 172
+    },
+    "BLINDSTAIR-42": {
+      "path": "rooms/06_Games-and-worlds/BLINDSTAIR-42/BLINDSTAIR-42.blend",
+      "public_native_sha256": "6e6a60cdbf59f437c267b2563f3f89d2e606c4ff36fe083831e1552c344505d7",
+      "physical_geometry_objects": 344
+    },
+    "BLUEICE-72": {
+      "path": "rooms/09_Sport-and-clubs/BLUEICE-72/BLUEICE-72.blend",
+      "public_native_sha256": "4b02376360ab19d5c5db26d2d0d8650bdadb5a9fd09eed71d1dbf43b78022bb3",
+      "physical_geometry_objects": 244
+    },
+    "BOTTLECAP-85": {
+      "path": "rooms/11_Commerce-and-finance/BOTTLECAP-85/BOTTLECAP-85.blend",
+      "public_native_sha256": "cc8e3e1383331d2c633f17673eeadce4e8b719d127da0a8605737f7f94ff707e",
+      "physical_geometry_objects": 217
+    },
+    "BREADBOARD-78": {
+      "path": "rooms/10_Engineering-and-making/BREADBOARD-78/BREADBOARD-78.blend",
+      "public_native_sha256": "e5128b58195c51ec94404931d5943ad7875d7586f2d3842bb8b4807a95e290a3",
+      "physical_geometry_objects": 209
+    },
+    "CALIPER-10": {
+      "path": "rooms/10_Engineering-and-making/CALIPER-10/CALIPER-10.blend",
+      "public_native_sha256": "76fefcdf3a05072dadc4b5cd824b349664e02046983d68c9b5cefc7aa7862db1",
+      "physical_geometry_objects": 183
+    },
+    "CARRY-34": {
+      "path": "rooms/05_Learning-and-reflection/CARRY-34/CARRY-34.blend",
+      "public_native_sha256": "8ff8088bd96a22923aebedfe43641cc4785d33f6d57d0f3d756a23819d091fc6",
+      "physical_geometry_objects": 211
+    },
+    "CASTING-80": {
+      "path": "rooms/10_Engineering-and-making/CASTING-80/CASTING-80.blend",
+      "public_native_sha256": "f48a887d4b25b871f1e90190426e16113bb99e08c52794ba063597700d336dba",
+      "physical_geometry_objects": 213
+    },
+    "CATGPT-00": {
+      "path": "rooms/01_Native-Backrooms/CATGPT-00/CATGPT-00.blend",
+      "public_native_sha256": "c281c5d26b71c4762dcc61b12ad38037f47b60eee878918d1acaee9a41251f25",
+      "physical_geometry_objects": 177
+    },
+    "CHALKMARK-65": {
+      "path": "rooms/08_Travel-and-places/CHALKMARK-65/CHALKMARK-65.blend",
+      "public_native_sha256": "911fc038fe45012114c102550d5cf2a0f6572d59a19eb87846307de19dca79c7",
+      "physical_geometry_objects": 204
+    },
+    "CHAR-67": {
+      "path": "rooms/01_Native-Backrooms/CHAR-67/CHAR-67.blend",
+      "public_native_sha256": "e55bfce0c27aab10c6b44b00e6767484dfd783a8390f3b4b64fe8f57c3224a76",
+      "physical_geometry_objects": 241
+    },
+    "CHILANGO-60": {
+      "path": "rooms/08_Travel-and-places/CHILANGO-60/CHILANGO-60.blend",
+      "public_native_sha256": "0b2498b1446e905c957722bb19680a5c4b1d1c09c8b14aa75d7c0cfb27f5db2d",
+      "physical_geometry_objects": 163
+    },
+    "CHIMERA-00": {
+      "path": "rooms/06_Games-and-worlds/CHIMERA-00/CHIMERA-00.blend",
+      "public_native_sha256": "f3d77991d0cf51e1c454426b00520559712c1f9539c79938315f4284b42f29be",
+      "physical_geometry_objects": 217
+    },
+    "CLIPS-00": {
+      "path": "rooms/01_Native-Backrooms/CLIPS-00/CLIPS-00.blend",
+      "public_native_sha256": "fb2f3d8fa7a16b6b05a5e04f92ae12c0612674f46033e86afa69cf9248950072",
+      "physical_geometry_objects": 299
+    },
+    "COINOP-40": {
+      "path": "rooms/06_Games-and-worlds/COINOP-40/COINOP-40.blend",
+      "public_native_sha256": "5f3bfc238ec95aa3677f7b1117d7bc15592ba0df1d93fc3832374ac508852557",
+      "physical_geometry_objects": 214
+    },
+    "CONTRARY-33": {
+      "path": "rooms/05_Learning-and-reflection/CONTRARY-33/CONTRARY-33.blend",
+      "public_native_sha256": "f2a117f861f0af7f1f59b30eb74467936774301a944939a30c20acecbacc2ed3",
+      "physical_geometry_objects": 257
+    },
+    "COUNTERFOIL-29": {
+      "path": "rooms/04_Research-and-public-life/COUNTERFOIL-29/COUNTERFOIL-29.blend",
+      "public_native_sha256": "cdefb99bf05702f9e89171f77b580a7849cd4d9d33579f561a0d302958c56711",
+      "physical_geometry_objects": 243
+    },
+    "COVERS-53": {
+      "path": "rooms/07_Food-and-kitchens/COVERS-53/COVERS-53.blend",
+      "public_native_sha256": "e6af786feb6f84996aa656c350555df815bee5019a488fe6137b89aa8b1f0187",
+      "physical_geometry_objects": 231
+    },
+    "CRISPER-54": {
+      "path": "rooms/07_Food-and-kitchens/CRISPER-54/CRISPER-54.blend",
+      "public_native_sha256": "5da4e5d1295e1e6f66f0f541f42f3041f0166d283c0fd5d8a5108313dcc2f731",
+      "physical_geometry_objects": 277
+    },
+    "CROSSING-49": {
+      "path": "rooms/05_Learning-and-reflection/CROSSING-49/CROSSING-49.blend",
+      "public_native_sha256": "be8d5a0d0d09103f74336f31b8cfd135c74a38c46e4f26cb239b20f324885016",
+      "physical_geometry_objects": 253
+    },
+    "CURBSIDE-88": {
+      "path": "rooms/11_Commerce-and-finance/CURBSIDE-88/CURBSIDE-88.blend",
+      "public_native_sha256": "f8147a6042b2ecb553494c155d7024d76c90a8af82b36798216e26b76a231d1b",
+      "physical_geometry_objects": 186
+    },
+    "CURFEW-23": {
+      "path": "rooms/03_Writing-and-music/CURFEW-23/CURFEW-23.blend",
+      "public_native_sha256": "1bcd2f1cb63051b789413b9814aace92f27922ee856432bd5119edcce6bf0b73",
+      "physical_geometry_objects": 191
+    },
+    "CUTDECK-46": {
+      "path": "rooms/05_Learning-and-reflection/CUTDECK-46/CUTDECK-46.blend",
+      "public_native_sha256": "a6089228e022ab717d2a6d124e61036dc80939a8e2d7e279af737c6303b7e339",
+      "physical_geometry_objects": 226
+    },
+    "DAYBREAK-58": {
+      "path": "rooms/07_Food-and-kitchens/DAYBREAK-58/DAYBREAK-58.blend",
+      "public_native_sha256": "881bd6292599e0434b1e47b7e053071aeda83cbfe3558439f1a8ebea38227548",
+      "physical_geometry_objects": 187
+    },
+    "DERMIS-05": {
+      "path": "rooms/02_Film-and-visual-art/DERMIS-05/DERMIS-05.blend",
+      "public_native_sha256": "fe7dd14590aafa93bafe6754869d55b81f985c3ec9a34120df72b61ba6a23da3",
+      "physical_geometry_objects": 185
+    },
+    "DICEWELL-38": {
+      "path": "featured/DICEWELL-38/DICEWELL-38.blend",
+      "public_native_sha256": "16ec19409a862a468c88c5dbedf85927462f026ec52d6eb032c497e9407dc1d6",
+      "physical_geometry_objects": 1186
+    },
+    "DOCKET-28": {
+      "path": "rooms/04_Research-and-public-life/DOCKET-28/DOCKET-28.blend",
+      "public_native_sha256": "65f923ee6733801c0ab96ef27cbe1b65aa254b7ffb2ca5719d8b14b419988a7a",
+      "physical_geometry_objects": 196
+    },
+    "DOGEAR-13": {
+      "path": "rooms/03_Writing-and-music/DOGEAR-13/DOGEAR-13.blend",
+      "public_native_sha256": "1cea5b046fda3dc18d0ee06a14cc3fc0f1dac4279cd8d8cfc75662a74374fff6",
+      "physical_geometry_objects": 212
+    },
+    "DRAFTLOT-71": {
+      "path": "rooms/06_Games-and-worlds/DRAFTLOT-71/DRAFTLOT-71.blend",
+      "public_native_sha256": "b2f013006d413f20220d444a8991f4aa3299af95a2382cbc8e22db7592dcdafd",
+      "physical_geometry_objects": 219
+    },
+    "DRUMHOUR-55": {
+      "path": "rooms/07_Food-and-kitchens/DRUMHOUR-55/DRUMHOUR-55.blend",
+      "public_native_sha256": "aa457bc9be18ca27646e80a2f8cf0f215f6f3568491bb67b7281394bde1b76f8",
+      "physical_geometry_objects": 201
+    },
+    "DYELOT-92": {
+      "path": "rooms/10_Engineering-and-making/DYELOT-92/DYELOT-92.blend",
+      "public_native_sha256": "986646346d423d8597fb18aef15e273e9d80526e06bb0668ee264d6b5327ea60",
+      "physical_geometry_objects": 204
+    },
+    "EARWORM-20": {
+      "path": "rooms/03_Writing-and-music/EARWORM-20/EARWORM-20.blend",
+      "public_native_sha256": "c7e56446874f45a754f665ee443a71cee59967c403ae271ae0c423c81ef6a3b3",
+      "physical_geometry_objects": 192
+    },
+    "ECHO-19": {
+      "path": "rooms/01_Native-Backrooms/ECHO-19/ECHO-19.blend",
+      "public_native_sha256": "d1003a846d6a39fbeed00f4187490af3fae092f59e2e635325200cb7b3d4396d",
+      "physical_geometry_objects": 199
+    },
+    "ELSEWHERE-16": {
+      "path": "rooms/03_Writing-and-music/ELSEWHERE-16/ELSEWHERE-16.blend",
+      "public_native_sha256": "4a4902d7a26dfa0ef6d704ab10da9f01175d7eccd50dd394fdacc2746ea1e3fa",
+      "physical_geometry_objects": 174
+    },
+    "EMBER-51": {
+      "path": "rooms/07_Food-and-kitchens/EMBER-51/EMBER-51.blend",
+      "public_native_sha256": "5583453d71e14961f15c1c80d44294805dc1311887fdd9656aa352721a10d14e",
+      "physical_geometry_objects": 198
+    },
+    "FALSEWALL-66": {
+      "path": "rooms/08_Travel-and-places/FALSEWALL-66/FALSEWALL-66.blend",
+      "public_native_sha256": "4facd6fc082121105c08532551c7020d3a1214bf1eeefc3ba0411919eb80f5d3",
+      "physical_geometry_objects": 181
+    },
+    "FIELDNOTE-26": {
+      "path": "rooms/04_Research-and-public-life/FIELDNOTE-26/FIELDNOTE-26.blend",
+      "public_native_sha256": "a18d23668075f6ac4bc99f0d651401888fc44422ddbe02afd9c34963f066c8ab",
+      "physical_geometry_objects": 192
+    },
+    "FLIGHTCASE-63": {
+      "path": "rooms/08_Travel-and-places/FLIGHTCASE-63/FLIGHTCASE-63.blend",
+      "public_native_sha256": "d67c19879dd66fc023a59ea9c4ed75a46b5e4563eda452f0967e7352da883698",
+      "physical_geometry_objects": 164
+    },
+    "FLYPOST-22": {
+      "path": "rooms/03_Writing-and-music/FLYPOST-22/FLYPOST-22.blend",
+      "public_native_sha256": "bb2c0817ec531203211b61528c0382987b71cb6f5ced18d94a9b7acb8d018ec2",
+      "physical_geometry_objects": 153
+    },
+    "FOURTRACK-17": {
+      "path": "rooms/03_Writing-and-music/FOURTRACK-17/FOURTRACK-17.blend",
+      "public_native_sha256": "b5ed3169ebe963dfecdca4aa5bc18ab862292cca34c6b795b25c3f9810ad82b8",
+      "physical_geometry_objects": 194
+    },
+    "GHOSTBOX-67": {
+      "path": "rooms/02_Film-and-visual-art/GHOSTBOX-67/GHOSTBOX-67.blend",
+      "public_native_sha256": "e999447d5abb6804d1c95677336687a16c767064f1d760abdffdb71a9859c674",
+      "physical_geometry_objects": 207
+    },
+    "GLOSS-47": {
+      "path": "rooms/05_Learning-and-reflection/GLOSS-47/GLOSS-47.blend",
+      "public_native_sha256": "e22132e0550107cbf24d339ec5961bfa9b38ea24027d962fa94b193c4dd296a8",
+      "physical_geometry_objects": 218
+    },
+    "GRAFT-98": {
+      "path": "rooms/10_Engineering-and-making/GRAFT-98/GRAFT-98.blend",
+      "public_native_sha256": "300127b4ea7cd6235fc1019fe70ed77d4ebd2065d7830cd9153254e5d4324802",
+      "physical_geometry_objects": 350
+    },
+    "GROUNDLEVEL-68": {
+      "path": "rooms/08_Travel-and-places/GROUNDLEVEL-68/GROUNDLEVEL-68.blend",
+      "public_native_sha256": "30889dae304715f45094719a85e7765a2ee1d018d21bc667347456df0db1bfdb",
+      "physical_geometry_objects": 161
+    },
+    "GUTTER-07": {
+      "path": "rooms/02_Film-and-visual-art/GUTTER-07/GUTTER-07.blend",
+      "public_native_sha256": "58d44fba5641066b7a85d529fbc0633236c5873fe99fe2af90f082bbf85c4263",
+      "physical_geometry_objects": 191
+    },
+    "HALFROLL-11": {
+      "path": "rooms/02_Film-and-visual-art/HALFROLL-11/HALFROLL-11.blend",
+      "public_native_sha256": "c1c50dce0ece7b5088d3abeca016bc7cac3be2a9630af8b433ef32e67ae1c987",
+      "physical_geometry_objects": 203
+    },
+    "HOTMIC-15": {
+      "path": "rooms/03_Writing-and-music/HOTMIC-15/HOTMIC-15.blend",
+      "public_native_sha256": "6ab58f5ad799d046293c232e0d094bb5a2b5b4076f16cb941cde0b5462ef89ee",
+      "physical_geometry_objects": 194
+    },
+    "INDEX-09": {
+      "path": "rooms/01_Native-Backrooms/INDEX-09/INDEX-09.blend",
+      "public_native_sha256": "06868369259bd556af1b9bfc4cef2969bbe2db40cf3854917229ec97ae033f75",
+      "physical_geometry_objects": 201
+    },
+    "KEDAI-35": {
+      "path": "rooms/05_Learning-and-reflection/KEDAI-35/KEDAI-35.blend",
+      "public_native_sha256": "bcd5d3e191a87f6b73b6560f1e0364be357b4428c9238e335e9272c8135af973",
+      "physical_geometry_objects": 192
+    },
+    "KERF-82": {
+      "path": "rooms/10_Engineering-and-making/KERF-82/KERF-82.blend",
+      "public_native_sha256": "4770beef476fc028f4c0bd0503b658389b0657782654c1b22a92b4d54d9ace09",
+      "physical_geometry_objects": 191
+    },
+    "KINLOOM-27": {
+      "path": "rooms/04_Research-and-public-life/KINLOOM-27/KINLOOM-27.blend",
+      "public_native_sha256": "42724852e8d4d9adfc286214415064ce86620e7a25a3cd43cd80b89077d86150",
+      "physical_geometry_objects": 231
+    },
+    "LANDING-62": {
+      "path": "rooms/08_Travel-and-places/LANDING-62/LANDING-62.blend",
+      "public_native_sha256": "42e248509292f3bf8f069dbcb82fb234af984857c1001bf66bd2fcb4cc7dbf4f",
+      "physical_geometry_objects": 217
+    },
+    "LASTEGG-57": {
+      "path": "rooms/07_Food-and-kitchens/LASTEGG-57/LASTEGG-57.blend",
+      "public_native_sha256": "97b185285837397c06b6f736b40eabf9667b688a27a3890519c723117f5cd7f4",
+      "physical_geometry_objects": 200
+    },
+    "LATCH-03": {
+      "path": "rooms/01_Native-Backrooms/LATCH-03/LATCH-03.blend",
+      "public_native_sha256": "23e1db282ccd43138dea029d5a0fd94e81c72a2238dc80dc2b0ec903020cbddb",
+      "physical_geometry_objects": 220
+    },
+    "LAYOVER-59": {
+      "path": "rooms/08_Travel-and-places/LAYOVER-59/LAYOVER-59.blend",
+      "public_native_sha256": "056aa2a977cdbacf3d452b2ab1dff348e51678e7cfbe5921d8ece228d8f42b9c",
+      "physical_geometry_objects": 165
+    },
+    "LIVERY-83": {
+      "path": "rooms/02_Film-and-visual-art/LIVERY-83/LIVERY-83.blend",
+      "public_native_sha256": "89493b2c70a166758a4e5afc1585ae0c5dd2318697df707cd7886aa151888de8",
+      "physical_geometry_objects": 198
+    },
+    "LOOPBACK-69": {
+      "path": "rooms/05_Learning-and-reflection/LOOPBACK-69/LOOPBACK-69.blend",
+      "public_native_sha256": "dfb36ab957a2f31d2436642b8bfb0253f217ba98cdffb7ee50e47b2a6f0d75bd",
+      "physical_geometry_objects": 222
+    },
+    "LOTMARK-31": {
+      "path": "rooms/04_Research-and-public-life/LOTMARK-31/LOTMARK-31.blend",
+      "public_native_sha256": "f0a9a643b736e213b6857faae581c1aca5020b47823967644847d8ada9cbb5bc",
+      "physical_geometry_objects": 215
+    },
+    "MAGPIE-77": {
+      "path": "rooms/10_Engineering-and-making/MAGPIE-77/MAGPIE-77.blend",
+      "public_native_sha256": "d26f572abc603e3c3fc9da4602e66868f43bd6ae1c0aea88a73ea07a26038526",
+      "physical_geometry_objects": 201
+    },
+    "MARGIN-14": {
+      "path": "rooms/03_Writing-and-music/MARGIN-14/MARGIN-14.blend",
+      "public_native_sha256": "3099d76d931b3d8a3cccd4300b108ac7691816dd47503cffc29338718880eb7b",
+      "physical_geometry_objects": 189
+    },
+    "MOTH-07": {
+      "path": "rooms/01_Native-Backrooms/MOTH-07/MOTH-07.blend",
+      "public_native_sha256": "0f35f85073a1a8473fe9afaed58372c1706ddd7dfe3f3bb8404b67234af70076",
+      "physical_geometry_objects": 220
+    },
+    "NAMEPLATE-87": {
+      "path": "rooms/11_Commerce-and-finance/NAMEPLATE-87/NAMEPLATE-87.blend",
+      "public_native_sha256": "dab55424909b104095f7698b04bfc2adf10a792306f91be62a45009f78b4faad",
+      "physical_geometry_objects": 167
+    },
+    "NEEDLEDROP-18": {
+      "path": "rooms/03_Writing-and-music/NEEDLEDROP-18/NEEDLEDROP-18.blend",
+      "public_native_sha256": "0486e8bb61aefbbb97c7e479ab1afc34ee9592018c2e53d66066b33c813e8f23",
+      "physical_geometry_objects": 209
+    },
+    "NIB-09": {
+      "path": "rooms/02_Film-and-visual-art/NIB-09/NIB-09.blend",
+      "public_native_sha256": "225713ca1a4527d6821881720427b717ca6b0e493f85a3db09b0697517f7379b",
+      "physical_geometry_objects": 209
+    },
+    "NIGHTJAR-48": {
+      "path": "rooms/05_Learning-and-reflection/NIGHTJAR-48/NIGHTJAR-48.blend",
+      "public_native_sha256": "9cf02180602a8e2be59b17cd4a5e63a4cb2fd0249aa65d0f64298d4ea5989b03",
+      "physical_geometry_objects": 119
+    },
+    "NIGHTWIRE-32": {
+      "path": "rooms/04_Research-and-public-life/NIGHTWIRE-32/NIGHTWIRE-32.blend",
+      "public_native_sha256": "e121e358345a1005ab742c9958644574eccb583a9032b3110714067b14c073d3",
+      "physical_geometry_objects": 209
+    },
+    "ODDLIGHT-99": {
+      "path": "rooms/04_Research-and-public-life/ODDLIGHT-99/ODDLIGHT-99.blend",
+      "public_native_sha256": "cea21c61877a18bbdba7229a479126c605b226cb31a8f8172b7c7fa7929ebeaf",
+      "physical_geometry_objects": 162
+    },
+    "ODDWEEK-95": {
+      "path": "rooms/11_Commerce-and-finance/ODDWEEK-95/ODDWEEK-95.blend",
+      "public_native_sha256": "e24d42e6dcf6eafd7f3e9a279efe6032de1779db7e8095683f48aadfc9eb4702",
+      "physical_geometry_objects": 230
+    },
+    "PARALLAX-37": {
+      "path": "rooms/05_Learning-and-reflection/PARALLAX-37/PARALLAX-37.blend",
+      "public_native_sha256": "302afc9ac0de11d84a2ab3730f4f7992b78093c2a6e978b7e8f74a1938c1c78a",
+      "physical_geometry_objects": 233
+    },
+    "PARCEL-90": {
+      "path": "rooms/11_Commerce-and-finance/PARCEL-90/PARCEL-90.blend",
+      "public_native_sha256": "a4696126e5a25bcae6193c6078626d3f201c9cd662d246f2f8466d42c805d882",
+      "physical_geometry_objects": 194
+    },
+    "PARVALUE-94": {
+      "path": "rooms/11_Commerce-and-finance/PARVALUE-94/PARVALUE-94.blend",
+      "public_native_sha256": "57b4ad7bf5ace280ab1d1857e67851a4c404069d010c3ebf9f5e12c15c300318",
+      "physical_geometry_objects": 210
+    },
+    "PETTY-25": {
+      "path": "rooms/03_Writing-and-music/PETTY-25/PETTY-25.blend",
+      "public_native_sha256": "d203c4bb992bf2a95f500b3f8fb233a876a797327f05c4ae3ad0e3003c1e3de3",
+      "physical_geometry_objects": 176
+    },
+    "PINCH-52": {
+      "path": "rooms/07_Food-and-kitchens/PINCH-52/PINCH-52.blend",
+      "public_native_sha256": "ec44913ee570dd7b3b6e60457e9c6ff498ee795a67cb99378bfab4c390f2e499",
+      "physical_geometry_objects": 197
+    },
+    "PORTAGE-79": {
+      "path": "rooms/10_Engineering-and-making/PORTAGE-79/PORTAGE-79.blend",
+      "public_native_sha256": "2926359142e5eebefe5cf089e7988e1626a9e5bbb8ef3b343326a11fdc752be5",
+      "physical_geometry_objects": 218
+    },
+    "PRESSBOX-74": {
+      "path": "rooms/09_Sport-and-clubs/PRESSBOX-74/PRESSBOX-74.blend",
+      "public_native_sha256": "f9f76e408401b817401b114de6ae983b3b4f35ffed351405e8969a33f1ae7085",
+      "physical_geometry_objects": 146
+    },
+    "RAVEL-12": {
+      "path": "rooms/01_Native-Backrooms/RAVEL-12/RAVEL-12.blend",
+      "public_native_sha256": "7f74145f3a4381a5a72ca169e6e136cc2b1efa8f71de8ac5a4cf6651094749f7",
+      "physical_geometry_objects": 243
+    },
+    "RELIEF-04": {
+      "path": "rooms/02_Film-and-visual-art/RELIEF-04/RELIEF-04.blend",
+      "public_native_sha256": "b44da8cb44b719474bead639efe48e4fd950be2122200ac425458fc08e3f1fd1",
+      "physical_geometry_objects": 198
+    },
+    "RESERVE-64": {
+      "path": "rooms/08_Travel-and-places/RESERVE-64/RESERVE-64.blend",
+      "public_native_sha256": "66d3ff115dc18309804e7e5bb275501445eb33be6df0f682e0ae66b099bc917c",
+      "physical_geometry_objects": 216
+    },
+    "RIGBAY-91": {
+      "path": "rooms/10_Engineering-and-making/RIGBAY-91/RIGBAY-91.blend",
+      "public_native_sha256": "d43e4fc069e98ce5eff11a031600bb0ad8d8c79f0d5ca2f6b752b95f50282b49",
+      "physical_geometry_objects": 178
+    },
+    "ROUNDBELL-75": {
+      "path": "rooms/09_Sport-and-clubs/ROUNDBELL-75/ROUNDBELL-75.blend",
+      "public_native_sha256": "0315e8d2d30267465adca49aecdb7fef2bff0d05faf428b0e4cbd0490ef62ba6",
+      "physical_geometry_objects": 223
+    },
+    "RUSHES-03": {
+      "path": "rooms/02_Film-and-visual-art/RUSHES-03/RUSHES-03.blend",
+      "public_native_sha256": "766c4bb378a0d1a210c5ec49268b6842511c1b111d1b24a87dcd468b30411358",
+      "physical_geometry_objects": 183
+    },
+    "SALON-06": {
+      "path": "rooms/02_Film-and-visual-art/SALON-06/SALON-06.blend",
+      "public_native_sha256": "8251975adc4b2ac3b84646845ef8c2e6264a5e41aef2e2254641fba502cfa19d",
+      "physical_geometry_objects": 209
+    },
+    "SCENESHOP-44": {
+      "path": "rooms/06_Games-and-worlds/SCENESHOP-44/SCENESHOP-44.blend",
+      "public_native_sha256": "82e695f1f662db6d4255a37ac046ebb4b9506045822567547ecfdcd6f4e7238f",
+      "physical_geometry_objects": 210
+    },
+    "SHELFTEST-93": {
+      "path": "rooms/11_Commerce-and-finance/SHELFTEST-93/SHELFTEST-93.blend",
+      "public_native_sha256": "09306724f42346e302b0a28a112f3371541b665ed88832511c73810007ca6104",
+      "physical_geometry_objects": 209
+    },
+    "SHOEBOX-36": {
+      "path": "rooms/05_Learning-and-reflection/SHOEBOX-36/SHOEBOX-36.blend",
+      "public_native_sha256": "9ee71b6b5362e866b6c0d67a4725db7181be89407723d1fcd8fc3acb4cd6b282",
+      "physical_geometry_objects": 211
+    },
+    "SIDECANON-45": {
+      "path": "rooms/06_Games-and-worlds/SIDECANON-45/SIDECANON-45.blend",
+      "public_native_sha256": "431864de994668e627aa082335e8af02cc2b4f7749f8eb7b1fa0ba767e401541",
+      "physical_geometry_objects": 270
+    },
+    "SIDECAR-08": {
+      "path": "rooms/02_Film-and-visual-art/SIDECAR-08/SIDECAR-08.blend",
+      "public_native_sha256": "c757192917ebd8f637cac4a868b4bdf862c0594c57a22ad9dc3c5d4c2c429fc9",
+      "physical_geometry_objects": 204
+    },
+    "SIEVE-50": {
+      "path": "rooms/04_Research-and-public-life/SIEVE-50/SIEVE-50.blend",
+      "public_native_sha256": "4a48e4e2646b82a116b5b511b7c9482c7c92947331aab332755dd0881fc12072",
+      "physical_geometry_objects": 213
+    },
+    "SIGHTLINE-73": {
+      "path": "rooms/09_Sport-and-clubs/SIGHTLINE-73/SIGHTLINE-73.blend",
+      "public_native_sha256": "3957a979866426a19142391815d8e90afea8bd3e6f4de35365b5d224315e5abd",
+      "physical_geometry_objects": 199
+    },
+    "SIXTOP-56": {
+      "path": "rooms/07_Food-and-kitchens/SIXTOP-56/SIXTOP-56.blend",
+      "public_native_sha256": "459e4addd6859a00705de49f3599f3804d1fab14c32930e144fd5ba72eb0f8e2",
+      "physical_geometry_objects": 198
+    },
+    "SNAGLIST-86": {
+      "path": "rooms/11_Commerce-and-finance/SNAGLIST-86/SNAGLIST-86.blend",
+      "public_native_sha256": "a39cf89bac68e87fc9373d88b34bfd53b7232446dc5d3eeefc3aeb416d82ae27",
+      "physical_geometry_objects": 206
+    },
+    "SPLICE-01": {
+      "path": "rooms/02_Film-and-visual-art/SPLICE-01/SPLICE-01.blend",
+      "public_native_sha256": "312eb3d50195166eed605e89e691c30fa8eeddf00ac55c730397b52d2c6f587e",
+      "physical_geometry_objects": 195
+    },
+    "SPLITSHEET-24": {
+      "path": "rooms/03_Writing-and-music/SPLITSHEET-24/SPLITSHEET-24.blend",
+      "public_native_sha256": "16f57b94ce5e7a3e3a3c9c211c577a6e5d1a90a51b4fa10041f4f65cabcd8a0e",
+      "physical_geometry_objects": 170
+    },
+    "SPLITTIME-70": {
+      "path": "rooms/09_Sport-and-clubs/SPLITTIME-70/SPLITTIME-70.blend",
+      "public_native_sha256": "946e1101772da99941c32c7c7bd2730b7d33ababe2502191f0840f99054d2ac5",
+      "physical_geometry_objects": 193
+    },
+    "SWITCHYARD-76": {
+      "path": "rooms/10_Engineering-and-making/SWITCHYARD-76/SWITCHYARD-76.blend",
+      "public_native_sha256": "895671217f01e4a870757eaf27f7daef12ea5aae4e9d131f1c2ebd46d2543903",
+      "physical_geometry_objects": 314
+    },
+    "THIRDPLACE-61": {
+      "path": "rooms/08_Travel-and-places/THIRDPLACE-61/THIRDPLACE-61.blend",
+      "public_native_sha256": "da75257426bf860c10e241b7a4b8cae5ad75684a1eadcffceac3f7cd5c208d37",
+      "physical_geometry_objects": 230
+    },
+    "THUMBPRINT-81": {
+      "path": "rooms/10_Engineering-and-making/THUMBPRINT-81/THUMBPRINT-81.blend",
+      "public_native_sha256": "ea051a2bc2e1c2ddcd58b237c4ef005d48525720ee3ab8d43dfdd9748df1b3fa",
+      "physical_geometry_objects": 198
+    },
+    "TIEBREAK-97": {
+      "path": "rooms/11_Commerce-and-finance/TIEBREAK-97/TIEBREAK-97.blend",
+      "public_native_sha256": "2078a8c18155d05dfdb4eccf659c511be3b4773eab6ca8d1762eccedd1d8645a",
+      "physical_geometry_objects": 123
+    },
+    "TOPLINE-30": {
+      "path": "rooms/04_Research-and-public-life/TOPLINE-30/TOPLINE-30.blend",
+      "public_native_sha256": "9180934662974cedd38ee9e556dfb3e43cb42d4e627dc6d207ee5646d1dc55c2",
+      "physical_geometry_objects": 222
+    },
+    "TOUCHLINE-41": {
+      "path": "rooms/06_Games-and-worlds/TOUCHLINE-41/TOUCHLINE-41.blend",
+      "public_native_sha256": "390718a2951bac1bfd8ee84a006974ad38266f7bf6dd0b1ff7b4527357688600",
+      "physical_geometry_objects": 228
+    },
+    "TURNAROUND-12": {
+      "path": "rooms/02_Film-and-visual-art/TURNAROUND-12/TURNAROUND-12.blend",
+      "public_native_sha256": "ed3448dadd3dc236faf35988e34b9d68216e28206f0fffd42c2028d45b705416",
+      "physical_geometry_objects": 191
+    },
+    "TWENTY-43": {
+      "path": "rooms/06_Games-and-worlds/TWENTY-43/TWENTY-43.blend",
+      "public_native_sha256": "875cfef71abcedb735ad6b17297776093cf69f8712f047544f83c6a6b372a6fa",
+      "physical_geometry_objects": 250
+    },
+    "The Backrooms": {
+      "path": "rooms/01_Native-Backrooms/The Backrooms/The Backrooms.blend",
+      "public_native_sha256": "9614fad357c7a7ec1169ff7c47e5d610857d99d632414139f59073d38033734e",
+      "physical_geometry_objects": 339
+    },
+    "VARIANT-89": {
+      "path": "rooms/11_Commerce-and-finance/VARIANT-89/VARIANT-89.blend",
+      "public_native_sha256": "e6d217171852742fa56ce9fb61c7e7dfcfbf33a538e0fe064e82f948669c5258",
+      "physical_geometry_objects": 179
+    },
+    "VESPER-04": {
+      "path": "rooms/01_Native-Backrooms/VESPER-04/VESPER-04.blend",
+      "public_native_sha256": "f08c367152a7266262ff9e2228991f3ed8f5e5738a9231cfb87920ad8021847a",
+      "physical_geometry_objects": 371
+    },
+    "WAYBILL-39": {
+      "path": "rooms/06_Games-and-worlds/WAYBILL-39/WAYBILL-39.blend",
+      "public_native_sha256": "c2d5de0ffbfb2a8c19e9044cd4fda668bb068f80cd538dcafc15f5ba9876ee3b",
+      "physical_geometry_objects": 258
+    }
+  }
+}

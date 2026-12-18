@@ -1,0 +1,11 @@
+{
+  "mode": "fixture",
+  "contribution_id": "creative:contribution:coverage-audit",
+  "original_id": "creative:original:coverage-audit",
+  "shots": [
+    "shot-01",
+    "shot-02"
+  ],
+  "observed_gap": "None within this synthetic ten-second brief.",
+  "performed_in_parallel_with": "creative:original:restoration"
+}

@@ -1,0 +1,83 @@
+{
+  "room": "CHILANGO-60",
+  "site": "F01-08-09",
+  "campus": "Travel & places",
+  "proxy_sha256": "4e3214274be722b02b2c945e217c485971af6b084eae2887059a31a4df876b18",
+  "survey_sha256": "92006a1473a6a7975d42f9dcad7de0ff2253940fb7ae55a3a9df8cad485e1e08",
+  "placement_receipt_sha256": "747bcab6f016e18c02e0fdca9b49b7769f9db98e8f8f523a3c11bb8a0a7d703d",
+  "installed_scale_m_per_proxy_unit": 6.188809276493525,
+  "axis_basis": {
+    "axes_in_proxy_blender_world": [
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "projected_front_left_bottom_origin": [
+      -0.4908294677734375,
+      -0.24514007568359375,
+      0.0
+    ],
+    "order": [
+      "right",
+      "toward rear",
+      "up"
+    ]
+  },
+  "facade_axis": "+X",
+  "dimensions_m": {
+    "width": 6.072466914606317,
+    "outer_depth": 3.0303785657146793,
+    "height": 3.3319999162566765
+  },
+  "plan_height_m": 1.7992799547786051,
+  "longitudinal_station_m": 4.250726840224422,
+  "longitudinal_station_fraction": 0.7,
+  "selected_clear_run": {
+    "start_m": 0.1815946335682603,
+    "end_m": 2.5015620501041127,
+    "length_m": 2.319967416535852,
+    "sample_pitch_m": 0.03515102146266443,
+    "minimum_headroom_m": 1.4450970416981364
+  },
+  "projected_width_across_depth_m": {
+    "0": 0.0,
+    "0.05": 5.1980591344907285,
+    "0.95": 5.175753133220874,
+    "1": 0.0
+  },
+  "exterior_edges_on_selected_lane_m": [
+    0.09371707991159924,
+    2.9409498183874185
+  ],
+  "triangle_count": 74180,
+  "cut_triangles": {
+    "plan": 1300,
+    "longitudinal": 561
+  },
+  "closed_contours": [
+    7,
+    2
+  ],
+  "geometry_method": "Transformed triangles of the evaluated Blender shell collection intersected at both stated planes. Coordinates transformed by measured survey axes and uniform installed scale. Display line simplification tolerance 1.4 mm.",
+  "measurement": "Maximum verified run among sampled lanes and heights. Values reference the envelope front plane. Widths at 5% and 95% include all projected exterior features, irrespective of plan cut height.",
+  "svg_stroke_order_sha256": [
+    "38dbe8238b546091d8f3059c161bda2eb07ac76e49af62ed66afb2b8a59b49c7",
+    "0f85008105b8bab24a888392a4e63845decac4e47860f8d92df7fc1e013300a9",
+    "ce06c88395d8c7c3ab4e37526909308bda8cf5d7f2d39c012ba7e84d5b6115f9",
+    "7b32842691b64cd9d7c04a0d30686f0b14db52f48ca0343f7304df46acb38f7d",
+    "3bfcf973bfa6b05e771792c61899ed91b23ac097058dd9b294977e11f97fd763"
+  ],
+  "svg_sha256": "95f310afa5b0844f69222bbb1073b5f09d87cf199c6a7e72a3707fd6cd3227ee"
+}

@@ -1,0 +1,213 @@
+{
+  "status": "pass-author-side-schematic-only",
+  "baseCommit": "34a793d0c86a8439881d630681f5a8f15e880fe1",
+  "sourcePins": [
+    {
+      "path": "authoring/blueprint-assets.v1.json",
+      "bytes": 861444,
+      "sha256": "d6e03ec2604af00ac8ed1c8bb2f43913a639b51c7e16f1e535fc6e8aa4ccc8ed"
+    },
+    {
+      "path": "web/fixtures/bull-atlas.v1.json",
+      "bytes": 77598,
+      "sha256": "d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c"
+    },
+    {
+      "path": "web/fixtures/atlas-metadata.v1.json",
+      "bytes": 211980,
+      "sha256": "4ce5e867a7b788e53c2ddc2fe8e635c5225e1a3f088158ba6eb04bfb4639215b"
+    },
+    {
+      "path": "web/assets/catalog-v1/catalog.json",
+      "bytes": 178058,
+      "sha256": "3f3127642b0c004790f18978bf48c76621b128529eef6709276957551149ebbf"
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+      "bytes": 5666,
+      "sha256": "a1920fe2f26e43af3550c5543ef00d2109e03638bf36d2110063921133771c13"
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "bytes": 4586,
+      "sha256": "309d354a9f46fa2aac4600bda1d999d41262932e5033621841b7b69ee9c1e1bc"
+    },
+    {
+      "path": "authoring/catalog-plan.v1.json",
+      "bytes": 86406,
+      "sha256": "32bc64c0f10734aeea2b06db95bf93b23ff75f485c4be3b4d62fee5d1fc4c4e8"
+    },
+    {
+      "path": "authoring/catalog_work/family-design-notes.json",
+      "bytes": 8373,
+      "sha256": "4176e77498c686694658fac494ac1f6817e10927e220be4289279eacabb8a4db"
+    }
+  ],
+  "reopenedBlender432": {
+    "bounds": {
+      "min": [
+        -4.800000190734863,
+        -3.5999999046325684,
+        0.0
+      ],
+      "max": [
+        4.800000190734863,
+        3.5999999046325684,
+        5.0
+      ]
+    },
+    "meshCount": 152,
+    "retainedFrames": 4,
+    "reopened": true,
+    "telemetryTopZ": 0.5450000166893005,
+    "stoneCopperEmission": 0
+  },
+  "views": {
+    "cutaway": {
+      "svg": "views/cutaway.svg",
+      "png": "views/cutaway.png",
+      "pixels": [
+        1440,
+        1029
+      ]
+    },
+    "detail": {
+      "svg": "views/detail.svg",
+      "png": "views/detail.png",
+      "pixels": [
+        1440,
+        1029
+      ]
+    },
+    "front": {
+      "svg": "views/front.svg",
+      "png": "views/front.png",
+      "pixels": [
+        1440,
+        1029
+      ]
+    },
+    "isometric": {
+      "svg": "views/isometric.svg",
+      "png": "views/isometric.png",
+      "pixels": [
+        1440,
+        1029
+      ]
+    },
+    "rear": {
+      "svg": "views/rear.svg",
+      "png": "views/rear.png",
+      "pixels": [
+        1440,
+        1029
+      ]
+    },
+    "side": {
+      "svg": "views/side.svg",
+      "png": "views/side.png",
+      "pixels": [
+        1440,
+        1029
+      ]
+    },
+    "top": {
+      "svg": "views/top.svg",
+      "png": "views/top.png",
+      "pixels": [
+        1440,
+        1029
+      ]
+    }
+  },
+  "fileHashes": {
+    "arena.blend": {
+      "bytes": 128887,
+      "sha256": "ca2469c90cdb5f18f8f0763e7250a4e4d630118a778f29651cab0510b4f673c7"
+    },
+    "brief.md": {
+      "bytes": 4264,
+      "sha256": "720c79622358f41149cffac5b42321c7907d110fbedc1e08d708ab8e125bf6d8"
+    },
+    "requirements.json": {
+      "bytes": 11688,
+      "sha256": "ac80540ade53e2459fc90f9aba04b0ec8f043d9febd0811dc2343a92ca9eb903"
+    },
+    "review.md": {
+      "bytes": 2706,
+      "sha256": "26419a3dc779e75586e248a661899b0fc5a1aa4a6a6ef2ffc0d659b126d444fe"
+    },
+    "source/audit_blend.py": {
+      "bytes": 2318,
+      "sha256": "79e6bd263467f9646455183c922433fc5278ada87d7baa39e4fde76d9532c56f"
+    },
+    "source/bind_source.py": {
+      "bytes": 3283,
+      "sha256": "6755e12d29f9228157669bdade09f2436df5a206afd00ad11ded0cf1997da2f3"
+    },
+    "source/build_arena.py": {
+      "bytes": 15550,
+      "sha256": "8da26ef3720187085ffa2591082e76441ba55520cd6892d8b118c14f171bc2d6"
+    },
+    "views/cutaway.png": {
+      "bytes": 275512,
+      "sha256": "f7de58e3e34af821e9e2d382338418e7a899db5b04c871ffd57237130f528451"
+    },
+    "views/cutaway.svg": {
+      "bytes": 59363,
+      "sha256": "40bf6dad15ea6555fe9e82d22a26e19624432b273b89ea581d817df229e5f6c5"
+    },
+    "views/detail.png": {
+      "bytes": 185070,
+      "sha256": "941ac917e82d186554ec7a0f2fd1821ee2cabfe56d8e007138533eda2f01f210"
+    },
+    "views/detail.svg": {
+      "bytes": 21401,
+      "sha256": "5537e8cadd2c273f791184aaeda986308658c314451f7b617627e670d1e24c3e"
+    },
+    "views/front.png": {
+      "bytes": 134959,
+      "sha256": "00265ad674a37e8a3894ee4b841e49fe85693146bc5c3368691c9aad63c6667c"
+    },
+    "views/front.svg": {
+      "bytes": 25940,
+      "sha256": "ea6fd1de7f8d0500036be0dc9c43c29d9b3ed74302db9b2a4544ae1afb9c24e2"
+    },
+    "views/isometric.png": {
+      "bytes": 252664,
+      "sha256": "2152d40906e74d063605f7a07c3999a751017f3a9b350d92c56ff13a3de5b89a"
+    },
+    "views/isometric.svg": {
+      "bytes": 59218,
+      "sha256": "b58da6c39f8783a4284e2c6cb905d596ebb0c3c9d52a5b203116613d156c8b15"
+    },
+    "views/rear.png": {
+      "bytes": 131577,
+      "sha256": "3ca1085eb1c422890bb1d0163a87d7834a0bde25c719754bba5777314d3f0a37"
+    },
+    "views/rear.svg": {
+      "bytes": 26522,
+      "sha256": "994b4ac66680b53fd1b4b9fc0774cd278c7a8cb93da8858dbf050f13b468bd33"
+    },
+    "views/side.png": {
+      "bytes": 144289,
+      "sha256": "5fd1eb5b9ea92051c613ac4ea5797ec19cbaceebbbac24874ec777925376bc1f"
+    },
+    "views/side.svg": {
+      "bytes": 24269,
+      "sha256": "5f3c3633e3a2a8e693b732f6b54a8801b50756c8c0bfb3c9e862075a0e18e19e"
+    },
+    "views/top.png": {
+      "bytes": 128114,
+      "sha256": "5eaae5c4ba10fcdcc533d2d2b29318ffbec1956d9696b6998f9d912a9a2c28e5"
+    },
+    "views/top.svg": {
+      "bytes": 24180,
+      "sha256": "f9060b5550a3a09f9972f8b2a401bf180a4f12f140269fcf2cf8f9c615b62ab4"
+    }
+  },
+  "independentReview": false,
+  "ownerAccepted": false,
+  "productionApproved": false,
+  "installed": false
+}

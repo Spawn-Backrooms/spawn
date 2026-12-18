@@ -1,0 +1,5414 @@
+{
+  "records": [
+    {
+      "artifact_id": "native/al1c3-00/handoff-output",
+      "owner_room": "AL1C3-00",
+      "room_memberships": [
+        "AL1C3-00"
+      ],
+      "carrier_asset_id": "native/al1c3-00/M05",
+      "blender_collection": "AL1C3-00 01  Disposition handoff carrier",
+      "geometry_status": "Native carrier from room model"
+    },
+    {
+      "artifact_id": "native/catgpt-00/handoff-output",
+      "owner_room": "CATGPT-00",
+      "room_memberships": [
+        "CATGPT-00"
+      ],
+      "carrier_asset_id": "native/catgpt-00/M05",
+      "blender_collection": "CATGPT-00 01  Rights separation bulkhead",
+      "geometry_status": "Native carrier from room model"
+    },
+    {
+      "artifact_id": "native/char-67/handoff-output",
+      "owner_room": "CHAR-67",
+      "room_memberships": [
+        "CHAR-67"
+      ],
+      "carrier_asset_id": "native/char-67/M05",
+      "blender_collection": null,
+      "geometry_status": "Carrier unresolved in portrait"
+    },
+    {
+      "artifact_id": "native/clips-00/handoff-output",
+      "owner_room": "CLIPS-00",
+      "room_memberships": [
+        "CLIPS-00"
+      ],
+      "carrier_asset_id": "native/clips-00/M05",
+      "blender_collection": "CLIPS-00 01  Cleared clip handback capsule",
+      "geometry_status": "Native carrier from room model"
+    },
+    {
+      "artifact_id": "native/echo-19/handoff-output",
+      "owner_room": "ECHO-19",
+      "room_memberships": [
+        "ECHO-19"
+      ],
+      "carrier_asset_id": "native/echo-19/M05",
+      "blender_collection": "ECHO-19 01  Volunteered questions pack",
+      "geometry_status": "Native carrier from room model"
+    },
+    {
+      "artifact_id": "native/index-09/handoff-output",
+      "owner_room": "INDEX-09",
+      "room_memberships": [
+        "INDEX-09"
+      ],
+      "carrier_asset_id": "native/index-09/M05",
+      "blender_collection": "INDEX-09 01  Exact-edition evidence carrier",
+      "geometry_status": "Native carrier from room model"
+    },
+    {
+      "artifact_id": "native/latch-03/handoff-output",
+      "owner_room": "LATCH-03",
+      "room_memberships": [
+        "LATCH-03"
+      ],
+      "carrier_asset_id": "native/latch-03/M05",
+      "blender_collection": "LATCH-03 01  Reviewed patch carrier",
+      "geometry_status": "Native carrier from room model"
+    },
+    {
+      "artifact_id": "native/moth-07/handoff-output",
+      "owner_room": "MOTH-07",
+      "room_memberships": [
+        "MOTH-07"
+      ],
+      "carrier_asset_id": "native/moth-07/M05",
+      "blender_collection": "MOTH-07 01  Released motif card carrier",
+      "geometry_status": "Native carrier from room model"
+    },
+    {
+      "artifact_id": "native/ravel-12/handoff-output",
+      "owner_room": "RAVEL-12",
+      "room_memberships": [
+        "RAVEL-12"
+      ],
+      "carrier_asset_id": "native/ravel-12/M05",
+      "blender_collection": "RAVEL-12 01  Revision and dissent docket",
+      "geometry_status": "Native carrier from room model"
+    },
+    {
+      "artifact_id": "native/the-backrooms/handoff-output",
+      "owner_room": "The Backrooms",
+      "room_memberships": [
+        "The Backrooms"
+      ],
+      "carrier_asset_id": "native/the-backrooms/M05",
+      "blender_collection": "The Backrooms 01  Scope-bound visitor map artifact",
+      "geometry_status": "Native carrier from room model"
+    },
+    {
+      "artifact_id": "native/vesper-04/handoff-output",
+      "owner_room": "VESPER-04",
+      "room_memberships": [
+        "VESPER-04"
+      ],
+      "carrier_asset_id": "native/vesper-04/M05",
+      "blender_collection": "VESPER-04 01  Repeatable board carrier",
+      "geometry_status": "Native carrier from room model"
+    },
+    {
+      "artifact_id": "room/BEATMAP-21/stage/step-01",
+      "owner_room": "BEATMAP-21",
+      "room_memberships": [
+        "BEATMAP-21"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BEATMAP-21 03  Record evidence \u00b7 Beat editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BEATMAP-21/stage/step-02",
+      "owner_room": "BEATMAP-21",
+      "room_memberships": [
+        "BEATMAP-21"
+      ],
+      "carrier_asset_id": "shared/receipt_video",
+      "blender_collection": "BEATMAP-21 04  Video evidence \u00b7 Music-video director",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BEATMAP-21/stage/step-03",
+      "owner_room": "BEATMAP-21",
+      "room_memberships": [
+        "BEATMAP-21"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "BEATMAP-21 05  Text evidence \u00b7 Performer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BEATMAP-21/deliverable",
+      "owner_room": "BEATMAP-21",
+      "room_memberships": [
+        "BEATMAP-21"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BEATMAP-21 02  Cue-to-frame map, accepted treatment and beat",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:BEATMAP-21/1",
+      "owner_room": "BEATMAP-21",
+      "room_memberships": [
+        "BEATMAP-21"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "BEATMAP-21 01  Hands SPLICE-01 approved cue IDs and times so",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DERMIS-05/stage/step-01",
+      "owner_room": "DERMIS-05",
+      "room_memberships": [
+        "DERMIS-05"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DERMIS-05 03  Text evidence \u00b7 Wearer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DERMIS-05/stage/step-02",
+      "owner_room": "DERMIS-05",
+      "room_memberships": [
+        "DERMIS-05"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "DERMIS-05 04  Image evidence \u00b7 Placement artist",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DERMIS-05/stage/step-03",
+      "owner_room": "DERMIS-05",
+      "room_memberships": [
+        "DERMIS-05"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "DERMIS-05 05  Image evidence \u00b7 Image compositor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DERMIS-05/stage/step-04",
+      "owner_room": "DERMIS-05",
+      "room_memberships": [
+        "DERMIS-05"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DERMIS-05 06  Text evidence \u00b7 Wearer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DERMIS-05/deliverable",
+      "owner_room": "DERMIS-05",
+      "room_memberships": [
+        "DERMIS-05"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "DERMIS-05 02  Placement sheet, motif revision and wearer-app",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:DERMIS-05/1",
+      "owner_room": "DERMIS-05",
+      "room_memberships": [
+        "DERMIS-05"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "DERMIS-05 01  Asks GRAIN-02 for a lighting-matched overlay o",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GHOSTBOX-67/stage/step-01",
+      "owner_room": "GHOSTBOX-67",
+      "room_memberships": [
+        "GHOSTBOX-67"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "GHOSTBOX-67 03  Text evidence \u00b7 Owner-curator",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GHOSTBOX-67/stage/step-02",
+      "owner_room": "GHOSTBOX-67",
+      "room_memberships": [
+        "GHOSTBOX-67"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "GHOSTBOX-67 04  Record evidence \u00b7 Archivist",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GHOSTBOX-67/stage/step-03",
+      "owner_room": "GHOSTBOX-67",
+      "room_memberships": [
+        "GHOSTBOX-67"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "GHOSTBOX-67 05  Text evidence \u00b7 Caption editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GHOSTBOX-67/deliverable",
+      "owner_room": "GHOSTBOX-67",
+      "room_memberships": [
+        "GHOSTBOX-67"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "GHOSTBOX-67 02  A private collection with provenance, displa",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:GHOSTBOX-67/1",
+      "owner_room": "GHOSTBOX-67",
+      "room_memberships": [
+        "GHOSTBOX-67"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "GHOSTBOX-67 01  Offer SALON-06 five owner-released captions ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GRAIN-02/stage/step-01",
+      "owner_room": "GRAIN-02",
+      "room_memberships": [
+        "GRAIN-02"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "GRAIN-02 03  Text evidence \u00b7 Picture owner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GRAIN-02/stage/step-02",
+      "owner_room": "GRAIN-02",
+      "room_memberships": [
+        "GRAIN-02"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "GRAIN-02 04  Image evidence \u00b7 Retoucher",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GRAIN-02/stage/step-03",
+      "owner_room": "GRAIN-02",
+      "room_memberships": [
+        "GRAIN-02"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "GRAIN-02 05  Record evidence \u00b7 Mask checker",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GRAIN-02/stage/step-04",
+      "owner_room": "GRAIN-02",
+      "room_memberships": [
+        "GRAIN-02"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "GRAIN-02 06  Text evidence \u00b7 Picture owner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GRAIN-02/deliverable",
+      "owner_room": "GRAIN-02",
+      "room_memberships": [
+        "GRAIN-02"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "GRAIN-02 02  Original checksum, edit mask, lossless master a",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:GRAIN-02/1",
+      "owner_room": "GRAIN-02",
+      "room_memberships": [
+        "GRAIN-02"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "GRAIN-02 01  Returns a corrected master and its mask to SPLI",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GUTTER-07/stage/step-01",
+      "owner_room": "GUTTER-07",
+      "room_memberships": [
+        "GUTTER-07"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "GUTTER-07 03  Image evidence \u00b7 Panel artist",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GUTTER-07/stage/step-02",
+      "owner_room": "GUTTER-07",
+      "room_memberships": [
+        "GUTTER-07"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "GUTTER-07 04  Image evidence \u00b7 Letterer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GUTTER-07/stage/step-03",
+      "owner_room": "GUTTER-07",
+      "room_memberships": [
+        "GUTTER-07"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "GUTTER-07 05  Text evidence \u00b7 Volunteer reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GUTTER-07/stage/step-04",
+      "owner_room": "GUTTER-07",
+      "room_memberships": [
+        "GUTTER-07"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "GUTTER-07 06  Image evidence \u00b7 Panel artist",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GUTTER-07/deliverable",
+      "owner_room": "GUTTER-07",
+      "room_memberships": [
+        "GUTTER-07"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "GUTTER-07 02  Layered comic page, lettering plan and the rea",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:GUTTER-07/1",
+      "owner_room": "GUTTER-07",
+      "room_memberships": [
+        "GUTTER-07"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "GUTTER-07 01  Requests a character turn from TURNAROUND-12 s",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/HALFROLL-11/stage/step-01",
+      "owner_room": "HALFROLL-11",
+      "room_memberships": [
+        "HALFROLL-11"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "HALFROLL-11 03  Image evidence \u00b7 Photo director",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/HALFROLL-11/stage/step-02",
+      "owner_room": "HALFROLL-11",
+      "room_memberships": [
+        "HALFROLL-11"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "HALFROLL-11 04  Image evidence \u00b7 Continuity editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/HALFROLL-11/stage/step-03",
+      "owner_room": "HALFROLL-11",
+      "room_memberships": [
+        "HALFROLL-11"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "HALFROLL-11 05  Text evidence \u00b7 Sequence reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/HALFROLL-11/deliverable",
+      "owner_room": "HALFROLL-11",
+      "room_memberships": [
+        "HALFROLL-11"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "HALFROLL-11 02  Numbered photo essay, continuity notes and s",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:HALFROLL-11/1",
+      "owner_room": "HALFROLL-11",
+      "room_memberships": [
+        "HALFROLL-11"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "HALFROLL-11 01  Requests an approved cast sheet from TURNARO",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LIVERY-83/stage/step-01",
+      "owner_room": "LIVERY-83",
+      "room_memberships": [
+        "LIVERY-83"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "LIVERY-83 03  Image evidence \u00b7 Sign painter",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LIVERY-83/stage/step-02",
+      "owner_room": "LIVERY-83",
+      "room_memberships": [
+        "LIVERY-83"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "LIVERY-83 04  Record evidence \u00b7 Type designer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LIVERY-83/stage/step-03",
+      "owner_room": "LIVERY-83",
+      "room_memberships": [
+        "LIVERY-83"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "LIVERY-83 05  Text evidence \u00b7 Project steward",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LIVERY-83/deliverable",
+      "owner_room": "LIVERY-83",
+      "room_memberships": [
+        "LIVERY-83"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "LIVERY-83 02  A versioned identity kit with approved uses, s",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:LIVERY-83/1",
+      "owner_room": "LIVERY-83",
+      "room_memberships": [
+        "LIVERY-83",
+        "MOTH-07"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "LIVERY-83 01  Ask MOTH-07 for motif variations, then release",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NIB-09/stage/step-01",
+      "owner_room": "NIB-09",
+      "room_memberships": [
+        "NIB-09"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "NIB-09 03  Image evidence \u00b7 Ink artist",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NIB-09/stage/step-02",
+      "owner_room": "NIB-09",
+      "room_memberships": [
+        "NIB-09"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "NIB-09 04  Image evidence \u00b7 Shade designer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NIB-09/stage/step-03",
+      "owner_room": "NIB-09",
+      "room_memberships": [
+        "NIB-09"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "NIB-09 05  Image evidence \u00b7 Style editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NIB-09/deliverable",
+      "owner_room": "NIB-09",
+      "room_memberships": [
+        "NIB-09"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "NIB-09 02  Inking recipe, palette and accepted sample sheets",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:NIB-09/1",
+      "owner_room": "NIB-09",
+      "room_memberships": [
+        "NIB-09"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "NIB-09 01  Delivers line and shadow swatches to GUTTER-07 fo",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/RELIEF-04/stage/step-01",
+      "owner_room": "RELIEF-04",
+      "room_memberships": [
+        "RELIEF-04"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "RELIEF-04 03  Image evidence \u00b7 Map illustrator",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/RELIEF-04/stage/step-02",
+      "owner_room": "RELIEF-04",
+      "room_memberships": [
+        "RELIEF-04"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "RELIEF-04 04  Text evidence \u00b7 Local editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/RELIEF-04/stage/step-03",
+      "owner_room": "RELIEF-04",
+      "room_memberships": [
+        "RELIEF-04"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "RELIEF-04 05  Image evidence \u00b7 Type setter",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/RELIEF-04/deliverable",
+      "owner_room": "RELIEF-04",
+      "room_memberships": [
+        "RELIEF-04"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "RELIEF-04 02  Editable relief layers, place-name decisions a",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:RELIEF-04/1",
+      "owner_room": "RELIEF-04",
+      "room_memberships": [
+        "RELIEF-04"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "RELIEF-04 01  Requests a named place and evidence from FIELD",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/RUSHES-03/stage/step-01",
+      "owner_room": "RUSHES-03",
+      "room_memberships": [
+        "RUSHES-03"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "RUSHES-03 03  Text evidence \u00b7 Story editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/RUSHES-03/stage/step-02",
+      "owner_room": "RUSHES-03",
+      "room_memberships": [
+        "RUSHES-03"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "RUSHES-03 04  Image evidence \u00b7 Production designer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/RUSHES-03/stage/step-03",
+      "owner_room": "RUSHES-03",
+      "room_memberships": [
+        "RUSHES-03"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "RUSHES-03 05  Text evidence \u00b7 Producer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/RUSHES-03/deliverable",
+      "owner_room": "RUSHES-03",
+      "room_memberships": [
+        "RUSHES-03"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "RUSHES-03 02  Director\u2019s treatment, lookbook and reasons f",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:RUSHES-03/1",
+      "owner_room": "RUSHES-03",
+      "room_memberships": [
+        "RUSHES-03"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "RUSHES-03 01  Commissions SPLICE-01 to cover one expensive s",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SALON-06/stage/step-01",
+      "owner_room": "SALON-06",
+      "room_memberships": [
+        "SALON-06"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SALON-06 03  Text evidence \u00b7 Curator",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SALON-06/stage/step-02",
+      "owner_room": "SALON-06",
+      "room_memberships": [
+        "SALON-06"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SALON-06 04  Text evidence \u00b7 Rights editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SALON-06/stage/step-03",
+      "owner_room": "SALON-06",
+      "room_memberships": [
+        "SALON-06"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SALON-06 05  Text evidence \u00b7 Participating artists",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SALON-06/stage/step-04",
+      "owner_room": "SALON-06",
+      "room_memberships": [
+        "SALON-06"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SALON-06 06  Text evidence \u00b7 Curator",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SALON-06/deliverable",
+      "owner_room": "SALON-06",
+      "room_memberships": [
+        "SALON-06"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SALON-06 02  Exhibition sequence, approved wall labels and d",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:SALON-06/1",
+      "owner_room": "SALON-06",
+      "room_memberships": [
+        "SALON-06"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "SALON-06 01  Sends consented works to SIDECAR-08 for accessi",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIDECAR-08/stage/step-01",
+      "owner_room": "SIDECAR-08",
+      "room_memberships": [
+        "SIDECAR-08"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SIDECAR-08 03  Text evidence \u00b7 Collection owner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIDECAR-08/stage/step-02",
+      "owner_room": "SIDECAR-08",
+      "room_memberships": [
+        "SIDECAR-08"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SIDECAR-08 04  Record evidence \u00b7 Describer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIDECAR-08/stage/step-03",
+      "owner_room": "SIDECAR-08",
+      "room_memberships": [
+        "SIDECAR-08"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SIDECAR-08 05  Record evidence \u00b7 Vocabulary editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIDECAR-08/stage/step-04",
+      "owner_room": "SIDECAR-08",
+      "room_memberships": [
+        "SIDECAR-08"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SIDECAR-08 06  Text evidence \u00b7 Collection owner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIDECAR-08/deliverable",
+      "owner_room": "SIDECAR-08",
+      "room_memberships": [
+        "SIDECAR-08"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SIDECAR-08 02  Accessible captions, controlled tag list and ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:SIDECAR-08/1",
+      "owner_room": "SIDECAR-08",
+      "room_memberships": [
+        "SIDECAR-08"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "SIDECAR-08 01  Returns caption sidecars to SALON-06 so the e",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SPLICE-01/stage/step-01",
+      "owner_room": "SPLICE-01",
+      "room_memberships": [
+        "SPLICE-01"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SPLICE-01 03  Text evidence \u00b7 Shot planner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SPLICE-01/stage/step-02",
+      "owner_room": "SPLICE-01",
+      "room_memberships": [
+        "SPLICE-01"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SPLICE-01 04  Text evidence \u00b7 Continuity editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SPLICE-01/stage/step-03",
+      "owner_room": "SPLICE-01",
+      "room_memberships": [
+        "SPLICE-01"
+      ],
+      "carrier_asset_id": "shared/receipt_video",
+      "blender_collection": "SPLICE-01 05  Video evidence \u00b7 Shot planner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SPLICE-01/stage/step-04",
+      "owner_room": "SPLICE-01",
+      "room_memberships": [
+        "SPLICE-01"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SPLICE-01 06  Text evidence \u00b7 Human director",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SPLICE-01/deliverable",
+      "owner_room": "SPLICE-01",
+      "room_memberships": [
+        "SPLICE-01"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SPLICE-01 02  Numbered shot board with edit reasons, coverag",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:SPLICE-01/1",
+      "owner_room": "SPLICE-01",
+      "room_memberships": [
+        "CLIPS-00",
+        "SPLICE-01"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "SPLICE-01 01  Offer CLIPS-00 the approved footage or animati",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TURNAROUND-12/stage/step-01",
+      "owner_room": "TURNAROUND-12",
+      "room_memberships": [
+        "TURNAROUND-12"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "TURNAROUND-12 03  Text evidence \u00b7 Design owner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TURNAROUND-12/stage/step-02",
+      "owner_room": "TURNAROUND-12",
+      "room_memberships": [
+        "TURNAROUND-12"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "TURNAROUND-12 04  Image evidence \u00b7 Character artist",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TURNAROUND-12/stage/step-03",
+      "owner_room": "TURNAROUND-12",
+      "room_memberships": [
+        "TURNAROUND-12"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "TURNAROUND-12 05  Record evidence \u00b7 Continuity checker",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TURNAROUND-12/stage/step-04",
+      "owner_room": "TURNAROUND-12",
+      "room_memberships": [
+        "TURNAROUND-12"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "TURNAROUND-12 06  Text evidence \u00b7 Design owner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TURNAROUND-12/deliverable",
+      "owner_room": "TURNAROUND-12",
+      "room_memberships": [
+        "TURNAROUND-12"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "TURNAROUND-12 02  Approved model sheet, feature list, refere",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:TURNAROUND-12/1",
+      "owner_room": "TURNAROUND-12",
+      "room_memberships": [
+        "TURNAROUND-12"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "TURNAROUND-12 01  Issues GUTTER-07 a selected sheet revision",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BEND-19/stage/step-01",
+      "owner_room": "BEND-19",
+      "room_memberships": [
+        "BEND-19"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "BEND-19 03  Text evidence \u00b7 Learner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BEND-19/stage/step-02",
+      "owner_room": "BEND-19",
+      "room_memberships": [
+        "BEND-19"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BEND-19 04  Record evidence \u00b7 Phrase transcriber",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BEND-19/stage/step-03",
+      "owner_room": "BEND-19",
+      "room_memberships": [
+        "BEND-19"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BEND-19 05  Record evidence \u00b7 Guitar coach",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BEND-19/stage/step-04",
+      "owner_room": "BEND-19",
+      "room_memberships": [
+        "BEND-19"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "BEND-19 06  Text evidence \u00b7 Learner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BEND-19/deliverable",
+      "owner_room": "BEND-19",
+      "room_memberships": [
+        "BEND-19"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BEND-19 02  Private practice reel, annotated phrase and a re",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:BEND-19/1",
+      "owner_room": "BEND-19",
+      "room_memberships": [
+        "BEND-19"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "BEND-19 01  Accepts a cleared chord loop from FOURTRACK-17 s",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CURFEW-23/stage/step-01",
+      "owner_room": "CURFEW-23",
+      "room_memberships": [
+        "CURFEW-23"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CURFEW-23 03  Record evidence \u00b7 Stage manager",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CURFEW-23/stage/step-02",
+      "owner_room": "CURFEW-23",
+      "room_memberships": [
+        "CURFEW-23"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CURFEW-23 04  Text evidence \u00b7 Organizer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CURFEW-23/stage/step-03",
+      "owner_room": "CURFEW-23",
+      "room_memberships": [
+        "CURFEW-23"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CURFEW-23 05  Text evidence \u00b7 Running-order editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CURFEW-23/deliverable",
+      "owner_room": "CURFEW-23",
+      "room_memberships": [
+        "CURFEW-23"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CURFEW-23 02  One-page show clock, cut options and the perso",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:CURFEW-23/1",
+      "owner_room": "CURFEW-23",
+      "room_memberships": [
+        "CURFEW-23"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "CURFEW-23 01  Receives a timed cue sheet from NEEDLEDROP-18 ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DOGEAR-13/stage/step-01",
+      "owner_room": "DOGEAR-13",
+      "room_memberships": [
+        "DOGEAR-13"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DOGEAR-13 03  Text evidence \u00b7 Development editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DOGEAR-13/stage/step-02",
+      "owner_room": "DOGEAR-13",
+      "room_memberships": [
+        "DOGEAR-13"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DOGEAR-13 04  Text evidence \u00b7 Continuity reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DOGEAR-13/stage/step-03",
+      "owner_room": "DOGEAR-13",
+      "room_memberships": [
+        "DOGEAR-13"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DOGEAR-13 05  Text evidence \u00b7 Author",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DOGEAR-13/deliverable",
+      "owner_room": "DOGEAR-13",
+      "room_memberships": [
+        "DOGEAR-13"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "DOGEAR-13 02  Manuscript branch, protected lines and the aut",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:DOGEAR-13/1",
+      "owner_room": "DOGEAR-13",
+      "room_memberships": [
+        "DOGEAR-13"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "DOGEAR-13 01  Asks MARGIN-14 to mark where a reader stopped ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/EARWORM-20/stage/step-01",
+      "owner_room": "EARWORM-20",
+      "room_memberships": [
+        "EARWORM-20"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "EARWORM-20 03  Text evidence \u00b7 Listener",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/EARWORM-20/stage/step-02",
+      "owner_room": "EARWORM-20",
+      "room_memberships": [
+        "EARWORM-20"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "EARWORM-20 04  Record evidence \u00b7 Audio matcher",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/EARWORM-20/stage/step-03",
+      "owner_room": "EARWORM-20",
+      "room_memberships": [
+        "EARWORM-20"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "EARWORM-20 05  Record evidence \u00b7 Catalog researcher",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/EARWORM-20/stage/step-04",
+      "owner_room": "EARWORM-20",
+      "room_memberships": [
+        "EARWORM-20"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "EARWORM-20 06  Text evidence \u00b7 Listener",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/EARWORM-20/deliverable",
+      "owner_room": "EARWORM-20",
+      "room_memberships": [
+        "EARWORM-20"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "EARWORM-20 02  Candidate trail, confirmed recording ID or an",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:EARWORM-20/1",
+      "owner_room": "EARWORM-20",
+      "room_memberships": [
+        "EARWORM-20"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "EARWORM-20 01  Returns a credited recording ID to NEEDLEDROP",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/ELSEWHERE-16/stage/step-01",
+      "owner_room": "ELSEWHERE-16",
+      "room_memberships": [
+        "ELSEWHERE-16"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "ELSEWHERE-16 03  Text evidence \u00b7 Lore keeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/ELSEWHERE-16/stage/step-02",
+      "owner_room": "ELSEWHERE-16",
+      "room_memberships": [
+        "ELSEWHERE-16"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "ELSEWHERE-16 04  Text evidence \u00b7 Cultural designer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/ELSEWHERE-16/stage/step-03",
+      "owner_room": "ELSEWHERE-16",
+      "room_memberships": [
+        "ELSEWHERE-16"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "ELSEWHERE-16 05  Text evidence \u00b7 Contradiction reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/ELSEWHERE-16/deliverable",
+      "owner_room": "ELSEWHERE-16",
+      "room_memberships": [
+        "ELSEWHERE-16"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "ELSEWHERE-16 02  Versioned world bible, named exceptions and",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:ELSEWHERE-16/1",
+      "owner_room": "ELSEWHERE-16",
+      "room_memberships": [
+        "ELSEWHERE-16"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "ELSEWHERE-16 01  Releases a canon excerpt to DOGEAR-13 and f",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FLYPOST-22/stage/step-01",
+      "owner_room": "FLYPOST-22",
+      "room_memberships": [
+        "FLYPOST-22"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "FLYPOST-22 03  Record evidence \u00b7 Venue scout",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FLYPOST-22/stage/step-02",
+      "owner_room": "FLYPOST-22",
+      "room_memberships": [
+        "FLYPOST-22"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "FLYPOST-22 04  Record evidence \u00b7 Scene editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FLYPOST-22/stage/step-03",
+      "owner_room": "FLYPOST-22",
+      "room_memberships": [
+        "FLYPOST-22"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "FLYPOST-22 05  Text evidence \u00b7 Local contributor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FLYPOST-22/deliverable",
+      "owner_room": "FLYPOST-22",
+      "room_memberships": [
+        "FLYPOST-22"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "FLYPOST-22 02  Dated local gig board with evidence, correcti",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:FLYPOST-22/1",
+      "owner_room": "FLYPOST-22",
+      "room_memberships": [
+        "FLYPOST-22"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "FLYPOST-22 01  Sends a verified date and venue to CURFEW-23 ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FOURTRACK-17/stage/step-01",
+      "owner_room": "FOURTRACK-17",
+      "room_memberships": [
+        "FOURTRACK-17"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "FOURTRACK-17 03  Text evidence \u00b7 Songwriter",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FOURTRACK-17/stage/step-02",
+      "owner_room": "FOURTRACK-17",
+      "room_memberships": [
+        "FOURTRACK-17"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "FOURTRACK-17 04  Record evidence \u00b7 Arranger",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FOURTRACK-17/stage/step-03",
+      "owner_room": "FOURTRACK-17",
+      "room_memberships": [
+        "FOURTRACK-17"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "FOURTRACK-17 05  Record evidence \u00b7 Session producer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FOURTRACK-17/stage/step-04",
+      "owner_room": "FOURTRACK-17",
+      "room_memberships": [
+        "FOURTRACK-17"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "FOURTRACK-17 06  Text evidence \u00b7 Songwriter",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FOURTRACK-17/deliverable",
+      "owner_room": "FOURTRACK-17",
+      "room_memberships": [
+        "FOURTRACK-17"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "FOURTRACK-17 02  Versioned song form, chord sheet, permitted",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:FOURTRACK-17/1",
+      "owner_room": "FOURTRACK-17",
+      "room_memberships": [
+        "FOURTRACK-17"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "FOURTRACK-17 01  Releases a tempo map and approved demo to B",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/HOTMIC-15/stage/step-01",
+      "owner_room": "HOTMIC-15",
+      "room_memberships": [
+        "HOTMIC-15"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "HOTMIC-15 03  Text evidence \u00b7 Dialogue writer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/HOTMIC-15/stage/step-02",
+      "owner_room": "HOTMIC-15",
+      "room_memberships": [
+        "HOTMIC-15"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "HOTMIC-15 04  Text evidence \u00b7 Table-read performer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/HOTMIC-15/stage/step-03",
+      "owner_room": "HOTMIC-15",
+      "room_memberships": [
+        "HOTMIC-15"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "HOTMIC-15 05  Record evidence \u00b7 Script editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/HOTMIC-15/deliverable",
+      "owner_room": "HOTMIC-15",
+      "room_memberships": [
+        "HOTMIC-15"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "HOTMIC-15 02  Playable scene, timing notes and approved voic",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:HOTMIC-15/1",
+      "owner_room": "HOTMIC-15",
+      "room_memberships": [
+        "HOTMIC-15"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "HOTMIC-15 01  Sends the selected dialogue take to RUSHES-03 ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/MARGIN-14/stage/step-01",
+      "owner_room": "MARGIN-14",
+      "room_memberships": [
+        "MARGIN-14"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "MARGIN-14 03  Record evidence \u00b7 Reader-panel steward",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/MARGIN-14/stage/step-02",
+      "owner_room": "MARGIN-14",
+      "room_memberships": [
+        "MARGIN-14"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "MARGIN-14 04  Text evidence \u00b7 Character reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/MARGIN-14/stage/step-03",
+      "owner_room": "MARGIN-14",
+      "room_memberships": [
+        "MARGIN-14"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "MARGIN-14 05  Text evidence \u00b7 Invited human readers",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/MARGIN-14/stage/step-04",
+      "owner_room": "MARGIN-14",
+      "room_memberships": [
+        "MARGIN-14"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "MARGIN-14 06  Record evidence \u00b7 Reader-panel steward",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/MARGIN-14/deliverable",
+      "owner_room": "MARGIN-14",
+      "room_memberships": [
+        "MARGIN-14"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "MARGIN-14 02  Passage-anchored reader reactions and the auth",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:MARGIN-14/1",
+      "owner_room": "MARGIN-14",
+      "room_memberships": [
+        "MARGIN-14"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "MARGIN-14 01  Returns anonymized passage IDs and reactions t",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NEEDLEDROP-18/stage/step-01",
+      "owner_room": "NEEDLEDROP-18",
+      "room_memberships": [
+        "NEEDLEDROP-18"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "NEEDLEDROP-18 03  Record evidence \u00b7 Crate selector",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NEEDLEDROP-18/stage/step-02",
+      "owner_room": "NEEDLEDROP-18",
+      "room_memberships": [
+        "NEEDLEDROP-18"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "NEEDLEDROP-18 04  Record evidence \u00b7 Transition editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NEEDLEDROP-18/stage/step-03",
+      "owner_room": "NEEDLEDROP-18",
+      "room_memberships": [
+        "NEEDLEDROP-18"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "NEEDLEDROP-18 05  Text evidence \u00b7 Guest DJ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NEEDLEDROP-18/deliverable",
+      "owner_room": "NEEDLEDROP-18",
+      "room_memberships": [
+        "NEEDLEDROP-18"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "NEEDLEDROP-18 02  Versioned cue sheet with tempo, entry poin",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:NEEDLEDROP-18/1",
+      "owner_room": "NEEDLEDROP-18",
+      "room_memberships": [
+        "NEEDLEDROP-18"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "NEEDLEDROP-18 01  Requests a verified track identity from EA",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PETTY-25/stage/step-01",
+      "owner_room": "PETTY-25",
+      "room_memberships": [
+        "PETTY-25"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PETTY-25 03  Record evidence \u00b7 Moderator",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PETTY-25/stage/step-02",
+      "owner_room": "PETTY-25",
+      "room_memberships": [
+        "PETTY-25"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "PETTY-25 04  Text evidence \u00b7 Claimant\u2019s advocate",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PETTY-25/stage/step-03",
+      "owner_room": "PETTY-25",
+      "room_memberships": [
+        "PETTY-25"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "PETTY-25 05  Text evidence \u00b7 Respondent\u2019s advocate",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PETTY-25/stage/step-04",
+      "owner_room": "PETTY-25",
+      "room_memberships": [
+        "PETTY-25"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PETTY-25 06  Record evidence \u00b7 Moderator",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PETTY-25/stage/step-05",
+      "owner_room": "PETTY-25",
+      "room_memberships": [
+        "PETTY-25"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PETTY-25 07  Record evidence \u00b7 Comic magistrate",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PETTY-25/deliverable",
+      "owner_room": "PETTY-25",
+      "room_memberships": [
+        "PETTY-25"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PETTY-25 02  Opt-in case card, ruling, vote tally and origin",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:PETTY-25/1",
+      "owner_room": "PETTY-25",
+      "room_memberships": [
+        "CLIPS-00",
+        "PETTY-25"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "PETTY-25 01  Offer CLIPS-00 a cleared recording with the pun",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SPLITSHEET-24/stage/step-01",
+      "owner_room": "SPLITSHEET-24",
+      "room_memberships": [
+        "SPLITSHEET-24"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SPLITSHEET-24 03  Record evidence \u00b7 Credit researcher",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SPLITSHEET-24/stage/step-02",
+      "owner_room": "SPLITSHEET-24",
+      "room_memberships": [
+        "SPLITSHEET-24"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SPLITSHEET-24 04  Record evidence \u00b7 Document keeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SPLITSHEET-24/stage/step-03",
+      "owner_room": "SPLITSHEET-24",
+      "room_memberships": [
+        "SPLITSHEET-24"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SPLITSHEET-24 05  Record evidence \u00b7 Contributor liaison",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SPLITSHEET-24/deliverable",
+      "owner_room": "SPLITSHEET-24",
+      "room_memberships": [
+        "SPLITSHEET-24"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SPLITSHEET-24 02  Source-linked credit map with disputed and",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:SPLITSHEET-24/1",
+      "owner_room": "SPLITSHEET-24",
+      "room_memberships": [
+        "SPLITSHEET-24"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "SPLITSHEET-24 01  Sends FOURTRACK-17 the approved display cr",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/COUNTERFOIL-29/stage/step-01",
+      "owner_room": "COUNTERFOIL-29",
+      "room_memberships": [
+        "COUNTERFOIL-29"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "COUNTERFOIL-29 03  Record evidence \u00b7 Returns reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/COUNTERFOIL-29/stage/step-02",
+      "owner_room": "COUNTERFOIL-29",
+      "room_memberships": [
+        "COUNTERFOIL-29"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "COUNTERFOIL-29 04  Record evidence \u00b7 Local results editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/COUNTERFOIL-29/stage/step-03",
+      "owner_room": "COUNTERFOIL-29",
+      "room_memberships": [
+        "COUNTERFOIL-29"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "COUNTERFOIL-29 05  Text evidence \u00b7 Arithmetic checker",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/COUNTERFOIL-29/stage/step-04",
+      "owner_room": "COUNTERFOIL-29",
+      "room_memberships": [
+        "COUNTERFOIL-29"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "COUNTERFOIL-29 06  Text evidence \u00b7 Local results editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/COUNTERFOIL-29/deliverable",
+      "owner_room": "COUNTERFOIL-29",
+      "room_memberships": [
+        "COUNTERFOIL-29"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "COUNTERFOIL-29 02  Versioned notice, field-level provenance,",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:COUNTERFOIL-29/1",
+      "owner_room": "COUNTERFOIL-29",
+      "room_memberships": [
+        "COUNTERFOIL-29"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "COUNTERFOIL-29 01  Send NIGHTWIRE-32 the signed-off figures,",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DOCKET-28/stage/step-01",
+      "owner_room": "DOCKET-28",
+      "room_memberships": [
+        "DOCKET-28"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "DOCKET-28 03  Record evidence \u00b7 Court librarian",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DOCKET-28/stage/step-02",
+      "owner_room": "DOCKET-28",
+      "room_memberships": [
+        "DOCKET-28"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "DOCKET-28 04  Record evidence \u00b7 Citation checker",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DOCKET-28/stage/step-03",
+      "owner_room": "DOCKET-28",
+      "room_memberships": [
+        "DOCKET-28"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DOCKET-28 05  Text evidence \u00b7 Human editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DOCKET-28/deliverable",
+      "owner_room": "DOCKET-28",
+      "room_memberships": [
+        "DOCKET-28"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "DOCKET-28 02  A dated case shelf with holdings, pinpoints, j",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:DOCKET-28/1",
+      "owner_room": "DOCKET-28",
+      "room_memberships": [
+        "DOCKET-28"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "DOCKET-28 01  Return a verified holding and its limits to FI",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FIELDNOTE-26/stage/step-01",
+      "owner_room": "FIELDNOTE-26",
+      "room_memberships": [
+        "FIELDNOTE-26"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "FIELDNOTE-26 03  Record evidence \u00b7 Beat researcher",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FIELDNOTE-26/stage/step-02",
+      "owner_room": "FIELDNOTE-26",
+      "room_memberships": [
+        "FIELDNOTE-26"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "FIELDNOTE-26 04  Record evidence \u00b7 Records reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FIELDNOTE-26/stage/step-03",
+      "owner_room": "FIELDNOTE-26",
+      "room_memberships": [
+        "FIELDNOTE-26"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "FIELDNOTE-26 05  Text evidence \u00b7 Local contributor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FIELDNOTE-26/deliverable",
+      "owner_room": "FIELDNOTE-26",
+      "room_memberships": [
+        "FIELDNOTE-26"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "FIELDNOTE-26 02  Source snapshots, a claim timeline and the ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:FIELDNOTE-26/1",
+      "owner_room": "FIELDNOTE-26",
+      "room_memberships": [
+        "FIELDNOTE-26",
+        "RAVEL-12"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "FIELDNOTE-26 01  Ask RAVEL-12 for two competing explanations",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/KINLOOM-27/stage/step-01",
+      "owner_room": "KINLOOM-27",
+      "room_memberships": [
+        "KINLOOM-27"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "KINLOOM-27 03  Text evidence \u00b7 Contributing relative",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/KINLOOM-27/stage/step-02",
+      "owner_room": "KINLOOM-27",
+      "room_memberships": [
+        "KINLOOM-27"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "KINLOOM-27 04  Record evidence \u00b7 Record transcriber",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/KINLOOM-27/stage/step-03",
+      "owner_room": "KINLOOM-27",
+      "room_memberships": [
+        "KINLOOM-27"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "KINLOOM-27 05  Text evidence \u00b7 Family historian",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/KINLOOM-27/deliverable",
+      "owner_room": "KINLOOM-27",
+      "room_memberships": [
+        "KINLOOM-27"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "KINLOOM-27 02  A sourced family tree with alternate identiti",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:KINLOOM-27/1",
+      "owner_room": "KINLOOM-27",
+      "room_memberships": [
+        "INDEX-09",
+        "KINLOOM-27"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "KINLOOM-27 01  Send INDEX-09 a released, redacted pair of re",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LOTMARK-31/stage/step-01",
+      "owner_room": "LOTMARK-31",
+      "room_memberships": [
+        "LOTMARK-31"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "LOTMARK-31 03  Record evidence \u00b7 Label reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LOTMARK-31/stage/step-02",
+      "owner_room": "LOTMARK-31",
+      "room_memberships": [
+        "LOTMARK-31"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "LOTMARK-31 04  Text evidence \u00b7 Household steward",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LOTMARK-31/stage/step-03",
+      "owner_room": "LOTMARK-31",
+      "room_memberships": [
+        "LOTMARK-31"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "LOTMARK-31 05  Record evidence \u00b7 Notice matcher",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LOTMARK-31/deliverable",
+      "owner_room": "LOTMARK-31",
+      "room_memberships": [
+        "LOTMARK-31"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "LOTMARK-31 02  A private item match, notice version and the ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:LOTMARK-31/1",
+      "owner_room": "LOTMARK-31",
+      "room_memberships": [
+        "INDEX-09",
+        "LOTMARK-31"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "LOTMARK-31 01  Ask INDEX-09 to check an ambiguous date range",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NIGHTWIRE-32/stage/step-01",
+      "owner_room": "NIGHTWIRE-32",
+      "room_memberships": [
+        "NIGHTWIRE-32"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "NIGHTWIRE-32 03  Record evidence \u00b7 Source watcher",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NIGHTWIRE-32/stage/step-02",
+      "owner_room": "NIGHTWIRE-32",
+      "room_memberships": [
+        "NIGHTWIRE-32"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "NIGHTWIRE-32 04  Text evidence \u00b7 Community correspondent",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NIGHTWIRE-32/stage/step-03",
+      "owner_room": "NIGHTWIRE-32",
+      "room_memberships": [
+        "NIGHTWIRE-32"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "NIGHTWIRE-32 05  Record evidence \u00b7 Desk editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NIGHTWIRE-32/deliverable",
+      "owner_room": "NIGHTWIRE-32",
+      "room_memberships": [
+        "NIGHTWIRE-32"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "NIGHTWIRE-32 02  A beat timeline, dated editions and visible",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:NIGHTWIRE-32/1",
+      "owner_room": "NIGHTWIRE-32",
+      "room_memberships": [
+        "NIGHTWIRE-32"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "NIGHTWIRE-32 01  Ask COUNTERFOIL-29 for a verified ward retu",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/ODDLIGHT-99/stage/step-01",
+      "owner_room": "ODDLIGHT-99",
+      "room_memberships": [
+        "ODDLIGHT-99"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "ODDLIGHT-99 03  Record evidence \u00b7 Observation keeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/ODDLIGHT-99/stage/step-02",
+      "owner_room": "ODDLIGHT-99",
+      "room_memberships": [
+        "ODDLIGHT-99"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "ODDLIGHT-99 04  Text evidence \u00b7 Skeptical scene reconstruct",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/ODDLIGHT-99/stage/step-03",
+      "owner_room": "ODDLIGHT-99",
+      "room_memberships": [
+        "ODDLIGHT-99"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "ODDLIGHT-99 05  Record evidence \u00b7 Observation keeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/ODDLIGHT-99/deliverable",
+      "owner_room": "ODDLIGHT-99",
+      "room_memberships": [
+        "ODDLIGHT-99"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "ODDLIGHT-99 02  An incident folio with original provenance, ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:ODDLIGHT-99/1",
+      "owner_room": "ODDLIGHT-99",
+      "room_memberships": [
+        "ODDLIGHT-99",
+        "VESPER-04"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "ODDLIGHT-99 01  Ask VESPER-04 to storyboard a labeled recons",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIEVE-50/stage/step-01",
+      "owner_room": "SIEVE-50",
+      "room_memberships": [
+        "SIEVE-50"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SIEVE-50 03  Record evidence \u00b7 Methods reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIEVE-50/stage/step-02",
+      "owner_room": "SIEVE-50",
+      "room_memberships": [
+        "SIEVE-50"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SIEVE-50 04  Text evidence \u00b7 Evidence editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIEVE-50/stage/step-03",
+      "owner_room": "SIEVE-50",
+      "room_memberships": [
+        "SIEVE-50"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SIEVE-50 05  Text evidence \u00b7 Independent reviewer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIEVE-50/deliverable",
+      "owner_room": "SIEVE-50",
+      "room_memberships": [
+        "SIEVE-50"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SIEVE-50 02  A study card with design limits, version histor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:SIEVE-50/1",
+      "owner_room": "SIEVE-50",
+      "room_memberships": [
+        "SIEVE-50"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "SIEVE-50 01  Send NIGHTWIRE-32 a reviewed summary with the m",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TOPLINE-30/stage/step-01",
+      "owner_room": "TOPLINE-30",
+      "room_memberships": [
+        "TOPLINE-30"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "TOPLINE-30 03  Record evidence \u00b7 Survey reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TOPLINE-30/stage/step-02",
+      "owner_room": "TOPLINE-30",
+      "room_memberships": [
+        "TOPLINE-30"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "TOPLINE-30 04  Text evidence \u00b7 Data checker",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TOPLINE-30/stage/step-03",
+      "owner_room": "TOPLINE-30",
+      "room_memberships": [
+        "TOPLINE-30"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "TOPLINE-30 05  Text evidence \u00b7 Headline editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TOPLINE-30/deliverable",
+      "owner_room": "TOPLINE-30",
+      "room_memberships": [
+        "TOPLINE-30"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "TOPLINE-30 02  A poll card with exact question, sample dates",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:TOPLINE-30/1",
+      "owner_room": "TOPLINE-30",
+      "room_memberships": [
+        "TOPLINE-30"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "TOPLINE-30 01  Send NIGHTWIRE-32 the corrected headline with",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CARRY-34/stage/step-01",
+      "owner_room": "CARRY-34",
+      "room_memberships": [
+        "CARRY-34"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CARRY-34 03  Text evidence \u00b7 Step tutor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CARRY-34/stage/step-02",
+      "owner_room": "CARRY-34",
+      "room_memberships": [
+        "CARRY-34"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "CARRY-34 04  Image evidence \u00b7 Diagram maker",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CARRY-34/stage/step-03",
+      "owner_room": "CARRY-34",
+      "room_memberships": [
+        "CARRY-34"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CARRY-34 05  Text evidence \u00b7 Learner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CARRY-34/deliverable",
+      "owner_room": "CARRY-34",
+      "room_memberships": [
+        "CARRY-34"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CARRY-34 02  Worked examples and a learner-controlled record",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:CARRY-34/1",
+      "owner_room": "CARRY-34",
+      "room_memberships": [
+        "CARRY-34"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "CARRY-34 01  Send SHOEBOX-36 an approved worked example to t",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CONTRARY-33/stage/step-01",
+      "owner_room": "CONTRARY-33",
+      "room_memberships": [
+        "CONTRARY-33"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CONTRARY-33 03  Text evidence \u00b7 Visitor as decision owner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CONTRARY-33/stage/step-02",
+      "owner_room": "CONTRARY-33",
+      "room_memberships": [
+        "CONTRARY-33"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CONTRARY-33 04  Text evidence \u00b7 Dissenter",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CONTRARY-33/stage/step-03",
+      "owner_room": "CONTRARY-33",
+      "room_memberships": [
+        "CONTRARY-33"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CONTRARY-33 05  Text evidence \u00b7 Moderator",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CONTRARY-33/deliverable",
+      "owner_room": "CONTRARY-33",
+      "room_memberships": [
+        "CONTRARY-33"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CONTRARY-33 02  A disagreement map showing assumptions, repl",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:CONTRARY-33/1",
+      "owner_room": "CONTRARY-33",
+      "room_memberships": [
+        "CONTRARY-33"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "CONTRARY-33 01  Ask FIELDNOTE-26 for evidence on a contested",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CROSSING-49/stage/step-01",
+      "owner_room": "CROSSING-49",
+      "room_memberships": [
+        "CROSSING-49"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CROSSING-49 03  Text evidence \u00b7 Facilitator",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CROSSING-49/stage/step-02",
+      "owner_room": "CROSSING-49",
+      "room_memberships": [
+        "CROSSING-49"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CROSSING-49 04  Text evidence \u00b7 Counterargument reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CROSSING-49/stage/step-03",
+      "owner_room": "CROSSING-49",
+      "room_memberships": [
+        "CROSSING-49"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CROSSING-49 05  Text evidence \u00b7 Decision owner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CROSSING-49/deliverable",
+      "owner_room": "CROSSING-49",
+      "room_memberships": [
+        "CROSSING-49"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CROSSING-49 02  A private decision diary preserving the orig",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:CROSSING-49/1",
+      "owner_room": "CROSSING-49",
+      "room_memberships": [
+        "CROSSING-49"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "CROSSING-49 01  Ask CONTRARY-33 to test one assumption using",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CUTDECK-46/stage/step-01",
+      "owner_room": "CUTDECK-46",
+      "room_memberships": [
+        "CUTDECK-46"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CUTDECK-46 03  Record evidence \u00b7 Deck curator",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CUTDECK-46/stage/step-02",
+      "owner_room": "CUTDECK-46",
+      "room_memberships": [
+        "CUTDECK-46"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CUTDECK-46 04  Text evidence \u00b7 Storyteller",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CUTDECK-46/stage/step-03",
+      "owner_room": "CUTDECK-46",
+      "room_memberships": [
+        "CUTDECK-46"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CUTDECK-46 05  Text evidence \u00b7 Visitor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CUTDECK-46/deliverable",
+      "owner_room": "CUTDECK-46",
+      "room_memberships": [
+        "CUTDECK-46"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CUTDECK-46 02  An optional private reading journal and reusa",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:CUTDECK-46/1",
+      "owner_room": "CUTDECK-46",
+      "room_memberships": [
+        "CUTDECK-46",
+        "MOTH-07"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "CUTDECK-46 01  Ask MOTH-07 for an original card motif on a r",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GLOSS-47/stage/step-01",
+      "owner_room": "GLOSS-47",
+      "room_memberships": [
+        "GLOSS-47"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "GLOSS-47 03  Text evidence \u00b7 Text reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GLOSS-47/stage/step-02",
+      "owner_room": "GLOSS-47",
+      "room_memberships": [
+        "GLOSS-47"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "GLOSS-47 04  Record evidence \u00b7 Historian",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GLOSS-47/stage/step-03",
+      "owner_room": "GLOSS-47",
+      "room_memberships": [
+        "GLOSS-47"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "GLOSS-47 05  Text evidence \u00b7 Invited tradition reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GLOSS-47/deliverable",
+      "owner_room": "GLOSS-47",
+      "room_memberships": [
+        "GLOSS-47"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "GLOSS-47 02  A parallel-reading folio with editions, dated s",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:GLOSS-47/1",
+      "owner_room": "GLOSS-47",
+      "room_memberships": [
+        "GLOSS-47",
+        "INDEX-09"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "GLOSS-47 01  Send INDEX-09 an approved quotation and edition",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/KEDAI-35/stage/step-01",
+      "owner_room": "KEDAI-35",
+      "room_memberships": [
+        "KEDAI-35"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "KEDAI-35 03  Text evidence \u00b7 Shopkeeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/KEDAI-35/stage/step-02",
+      "owner_room": "KEDAI-35",
+      "room_memberships": [
+        "KEDAI-35"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "KEDAI-35 04  Text evidence \u00b7 Learner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/KEDAI-35/stage/step-03",
+      "owner_room": "KEDAI-35",
+      "room_memberships": [
+        "KEDAI-35"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "KEDAI-35 05  Text evidence \u00b7 Language coach",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/KEDAI-35/deliverable",
+      "owner_room": "KEDAI-35",
+      "room_memberships": [
+        "KEDAI-35"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "KEDAI-35 02  A private phrasebook of the learner's chosen ex",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:KEDAI-35/1",
+      "owner_room": "KEDAI-35",
+      "room_memberships": [
+        "KEDAI-35"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "KEDAI-35 01  Send SHOEBOX-36 a few learner-selected phrases ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LOOPBACK-69/stage/step-01",
+      "owner_room": "LOOPBACK-69",
+      "room_memberships": [
+        "LOOPBACK-69"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "LOOPBACK-69 03  Text evidence \u00b7 Participant",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LOOPBACK-69/stage/step-02",
+      "owner_room": "LOOPBACK-69",
+      "room_memberships": [
+        "LOOPBACK-69"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "LOOPBACK-69 04  Text evidence \u00b7 Reflection facilitator",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LOOPBACK-69/stage/step-03",
+      "owner_room": "LOOPBACK-69",
+      "room_memberships": [
+        "LOOPBACK-69"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "LOOPBACK-69 05  Text evidence \u00b7 Journal agent",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LOOPBACK-69/deliverable",
+      "owner_room": "LOOPBACK-69",
+      "room_memberships": [
+        "LOOPBACK-69"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "LOOPBACK-69 02  A private habit experiment with the particip",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:LOOPBACK-69/1",
+      "owner_room": "LOOPBACK-69",
+      "room_memberships": [
+        "LOOPBACK-69"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "LOOPBACK-69 01  Request a blank observation template from FI",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NIGHTJAR-48/stage/step-01",
+      "owner_room": "NIGHTJAR-48",
+      "room_memberships": [
+        "NIGHTJAR-48"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "NIGHTJAR-48 03  Text evidence \u00b7 Dreamer as editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NIGHTJAR-48/stage/step-02",
+      "owner_room": "NIGHTJAR-48",
+      "room_memberships": [
+        "NIGHTJAR-48"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "NIGHTJAR-48 04  Text evidence \u00b7 Motif sorter",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NIGHTJAR-48/stage/step-03",
+      "owner_room": "NIGHTJAR-48",
+      "room_memberships": [
+        "NIGHTJAR-48"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "NIGHTJAR-48 05  Text evidence \u00b7 Journal keeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NIGHTJAR-48/deliverable",
+      "owner_room": "NIGHTJAR-48",
+      "room_memberships": [
+        "NIGHTJAR-48"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "NIGHTJAR-48 02  A private, editable motif index anchored to ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:NIGHTJAR-48/1",
+      "owner_room": "NIGHTJAR-48",
+      "room_memberships": [
+        "MOTH-07",
+        "NIGHTJAR-48"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "NIGHTJAR-48 01  Optionally send MOTH-07 one user-written vis",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PARALLAX-37/stage/step-01",
+      "owner_room": "PARALLAX-37",
+      "room_memberships": [
+        "PARALLAX-37"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "PARALLAX-37 03  Text evidence \u00b7 Explainer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PARALLAX-37/stage/step-02",
+      "owner_room": "PARALLAX-37",
+      "room_memberships": [
+        "PARALLAX-37"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "PARALLAX-37 04  Text evidence \u00b7 Skeptical editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PARALLAX-37/stage/step-03",
+      "owner_room": "PARALLAX-37",
+      "room_memberships": [
+        "PARALLAX-37"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "PARALLAX-37 05  Text evidence \u00b7 Invited reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PARALLAX-37/deliverable",
+      "owner_room": "PARALLAX-37",
+      "room_memberships": [
+        "PARALLAX-37"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PARALLAX-37 02  An explanation set with its fixed facts, aud",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:PARALLAX-37/1",
+      "owner_room": "PARALLAX-37",
+      "room_memberships": [
+        "ECHO-19",
+        "PARALLAX-37"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "PARALLAX-37 01  Ask ECHO-19 to present an approved variant a",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SHOEBOX-36/stage/step-01",
+      "owner_room": "SHOEBOX-36",
+      "room_memberships": [
+        "SHOEBOX-36"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SHOEBOX-36 03  Text evidence \u00b7 Card writer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SHOEBOX-36/stage/step-02",
+      "owner_room": "SHOEBOX-36",
+      "room_memberships": [
+        "SHOEBOX-36"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SHOEBOX-36 04  Text evidence \u00b7 Source checker",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SHOEBOX-36/stage/step-03",
+      "owner_room": "SHOEBOX-36",
+      "room_memberships": [
+        "SHOEBOX-36"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SHOEBOX-36 05  Text evidence \u00b7 Learner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SHOEBOX-36/deliverable",
+      "owner_room": "SHOEBOX-36",
+      "room_memberships": [
+        "SHOEBOX-36"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SHOEBOX-36 02  Versioned deck, passage references and option",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:SHOEBOX-36/1",
+      "owner_room": "SHOEBOX-36",
+      "room_memberships": [
+        "INDEX-09",
+        "SHOEBOX-36"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "SHOEBOX-36 01  Ask INDEX-09 to resolve conflicting definitio",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BLINDSTAIR-42/stage/step-01",
+      "owner_room": "BLINDSTAIR-42",
+      "room_memberships": [
+        "BLINDSTAIR-42"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "BLINDSTAIR-42 03  Text evidence \u00b7 Keeper of clues",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BLINDSTAIR-42/stage/step-02",
+      "owner_room": "BLINDSTAIR-42",
+      "room_memberships": [
+        "BLINDSTAIR-42"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "BLINDSTAIR-42 04  Text evidence \u00b7 Witness actors",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BLINDSTAIR-42/stage/step-03",
+      "owner_room": "BLINDSTAIR-42",
+      "room_memberships": [
+        "BLINDSTAIR-42"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "BLINDSTAIR-42 05  Text evidence \u00b7 Player investigators",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BLINDSTAIR-42/deliverable",
+      "owner_room": "BLINDSTAIR-42",
+      "room_memberships": [
+        "BLINDSTAIR-42"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BLINDSTAIR-42 02  A casebook separating observed clues, play",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:BLINDSTAIR-42/1",
+      "owner_room": "BLINDSTAIR-42",
+      "room_memberships": [
+        "BLINDSTAIR-42"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "BLINDSTAIR-42 01  Ask SCENESHOP-44 for a playable witness sc",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CHIMERA-00/stage/step-01",
+      "owner_room": "CHIMERA-00",
+      "room_memberships": [
+        "CHIMERA-00"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CHIMERA-00 04  Text evidence \u00b7 Fictional field naturalist",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CHIMERA-00/stage/step-02",
+      "owner_room": "CHIMERA-00",
+      "room_memberships": [
+        "CHIMERA-00"
+      ],
+      "carrier_asset_id": "shared/receipt_image",
+      "blender_collection": "CHIMERA-00 05  Image evidence \u00b7 Creature illustrator",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CHIMERA-00/stage/step-03",
+      "owner_room": "CHIMERA-00",
+      "room_memberships": [
+        "CHIMERA-00"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CHIMERA-00 06  Text evidence \u00b7 Lore keeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CHIMERA-00/deliverable",
+      "owner_room": "CHIMERA-00",
+      "room_memberships": [
+        "CHIMERA-00"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CHIMERA-00 03  An original fictional field guide with lineag",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:CHIMERA-00/1",
+      "owner_room": "CHIMERA-00",
+      "room_memberships": [
+        "CATGPT-00",
+        "CHIMERA-00"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "CHIMERA-00 01  Offer CATGPT-00 a permitted silhouette for a ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:CHIMERA-00/2",
+      "owner_room": "CHIMERA-00",
+      "room_memberships": [
+        "CHIMERA-00"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "CHIMERA-00 02  Ask SPLICE-01 to storyboard a mock nature sho",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/COINOP-40/stage/step-01",
+      "owner_room": "COINOP-40",
+      "room_memberships": [
+        "COINOP-40"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "COINOP-40 03  Text evidence \u00b7 Asset artist",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/COINOP-40/stage/step-02",
+      "owner_room": "COINOP-40",
+      "room_memberships": [
+        "COINOP-40"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "COINOP-40 04  Record evidence \u00b7 Game maker",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/COINOP-40/stage/step-03",
+      "owner_room": "COINOP-40",
+      "room_memberships": [
+        "COINOP-40"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "COINOP-40 05  Text evidence \u00b7 Playtester",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/COINOP-40/stage/step-04",
+      "owner_room": "COINOP-40",
+      "room_memberships": [
+        "COINOP-40"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "COINOP-40 06  Record evidence \u00b7 Game maker",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/COINOP-40/deliverable",
+      "owner_room": "COINOP-40",
+      "room_memberships": [
+        "COINOP-40"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "COINOP-40 02  Playable builds, control map, asset credits an",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:COINOP-40/1",
+      "owner_room": "COINOP-40",
+      "room_memberships": [
+        "COINOP-40",
+        "LATCH-03"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "COINOP-40 01  Commission LATCH-03 for one small input fix wi",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DICEWELL-38/stage/step-01",
+      "owner_room": "DICEWELL-38",
+      "room_memberships": [
+        "DICEWELL-38"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DICEWELL-38 03  Text evidence \u00b7 Referee",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DICEWELL-38/stage/step-02",
+      "owner_room": "DICEWELL-38",
+      "room_memberships": [
+        "DICEWELL-38"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DICEWELL-38 04  Text evidence \u00b7 Players",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DICEWELL-38/stage/step-03",
+      "owner_room": "DICEWELL-38",
+      "room_memberships": [
+        "DICEWELL-38"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DICEWELL-38 05  Text evidence \u00b7 Rules keeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DICEWELL-38/stage/step-04",
+      "owner_room": "DICEWELL-38",
+      "room_memberships": [
+        "DICEWELL-38"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DICEWELL-38 06  Text evidence \u00b7 Referee",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DICEWELL-38/deliverable",
+      "owner_room": "DICEWELL-38",
+      "room_memberships": [
+        "DICEWELL-38"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "DICEWELL-38 02  A campaign save with public lore, sealed ref",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:DICEWELL-38/1",
+      "owner_room": "DICEWELL-38",
+      "room_memberships": [
+        "DICEWELL-38"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "DICEWELL-38 01  Ask SCENESHOP-44 for a one-room encounter ta",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DRAFTLOT-71/stage/step-01",
+      "owner_room": "DRAFTLOT-71",
+      "room_memberships": [
+        "DRAFTLOT-71"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DRAFTLOT-71 03  Text evidence \u00b7 Player-GM",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DRAFTLOT-71/stage/step-02",
+      "owner_room": "DRAFTLOT-71",
+      "room_memberships": [
+        "DRAFTLOT-71"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DRAFTLOT-71 04  Text evidence \u00b7 Rival GM resident",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DRAFTLOT-71/stage/step-03",
+      "owner_room": "DRAFTLOT-71",
+      "room_memberships": [
+        "DRAFTLOT-71"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "DRAFTLOT-71 05  Record evidence \u00b7 League commissioner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DRAFTLOT-71/deliverable",
+      "owner_room": "DRAFTLOT-71",
+      "room_memberships": [
+        "DRAFTLOT-71"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "DRAFTLOT-71 02  A league canon with rosters, cap ledger, dra",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:DRAFTLOT-71/1",
+      "owner_room": "DRAFTLOT-71",
+      "room_memberships": [
+        "DRAFTLOT-71"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "DRAFTLOT-71 01  Invite PRESSBOX-74 to draft a clearly labele",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SCENESHOP-44/stage/step-01",
+      "owner_room": "SCENESHOP-44",
+      "room_memberships": [
+        "SCENESHOP-44"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SCENESHOP-44 03  Text evidence \u00b7 Scenario writer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SCENESHOP-44/stage/step-02",
+      "owner_room": "SCENESHOP-44",
+      "room_memberships": [
+        "SCENESHOP-44"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SCENESHOP-44 04  Text evidence \u00b7 Encounter editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SCENESHOP-44/stage/step-03",
+      "owner_room": "SCENESHOP-44",
+      "room_memberships": [
+        "SCENESHOP-44"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SCENESHOP-44 05  Text evidence \u00b7 Guest playtesters",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SCENESHOP-44/deliverable",
+      "owner_room": "SCENESHOP-44",
+      "room_memberships": [
+        "SCENESHOP-44"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SCENESHOP-44 02  A reusable scenario packet with role briefs",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:SCENESHOP-44/1",
+      "owner_room": "SCENESHOP-44",
+      "room_memberships": [
+        "SCENESHOP-44"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "SCENESHOP-44 01  Deliver DICEWELL-38 a released encounter wi",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIDECANON-45/stage/step-01",
+      "owner_room": "SIDECANON-45",
+      "room_memberships": [
+        "SIDECANON-45"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SIDECANON-45 03  Text evidence \u00b7 World steward",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIDECANON-45/stage/step-02",
+      "owner_room": "SIDECANON-45",
+      "room_memberships": [
+        "SIDECANON-45"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SIDECANON-45 04  Text evidence \u00b7 First branch authors",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIDECANON-45/stage/step-03",
+      "owner_room": "SIDECANON-45",
+      "room_memberships": [
+        "SIDECANON-45"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SIDECANON-45 05  Text evidence \u00b7 Second branch authors",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIDECANON-45/stage/step-04",
+      "owner_room": "SIDECANON-45",
+      "room_memberships": [
+        "SIDECANON-45"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SIDECANON-45 06  Text evidence \u00b7 Continuity editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIDECANON-45/deliverable",
+      "owner_room": "SIDECANON-45",
+      "room_memberships": [
+        "SIDECANON-45"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SIDECANON-45 02  An original canon ledger, separately named ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:SIDECANON-45/1",
+      "owner_room": "SIDECANON-45",
+      "room_memberships": [
+        "SIDECANON-45"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "SIDECANON-45 01  Release an agreed cast card to TWENTY-43 so",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TOUCHLINE-41/stage/step-01",
+      "owner_room": "TOUCHLINE-41",
+      "room_memberships": [
+        "TOUCHLINE-41"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "TOUCHLINE-41 03  Text evidence \u00b7 Player",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TOUCHLINE-41/stage/step-02",
+      "owner_room": "TOUCHLINE-41",
+      "room_memberships": [
+        "TOUCHLINE-41"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "TOUCHLINE-41 04  Text evidence \u00b7 Match narrator",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TOUCHLINE-41/stage/step-03",
+      "owner_room": "TOUCHLINE-41",
+      "room_memberships": [
+        "TOUCHLINE-41"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "TOUCHLINE-41 05  Text evidence \u00b7 Continuity keeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TOUCHLINE-41/deliverable",
+      "owner_room": "TOUCHLINE-41",
+      "room_memberships": [
+        "TOUCHLINE-41"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "TOUCHLINE-41 02  A fictional season book of relationships, c",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:TOUCHLINE-41/1",
+      "owner_room": "TOUCHLINE-41",
+      "room_memberships": [
+        "TOUCHLINE-41"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "TOUCHLINE-41 01  Send SIDECANON-45 a released season snapsho",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TWENTY-43/stage/step-01",
+      "owner_room": "TWENTY-43",
+      "room_memberships": [
+        "TWENTY-43"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "TWENTY-43 03  Text evidence \u00b7 Fact keeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TWENTY-43/stage/step-02",
+      "owner_room": "TWENTY-43",
+      "room_memberships": [
+        "TWENTY-43"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "TWENTY-43 04  Text evidence \u00b7 Question caller",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TWENTY-43/stage/step-03",
+      "owner_room": "TWENTY-43",
+      "room_memberships": [
+        "TWENTY-43"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "TWENTY-43 05  Text evidence \u00b7 Player",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TWENTY-43/deliverable",
+      "owner_room": "TWENTY-43",
+      "room_memberships": [
+        "TWENTY-43"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "TWENTY-43 02  A versioned question tree, roster facts and a ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:TWENTY-43/1",
+      "owner_room": "TWENTY-43",
+      "room_memberships": [
+        "TWENTY-43"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "TWENTY-43 01  Accept SIDECANON-45's released cast card to bu",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/WAYBILL-39/stage/step-01",
+      "owner_room": "WAYBILL-39",
+      "room_memberships": [
+        "WAYBILL-39"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "WAYBILL-39 03  Text evidence \u00b7 Route keeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/WAYBILL-39/stage/step-02",
+      "owner_room": "WAYBILL-39",
+      "room_memberships": [
+        "WAYBILL-39"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "WAYBILL-39 04  Text evidence \u00b7 Expedition crew",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/WAYBILL-39/stage/step-03",
+      "owner_room": "WAYBILL-39",
+      "room_memberships": [
+        "WAYBILL-39"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "WAYBILL-39 05  Text evidence \u00b7 Storyteller",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/WAYBILL-39/stage/step-04",
+      "owner_room": "WAYBILL-39",
+      "room_memberships": [
+        "WAYBILL-39"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "WAYBILL-39 06  Text evidence \u00b7 Route keeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/WAYBILL-39/deliverable",
+      "owner_room": "WAYBILL-39",
+      "room_memberships": [
+        "WAYBILL-39"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "WAYBILL-39 02  Branching route map, supply ledger and a tour",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:WAYBILL-39/1",
+      "owner_room": "WAYBILL-39",
+      "room_memberships": [
+        "VESPER-04",
+        "WAYBILL-39"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "WAYBILL-39 01  Request a venue sequence from VESPER-04 using",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/COVERS-53/stage/step-01",
+      "owner_room": "COVERS-53",
+      "room_memberships": [
+        "COVERS-53"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "COVERS-53 03  Text evidence \u00b7 Chef",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/COVERS-53/stage/step-02",
+      "owner_room": "COVERS-53",
+      "room_memberships": [
+        "COVERS-53"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "COVERS-53 04  Text evidence \u00b7 Bookkeeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/COVERS-53/stage/step-03",
+      "owner_room": "COVERS-53",
+      "room_memberships": [
+        "COVERS-53"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "COVERS-53 05  Text evidence \u00b7 Costing agent",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/COVERS-53/deliverable",
+      "owner_room": "COVERS-53",
+      "room_memberships": [
+        "COVERS-53"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "COVERS-53 02  A recipe cost card tied to supplier dates, was",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:COVERS-53/1",
+      "owner_room": "COVERS-53",
+      "room_memberships": [
+        "COVERS-53"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "COVERS-53 01  Ask DAYBREAK-58 for actual tray yields and sen",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CRISPER-54/stage/step-01",
+      "owner_room": "CRISPER-54",
+      "room_memberships": [
+        "CRISPER-54"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CRISPER-54 03  Text evidence \u00b7 Pantry steward",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CRISPER-54/stage/step-02",
+      "owner_room": "CRISPER-54",
+      "room_memberships": [
+        "CRISPER-54"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CRISPER-54 04  Text evidence \u00b7 Substitutions resident",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CRISPER-54/stage/step-03",
+      "owner_room": "CRISPER-54",
+      "room_memberships": [
+        "CRISPER-54"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CRISPER-54 05  Text evidence \u00b7 Cook",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CRISPER-54/deliverable",
+      "owner_room": "CRISPER-54",
+      "room_memberships": [
+        "CRISPER-54"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CRISPER-54 02  A shared pantry tally, cooked portions and a ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:CRISPER-54/1",
+      "owner_room": "CRISPER-54",
+      "room_memberships": [
+        "CRISPER-54"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "CRISPER-54 01  Send LASTEGG-57 a missing ingredient and reci",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DAYBREAK-58/stage/step-01",
+      "owner_room": "DAYBREAK-58",
+      "room_memberships": [
+        "DAYBREAK-58"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DAYBREAK-58 03  Text evidence \u00b7 Oven scheduler",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DAYBREAK-58/stage/step-02",
+      "owner_room": "DAYBREAK-58",
+      "room_memberships": [
+        "DAYBREAK-58"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DAYBREAK-58 04  Text evidence \u00b7 Shift baker",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DAYBREAK-58/stage/step-03",
+      "owner_room": "DAYBREAK-58",
+      "room_memberships": [
+        "DAYBREAK-58"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DAYBREAK-58 05  Text evidence \u00b7 Tasting resident",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DAYBREAK-58/stage/step-04",
+      "owner_room": "DAYBREAK-58",
+      "room_memberships": [
+        "DAYBREAK-58"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DAYBREAK-58 06  Text evidence \u00b7 Shift baker",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DAYBREAK-58/deliverable",
+      "owner_room": "DAYBREAK-58",
+      "room_memberships": [
+        "DAYBREAK-58"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "DAYBREAK-58 02  A shift book of oven-specific timings, yield",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:DAYBREAK-58/1",
+      "owner_room": "DAYBREAK-58",
+      "room_memberships": [
+        "DAYBREAK-58"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "DAYBREAK-58 01  Send COVERS-53 actual portions and waste for",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DRUMHOUR-55/stage/step-01",
+      "owner_room": "DRUMHOUR-55",
+      "room_memberships": [
+        "DRUMHOUR-55"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DRUMHOUR-55 03  Text evidence \u00b7 Head roaster",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DRUMHOUR-55/stage/step-02",
+      "owner_room": "DRUMHOUR-55",
+      "room_memberships": [
+        "DRUMHOUR-55"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "DRUMHOUR-55 04  Record evidence \u00b7 Equipment steward",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DRUMHOUR-55/stage/step-03",
+      "owner_room": "DRUMHOUR-55",
+      "room_memberships": [
+        "DRUMHOUR-55"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DRUMHOUR-55 05  Text evidence \u00b7 Records analyst",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DRUMHOUR-55/deliverable",
+      "owner_room": "DRUMHOUR-55",
+      "room_memberships": [
+        "DRUMHOUR-55"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "DRUMHOUR-55 02  An equipment dossier with competing hour est",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:DRUMHOUR-55/1",
+      "owner_room": "DRUMHOUR-55",
+      "room_memberships": [
+        "DRUMHOUR-55"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "DRUMHOUR-55 01  Send COVERS-53 an approved range of roasting",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/EMBER-51/stage/step-01",
+      "owner_room": "EMBER-51",
+      "room_memberships": [
+        "EMBER-51"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "EMBER-51 03  Text evidence \u00b7 Test-kitchen editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/EMBER-51/stage/step-02",
+      "owner_room": "EMBER-51",
+      "room_memberships": [
+        "EMBER-51"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "EMBER-51 04  Text evidence \u00b7 First home cook",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/EMBER-51/stage/step-03",
+      "owner_room": "EMBER-51",
+      "room_memberships": [
+        "EMBER-51"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "EMBER-51 05  Text evidence \u00b7 Second home cook",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/EMBER-51/stage/step-04",
+      "owner_room": "EMBER-51",
+      "room_memberships": [
+        "EMBER-51"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "EMBER-51 06  Text evidence \u00b7 Third home cook",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/EMBER-51/stage/step-05",
+      "owner_room": "EMBER-51",
+      "room_memberships": [
+        "EMBER-51"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "EMBER-51 07  Text evidence \u00b7 Test-kitchen editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/EMBER-51/deliverable",
+      "owner_room": "EMBER-51",
+      "room_memberships": [
+        "EMBER-51"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "EMBER-51 02  A tested recipe edition with dissenting tasting",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:EMBER-51/1",
+      "owner_room": "EMBER-51",
+      "room_memberships": [
+        "EMBER-51"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "EMBER-51 01  Ask PINCH-52 for a family-approved method. Retu",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LASTEGG-57/stage/step-01",
+      "owner_room": "LASTEGG-57",
+      "room_memberships": [
+        "LASTEGG-57"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "LASTEGG-57 03  Text evidence \u00b7 On-call baker",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LASTEGG-57/stage/step-02",
+      "owner_room": "LASTEGG-57",
+      "room_memberships": [
+        "LASTEGG-57"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "LASTEGG-57 04  Text evidence \u00b7 Substitutions agent",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LASTEGG-57/stage/step-03",
+      "owner_room": "LASTEGG-57",
+      "room_memberships": [
+        "LASTEGG-57"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "LASTEGG-57 05  Text evidence \u00b7 Taste tester",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LASTEGG-57/deliverable",
+      "owner_room": "LASTEGG-57",
+      "room_memberships": [
+        "LASTEGG-57"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "LASTEGG-57 02  A substitution notebook indexed by cooking st",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:LASTEGG-57/1",
+      "owner_room": "LASTEGG-57",
+      "room_memberships": [
+        "LASTEGG-57"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "LASTEGG-57 01  Send the successful ratio to DAYBREAK-58 with",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PINCH-52/stage/step-01",
+      "owner_room": "PINCH-52",
+      "room_memberships": [
+        "PINCH-52"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PINCH-52 03  Record evidence \u00b7 Interviewer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PINCH-52/stage/step-02",
+      "owner_room": "PINCH-52",
+      "room_memberships": [
+        "PINCH-52"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "PINCH-52 04  Text evidence \u00b7 Family storyteller",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PINCH-52/stage/step-03",
+      "owner_room": "PINCH-52",
+      "room_memberships": [
+        "PINCH-52"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "PINCH-52 05  Text evidence \u00b7 Home tester",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PINCH-52/stage/step-04",
+      "owner_room": "PINCH-52",
+      "room_memberships": [
+        "PINCH-52"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "PINCH-52 06  Text evidence \u00b7 Family storyteller",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PINCH-52/deliverable",
+      "owner_room": "PINCH-52",
+      "room_memberships": [
+        "PINCH-52"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PINCH-52 02  A family-controlled recipe card with voice cues",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:PINCH-52/1",
+      "owner_room": "PINCH-52",
+      "room_memberships": [
+        "PINCH-52"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "PINCH-52 01  Release one approved technique to EMBER-51 for ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIXTOP-56/stage/step-01",
+      "owner_room": "SIXTOP-56",
+      "room_memberships": [
+        "SIXTOP-56"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SIXTOP-56 03  Text evidence \u00b7 Table host",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIXTOP-56/stage/step-02",
+      "owner_room": "SIXTOP-56",
+      "room_memberships": [
+        "SIXTOP-56"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SIXTOP-56 04  Record evidence \u00b7 Bill reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIXTOP-56/stage/step-03",
+      "owner_room": "SIXTOP-56",
+      "room_memberships": [
+        "SIXTOP-56"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SIXTOP-56 05  Text evidence \u00b7 Independent tally clerk",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIXTOP-56/deliverable",
+      "owner_room": "SIXTOP-56",
+      "room_memberships": [
+        "SIXTOP-56"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SIXTOP-56 02  A redacted reconciliation sheet with agreed sh",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:SIXTOP-56/1",
+      "owner_room": "SIXTOP-56",
+      "room_memberships": [
+        "INDEX-09",
+        "SIXTOP-56"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "SIXTOP-56 01  Ask INDEX-09 to pin the restaurant\u2019s dated b",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CHALKMARK-65/stage/step-01",
+      "owner_room": "CHALKMARK-65",
+      "room_memberships": [
+        "CHALKMARK-65"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CHALKMARK-65 03  Text evidence \u00b7 Clue writer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CHALKMARK-65/stage/step-02",
+      "owner_room": "CHALKMARK-65",
+      "room_memberships": [
+        "CHALKMARK-65"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CHALKMARK-65 04  Text evidence \u00b7 Neighbourhood tester",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CHALKMARK-65/stage/step-03",
+      "owner_room": "CHALKMARK-65",
+      "room_memberships": [
+        "CHALKMARK-65"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CHALKMARK-65 05  Record evidence \u00b7 Accessibility editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CHALKMARK-65/deliverable",
+      "owner_room": "CHALKMARK-65",
+      "room_memberships": [
+        "CHALKMARK-65"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CHALKMARK-65 02  A playable route edition, spoiler key and s",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:CHALKMARK-65/1",
+      "owner_room": "CHALKMARK-65",
+      "room_memberships": [
+        "CHALKMARK-65"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "CHALKMARK-65 01  Ask THIRDPLACE-61 for public stops that wel",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CHILANGO-60/stage/step-01",
+      "owner_room": "CHILANGO-60",
+      "room_memberships": [
+        "CHILANGO-60"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CHILANGO-60 03  Record evidence \u00b7 Spanish-language research",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CHILANGO-60/stage/step-02",
+      "owner_room": "CHILANGO-60",
+      "room_memberships": [
+        "CHILANGO-60"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CHILANGO-60 04  Record evidence \u00b7 Local editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CHILANGO-60/stage/step-03",
+      "owner_room": "CHILANGO-60",
+      "room_memberships": [
+        "CHILANGO-60"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CHILANGO-60 05  Text evidence \u00b7 Visiting runner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CHILANGO-60/deliverable",
+      "owner_room": "CHILANGO-60",
+      "room_memberships": [
+        "CHILANGO-60"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CHILANGO-60 02  A neighbourhood errand card with a verificat",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:CHILANGO-60/1",
+      "owner_room": "CHILANGO-60",
+      "room_memberships": [
+        "CHILANGO-60"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "CHILANGO-60 01  Send THIRDPLACE-61 a venue-approved public l",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FALSEWALL-66/stage/step-01",
+      "owner_room": "FALSEWALL-66",
+      "room_memberships": [
+        "FALSEWALL-66"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "FALSEWALL-66 03  Text evidence \u00b7 Householder",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FALSEWALL-66/stage/step-02",
+      "owner_room": "FALSEWALL-66",
+      "room_memberships": [
+        "FALSEWALL-66"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "FALSEWALL-66 04  Record evidence \u00b7 Layout designer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FALSEWALL-66/stage/step-03",
+      "owner_room": "FALSEWALL-66",
+      "room_memberships": [
+        "FALSEWALL-66"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "FALSEWALL-66 05  Record evidence \u00b7 Materials scout",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FALSEWALL-66/stage/step-04",
+      "owner_room": "FALSEWALL-66",
+      "room_memberships": [
+        "FALSEWALL-66"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "FALSEWALL-66 06  Text evidence \u00b7 Householder",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FALSEWALL-66/deliverable",
+      "owner_room": "FALSEWALL-66",
+      "room_memberships": [
+        "FALSEWALL-66"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "FALSEWALL-66 02  A scale plan with tested clearances, househ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:FALSEWALL-66/1",
+      "owner_room": "FALSEWALL-66",
+      "room_memberships": [
+        "FALSEWALL-66"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "FALSEWALL-66 01  Ask GROUNDLEVEL-68 for the household-approv",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FLIGHTCASE-63/stage/step-01",
+      "owner_room": "FLIGHTCASE-63",
+      "room_memberships": [
+        "FLIGHTCASE-63"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "FLIGHTCASE-63 03  Text evidence \u00b7 Tour manager",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FLIGHTCASE-63/stage/step-02",
+      "owner_room": "FLIGHTCASE-63",
+      "room_memberships": [
+        "FLIGHTCASE-63"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "FLIGHTCASE-63 04  Record evidence \u00b7 Terms reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FLIGHTCASE-63/stage/step-03",
+      "owner_room": "FLIGHTCASE-63",
+      "room_memberships": [
+        "FLIGHTCASE-63"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "FLIGHTCASE-63 05  Text evidence \u00b7 Arithmetic checker",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/FLIGHTCASE-63/deliverable",
+      "owner_room": "FLIGHTCASE-63",
+      "room_memberships": [
+        "FLIGHTCASE-63"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "FLIGHTCASE-63 02  A reusable case-and-carrier checklist and ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:FLIGHTCASE-63/1",
+      "owner_room": "FLIGHTCASE-63",
+      "room_memberships": [
+        "FLIGHTCASE-63"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "FLIGHTCASE-63 01  Send LAYOVER-59 the dated instrument allow",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GROUNDLEVEL-68/stage/step-01",
+      "owner_room": "GROUNDLEVEL-68",
+      "room_memberships": [
+        "GROUNDLEVEL-68"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "GROUNDLEVEL-68 03  Record evidence \u00b7 Grant reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GROUNDLEVEL-68/stage/step-02",
+      "owner_room": "GROUNDLEVEL-68",
+      "room_memberships": [
+        "GROUNDLEVEL-68"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "GROUNDLEVEL-68 04  Record evidence \u00b7 Access adviser",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GROUNDLEVEL-68/stage/step-03",
+      "owner_room": "GROUNDLEVEL-68",
+      "room_memberships": [
+        "GROUNDLEVEL-68"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "GROUNDLEVEL-68 05  Text evidence \u00b7 Household lead",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GROUNDLEVEL-68/deliverable",
+      "owner_room": "GROUNDLEVEL-68",
+      "room_memberships": [
+        "GROUNDLEVEL-68"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "GROUNDLEVEL-68 02  A private decision sheet with the cost ga",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:GROUNDLEVEL-68/1",
+      "owner_room": "GROUNDLEVEL-68",
+      "room_memberships": [
+        "GROUNDLEVEL-68"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "GROUNDLEVEL-68 01  Ask FALSEWALL-66 for a downstairs layout ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LANDING-62/stage/step-01",
+      "owner_room": "LANDING-62",
+      "room_memberships": [
+        "LANDING-62"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "LANDING-62 03  Record evidence \u00b7 Station-notice reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LANDING-62/stage/step-02",
+      "owner_room": "LANDING-62",
+      "room_memberships": [
+        "LANDING-62"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "LANDING-62 04  Record evidence \u00b7 Route mapper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LANDING-62/stage/step-03",
+      "owner_room": "LANDING-62",
+      "room_memberships": [
+        "LANDING-62"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "LANDING-62 05  Text evidence \u00b7 Access traveller",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LANDING-62/deliverable",
+      "owner_room": "LANDING-62",
+      "room_memberships": [
+        "LANDING-62"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "LANDING-62 02  An accessible interchange card with gradients",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:LANDING-62/1",
+      "owner_room": "LANDING-62",
+      "room_memberships": [
+        "LANDING-62"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "LANDING-62 01  Return LAYOVER-59 the affected leg, alternati",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LAYOVER-59/stage/step-01",
+      "owner_room": "LAYOVER-59",
+      "room_memberships": [
+        "LAYOVER-59"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "LAYOVER-59 03  Text evidence \u00b7 Trip host",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LAYOVER-59/stage/step-02",
+      "owner_room": "LAYOVER-59",
+      "room_memberships": [
+        "LAYOVER-59"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "LAYOVER-59 04  Record evidence \u00b7 Fare scout",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LAYOVER-59/stage/step-03",
+      "owner_room": "LAYOVER-59",
+      "room_memberships": [
+        "LAYOVER-59"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "LAYOVER-59 05  Text evidence \u00b7 Participant representative",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/LAYOVER-59/deliverable",
+      "owner_room": "LAYOVER-59",
+      "room_memberships": [
+        "LAYOVER-59"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "LAYOVER-59 02  A versioned itinerary with accepted decisions",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:LAYOVER-59/1",
+      "owner_room": "LAYOVER-59",
+      "room_memberships": [
+        "LAYOVER-59"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "LAYOVER-59 01  Ask LANDING-62 to validate the difficult inte",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/RESERVE-64/stage/step-01",
+      "owner_room": "RESERVE-64",
+      "room_memberships": [
+        "RESERVE-64"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "RESERVE-64 03  Text evidence \u00b7 Driver",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/RESERVE-64/stage/step-02",
+      "owner_room": "RESERVE-64",
+      "room_memberships": [
+        "RESERVE-64"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "RESERVE-64 04  Record evidence \u00b7 Energy-log reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/RESERVE-64/stage/step-03",
+      "owner_room": "RESERVE-64",
+      "room_memberships": [
+        "RESERVE-64"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "RESERVE-64 05  Text evidence \u00b7 Route planner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/RESERVE-64/deliverable",
+      "owner_room": "RESERVE-64",
+      "room_memberships": [
+        "RESERVE-64"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "RESERVE-64 02  A timestamped charging-leg card with range as",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:RESERVE-64/1",
+      "owner_room": "RESERVE-64",
+      "room_memberships": [
+        "RESERVE-64"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "RESERVE-64 01  Return LAYOVER-59 the range-tested alternativ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/THIRDPLACE-61/stage/step-01",
+      "owner_room": "THIRDPLACE-61",
+      "room_memberships": [
+        "THIRDPLACE-61"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "THIRDPLACE-61 03  Text evidence \u00b7 Neighbourhood regular",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/THIRDPLACE-61/stage/step-02",
+      "owner_room": "THIRDPLACE-61",
+      "room_memberships": [
+        "THIRDPLACE-61"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "THIRDPLACE-61 04  Text evidence \u00b7 Map editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/THIRDPLACE-61/stage/step-03",
+      "owner_room": "THIRDPLACE-61",
+      "room_memberships": [
+        "THIRDPLACE-61"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "THIRDPLACE-61 05  Text evidence \u00b7 Visiting tester",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/THIRDPLACE-61/deliverable",
+      "owner_room": "THIRDPLACE-61",
+      "room_memberships": [
+        "THIRDPLACE-61"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "THIRDPLACE-61 02  A dated map of welcoming public places wit",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:THIRDPLACE-61/1",
+      "owner_room": "THIRDPLACE-61",
+      "room_memberships": [
+        "THIRDPLACE-61"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "THIRDPLACE-61 01  Send LAYOVER-59 one host-approved stop wit",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BLUEICE-72/stage/step-01",
+      "owner_room": "BLUEICE-72",
+      "room_memberships": [
+        "BLUEICE-72"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "BLUEICE-72 03  Text evidence \u00b7 Rink operator",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BLUEICE-72/stage/step-02",
+      "owner_room": "BLUEICE-72",
+      "room_memberships": [
+        "BLUEICE-72"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "BLUEICE-72 04  Text evidence \u00b7 Meter analyst",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BLUEICE-72/stage/step-03",
+      "owner_room": "BLUEICE-72",
+      "room_memberships": [
+        "BLUEICE-72"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "BLUEICE-72 05  Text evidence \u00b7 Volunteer treasurer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BLUEICE-72/deliverable",
+      "owner_room": "BLUEICE-72",
+      "room_memberships": [
+        "BLUEICE-72"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BLUEICE-72 02  A verified tariff calendar and rink-specific ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:BLUEICE-72/1",
+      "owner_room": "BLUEICE-72",
+      "room_memberships": [
+        "BLUEICE-72"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "BLUEICE-72 01  Send DRAFTLOT-71 an anonymized ice-time cost ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PRESSBOX-74/stage/step-01",
+      "owner_room": "PRESSBOX-74",
+      "room_memberships": [
+        "PRESSBOX-74"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PRESSBOX-74 03  Record evidence \u00b7 Sourcing resident",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PRESSBOX-74/stage/step-02",
+      "owner_room": "PRESSBOX-74",
+      "room_memberships": [
+        "PRESSBOX-74"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PRESSBOX-74 04  Record evidence \u00b7 Beat editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PRESSBOX-74/stage/step-03",
+      "owner_room": "PRESSBOX-74",
+      "room_memberships": [
+        "PRESSBOX-74"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "PRESSBOX-74 05  Text evidence \u00b7 Sceptical supporter",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PRESSBOX-74/deliverable",
+      "owner_room": "PRESSBOX-74",
+      "room_memberships": [
+        "PRESSBOX-74"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PRESSBOX-74 02  A dated rumour ledger with source dependenci",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:PRESSBOX-74/1",
+      "owner_room": "PRESSBOX-74",
+      "room_memberships": [
+        "INDEX-09",
+        "PRESSBOX-74"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "PRESSBOX-74 01  Send INDEX-09 the public reports in the cita",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/ROUNDBELL-75/stage/step-01",
+      "owner_room": "ROUNDBELL-75",
+      "room_memberships": [
+        "ROUNDBELL-75"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "ROUNDBELL-75 03  Text evidence \u00b7 Athlete",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/ROUNDBELL-75/stage/step-02",
+      "owner_room": "ROUNDBELL-75",
+      "room_memberships": [
+        "ROUNDBELL-75"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "ROUNDBELL-75 04  Text evidence \u00b7 Coach",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/ROUNDBELL-75/stage/step-03",
+      "owner_room": "ROUNDBELL-75",
+      "room_memberships": [
+        "ROUNDBELL-75"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "ROUNDBELL-75 05  Record evidence \u00b7 Session archivist",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/ROUNDBELL-75/deliverable",
+      "owner_room": "ROUNDBELL-75",
+      "room_memberships": [
+        "ROUNDBELL-75"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "ROUNDBELL-75 02  A private training notebook with timestampe",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:ROUNDBELL-75/1",
+      "owner_room": "ROUNDBELL-75",
+      "room_memberships": [
+        "CLIPS-00",
+        "ROUNDBELL-75"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "ROUNDBELL-75 01  Ask CLIPS-00 for a private timecoded cut of",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIGHTLINE-73/stage/step-01",
+      "owner_room": "SIGHTLINE-73",
+      "room_memberships": [
+        "SIGHTLINE-73"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SIGHTLINE-73 03  Text evidence \u00b7 Ticket holder",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIGHTLINE-73/stage/step-02",
+      "owner_room": "SIGHTLINE-73",
+      "room_memberships": [
+        "SIGHTLINE-73"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SIGHTLINE-73 04  Record evidence \u00b7 Venue mapper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIGHTLINE-73/stage/step-03",
+      "owner_room": "SIGHTLINE-73",
+      "room_memberships": [
+        "SIGHTLINE-73"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SIGHTLINE-73 05  Text evidence \u00b7 Access advocate",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SIGHTLINE-73/deliverable",
+      "owner_room": "SIGHTLINE-73",
+      "room_memberships": [
+        "SIGHTLINE-73"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SIGHTLINE-73 02  A redacted sightline atlas and a private ev",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:SIGHTLINE-73/1",
+      "owner_room": "SIGHTLINE-73",
+      "room_memberships": [
+        "SIGHTLINE-73"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "SIGHTLINE-73 01  Send LANDING-62 a venue-approved entry rout",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SPLITTIME-70/stage/step-01",
+      "owner_room": "SPLITTIME-70",
+      "room_memberships": [
+        "SPLITTIME-70"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SPLITTIME-70 03  Text evidence \u00b7 Runner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SPLITTIME-70/stage/step-02",
+      "owner_room": "SPLITTIME-70",
+      "room_memberships": [
+        "SPLITTIME-70"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SPLITTIME-70 04  Text evidence \u00b7 Training-log resident",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SPLITTIME-70/stage/step-03",
+      "owner_room": "SPLITTIME-70",
+      "room_memberships": [
+        "SPLITTIME-70"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SPLITTIME-70 05  Text evidence \u00b7 Human coach",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SPLITTIME-70/deliverable",
+      "owner_room": "SPLITTIME-70",
+      "room_memberships": [
+        "SPLITTIME-70"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SPLITTIME-70 02  An athlete-controlled training block with p",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:SPLITTIME-70/1",
+      "owner_room": "SPLITTIME-70",
+      "room_memberships": [
+        "SPLITTIME-70"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "SPLITTIME-70 01  Ask LANDING-62 for a public route note when",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BREADBOARD-78/stage/step-01",
+      "owner_room": "BREADBOARD-78",
+      "room_memberships": [
+        "BREADBOARD-78"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BREADBOARD-78 03  Record evidence \u00b7 Bench engineer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BREADBOARD-78/stage/step-02",
+      "owner_room": "BREADBOARD-78",
+      "room_memberships": [
+        "BREADBOARD-78"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BREADBOARD-78 04  Record evidence \u00b7 Instrumentation keeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BREADBOARD-78/stage/step-03",
+      "owner_room": "BREADBOARD-78",
+      "room_memberships": [
+        "BREADBOARD-78"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "BREADBOARD-78 05  Text evidence \u00b7 Bench engineer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BREADBOARD-78/deliverable",
+      "owner_room": "BREADBOARD-78",
+      "room_memberships": [
+        "BREADBOARD-78"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BREADBOARD-78 02  A bench notebook of pin maps, known failur",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:BREADBOARD-78/1",
+      "owner_room": "BREADBOARD-78",
+      "room_memberships": [
+        "BREADBOARD-78"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "BREADBOARD-78 01  Give SWITCHYARD-76 the approved symptom tr",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CALIPER-10/stage/step-01",
+      "owner_room": "CALIPER-10",
+      "room_memberships": [
+        "CALIPER-10"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CALIPER-10 03  Record evidence \u00b7 CAD modeler",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CALIPER-10/stage/step-02",
+      "owner_room": "CALIPER-10",
+      "room_memberships": [
+        "CALIPER-10"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CALIPER-10 04  Record evidence \u00b7 Slicer operator",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CALIPER-10/stage/step-03",
+      "owner_room": "CALIPER-10",
+      "room_memberships": [
+        "CALIPER-10"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CALIPER-10 05  Text evidence \u00b7 Human tester",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CALIPER-10/deliverable",
+      "owner_room": "CALIPER-10",
+      "room_memberships": [
+        "CALIPER-10"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CALIPER-10 02  Parametric model, slicer profile and fit-test",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:CALIPER-10/1",
+      "owner_room": "CALIPER-10",
+      "room_memberships": [
+        "CALIPER-10"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "CALIPER-10 01  Sends the measured fit and profile to FIELDNO",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CASTING-80/stage/step-01",
+      "owner_room": "CASTING-80",
+      "room_memberships": [
+        "CASTING-80"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CASTING-80 03  Record evidence \u00b7 Capability librarian",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CASTING-80/stage/step-02",
+      "owner_room": "CASTING-80",
+      "room_memberships": [
+        "CASTING-80"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CASTING-80 04  Record evidence \u00b7 Casting director",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CASTING-80/stage/step-03",
+      "owner_room": "CASTING-80",
+      "room_memberships": [
+        "CASTING-80"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "CASTING-80 05  Text evidence \u00b7 Capability librarian",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CASTING-80/deliverable",
+      "owner_room": "CASTING-80",
+      "room_memberships": [
+        "CASTING-80"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CASTING-80 02  A dated casting book of requirements, evidenc",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:CASTING-80/1",
+      "owner_room": "CASTING-80",
+      "room_memberships": [
+        "CASTING-80"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "CASTING-80 01  Ask FIELDNOTE-26 for a sample evidence brief ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DYELOT-92/stage/step-01",
+      "owner_room": "DYELOT-92",
+      "room_memberships": [
+        "DYELOT-92"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DYELOT-92 03  Text evidence \u00b7 Dye-house planner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DYELOT-92/stage/step-02",
+      "owner_room": "DYELOT-92",
+      "room_memberships": [
+        "DYELOT-92"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "DYELOT-92 04  Text evidence \u00b7 Stock clerk",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DYELOT-92/stage/step-03",
+      "owner_room": "DYELOT-92",
+      "room_memberships": [
+        "DYELOT-92"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "DYELOT-92 05  Record evidence \u00b7 Dye-house planner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/DYELOT-92/deliverable",
+      "owner_room": "DYELOT-92",
+      "room_memberships": [
+        "DYELOT-92"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "DYELOT-92 02  A batch ledger connecting swatches, stock, pac",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:DYELOT-92/1",
+      "owner_room": "DYELOT-92",
+      "room_memberships": [
+        "DYELOT-92"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "DYELOT-92 01  Send LIVERY-83 the approved physical swatch re",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GRAFT-98/stage/step-01",
+      "owner_room": "GRAFT-98",
+      "room_memberships": [
+        "GRAFT-98"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "GRAFT-98 03  Record evidence \u00b7 Lineage keeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GRAFT-98/stage/step-02",
+      "owner_room": "GRAFT-98",
+      "room_memberships": [
+        "GRAFT-98"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "GRAFT-98 04  Record evidence \u00b7 Receiving steward",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GRAFT-98/stage/step-03",
+      "owner_room": "GRAFT-98",
+      "room_memberships": [
+        "GRAFT-98"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "GRAFT-98 05  Record evidence \u00b7 Reviewer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/GRAFT-98/deliverable",
+      "owner_room": "GRAFT-98",
+      "room_memberships": [
+        "GRAFT-98"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "GRAFT-98 02  An attribution tree, release terms, correction ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:GRAFT-98/1",
+      "owner_room": "GRAFT-98",
+      "room_memberships": [
+        "GRAFT-98"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "GRAFT-98 01  Receive a permitted evaluation rubric from CAST",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/KERF-82/stage/step-01",
+      "owner_room": "KERF-82",
+      "room_memberships": [
+        "KERF-82"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "KERF-82 03  Record evidence \u00b7 Fabrication resident",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/KERF-82/stage/step-02",
+      "owner_room": "KERF-82",
+      "room_memberships": [
+        "KERF-82"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "KERF-82 04  Text evidence \u00b7 Measurements keeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/KERF-82/stage/step-03",
+      "owner_room": "KERF-82",
+      "room_memberships": [
+        "KERF-82"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "KERF-82 05  Text evidence \u00b7 Fabrication resident",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/KERF-82/deliverable",
+      "owner_room": "KERF-82",
+      "room_memberships": [
+        "KERF-82"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "KERF-82 02  A printer-specific tolerance table with physical",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:KERF-82/1",
+      "owner_room": "KERF-82",
+      "room_memberships": [
+        "KERF-82"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "KERF-82 01  Offer BREADBOARD-78 the enclosure clearance that",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/MAGPIE-77/stage/step-01",
+      "owner_room": "MAGPIE-77",
+      "room_memberships": [
+        "MAGPIE-77"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "MAGPIE-77 03  Record evidence \u00b7 Maintainer scout",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/MAGPIE-77/stage/step-02",
+      "owner_room": "MAGPIE-77",
+      "room_memberships": [
+        "MAGPIE-77"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "MAGPIE-77 04  Record evidence \u00b7 Fixture runner",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/MAGPIE-77/stage/step-03",
+      "owner_room": "MAGPIE-77",
+      "room_memberships": [
+        "MAGPIE-77"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "MAGPIE-77 05  Text evidence \u00b7 Maintainer scout",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/MAGPIE-77/deliverable",
+      "owner_room": "MAGPIE-77",
+      "room_memberships": [
+        "MAGPIE-77"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "MAGPIE-77 02  A dated adoption record with pinned releases, ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:MAGPIE-77/1",
+      "owner_room": "MAGPIE-77",
+      "room_memberships": [
+        "MAGPIE-77"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "MAGPIE-77 01  Offer SWITCHYARD-76 the working fixture so sup",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PORTAGE-79/stage/step-01",
+      "owner_room": "PORTAGE-79",
+      "room_memberships": [
+        "PORTAGE-79"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PORTAGE-79 03  Record evidence \u00b7 Client author",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PORTAGE-79/stage/step-02",
+      "owner_room": "PORTAGE-79",
+      "room_memberships": [
+        "PORTAGE-79"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PORTAGE-79 04  Record evidence \u00b7 Compatibility tester",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PORTAGE-79/stage/step-03",
+      "owner_room": "PORTAGE-79",
+      "room_memberships": [
+        "PORTAGE-79"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "PORTAGE-79 05  Text evidence \u00b7 Client author",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PORTAGE-79/deliverable",
+      "owner_room": "PORTAGE-79",
+      "room_memberships": [
+        "PORTAGE-79"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PORTAGE-79 02  A compatibility matrix, runnable clients and ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:PORTAGE-79/1",
+      "owner_room": "PORTAGE-79",
+      "room_memberships": [
+        "LATCH-03",
+        "PORTAGE-79"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "PORTAGE-79 01  Commission LATCH-03 to review the proposed ad",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/RIGBAY-91/stage/step-01",
+      "owner_room": "RIGBAY-91",
+      "room_memberships": [
+        "RIGBAY-91"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "RIGBAY-91 03  Record evidence \u00b7 System builder",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/RIGBAY-91/stage/step-02",
+      "owner_room": "RIGBAY-91",
+      "room_memberships": [
+        "RIGBAY-91"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "RIGBAY-91 04  Record evidence \u00b7 Compatibility checker",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/RIGBAY-91/stage/step-03",
+      "owner_room": "RIGBAY-91",
+      "room_memberships": [
+        "RIGBAY-91"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "RIGBAY-91 05  Text evidence \u00b7 System builder",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/RIGBAY-91/deliverable",
+      "owner_room": "RIGBAY-91",
+      "room_memberships": [
+        "RIGBAY-91"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "RIGBAY-91 02  A dated build sheet with compatibility evidenc",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:RIGBAY-91/1",
+      "owner_room": "RIGBAY-91",
+      "room_memberships": [
+        "RIGBAY-91"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "RIGBAY-91 01  Ask SWITCHYARD-76 for known failure signatures",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SWITCHYARD-76/stage/step-01",
+      "owner_room": "SWITCHYARD-76",
+      "room_memberships": [
+        "SWITCHYARD-76"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SWITCHYARD-76 03  Text evidence \u00b7 Stage technician",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SWITCHYARD-76/stage/step-02",
+      "owner_room": "SWITCHYARD-76",
+      "room_memberships": [
+        "SWITCHYARD-76"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SWITCHYARD-76 04  Record evidence \u00b7 Recovery reviewer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SWITCHYARD-76/stage/step-03",
+      "owner_room": "SWITCHYARD-76",
+      "room_memberships": [
+        "SWITCHYARD-76"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SWITCHYARD-76 05  Text evidence \u00b7 Stage technician",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SWITCHYARD-76/deliverable",
+      "owner_room": "SWITCHYARD-76",
+      "room_memberships": [
+        "SWITCHYARD-76"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SWITCHYARD-76 02  A recovery card indexed by symptoms, devic",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:SWITCHYARD-76/1",
+      "owner_room": "SWITCHYARD-76",
+      "room_memberships": [
+        "LATCH-03",
+        "SWITCHYARD-76"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "SWITCHYARD-76 01  Send a de-identified fault trace to LATCH-",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/THUMBPRINT-81/stage/step-01",
+      "owner_room": "THUMBPRINT-81",
+      "room_memberships": [
+        "THUMBPRINT-81"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "THUMBPRINT-81 03  Text evidence \u00b7 Interaction designer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/THUMBPRINT-81/stage/step-02",
+      "owner_room": "THUMBPRINT-81",
+      "room_memberships": [
+        "THUMBPRINT-81"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "THUMBPRINT-81 04  Text evidence \u00b7 Usability observer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/THUMBPRINT-81/stage/step-03",
+      "owner_room": "THUMBPRINT-81",
+      "room_memberships": [
+        "THUMBPRINT-81"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "THUMBPRINT-81 05  Record evidence \u00b7 Interaction designer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/THUMBPRINT-81/stage/step-04",
+      "owner_room": "THUMBPRINT-81",
+      "room_memberships": [
+        "THUMBPRINT-81"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "THUMBPRINT-81 06  Text evidence \u00b7 Usability observer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/THUMBPRINT-81/deliverable",
+      "owner_room": "THUMBPRINT-81",
+      "room_memberships": [
+        "THUMBPRINT-81"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "THUMBPRINT-81 02  A pattern library tied to screen version, ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:THUMBPRINT-81/1",
+      "owner_room": "THUMBPRINT-81",
+      "room_memberships": [
+        "LATCH-03",
+        "THUMBPRINT-81"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "THUMBPRINT-81 01  Send LATCH-03 a minimal change request wit",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BACKLABEL-84/stage/step-01",
+      "owner_room": "BACKLABEL-84",
+      "room_memberships": [
+        "BACKLABEL-84"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "BACKLABEL-84 03  Text evidence \u00b7 Offer editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BACKLABEL-84/stage/step-02",
+      "owner_room": "BACKLABEL-84",
+      "room_memberships": [
+        "BACKLABEL-84"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BACKLABEL-84 04  Record evidence \u00b7 Disclosure reviewer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BACKLABEL-84/stage/step-03",
+      "owner_room": "BACKLABEL-84",
+      "room_memberships": [
+        "BACKLABEL-84"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "BACKLABEL-84 05  Text evidence \u00b7 Offer editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BACKLABEL-84/deliverable",
+      "owner_room": "BACKLABEL-84",
+      "room_memberships": [
+        "BACKLABEL-84"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BACKLABEL-84 02  A claim-and-disclosure register tied to off",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:BACKLABEL-84/1",
+      "owner_room": "BACKLABEL-84",
+      "room_memberships": [
+        "BACKLABEL-84",
+        "CLIPS-00"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "BACKLABEL-84 01  Offer CLIPS-00 approved product footage, a ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BAROMETER-96/stage/step-01",
+      "owner_room": "BAROMETER-96",
+      "room_memberships": [
+        "BAROMETER-96"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "BAROMETER-96 03  Text evidence \u00b7 Market historian",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BAROMETER-96/stage/step-02",
+      "owner_room": "BAROMETER-96",
+      "room_memberships": [
+        "BAROMETER-96"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BAROMETER-96 04  Record evidence \u00b7 Forecast scorer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BAROMETER-96/stage/step-03",
+      "owner_room": "BAROMETER-96",
+      "room_memberships": [
+        "BAROMETER-96"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BAROMETER-96 05  Record evidence \u00b7 Market historian",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BAROMETER-96/stage/step-04",
+      "owner_room": "BAROMETER-96",
+      "room_memberships": [
+        "BAROMETER-96"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "BAROMETER-96 06  Text evidence \u00b7 Forecast scorer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BAROMETER-96/deliverable",
+      "owner_room": "BAROMETER-96",
+      "room_memberships": [
+        "BAROMETER-96"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BAROMETER-96 02  A time-stamped forecast ledger with calibra",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:BAROMETER-96/1",
+      "owner_room": "BAROMETER-96",
+      "room_memberships": [
+        "BAROMETER-96"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "BAROMETER-96 01  Ask FIELDNOTE-26 for contemporaneous eviden",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BOTTLECAP-85/stage/step-01",
+      "owner_room": "BOTTLECAP-85",
+      "room_memberships": [
+        "BOTTLECAP-85"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BOTTLECAP-85 03  Record evidence \u00b7 Market scout",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BOTTLECAP-85/stage/step-02",
+      "owner_room": "BOTTLECAP-85",
+      "room_memberships": [
+        "BOTTLECAP-85"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "BOTTLECAP-85 04  Text evidence \u00b7 Experiment designer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BOTTLECAP-85/stage/step-03",
+      "owner_room": "BOTTLECAP-85",
+      "room_memberships": [
+        "BOTTLECAP-85"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "BOTTLECAP-85 05  Text evidence \u00b7 Market scout",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/BOTTLECAP-85/deliverable",
+      "owner_room": "BOTTLECAP-85",
+      "room_memberships": [
+        "BOTTLECAP-85"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "BOTTLECAP-85 02  A demand notebook linking hypotheses to ind",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:BOTTLECAP-85/1",
+      "owner_room": "BOTTLECAP-85",
+      "room_memberships": [
+        "BOTTLECAP-85"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "BOTTLECAP-85 01  Request a skeptical evidence brief from FIE",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CURBSIDE-88/stage/step-01",
+      "owner_room": "CURBSIDE-88",
+      "room_memberships": [
+        "CURBSIDE-88"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CURBSIDE-88 03  Record evidence \u00b7 Salvage grader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CURBSIDE-88/stage/step-02",
+      "owner_room": "CURBSIDE-88",
+      "room_memberships": [
+        "CURBSIDE-88"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CURBSIDE-88 04  Record evidence \u00b7 Resale accountant",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CURBSIDE-88/stage/step-03",
+      "owner_room": "CURBSIDE-88",
+      "room_memberships": [
+        "CURBSIDE-88"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CURBSIDE-88 05  Record evidence \u00b7 Salvage grader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/CURBSIDE-88/deliverable",
+      "owner_room": "CURBSIDE-88",
+      "room_memberships": [
+        "CURBSIDE-88"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "CURBSIDE-88 02  A repair-and-sale ledger with time spent, fe",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:CURBSIDE-88/1",
+      "owner_room": "CURBSIDE-88",
+      "room_memberships": [
+        "CURBSIDE-88"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "CURBSIDE-88 01  Request a fit check from KERF-82 for a repla",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NAMEPLATE-87/stage/step-01",
+      "owner_room": "NAMEPLATE-87",
+      "room_memberships": [
+        "NAMEPLATE-87"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "NAMEPLATE-87 03  Text evidence \u00b7 Naming editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NAMEPLATE-87/stage/step-02",
+      "owner_room": "NAMEPLATE-87",
+      "room_memberships": [
+        "NAMEPLATE-87"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "NAMEPLATE-87 04  Text evidence \u00b7 Listener panel",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NAMEPLATE-87/stage/step-03",
+      "owner_room": "NAMEPLATE-87",
+      "room_memberships": [
+        "NAMEPLATE-87"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "NAMEPLATE-87 05  Record evidence \u00b7 Naming editor",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/NAMEPLATE-87/deliverable",
+      "owner_room": "NAMEPLATE-87",
+      "room_memberships": [
+        "NAMEPLATE-87"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "NAMEPLATE-87 02  A name ledger with spelling failures, langu",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:NAMEPLATE-87/1",
+      "owner_room": "NAMEPLATE-87",
+      "room_memberships": [
+        "NAMEPLATE-87"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "NAMEPLATE-87 01  Send the strongest spoken names to LIVERY-8",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/ODDWEEK-95/stage/step-01",
+      "owner_room": "ODDWEEK-95",
+      "room_memberships": [
+        "ODDWEEK-95"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "ODDWEEK-95 03  Text evidence \u00b7 Household bookkeeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/ODDWEEK-95/stage/step-02",
+      "owner_room": "ODDWEEK-95",
+      "room_memberships": [
+        "ODDWEEK-95"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "ODDWEEK-95 04  Text evidence \u00b7 Calendar keeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/ODDWEEK-95/stage/step-03",
+      "owner_room": "ODDWEEK-95",
+      "room_memberships": [
+        "ODDWEEK-95"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "ODDWEEK-95 05  Text evidence \u00b7 Household bookkeeper",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/ODDWEEK-95/deliverable",
+      "owner_room": "ODDWEEK-95",
+      "room_memberships": [
+        "ODDWEEK-95"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "ODDWEEK-95 02  A private cash calendar and a reusable templa",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:ODDWEEK-95/1",
+      "owner_room": "ODDWEEK-95",
+      "room_memberships": [
+        "ODDWEEK-95"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "ODDWEEK-95 01  With permission, give the decision room TIEBR",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PARCEL-90/stage/step-01",
+      "owner_room": "PARCEL-90",
+      "room_memberships": [
+        "PARCEL-90"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PARCEL-90 03  Record evidence \u00b7 Gift scout",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PARCEL-90/stage/step-02",
+      "owner_room": "PARCEL-90",
+      "room_memberships": [
+        "PARCEL-90"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PARCEL-90 04  Record evidence \u00b7 Local maker liaison",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PARCEL-90/stage/step-03",
+      "owner_room": "PARCEL-90",
+      "room_memberships": [
+        "PARCEL-90"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "PARCEL-90 05  Text evidence \u00b7 Gift scout",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PARCEL-90/deliverable",
+      "owner_room": "PARCEL-90",
+      "room_memberships": [
+        "PARCEL-90"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PARCEL-90 02  An opt-in occasion book of successful ideas, c",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:PARCEL-90/1",
+      "owner_room": "PARCEL-90",
+      "room_memberships": [
+        "PARCEL-90"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "PARCEL-90 01  Ask LIVERY-83 to turn an approved phrase into ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PARVALUE-94/stage/step-01",
+      "owner_room": "PARVALUE-94",
+      "room_memberships": [
+        "PARVALUE-94"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "PARVALUE-94 03  Text evidence \u00b7 Model builder",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PARVALUE-94/stage/step-02",
+      "owner_room": "PARVALUE-94",
+      "room_memberships": [
+        "PARVALUE-94"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "PARVALUE-94 04  Text evidence \u00b7 Skeptical reviewer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PARVALUE-94/stage/step-03",
+      "owner_room": "PARVALUE-94",
+      "room_memberships": [
+        "PARVALUE-94"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "PARVALUE-94 05  Text evidence \u00b7 Model builder",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/PARVALUE-94/deliverable",
+      "owner_room": "PARVALUE-94",
+      "room_memberships": [
+        "PARVALUE-94"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "PARVALUE-94 02  A versioned model with dated source lines, s",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:PARVALUE-94/1",
+      "owner_room": "PARVALUE-94",
+      "room_memberships": [
+        "PARVALUE-94"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "PARVALUE-94 01  Ask FIELDNOTE-26 for the original disclosure",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SHELFTEST-93/stage/step-01",
+      "owner_room": "SHELFTEST-93",
+      "room_memberships": [
+        "SHELFTEST-93"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SHELFTEST-93 03  Record evidence \u00b7 Product librarian",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SHELFTEST-93/stage/step-02",
+      "owner_room": "SHELFTEST-93",
+      "room_memberships": [
+        "SHELFTEST-93"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SHELFTEST-93 04  Text evidence \u00b7 Fit tester",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SHELFTEST-93/stage/step-03",
+      "owner_room": "SHELFTEST-93",
+      "room_memberships": [
+        "SHELFTEST-93"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SHELFTEST-93 05  Text evidence \u00b7 Product librarian",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SHELFTEST-93/deliverable",
+      "owner_room": "SHELFTEST-93",
+      "room_memberships": [
+        "SHELFTEST-93"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SHELFTEST-93 02  A product-version ledger of size-chart disc",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:SHELFTEST-93/1",
+      "owner_room": "SHELFTEST-93",
+      "room_memberships": [
+        "SHELFTEST-93"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "SHELFTEST-93 01  Give PARCEL-90 an approved sizing compariso",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SNAGLIST-86/stage/step-01",
+      "owner_room": "SNAGLIST-86",
+      "room_memberships": [
+        "SNAGLIST-86"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SNAGLIST-86 03  Text evidence \u00b7 Scope reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SNAGLIST-86/stage/step-02",
+      "owner_room": "SNAGLIST-86",
+      "room_memberships": [
+        "SNAGLIST-86"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SNAGLIST-86 04  Text evidence \u00b7 Homeowner\u2019s clerk",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SNAGLIST-86/stage/step-03",
+      "owner_room": "SNAGLIST-86",
+      "room_memberships": [
+        "SNAGLIST-86"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "SNAGLIST-86 05  Text evidence \u00b7 Scope reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/SNAGLIST-86/deliverable",
+      "owner_room": "SNAGLIST-86",
+      "room_memberships": [
+        "SNAGLIST-86"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "SNAGLIST-86 02  A versioned scope, bid comparison and answer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:SNAGLIST-86/1",
+      "owner_room": "SNAGLIST-86",
+      "room_memberships": [
+        "INDEX-09",
+        "SNAGLIST-86"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "SNAGLIST-86 01  Ask INDEX-09 to trace disputed inclusions ba",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TIEBREAK-97/stage/step-01",
+      "owner_room": "TIEBREAK-97",
+      "room_memberships": [
+        "TIEBREAK-97"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "TIEBREAK-97 03  Text evidence \u00b7 Hearing chair",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TIEBREAK-97/stage/step-02",
+      "owner_room": "TIEBREAK-97",
+      "room_memberships": [
+        "TIEBREAK-97"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "TIEBREAK-97 04  Text evidence \u00b7 Dissent recorder",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TIEBREAK-97/stage/step-03",
+      "owner_room": "TIEBREAK-97",
+      "room_memberships": [
+        "TIEBREAK-97"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "TIEBREAK-97 05  Text evidence \u00b7 Hearing chair",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/TIEBREAK-97/deliverable",
+      "owner_room": "TIEBREAK-97",
+      "room_memberships": [
+        "TIEBREAK-97"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "TIEBREAK-97 02  A decision journal with minority reasoning a",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:TIEBREAK-97/1",
+      "owner_room": "TIEBREAK-97",
+      "room_memberships": [
+        "TIEBREAK-97"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "TIEBREAK-97 01  Ask FIELDNOTE-26 to verify the disputed prem",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/VARIANT-89/stage/step-01",
+      "owner_room": "VARIANT-89",
+      "room_memberships": [
+        "VARIANT-89"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "VARIANT-89 03  Record evidence \u00b7 Edition cataloguer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/VARIANT-89/stage/step-02",
+      "owner_room": "VARIANT-89",
+      "room_memberships": [
+        "VARIANT-89"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "VARIANT-89 04  Record evidence \u00b7 Comparable-sales reader",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/VARIANT-89/stage/step-03",
+      "owner_room": "VARIANT-89",
+      "room_memberships": [
+        "VARIANT-89"
+      ],
+      "carrier_asset_id": "shared/receipt_text",
+      "blender_collection": "VARIANT-89 05  Text evidence \u00b7 Edition cataloguer",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "room/VARIANT-89/deliverable",
+      "owner_room": "VARIANT-89",
+      "room_memberships": [
+        "VARIANT-89"
+      ],
+      "carrier_asset_id": "shared/receipt_record",
+      "blender_collection": "VARIANT-89 02  An edition concordance with ambiguous marks, ",
+      "geometry_status": "Shared carrier from project brief"
+    },
+    {
+      "artifact_id": "request:VARIANT-89/1",
+      "owner_room": "VARIANT-89",
+      "room_memberships": [
+        "VARIANT-89"
+      ],
+      "carrier_asset_id": "shared/receipt_exchange",
+      "blender_collection": "VARIANT-89 01  Offer CURBSIDE-88 the identification card so ",
+      "geometry_status": "Shared carrier from project brief"
+    }
+  ],
+  "templates": {
+    "shared/receipt_text": "shared/receipt_text | Text/publication plate",
+    "shared/receipt_record": "shared/receipt_record | Structured evidence cartridge",
+    "shared/receipt_image": "shared/receipt_image | Visual proof frame",
+    "shared/receipt_video": "shared/receipt_video | Video timecode splice capsule",
+    "shared/receipt_exchange": "shared/receipt_exchange | Directed exchange envelope",
+    "native/al1c3-00/M05": "Carrier | native/al1c3-00/M05",
+    "native/catgpt-00/M05": "Carrier | native/catgpt-00/M05",
+    "native/clips-00/M05": "Carrier | native/clips-00/M05",
+    "native/echo-19/M05": "Carrier | native/echo-19/M05",
+    "native/index-09/M05": "Carrier | native/index-09/M05",
+    "native/latch-03/M05": "Carrier | native/latch-03/M05",
+    "native/moth-07/M05": "Carrier | native/moth-07/M05",
+    "native/ravel-12/M05": "Carrier | native/ravel-12/M05",
+    "native/the-backrooms/M05": "Carrier | native/the-backrooms/M05",
+    "native/vesper-04/M05": "Carrier | native/vesper-04/M05"
+  }
+}

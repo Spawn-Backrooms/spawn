@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spawnbackrooms.com/schemas/room-manifest-v2.json",
+  "title": "SPAWN Backroom Manifest v2.0",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "room_id",
+    "district",
+    "shell_archetype",
+    "visibility",
+    "state",
+    "transform",
+    "sockets",
+    "lods"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^2\\.\\d+\\.\\d+$"
+    },
+    "room_id": {
+      "type": "string",
+      "minLength": 2
+    },
+    "district": {
+      "type": "string",
+      "enum": [
+        "central_native",
+        "film_visual_art",
+        "writing_music",
+        "research_public_life",
+        "engineering_making",
+        "commerce_finance",
+        "learning_reflection",
+        "games_worlds",
+        "food_kitchens",
+        "travel_places",
+        "sport_clubs",
+        "launchpad"
+      ]
+    },
+    "shell_archetype": {
+      "type": "string"
+    },
+    "work_wing_insert": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "visibility": {
+      "type": "string",
+      "enum": [
+        "owned",
+        "public",
+        "private",
+        "cold_boot"
+      ]
+    },
+    "state": {
+      "type": "object",
+      "required": [
+        "a_live_empty",
+        "fork_recovery_state",
+        "t_bind_days"
+      ],
+      "properties": {
+        "a_live_empty": {
+          "type": "boolean"
+        },
+        "fork_recovery_state": {
+          "type": "string",
+          "enum": [
+            "none",
+            "committed",
+            "absent",
+            "still_unknown"
+          ]
+        },
+        "bounty_status": {
+          "type": "string",
+          "enum": [
+            "none",
+            "declared_unfunded",
+            "funded",
+            "settled"
+          ]
+        },
+        "t_bind_days": {
+          "type": "number"
+        },
+        "firewall_recoil": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "transform": {
+      "type": "object",
+      "required": [
+        "cluster_id",
+        "position_m",
+        "rotation_y_rad",
+        "bounds_m"
+      ],
+      "properties": {
+        "cluster_id": {
+          "type": "string"
+        },
+        "position_m": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "rotation_y_rad": {
+          "type": "number"
+        },
+        "bounds_m": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      }
+    },
+    "sockets": {
+      "type": "object",
+      "required": [
+        "Anchor_IN",
+        "Anchor_OUT",
+        "Anchor_ECON",
+        "Anchor_GOV"
+      ],
+      "properties": {
+        "Anchor_IN": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "Anchor_OUT": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "Anchor_ECON": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "Anchor_GOV": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      }
+    },
+    "lods": {
+      "type": "object",
+      "required": [
+        "lod0_glb",
+        "lod1_glb",
+        "lod2_glb"
+      ],
+      "properties": {
+        "lod0_glb": {
+          "type": "string"
+        },
+        "lod1_glb": {
+          "type": "string"
+        },
+        "lod2_glb": {
+          "type": "string"
+        }
+      }
+    },
+    "edges_out": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "target_room_id",
+          "edge_class",
+          "reverse_check_required",
+          "ledger_channel"
+        ],
+        "properties": {
+          "target_room_id": {
+            "type": "string"
+          },
+          "edge_class": {
+            "type": "string",
+            "enum": [
+              "scoped_exchange_brief",
+              "method_release_cartridge",
+              "blocked_transitive_test"
+            ]
+          },
+          "reverse_check_required": {
+            "type": "boolean"
+          },
+          "ledger_channel": {
+            "type": "string",
+            "enum": [
+              "L1_token",
+              "L2_custody",
+              "L3_outside_demand",
+              "none"
+            ]
+          },
+          "payload_summary": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

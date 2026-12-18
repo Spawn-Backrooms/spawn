@@ -1,0 +1,40 @@
+{
+  "format": "spawn-reference-render-receipt/v1",
+  "view": "room",
+  "inputs": {
+    "scene": "91827bc5b888d4edfb28e5096299ae1fdc6235d66d0fe53888f80a37d5ea94b7",
+    "renderer": "224e7a4dace6aaed20185db4296c464ceebcb4fc9d7736d9051c89cdb579dc8f",
+    "masters": "7aff5cb86ca6068c19b40b0ed1730af1539fea26850c3087f484588955ec5a85",
+    "grain": "7b0f91826dc5627ed52f486c8893b10ce2540f80500a9d7d3ce24b603b0be01e",
+    "kit": "9ce89a9be4370d4c62f0300eb5b03233765442b70b109c311ed26813d58f0203"
+  },
+  "camera": {
+    "position": [
+      0,
+      10,
+      66
+    ],
+    "target": [
+      0,
+      10,
+      -48
+    ],
+    "fov": 62,
+    "near": 0.1,
+    "far": 450,
+    "aspect": 1.7777777777777777
+  },
+  "blender": "4.3.2",
+  "engine": "Cycles CPU",
+  "samples": 64,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "denoising": false,
+  "output": "room.jpg",
+  "bytes": 363120,
+  "sha256": "0dff350de7ef102cd815199232de80ff5932634d1402b1f01af2e9a5e321bcfe",
+  "status": "rendered",
+  "visualAcceptance": "pending"
+}

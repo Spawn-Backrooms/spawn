@@ -1,0 +1,27 @@
+{
+  "mode": "fixture",
+  "unit": "fixture-credit",
+  "scale": 0,
+  "opening_budget_atomic": "30",
+  "obligations": [
+    {
+      "original_id": "creative:original:restoration",
+      "accrued_atomic": "8",
+      "settled_atomic": "0"
+    },
+    {
+      "original_id": "creative:original:coverage-audit",
+      "accrued_atomic": "2",
+      "settled_atomic": "0"
+    },
+    {
+      "original_id": "creative:original:clips",
+      "accrued_atomic": "5",
+      "settled_atomic": "0"
+    }
+  ],
+  "remaining_budget_atomic": "15",
+  "settlement": "unsettled",
+  "custody": "not_applicable",
+  "production_value": false
+}

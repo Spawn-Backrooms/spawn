@@ -1,0 +1,66 @@
+{
+  "format": "observatory-browser-artifact-retention/v1",
+  "source_head": "3091aa1bf0027450f67c44da2fc03e2ade08831e",
+  "source_tree": "3b1f433298dfa3301421f10fcd3c4cffb147e17a",
+  "workflow_run_id": 47738670239,
+  "workflow_run_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47738670239",
+  "browser_job_id": 146364577700,
+  "artifact_id": 16024923330,
+  "artifact_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47738670239/artifacts/16024923330",
+  "archive_bytes": 1746020,
+  "archive_sha256": "760f0849160657e6a9e1bb5484a715284b32d17adc2f9a5afb0a5669ca22bc87",
+  "retention": "The ten downloaded files are preserved byte-for-byte. This manifest was added after the run; the raw receipt is unchanged.",
+  "browser_inputs_verified": 31,
+  "files": [
+    {
+      "path": "atlas-browser.json",
+      "bytes": 19683,
+      "sha256": "045fe55c49f4cc08c6a7a21154c251cf6084aa622add6ff26a22403b040e2832"
+    },
+    {
+      "path": "atlas-definition-workflow.png",
+      "bytes": 173195,
+      "sha256": "81848e17f2f42982e04279c2d9358bef2c710ea99bd7f7d246dc1cbf0b7f34d5"
+    },
+    {
+      "path": "atlas-desktop-overview.png",
+      "bytes": 206584,
+      "sha256": "ac85d5a7945a13f89157a2f03330e0ac9c7adb0475108536b8c4fd911e816107"
+    },
+    {
+      "path": "atlas-diagram.png",
+      "bytes": 208606,
+      "sha256": "7176165098123f51628a3721c27dab4b5db31ea3086b3cc142ae6316fec5869b"
+    },
+    {
+      "path": "atlas-district.png",
+      "bytes": 217418,
+      "sha256": "f870633b6623f1b45e116dee571ad5b8b3980ec43382b616a03607e6796b3fd5"
+    },
+    {
+      "path": "atlas-graphics-fallback.png",
+      "bytes": 177872,
+      "sha256": "d196307e3a603ab0346fa485f11becea94797853301edfbaf5a51a8dbd6075d0"
+    },
+    {
+      "path": "atlas-native-reference.png",
+      "bytes": 186078,
+      "sha256": "9d0317910aab7fa980c4ae06579f73e90de8aea9e07ead7fc59347fe8e09a67c"
+    },
+    {
+      "path": "atlas-offscreen-selection.png",
+      "bytes": 181529,
+      "sha256": "6ff9c7db1496083a125c38af45718df41466a60d7dc75e3502fa51476eb6a046"
+    },
+    {
+      "path": "atlas-portrait-reduced-motion.png",
+      "bytes": 320117,
+      "sha256": "2d8017fc0e423abc40884891cd696c1f65c714749371a6c2944023e87f03d36b"
+    },
+    {
+      "path": "atlas-short-desktop.png",
+      "bytes": 132671,
+      "sha256": "835f2ad7614254f2c9e9082294c3f7c75bd91086ec627811de5a3d8e5ca5cf86"
+    }
+  ]
+}

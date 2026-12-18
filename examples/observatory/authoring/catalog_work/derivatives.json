@@ -1,0 +1,32 @@
+{
+  "format": "spawn-catalog-derivatives/v1",
+  "derivatives": [
+    {
+      "asset_id": "derived_GRAIN_02_restoration",
+      "derivedFrom": "backroom_01_workshop",
+      "footprint_m": "8.0x5.2x7.0",
+      "lod0_tris_max": 55000,
+      "lod1_tris_max": 12000,
+      "lod2_tris_max": 2200,
+      "designReason": "The supplied GRAIN-02 slice explicitly chooses the workshop shell and photo-restoration insert. Add the dedicated optical table, twin gantries, source archive and human review station described by its pending reference prompt; retain design-proposal and installation-unknown status."
+    },
+    {
+      "asset_id": "derived_INT_StageTrack_3Step",
+      "derivedFrom": "INT_StageTrack_4Step",
+      "footprint_m": "2.95x0.45x1.10",
+      "lod0_tris_max": 6500,
+      "lod1_tris_max": 1800,
+      "lod2_tris_max": 300,
+      "designReason": "Preserve the 77 three-stage public workflows with three physical pads; the source four-pad kit is a reusable proposal, not a universal workflow length."
+    },
+    {
+      "asset_id": "derived_INT_StageTrack_5Step",
+      "derivedFrom": "INT_StageTrack_4Step",
+      "footprint_m": "4.65x0.45x1.10",
+      "lod0_tris_max": 6500,
+      "lod1_tris_max": 1800,
+      "lod2_tris_max": 450,
+      "designReason": "Preserve all five stages of EMBER-51 and PETTY-25 with five physical pads and explicit source order. Wider geometry is a versioned derivative proposal rather than a replacement for the four-pad source kit."
+    }
+  ]
+}

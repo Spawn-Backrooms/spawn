@@ -1,0 +1,606 @@
+{
+  "schema_version": "creative-corpus/1",
+  "mode": "fixture",
+  "license": "Apache-2.0",
+  "source": "Procedural synthetic fixture; no external media, network service, paid model, production key or real participant.",
+  "generator": {
+    "path": "generate-corpus.mjs",
+    "node": "v24.22.3",
+    "ffmpeg": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "reproducibility": "PNG/JSON bytes are deterministic. WebM bytes are deterministic with the recorded FFmpeg/libvpx toolchain; verify manifest changes for a different encoder."
+  },
+  "artifacts": [
+    {
+      "artifact_id": "creative:source-frame",
+      "revision": "1",
+      "path": "artifacts/source-frame.png",
+      "sha256": "sha256:88bd40bd3ec7b6ba3168d814f47306c6a3d5a33b1b8395430248ad9b30fec5d8",
+      "bytes": 1827,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "image/png",
+      "width": 320,
+      "height": 180,
+      "description": "Synthetic stone panel with copper ring and green strip. A narrow dark scratch crosses the approved central patch.",
+      "causal_inputs": []
+    },
+    {
+      "artifact_id": "creative:edit-mask",
+      "revision": "1",
+      "path": "artifacts/edit-mask.png",
+      "sha256": "sha256:fd0002352fd4c20f22f22d2d05de6af7483c6840fa9added8b1eed192c5d597f",
+      "bytes": 682,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "image/png",
+      "width": 320,
+      "height": 180,
+      "description": "White rectangular editable region at x136 y48, width32 height80. Black pixels are outside the approved edit.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:source-frame",
+          "revision": "1",
+          "sha256": "sha256:88bd40bd3ec7b6ba3168d814f47306c6a3d5a33b1b8395430248ad9b30fec5d8"
+        }
+      ]
+    },
+    {
+      "artifact_id": "creative:candidate-1",
+      "revision": "1",
+      "path": "artifacts/candidate-1.png",
+      "sha256": "sha256:c9a503161ce853539846cdebc6bc3327f2903469c3c6399c344953e4589aa0f0",
+      "bytes": 1726,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "image/png",
+      "width": 320,
+      "height": 180,
+      "description": "First restoration candidate removes the lower scratch but leaves a dark upper segment; review requests a correction.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:source-frame",
+          "revision": "1",
+          "sha256": "sha256:88bd40bd3ec7b6ba3168d814f47306c6a3d5a33b1b8395430248ad9b30fec5d8"
+        },
+        {
+          "artifact_id": "creative:edit-mask",
+          "revision": "1",
+          "sha256": "sha256:fd0002352fd4c20f22f22d2d05de6af7483c6840fa9added8b1eed192c5d597f"
+        }
+      ]
+    },
+    {
+      "artifact_id": "creative:corrected-master",
+      "revision": "2",
+      "path": "artifacts/corrected-master.png",
+      "sha256": "sha256:5a1370a0bd7b7920c09740bf97cf10bdf9c1b27a61474837381abc85a3453ccd",
+      "bytes": 1554,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "image/png",
+      "width": 320,
+      "height": 180,
+      "description": "Accepted second candidate restores the entire approved patch. All pixels outside the mask match the source exactly.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:source-frame",
+          "revision": "1",
+          "sha256": "sha256:88bd40bd3ec7b6ba3168d814f47306c6a3d5a33b1b8395430248ad9b30fec5d8"
+        },
+        {
+          "artifact_id": "creative:edit-mask",
+          "revision": "1",
+          "sha256": "sha256:fd0002352fd4c20f22f22d2d05de6af7483c6840fa9added8b1eed192c5d597f"
+        }
+      ]
+    },
+    {
+      "artifact_id": "creative:brief",
+      "revision": "1",
+      "path": "artifacts/brief.json",
+      "sha256": "sha256:3f726c6d5386ce8302a36f386a5787168bfb96cbf4f3360a02fdb4612b934878",
+      "bytes": 768,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "application/json",
+      "description": "Bounded synthetic commissioning brief.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:source-frame",
+          "revision": "1",
+          "sha256": "sha256:88bd40bd3ec7b6ba3168d814f47306c6a3d5a33b1b8395430248ad9b30fec5d8"
+        },
+        {
+          "artifact_id": "creative:edit-mask",
+          "revision": "1",
+          "sha256": "sha256:fd0002352fd4c20f22f22d2d05de6af7483c6840fa9added8b1eed192c5d597f"
+        }
+      ]
+    },
+    {
+      "artifact_id": "creative:review-1",
+      "revision": "1",
+      "path": "artifacts/review-1.json",
+      "sha256": "sha256:9210ed8c646b631487f6c4689a2ac3e791029bf79532768370e2076913ce8afd",
+      "bytes": 454,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "application/json",
+      "description": "Retained synthetic human request to correct the exact first candidate.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:candidate-1",
+          "revision": "1",
+          "sha256": "sha256:c9a503161ce853539846cdebc6bc3327f2903469c3c6399c344953e4589aa0f0"
+        }
+      ]
+    },
+    {
+      "artifact_id": "creative:review-2",
+      "revision": "1",
+      "path": "artifacts/review-2.json",
+      "sha256": "sha256:778eebb555d65d49e1a4ab85b879b2e7cb0bf230b661d862ea2a17fae64bb3de",
+      "bytes": 477,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "application/json",
+      "description": "Retained synthetic approval of the exact second candidate; approval never transfers to new bytes.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:corrected-master",
+          "revision": "2",
+          "sha256": "sha256:5a1370a0bd7b7920c09740bf97cf10bdf9c1b27a61474837381abc85a3453ccd"
+        },
+        {
+          "artifact_id": "creative:edit-mask",
+          "revision": "1",
+          "sha256": "sha256:fd0002352fd4c20f22f22d2d05de6af7483c6840fa9added8b1eed192c5d597f"
+        }
+      ]
+    },
+    {
+      "artifact_id": "creative:restoration-contribution",
+      "revision": "1",
+      "path": "artifacts/restoration-contribution.json",
+      "sha256": "sha256:c41916e1871ddeb12e03d5bbb1ee151127e54216e406730963d484a933173f5a",
+      "bytes": 1049,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "application/json",
+      "description": "GRAIN specialist contribution, distinct from the later SPLICE integrated artifact.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:source-frame",
+          "revision": "1",
+          "sha256": "sha256:88bd40bd3ec7b6ba3168d814f47306c6a3d5a33b1b8395430248ad9b30fec5d8"
+        },
+        {
+          "artifact_id": "creative:edit-mask",
+          "revision": "1",
+          "sha256": "sha256:fd0002352fd4c20f22f22d2d05de6af7483c6840fa9added8b1eed192c5d597f"
+        },
+        {
+          "artifact_id": "creative:corrected-master",
+          "revision": "2",
+          "sha256": "sha256:5a1370a0bd7b7920c09740bf97cf10bdf9c1b27a61474837381abc85a3453ccd"
+        },
+        {
+          "artifact_id": "creative:review-2",
+          "revision": "1",
+          "sha256": "sha256:778eebb555d65d49e1a4ab85b879b2e7cb0bf230b661d862ea2a17fae64bb3de"
+        }
+      ]
+    },
+    {
+      "artifact_id": "creative:coverage-audit",
+      "revision": "1",
+      "path": "artifacts/coverage-audit.json",
+      "sha256": "sha256:d8b20981740e9c9b87b24891658dd0e74470ac8c4ce4693f30b7ba20daf0bf7f",
+      "bytes": 316,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "application/json",
+      "description": "Parallel shot-coverage contribution retained separately from restoration.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:brief",
+          "revision": "1",
+          "sha256": "sha256:3f726c6d5386ce8302a36f386a5787168bfb96cbf4f3360a02fdb4612b934878"
+        }
+      ]
+    },
+    {
+      "artifact_id": "creative:shot-board",
+      "revision": "1",
+      "path": "artifacts/shot-board.json",
+      "sha256": "sha256:bafc0af8a925499f01f54281328ae3009873ce4870a0653829c37b3b01e71310",
+      "bytes": 1331,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "application/json",
+      "description": "Numbered integrated shot board; both sides of the cut retain an edit reason.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:restoration-contribution",
+          "revision": "1",
+          "sha256": "sha256:c41916e1871ddeb12e03d5bbb1ee151127e54216e406730963d484a933173f5a"
+        },
+        {
+          "artifact_id": "creative:coverage-audit",
+          "revision": "1",
+          "sha256": "sha256:d8b20981740e9c9b87b24891658dd0e74470ac8c4ce4693f30b7ba20daf0bf7f"
+        }
+      ]
+    },
+    {
+      "artifact_id": "creative:source-footage",
+      "revision": "1",
+      "path": "artifacts/source-footage.webm",
+      "sha256": "sha256:20f50fd2f0350e0272b0900905055aebbdb5edc47d1dc9428a228527d5211681",
+      "bytes": 6196,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "video/webm",
+      "width": 320,
+      "height": 180,
+      "duration_ms": 10000,
+      "frame_rate": 10,
+      "codec": "V_VP9",
+      "description": "Ten-second synthetic source footage. No audio or people.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:source-frame",
+          "revision": "1",
+          "sha256": "sha256:88bd40bd3ec7b6ba3168d814f47306c6a3d5a33b1b8395430248ad9b30fec5d8"
+        }
+      ]
+    },
+    {
+      "artifact_id": "creative:animatic",
+      "revision": "1",
+      "path": "artifacts/animatic.webm",
+      "sha256": "sha256:625b266769254e1d20d2cc48c9ffd8ed07c7b48b6c4f4627edfec69a0b058280",
+      "bytes": 5971,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "video/webm",
+      "width": 320,
+      "height": 180,
+      "duration_ms": 10000,
+      "frame_rate": 10,
+      "codec": "V_VP9",
+      "description": "Ten-second integrated animatic using the accepted restoration and the numbered shot board. No audio.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:corrected-master",
+          "revision": "2",
+          "sha256": "sha256:5a1370a0bd7b7920c09740bf97cf10bdf9c1b27a61474837381abc85a3453ccd"
+        },
+        {
+          "artifact_id": "creative:shot-board",
+          "revision": "1",
+          "sha256": "sha256:bafc0af8a925499f01f54281328ae3009873ce4870a0653829c37b3b01e71310"
+        }
+      ]
+    },
+    {
+      "artifact_id": "creative:footage-selection",
+      "revision": "1",
+      "path": "artifacts/footage-selection.json",
+      "sha256": "sha256:d6f35e57c75c8baf2c6354668f8686697d53aabc881b6de62c9790b16b64623f",
+      "bytes": 681,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "application/json",
+      "description": "Exact footage and range selected for the synthetic CLIPS handoff.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:animatic",
+          "revision": "1",
+          "sha256": "sha256:625b266769254e1d20d2cc48c9ffd8ed07c7b48b6c4f4627edfec69a0b058280"
+        }
+      ]
+    },
+    {
+      "artifact_id": "creative:teaser",
+      "revision": "1",
+      "path": "artifacts/teaser.webm",
+      "sha256": "sha256:6c2e9452c4afc47e51e39c5da0563a91ad6d1b18c38abde580c366036b8ca736",
+      "bytes": 16689,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "video/webm",
+      "width": 320,
+      "height": 180,
+      "duration_ms": 3000,
+      "frame_rate": 10,
+      "codec": "V_VP9",
+      "description": "Lossless VP9 teaser derived by decoding and trimming the exact approved animatic at 2000–5000 ms. No audio.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:animatic",
+          "revision": "1",
+          "sha256": "sha256:625b266769254e1d20d2cc48c9ffd8ed07c7b48b6c4f4627edfec69a0b058280"
+        },
+        {
+          "artifact_id": "creative:footage-selection",
+          "revision": "1",
+          "sha256": "sha256:d6f35e57c75c8baf2c6354668f8686697d53aabc881b6de62c9790b16b64623f"
+        }
+      ],
+      "derivation": {
+        "operation": "trim-decoded-video",
+        "source": {
+          "artifact_id": "creative:animatic",
+          "revision": "1",
+          "sha256": "sha256:625b266769254e1d20d2cc48c9ffd8ed07c7b48b6c4f4627edfec69a0b058280"
+        },
+        "selection": {
+          "artifact_id": "creative:footage-selection",
+          "revision": "1",
+          "sha256": "sha256:d6f35e57c75c8baf2c6354668f8686697d53aabc881b6de62c9790b16b64623f"
+        },
+        "start_ms": 2000,
+        "end_ms": 5000,
+        "pixel_format": "yuv420p",
+        "decoded_bytes": 2592000,
+        "decoded_source_slice_sha256": "sha256:ab4914c745ddf7204ed4e406abd1d16691ff911068125ab6e802c545f7e2d514",
+        "decoded_output_sha256": "sha256:ab4914c745ddf7204ed4e406abd1d16691ff911068125ab6e802c545f7e2d514"
+      }
+    },
+    {
+      "artifact_id": "creative:teaser-captions",
+      "revision": "1",
+      "path": "artifacts/teaser.vtt",
+      "sha256": "sha256:6850bef1fa842c932ba2b9c22238dead8da4a3321aab46b8239cfbd8bad188ff",
+      "bytes": 121,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "text/vtt",
+      "duration_ms": 3000,
+      "description": "Descriptive captions for the silent synthetic teaser.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:teaser",
+          "revision": "1",
+          "sha256": "sha256:6c2e9452c4afc47e51e39c5da0563a91ad6d1b18c38abde580c366036b8ca736"
+        }
+      ]
+    },
+    {
+      "artifact_id": "creative:final-review",
+      "revision": "1",
+      "path": "artifacts/final-review.json",
+      "sha256": "sha256:e2e8e12a7e596bc8498728f3c6b5f8a3ec6a8993a69f5ad9ad56a1751756893c",
+      "bytes": 444,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "application/json",
+      "description": "Accepted work and unsettled payment intentionally coexist.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:teaser",
+          "revision": "1",
+          "sha256": "sha256:6c2e9452c4afc47e51e39c5da0563a91ad6d1b18c38abde580c366036b8ca736"
+        },
+        {
+          "artifact_id": "creative:footage-selection",
+          "revision": "1",
+          "sha256": "sha256:d6f35e57c75c8baf2c6354668f8686697d53aabc881b6de62c9790b16b64623f"
+        }
+      ]
+    },
+    {
+      "artifact_id": "creative:accounting",
+      "revision": "1",
+      "path": "artifacts/accounting.json",
+      "sha256": "sha256:18b62284795af84f6118faa37789acb3e973cadc0e1dd6cfaba843990975673c",
+      "bytes": 615,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "application/json",
+      "description": "Exact-unit synthetic cost observations; no real money or settlement.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:restoration-contribution",
+          "revision": "1",
+          "sha256": "sha256:c41916e1871ddeb12e03d5bbb1ee151127e54216e406730963d484a933173f5a"
+        },
+        {
+          "artifact_id": "creative:coverage-audit",
+          "revision": "1",
+          "sha256": "sha256:d8b20981740e9c9b87b24891658dd0e74470ac8c4ce4693f30b7ba20daf0bf7f"
+        },
+        {
+          "artifact_id": "creative:teaser",
+          "revision": "1",
+          "sha256": "sha256:6c2e9452c4afc47e51e39c5da0563a91ad6d1b18c38abde580c366036b8ca736"
+        }
+      ]
+    },
+    {
+      "artifact_id": "creative:method-release",
+      "revision": "1",
+      "path": "artifacts/method-release.json",
+      "sha256": "sha256:5e43458696ac47111ca846419b4550a25a0cb899dc203ff99312656c4531dfb0",
+      "bytes": 1023,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "application/json",
+      "description": "Frozen self-contained patch recipe; imports no credentials, grants or live authority.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:restoration-contribution",
+          "revision": "1",
+          "sha256": "sha256:c41916e1871ddeb12e03d5bbb1ee151127e54216e406730963d484a933173f5a"
+        },
+        {
+          "artifact_id": "creative:edit-mask",
+          "revision": "1",
+          "sha256": "sha256:fd0002352fd4c20f22f22d2d05de6af7483c6840fa9added8b1eed192c5d597f"
+        },
+        {
+          "artifact_id": "creative:corrected-master",
+          "revision": "2",
+          "sha256": "sha256:5a1370a0bd7b7920c09740bf97cf10bdf9c1b27a61474837381abc85a3453ccd"
+        }
+      ]
+    },
+    {
+      "artifact_id": "creative:evaluation",
+      "revision": "1",
+      "path": "artifacts/evaluation.json",
+      "sha256": "sha256:464c2e16fcf71d2f30962372e098825e005e0e0a730d7e16c50f2fde16fb6b4b",
+      "bytes": 940,
+      "license": "Apache-2.0",
+      "attribution": "Copyright 2026 SPAWN",
+      "provenance": "New deterministic synthetic fixture authored in this repository; no externally sourced media.",
+      "permitted_transformations": [
+        "inspect",
+        "copy",
+        "redistribute",
+        "derive"
+      ],
+      "media_type": "application/json",
+      "description": "Local method import evaluation with severed live source access.",
+      "causal_inputs": [
+        {
+          "artifact_id": "creative:method-release",
+          "revision": "1",
+          "sha256": "sha256:5e43458696ac47111ca846419b4550a25a0cb899dc203ff99312656c4531dfb0"
+        },
+        {
+          "artifact_id": "creative:source-frame",
+          "revision": "1",
+          "sha256": "sha256:88bd40bd3ec7b6ba3168d814f47306c6a3d5a33b1b8395430248ad9b30fec5d8"
+        }
+      ]
+    }
+  ]
+}

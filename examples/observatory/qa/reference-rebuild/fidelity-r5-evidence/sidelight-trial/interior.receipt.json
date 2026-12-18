@@ -1,0 +1,162 @@
+{
+  "format": "spawn-reference-render-receipt/v1",
+  "view": "interior",
+  "inputs": {
+    "scene": "5e8dd4b90e4acab86eed15f1ff211fad12f3cf1d53ee3d16f9a3a734daf127fe",
+    "renderer": "c4b998cfa639032e1c6f44374ae6aa95d3e17953898afe00e63bfa51bc2aac8c",
+    "masters": "7aff5cb86ca6068c19b40b0ed1730af1539fea26850c3087f484588955ec5a85",
+    "grain": "7b0f91826dc5627ed52f486c8893b10ce2540f80500a9d7d3ce24b603b0be01e",
+    "kit": "9ce89a9be4370d4c62f0300eb5b03233765442b70b109c311ed26813d58f0203"
+  },
+  "camera": {
+    "position": [
+      -23.94397,
+      2.45,
+      32.22367
+    ],
+    "target": [
+      -25.6533,
+      1.85,
+      25.98342
+    ],
+    "fov": 72,
+    "near": 0.04,
+    "far": 400,
+    "aspect": 1.7777777777777777,
+    "lighting": {
+      "fogDensity": 0.0005,
+      "ambient": {
+        "color": "#DEE0E3",
+        "ground": "#222428",
+        "intensity": 0.45
+      },
+      "exposure": 1.4,
+      "environment": {
+        "intensity": 0.6,
+        "sky": "#8B96A2",
+        "horizon": "#47505B",
+        "ground": "#131820",
+        "panels": [
+          {
+            "direction": [
+              -0.5,
+              0.75,
+              0.45
+            ],
+            "width": 0.5,
+            "height": 0.1,
+            "color": "#EDF2F5",
+            "intensity": 6
+          },
+          {
+            "direction": [
+              0.85,
+              0.25,
+              0.2
+            ],
+            "width": 0.12,
+            "height": 0.55,
+            "color": "#B9CCDF",
+            "intensity": 2.4
+          },
+          {
+            "direction": [
+              0,
+              0.05,
+              1
+            ],
+            "width": 0.9,
+            "height": 0.7,
+            "color": "#CAD3DE",
+            "intensity": 1.25
+          }
+        ]
+      },
+      "key": {
+        "color": "#E5E8EB",
+        "intensity": 2.35,
+        "position": [
+          35,
+          95,
+          75
+        ],
+        "target": [
+          -24.0,
+          2.5,
+          28.0
+        ],
+        "shadow": {
+          "extent": 16,
+          "near": 50,
+          "far": 180,
+          "bias": -2.5e-05,
+          "normalBias": 0.012,
+          "mapSize": 2048
+        }
+      }
+    }
+  },
+  "blender": "4.3.2",
+  "engine": "Cycles CPU",
+  "samples": 256,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "denoising": false,
+  "practicalEmitterVisibility": [
+    {
+      "id": "grain-warm-workbench",
+      "camera": false,
+      "transmission": false,
+      "diffuse": true,
+      "glossy": true,
+      "shadow": true
+    },
+    {
+      "id": "grain-warm-review",
+      "camera": false,
+      "transmission": false,
+      "diffuse": true,
+      "glossy": true,
+      "shadow": true
+    },
+    {
+      "id": "near-left-warm-studio",
+      "camera": false,
+      "transmission": false,
+      "diffuse": true,
+      "glossy": true,
+      "shadow": true
+    },
+    {
+      "id": "upper-left-warm-studio",
+      "camera": false,
+      "transmission": false,
+      "diffuse": true,
+      "glossy": true,
+      "shadow": true
+    },
+    {
+      "id": "upper-right-warm-studio",
+      "camera": false,
+      "transmission": false,
+      "diffuse": true,
+      "glossy": true,
+      "shadow": true
+    },
+    {
+      "id": "near-right-warm-studio",
+      "camera": false,
+      "transmission": false,
+      "diffuse": true,
+      "glossy": true,
+      "shadow": true
+    }
+  ],
+  "output": "interior.jpg",
+  "bytes": 664901,
+  "sha256": "eb0fc8cdd80b8663a8b53180ad6d02caa1e356b577ca877391af5e1852c3056f",
+  "status": "rendered",
+  "visualAcceptance": "pending"
+}

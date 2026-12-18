@@ -1,0 +1,76 @@
+{
+  "format": "observatory-texture-build/v1",
+  "status": "failed",
+  "sourceCommit": "3843247160cd7261312b5dc03348876e47fa60f1",
+  "workingTreeChanged": true,
+  "python": "3.12.16",
+  "zlib": "1.3.2",
+  "blender": "4.3.2",
+  "encoder": {
+    "uri": "ktx",
+    "bytes": 2489680,
+    "sha256": "2028e023a18e827e66362a9e184052f40192566b10f92655a337e2eb8ea0829b",
+    "version": "4.4.2"
+  },
+  "inputs": {
+    "build.py": {
+      "uri": "build.py",
+      "bytes": 16951,
+      "sha256": "f8d66914f5ae5591b3a9d9e458b5ebbdb4960b432531969ce5e2ca4ac7a9571f"
+    },
+    "editable.py": {
+      "uri": "editable.py",
+      "bytes": 3835,
+      "sha256": "a0d0718bfae5fb61497db9dd2066736d8679efd87278cc228619895db9e15681"
+    },
+    "recipe.json": {
+      "uri": "recipe.json",
+      "bytes": 1655,
+      "sha256": "b3a3861577eea142146873f53ac5614c3d59f755342f53981a8c0f5b42aa72f2"
+    },
+    "encoder-toolchain.json": {
+      "uri": "encoder-toolchain.json",
+      "bytes": 3286,
+      "sha256": "392d71a12009c978444a890608e01f7220c0c3b5f76f7e88c6eeb4f3d9fc1f49"
+    }
+  },
+  "commands": [
+    {
+      "argv": [
+        "ktx",
+        "create",
+        "--encode",
+        "uastc",
+        "--uastc-quality",
+        "4",
+        "--zstd",
+        "18",
+        "--threads",
+        "1",
+        "--generate-mipmap",
+        "--mipmap-filter",
+        "lanczos4",
+        "--mipmap-wrap",
+        "wrap",
+        "--assign-texcoord-origin",
+        "top-left",
+        "--format",
+        "R8G8B8A8_SRGB",
+        "--assign-tf",
+        "srgb",
+        "--assign-primaries",
+        "bt709",
+        "textures/png/concrete-baseColor.png",
+        "textures/ktx2/concrete-baseColor.ktx2"
+      ],
+      "validation": {
+        "$schema": "https://schema.khronos.org/ktx/validate_v0.json",
+        "valid": true,
+        "messages": []
+      },
+      "exit": 0
+    }
+  ],
+  "outputs": [],
+  "error": "Command '['/workspace/scratch/b3e88b97904d/texture-tools/KTX-Software-4.4.2-Linux-x86_64/bin/ktx', 'create', '--encode', 'uastc', '--uastc-quality', '4', '--zstd', '18', '--threads', '1', '--generate-mipmap', '--mipmap-filter', 'lanczos4', '--mipmap-wrap', 'wrap', '--assign-texcoord-origin', 'top-left', '--format', 'R8G8B8A8_UNORM', '--assign-tf', 'linear', '--assign-primaries', 'none', '--normalize', '/workspace/scratch/b3e88b97904d/texture-build-02/payload/textures/png/concrete-normal.png', '/workspace/scratch/b3e88b97904d/texture-build-02/payload/textures/ktx2/concrete-normal.ktx2']' timed out after 180 seconds"
+}

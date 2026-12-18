@@ -1,0 +1,46 @@
+{
+  "family": "backroom_11_arena",
+  "root": "Root_backroom_11_arena",
+  "blender": "4.3.2",
+  "sourceSHA256": "54646dbd408a72cdb3e205888dc94abee243d8733bb5a49ef371206e694a9d16",
+  "fileSHA256": "ca2469c90cdb5f18f8f0763e7250a4e4d630118a778f29651cab0510b4f673c7",
+  "ports": {
+    "Anchor_ECON": {
+      "blenderMetres": [
+        0.0,
+        -3.2760000228881836,
+        0.6499999761581421
+      ],
+      "maxTransformError": 0.0,
+      "positionErrorMetres": 0.0
+    },
+    "Anchor_GOV": {
+      "blenderMetres": [
+        0.0,
+        0.8640000224113464,
+        4.574999809265137
+      ],
+      "maxTransformError": 0.0,
+      "positionErrorMetres": 0.0
+    },
+    "Anchor_IN": {
+      "blenderMetres": [
+        -4.320000171661377,
+        -0.5759999752044678,
+        1.9500000476837158
+      ],
+      "maxTransformError": 0.0,
+      "positionErrorMetres": 0.0
+    },
+    "Anchor_OUT": {
+      "blenderMetres": [
+        4.320000171661377,
+        -0.5759999752044678,
+        1.9500000476837158
+      ],
+      "maxTransformError": 0.0,
+      "positionErrorMetres": 0.0
+    }
+  },
+  "meshObjects": 152
+}

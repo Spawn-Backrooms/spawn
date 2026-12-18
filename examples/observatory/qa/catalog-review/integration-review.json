@@ -1,0 +1,125 @@
+{
+  "format": "spawn-catalog-integration-review/v1",
+  "status": "SOURCE_REVIEW_AND_LOCAL_VALIDATION_PASS; HOSTED_BROWSER_PENDING",
+  "baseCommit": "cfc341acdebaa52ec2af63dc41b40a72b345b8d3",
+  "inheritedCandidateTree": "344eb7c1b4d10f4649265e8703b0e9bb5be21fab",
+  "reviewScope": "Independent initial candidate review across export, gallery and mapping; integration reviewer inspected all follow-up repairs. Final production acceptance is excluded.",
+  "reviewers": [
+    "catalog_export_review",
+    "catalog_gallery_review",
+    "production_scope_audit",
+    "root integration reviewer"
+  ],
+  "authorshipBoundary": "Each specialist reported findings before authoring its scoped repair. Root independently inspected those diffs and validates their composition. The original inherited receipts retain their original source hashes.",
+  "sourceHashes": {
+    "authoring/catalog_work/build_catalog.py": "2ddb019b67d923095699c0dbd0fc5b27d151b067604a109e559f0fa7711b8288",
+    "authoring/catalog_work/common.py": "5102a86421448d90862bf55622a4354b760697f579bbd24f3aefc17ff1a22c99",
+    "authoring/catalog_work/families.py": "5f078a75faa894b48e3452589caa073a81563159db5e5e5f35eb387ce1c2dbb2",
+    "authoring/catalog_work/kits.py": "53b479fae97dc2f3db1567d11055c3f5bb864f70cf1383855bcfb75c90ef15f6",
+    "authoring/catalog_work/plan_catalog.mjs": "38e6f9f6d1671c63ba36b719881b795b222842ffd29a63442541d59c7cc73917",
+    "authoring/catalog-plan.v1.json": "32bc64c0f10734aeea2b06db95bf93b23ff75f485c4be3b4d62fee5d1fc4c4e8",
+    "authoring/blueprint-assets.v1.json": "d6e03ec2604af00ac8ed1c8bb2f43913a639b51c7e16f1e535fc6e8aa4ccc8ed",
+    "web/assets/catalog-v1/catalog.json": "3f3127642b0c004790f18978bf48c76621b128529eef6709276957551149ebbf",
+    "web/catalog/app.js": "59e657a2334fe03dfbb5b300d8497c85cf2734bd940304e637ad744c5a5fad33",
+    "web/catalog/loader.js": "c556fa5084971d1c786018dee93242e482d85741a19f10869cddd7af0ce10b11",
+    "web/catalog/blueprint-use.js": "43554de414db656d77d52630ce75dfd7aa912a2e9d7ee36b4a18a87346644e3b",
+    "web/catalog/blueprint-use.v1.json": "d36982f9f5f05c8b0cfb8824dec0a0d20e5729d9e4cb2562faae352fb781bdb1",
+    "web/catalog/pins.js": "b287f01a8546a6d30bbd4ab520da37e4ae4920aa57d2218f0375bbbe712bb5b6",
+    "scripts/check-catalog-assets.mjs": "ab394d8065e8ec44aec057a2079c7b3f83b21faa14f81d2d76d136562c2adc50",
+    "scripts/check-catalog-assets.test.mjs": "b15419a2328a132bfcc5663aee35df566b692df0235596686ff6e5fe2e0a8f23",
+    "scripts/check-catalog-mapping.mjs": "ca897c9024e9dc55af6f476df9411de9a55d32464dab50f29dd74d30aecd1698",
+    "scripts/check-catalog-mapping.test.mjs": "dfb769c91ae0b04dc19a9d883cc9fb2bf9612fc18b6a1d93a853e1fa9a60bacc",
+    "scripts/check-catalog-browser.mjs": "c5f19fbefd221176835ea334a1322aceb2bbbc770bd6435f9511c11e6e598a35",
+    "coverage/generate-world-coverage.mjs": "dd9125b2e2fb8fb4e4493dde3e15427d094cb0d2909a16471b61f187202f3734",
+    "coverage/sources.json": "71037ef275e4bf2d9d9874e1755ec62ed964a83596bb445603161b6ca43eae6d",
+    "coverage/world-coverage.json": "aa775ce48861790e3233d13fc58a00e27f64ed6fe8b96725d90216aad3205cc8",
+    "scripts/check-world-coverage.test.mjs": "9d3b51636765b7080a68b884106a985479c1862372dce886193923fe2603ee47",
+    "ownership/decisions.v1.json": "49a2d17024b68280f7557cc9c62ddb1112c833d7674f3f7c5c1fad2588bfc267"
+  },
+  "findings": [
+    {
+      "id": "CATALOG-MATERIAL-01",
+      "status": "resolved",
+      "behavior": "Reject material texture slots and unsupported material extensions under the material-factor profile.",
+      "negativeTest": "Original implementation failed all eight new regressions; corrected suite passed 22/22."
+    },
+    {
+      "id": "GALLERY-PARSE-01",
+      "status": "resolved",
+      "behavior": "Dispose failed renderer before exact-proof fallback; retain Front view and subsequent model selection.",
+      "negativeTest": "Original app retained viewer and hero proof; fixed app disposes it once and loads Front. Browser execution remains separate."
+    },
+    {
+      "id": "MAPPING-OPTIONAL-WORKFLOW-01",
+      "status": "resolved",
+      "behavior": "Preserve 22 explicit inputStepIds arrays, seven explicit empty inputs and 118 manualEvidence fields with exact property presence.",
+      "negativeTest": "Mapping and independent coverage source joins reject omitted, invented, reordered or substituted optional workflow data."
+    },
+    {
+      "id": "DECISION-REGISTER-01",
+      "status": "resolved",
+      "behavior": "Three proposed choices now exist in the authoritative 36-entry decision register."
+    }
+  ],
+  "candidateInventory": {
+    "sourceModels": 37,
+    "derivatives": 3,
+    "modelFiles": 120,
+    "proofRenders": 64,
+    "glbBytes": 40519964,
+    "productionApproved": false,
+    "installed": false
+  },
+  "rebuildEvidence": {
+    "tool": "Blender 4.3.2",
+    "models": [
+      "PORT_IN_ReceiptAirlock",
+      "derived_GRAIN_02_restoration"
+    ],
+    "lods": 6,
+    "rootRecheckedByteIdentity": true,
+    "receipt": "export-integration-review.json"
+  },
+  "packageGate": {
+    "status": "PASS",
+    "command": "node scripts/check.mjs --write-report",
+    "sourceAndDistributionTests": 273,
+    "groups": {
+      "catalogTests": 35,
+      "journeyTests": 34,
+      "atlasWorldTests": 27,
+      "worldContractTests": 81,
+      "worldCoverageTests": 55,
+      "assetContractTests": 36,
+      "httpPreview": 5
+    },
+    "evidence": "../package-validation.json",
+    "browserOrGpuClaim": false
+  },
+  "hostedBrowser": {
+    "status": "pending",
+    "requiredFunctionalGroups": 21,
+    "requiredModelLodRenders": 120
+  },
+  "limitations": [
+    "Candidate geometry and proposal mapping do not establish complete production interiors or accepted assets.",
+    "Material factors are delivered; KTX2 and texture codecs are unqualified.",
+    "No hardware GPU, physical device, formal accessibility or native live-source acceptance is asserted.",
+    "Tested source recipe conversion is distinct from arbitrary imported-assembly normalization."
+  ],
+  "coverage": {
+    "sourceFiles": 16,
+    "records": 1688,
+    "relations": 2714,
+    "openGaps": 8
+  },
+  "ownership": {
+    "classified_files": 526,
+    "path_rules": 26,
+    "decisions": 36,
+    "unresolved": 9,
+    "baseline_files": 148,
+    "baseline_commit": "edb8cf250ac7003b630d1f606ce3bcce4937f767",
+    "canonical_proposal": "pending-coordinator-acceptance"
+  }
+}

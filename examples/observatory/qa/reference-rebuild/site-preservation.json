@@ -1,0 +1,46 @@
+{
+  "format": "spawn-site-preservation/v1",
+  "status": "PASS",
+  "baselineSiteCommit": "646e59c44f2eca5d4d1b13d2661c2dac67a7955d",
+  "baselineFiles": 276,
+  "byteIdenticalRetainedFiles": 270,
+  "boundedChanges": [
+    {
+      "path": "atlas.html",
+      "before": "aa7ab4ea503375f208442b4157f6d0a3346719863a049bf75e0bb59d51bd186f",
+      "after": "64b1aff93777e9cd6263ea5f93bc4cfc3e35fb86eddd4c988f3ac377e0b29d03"
+    },
+    {
+      "path": "catalog.html",
+      "before": "f652c46b716a85a4c2e05e08b2a579a327876b45183bfc2308b1ce9f85218157",
+      "after": "f11953d6b52d076cd611734ba8dede69351599b93208d7b6d5f163e817aca4a9"
+    },
+    {
+      "path": "index.html",
+      "before": "268f1a3c2734939d4d190a7db355861d8af780eb523501802fe00c6b5d0bfafa",
+      "after": "6f23bb8d9630c0774595feef4842e9b90f40443a07a07218a7b5ee122ba664d7"
+    },
+    {
+      "path": "journey/app.js",
+      "before": "1b6b96842c1d34b928ecd69a23bf24945d821f250cf6fccd7303702f69ad2e3d",
+      "after": "c1da0d9abe91a42a39550c35266deeecce1ed07551126a948d2d4a573e50a2fc"
+    },
+    {
+      "path": "journey.html",
+      "before": "6329d54e6034af3cc29098a9544ce405bdd7784496356cb06897103968a8d156",
+      "after": "aba7f4bbfd57e4af70cc0d474424bb3e760b7ac8e434b55ea954a24459c2a3fc"
+    },
+    {
+      "path": "progress.html",
+      "before": "b3f9213481506c61c05c98ed7eba6708eab47aed8d7236a84f25f0a597487a98",
+      "after": "bc0219db2ec460efaae3ca7c7e196b6860f817aa01b3e403a15d4f48b9cde9c1"
+    }
+  ],
+  "changeScopes": {
+    "html": "Additive comparison navigation and dated progress entry",
+    "journey/app.js": "Exact public 1be701b92a1f47d75c5a20dbbc77e60d136815cd cached-Back/focus correction"
+  },
+  "originalMasterBytes": 21328124,
+  "approvedReferences": "exact original bytes in both retained and comparison paths",
+  "scope": "File preservation only; browser behavior is qualified separately."
+}

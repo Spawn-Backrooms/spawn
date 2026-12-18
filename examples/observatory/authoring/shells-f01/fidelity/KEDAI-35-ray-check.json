@@ -1,0 +1,22 @@
+{
+  "room": "KEDAI-35",
+  "site": "F01-05-03",
+  "public_library_sha256": "122605440f265d2f7d7223b347725b0a09c9eecd9ee63f2d87f5b6846529665c",
+  "axis_from_front": "-X",
+  "ray_grid": [
+    301,
+    181
+  ],
+  "largest_enclosed_no_hit_count": 4454,
+  "normalized_front_box_left_bottom_right_top": [
+    0.2558,
+    0.2044,
+    0.4884,
+    0.5691
+  ],
+  "estimated_opening_width_m": 1.4148037882459696,
+  "estimated_opening_height_m": 1.3328305780654925,
+  "depth_crossed_without_a_hit_m": 6.013677031013992,
+  "reverse_3x3_rays_that_hit_any_surface": 0,
+  "recheck_from_back_samples": 9
+}

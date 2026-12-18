@@ -1,0 +1,951 @@
+{
+  "format": "spawn-production-pack-review/v1",
+  "reviewDate": "2026-12-06",
+  "scope": "Source inventory, representative visual review, bounded synthetic reproductions, offline syntax/link/schema checks and static runtime inspection. Not a production gate.",
+  "source": {
+    "manifest": "../production-pack/v2.0/import-manifest.json",
+    "archiveSHA256": "12bda69c46c555cb7c5cc3e3b22017987639e0a29068d30a4dc7402cdef2ea9f",
+    "listedHashesMatchedAtImport": 67,
+    "listedHashesRecheckedAfterReview": 67,
+    "retainedFiles": 66,
+    "excludedPythonCaches": 2
+  },
+  "supply": {
+    "extension_counts": {
+      ".md": 6,
+      ".txt": 1,
+      ".xlsx": 1,
+      ".csv": 1,
+      ".json": 3,
+      ".ts": 2,
+      ".py": 2,
+      ".sh": 1,
+      ".png": 47,
+      ".toml": 1,
+      ".rs": 1,
+      ".pyc": 2
+    },
+    "png_total": 47,
+    "png_coverage": [
+      {
+        "kind": "world lookdev masters",
+        "count": 6,
+        "meaning": "Mood/composition and effect references; not runtime asset files."
+      },
+      {
+        "kind": "full turnaround sheets",
+        "count": 8,
+        "meaning": "Six room/variant sheets, a ports kit sheet, and an agents/firewall sheet."
+      },
+      {
+        "kind": "cropped source images",
+        "count": 32,
+        "meaning": "Twenty-four views from six room/variant sheets plus four port crops and four agents/firewall crops. These repeat the sheet content and are not 32 independent finished assets."
+      },
+      {
+        "kind": "trim layout guide",
+        "count": 1,
+        "meaning": "A labeled UV/material blueprint, not four finished albedo/normal/ORM/emissive texture sets."
+      }
+    ],
+    "finished_asset_extensions_present": [],
+    "finished_asset_extensions_checked": [
+      ".glb",
+      ".gltf",
+      ".blend",
+      ".ktx2",
+      ".wasm"
+    ],
+    "missing_deliverables": [
+      "Reconstructed/exported geometry and LOD0/1/2 artifacts for the 37 catalog entries.",
+      "Finished PBR maps, authored UVs and four KTX2 trim sets; there is a layout guide only.",
+      "Asset-bound provenance, source hashes, licenses/rights and reconstruction/export tool versions.",
+      "Actual socket, animation, collision, material, LOD, decoder and render validation reports from produced assets.",
+      "Device/browser/resolution-specific FPS, frame-time, memory and fallback qualification runs.",
+      "A complete commissioning-to-delivery task, contribution integration, review decision, method transfer/evaluation, failure/recovery and economic reconciliation fixture.",
+      "Viewer-scoped live event/data contracts and authoritative admission/action integration."
+    ]
+  },
+  "catalogue": {
+    "source": "01-3D-ART-AND-MODELING/asset-catalog.csv",
+    "actual_rows": 37,
+    "title_count": 36,
+    "tiers": {
+      "Tier1_Kit": 12,
+      "Tier2_District": 11,
+      "Tier3_Native": 11,
+      "Tier3_Launchpad": 3
+    },
+    "gate_targets": {
+      "Gate2": 5,
+      "Gate3": 11,
+      "Gate4": 21
+    },
+    "turnaround_status_counts": {
+      "READY_asset-07": 3,
+      "PROMPT_READY": 12,
+      "READY_asset-08": 2,
+      "READY_asset-01": 1,
+      "READY_asset-02": 1,
+      "READY_asset-03": 1,
+      "READY_asset-04": 1,
+      "READY_asset-05": 1,
+      "READY_asset-06": 1,
+      "BASE_asset-03": 2,
+      "BASE_asset-01": 3,
+      "BASE_asset-04": 2,
+      "BASE_asset-07": 2,
+      "BASE_asset-05": 1,
+      "CUSTOM_HERO": 1,
+      "GATE4_SPEC": 3
+    },
+    "sheet_ready_rows": 11,
+    "sheet_ready_is_not_build_ready": true,
+    "district_coverage": {
+      "with_four_view_sheet": [
+        "workshop",
+        "commerce",
+        "cinema",
+        "research",
+        "simulation"
+      ],
+      "additional_variant_with_sheet": "private vault",
+      "prompt_only": [
+        "acoustic",
+        "amphitheater",
+        "galley",
+        "observatory",
+        "arena"
+      ]
+    },
+    "native_coverage": "Ten native entries reuse base-sheet references; The Backrooms is CUSTOM_HERO. No dedicated native hero geometry or dedicated native turnaround set is delivered.",
+    "launchpad_coverage": "META-00, ANTHROPIC-00 and TTWO-00 are GATE4_SPEC entries only; no launchpad geometry or finished reference sheets are supplied.",
+    "gate3_missing_reference_sheets": [
+      {
+        "asset_id": "kit_protocol_v2_hardware",
+        "status": "GATE_3_BLOCKER",
+        "content": [
+          "Upgraded ECON manifold",
+          "ExchangeBrief capsule",
+          "Method cartridge",
+          "Three-state stasis pod"
+        ]
+      },
+      {
+        "asset_id": "backroom_grain02_restoration",
+        "status": "GATE_3_VERTICAL_SLICE",
+        "content": [
+          "Restoration room with optical table, gantry, archive and steward console"
+        ]
+      },
+      {
+        "asset_id": "kit_workspace_interior_units",
+        "status": "GATE_3_VERTICAL_SLICE",
+        "content": [
+          "Steward console",
+          "Four-step stage track and evidence gate",
+          "Bounty pylon",
+          "Upgraded GOV crown"
+        ]
+      }
+    ],
+    "inconsistencies": [
+      {
+        "kind": "count",
+        "detail": "CSV and tracker/dashboard represent 37 entries; specification titles and QA Gate 4 prose still say 36.",
+        "resolution": "Use a generated count from the catalog and distinguish 12 kit entries, 10 district families, one private variant, 11 native entries and three launchpads."
+      },
+      {
+        "kind": "reference",
+        "detail": "native_ECHO_19 and native_CHAR_67 have BASE_asset-07, but supplied asset-07 is the exchange-ports kit. Acoustic backroom_07 has prompt only.",
+        "resolution": "Replace overloaded numeric source tokens with explicit source path/asset ID mappings and mark acoustic-dependent native variants as awaiting source reconstruction."
+      },
+      {
+        "kind": "scope",
+        "detail": "Start brief asks for two missing Gate 3 turnarounds while prompts JSON supplies three Gate 3 sheets, including the workspace interior kit.",
+        "resolution": "Track all three pending sheets and their individual deliverables."
+      },
+      {
+        "kind": "identity",
+        "detail": "Five manifest room IDs are not five additional catalog geometry entries. Several reuse base families; GRAIN-02 is a named restoration variant mapped to workshop.",
+        "resolution": "Track room identity, family, visual variant and physical asset version separately; do not count instanced room identity as produced geometry."
+      }
+    ]
+  },
+  "gateClaimsAndEvidence": {
+    "sources": [
+      "05-EMPIRICAL-QA-AND-GOVERNANCE/05-EMPIRICAL-QA-AND-STAGE-GATES.md",
+      "05-EMPIRICAL-QA-AND-GOVERNANCE/stage-gates-tracker.xlsx"
+    ],
+    "reported_statuses": {
+      "Gate 1": "PASSED",
+      "Gate 2": "PASSED",
+      "Gate 3": "IN_PROGRESS",
+      "Gate 4": "LOCKED",
+      "Gate 5": "LOCKED",
+      "Gate 6": "LOCKED"
+    },
+    "observed_asset_statuses": {
+      "PENDING_BUILD": 16,
+      "QUEUED_GATE4": 21,
+      "PASS": 0
+    },
+    "gate3_socket_statuses": {
+      "GRAIN-02": "PENDING",
+      "SPLICE-01": "PENDING",
+      "CLIPS-00": "PENDING",
+      "VAULT-PRIV-01": "PENDING",
+      "FORK-COLD-01": "PENDING"
+    },
+    "gate1_assessment": "A design/architecture assertion. No supplied state-by-state canonical mapping or recorded approval establishes the claimed 100% mapping or locked stack.",
+    "gate2_assessment": "Specifications and scripts are supplied, but no finished kit/trim artifacts or recorded command results establish the claimed verification. Treat PASSED as imported source metadata pending reproducible review.",
+    "gate3_assessment": "Criteria and fixtures are present; no supplied finished five-room runtime, socket pass, measured 1,000-instance/5-hero run or cross-browser qualification establishes completion.",
+    "gates4_6_assessment": "Proposed future exit criteria with LOCKED states; no completion receipts supplied.",
+    "spreadsheet_formula_limit": "Dashboard counts, poly budgets and trim budget formulas derive from planned rows and estimates. Relevant formula cells have no cached results in the archive. They are not measured asset metrics or signed run results.",
+    "trim_estimates_mb": [
+      11.5,
+      11.5,
+      4.2,
+      6.8
+    ],
+    "trim_estimate_total_mb": 34.0,
+    "trim_measurement_proven": false,
+    "missing_evidence_fields": [
+      "Exact revision/asset hashes",
+      "Tool and decoder versions",
+      "Command and stdout/stderr artifact links",
+      "Device/GPU/OS/browser versions",
+      "Viewport/resolution/DPR and workload",
+      "Measured percentile frame times and peak memory",
+      "Fallback and GPU-loss results",
+      "Named reviewer, timestamp and explicit sign-off"
+    ],
+    "recommended_representation": "Keep imported claimed status and independently verified status separate. Unverified PASSED values must not unlock downstream production claims."
+  },
+  "executedChecks": {
+    "environment": {
+      "node": "v24.22.3",
+      "python": "3.12.16",
+      "blender": "4.3.2",
+      "installedThree": "0.180.0"
+    },
+    "typescript": {
+      "node": "v24.22.3",
+      "dependency": "0.180.0",
+      "checks": [
+        {
+          "file": "webgpu-world-bootstrap.ts",
+          "typescript_stripped_syntax": "pass",
+          "meaning": "syntax and import-link check only; no browser or shader execution",
+          "r180_import_link": "fail",
+          "error": "The requested module 'three/tsl' does not provide an export named 'bloom'"
+        },
+        {
+          "file": "tsl-backroom-materials.ts",
+          "typescript_stripped_syntax": "pass",
+          "meaning": "syntax and import-link check only; no browser or shader execution",
+          "r180_import_link": "pass"
+        }
+      ],
+      "baseline_exports": {
+        "RenderPipeline": false,
+        "PostProcessing": true,
+        "WebGLRenderer": false,
+        "bloom_from_three_tsl": false,
+        "pass": true
+      }
+    },
+    "schema": {
+      "schema_meta_validation": "pass",
+      "version_pattern_matches_2_0_0": true,
+      "supplied_manifest_validation": [
+        {
+          "id": "GRAIN-02",
+          "valid": true
+        },
+        {
+          "id": "SPLICE-01",
+          "valid": true
+        },
+        {
+          "id": "CLIPS-00",
+          "valid": true
+        },
+        {
+          "id": "VAULT-PRIV-01",
+          "valid": true
+        },
+        {
+          "id": "FORK-COLD-01",
+          "valid": true
+        }
+      ],
+      "semantic_counterexample": {
+        "input_change": {
+          "visibility": "cold_boot",
+          "state.a_live_empty": false,
+          "state.t_bind_days": -1
+        },
+        "accepted_by_original_schema": true
+      },
+      "missing_referenced_lod_paths": [
+        "assets/rooms/GRAIN-02_lod0.glb",
+        "assets/rooms/GRAIN-02_lod1.glb",
+        "assets/rooms/GRAIN-02_lod2.glb",
+        "assets/rooms/SPLICE-01_lod0.glb",
+        "assets/rooms/SPLICE-01_lod1.glb",
+        "assets/rooms/SPLICE-01_lod2.glb",
+        "assets/rooms/CLIPS-00_lod0.glb",
+        "assets/rooms/CLIPS-00_lod1.glb",
+        "assets/rooms/CLIPS-00_lod2.glb",
+        "assets/rooms/VAULT-PRIV-01_lod0.glb",
+        "assets/rooms/VAULT-PRIV-01_lod1.glb",
+        "assets/rooms/VAULT-PRIV-01_lod2.glb",
+        "assets/rooms/FORK-COLD-01_lod0.glb",
+        "assets/rooms/FORK-COLD-01_lod1.glb",
+        "assets/rooms/FORK-COLD-01_lod2.glb"
+      ]
+    },
+    "suppliedPythonValidator": [
+      {
+        "name": "missing_structural_nodes_and_geometry",
+        "expected": "Reject room lacking Shell_Exterior, Interior_Static, BlastShutter_Front, Colliders_Raycast and geometry.",
+        "exit_code": 0,
+        "sha256": "d2b09e20938d9f9f8ae547686e21cf223c3c963a1f10aabdc5334b0c6c4e0212",
+        "bytes": 344
+      },
+      {
+        "name": "json_chunk_length_overruns_file",
+        "expected": "Reject JSON chunk whose declared length extends beyond the complete GLB.",
+        "exit_code": 0,
+        "sha256": "d68805657a3bc927d52252d298734d0827a3d1d7b8b0f7a7daa6ca9f24e38b3c",
+        "bytes": 344
+      },
+      {
+        "name": "unparsed_trailing_bytes",
+        "expected": "Reject incomplete trailing chunk header.",
+        "exit_code": 0,
+        "sha256": "a2e162c0c21e6d1eaa90676c82ae42a3f5b51b264732d8b0c1c5f7885bc61ddd",
+        "bytes": 348
+      },
+      {
+        "name": "ancestor_transform_socket_drift",
+        "expected": "Reject sockets displaced 10 m in room-root coordinates by their parent transform.",
+        "exit_code": 0,
+        "sha256": "65afd1cfe2719ffd5cbc70b8ee7a9f58fd702f13d0819f0db58c59c8c5e93021",
+        "bytes": 408
+      },
+      {
+        "name": "matrix_encoded_correct_socket_positions",
+        "expected": "Accept the four correctly positioned sockets encoded as equivalent glTF matrices; structure is a separate rule.",
+        "exit_code": 1,
+        "sha256": "a870dac9939ff675693f7d2fc8b94a2fb328ef8f98849b70ccb29ddd560afc89",
+        "bytes": 428
+      },
+      {
+        "name": "nonfinite_socket_coordinate",
+        "expected": "Reject nonstandard JSON NaN and nonfinite transform values.",
+        "exit_code": 0,
+        "sha256": "781a8543ff577fd97d1a4322298619986b6b9b449000e9b36369251554827746",
+        "bytes": 344
+      },
+      {
+        "name": "ktx2_extension_label_without_ktx2_payload",
+        "expected": "Reject required-KTX2 production textures that are only a PNG with no BasisU texture extension or KTX2 payload.",
+        "exit_code": 0,
+        "sha256": "b3a288f1ae3d65727ea28de031b003d23aae9b1b67cab35908edfbd9013e9a31",
+        "bytes": 548
+      },
+      {
+        "name": "overbudget_triangle_strip",
+        "expected": "Reject or count 80,001 triangle-strip triangles against the LOD0 cap of 80,000; do not report zero.",
+        "exit_code": 0,
+        "sha256": "7f100b4b14141c9cf19edf143504a1a593ebd9809923f3fb9375de6b832a8f0d",
+        "bytes": 960704
+      },
+      {
+        "name": "incomplete_triangle_list",
+        "expected": "Reject a triangle list with four vertices instead of rounding its count down.",
+        "exit_code": 0,
+        "sha256": "514e9de2a1c4e33b3653192648dcb9b0e23f4d7a0301719182a7392200acda56",
+        "bytes": 704
+      },
+      {
+        "name": "manifest_without_room_argument",
+        "expected": "Reject incomplete manifest/room argument pairing rather than skipping socket validation.",
+        "exit_code": 0,
+        "sha256": "d52ea15ab28b6a8dbc5a7623dd23c044eaa0f6460322c22030cc6b976e365637",
+        "bytes": 48
+      }
+    ],
+    "suppliedBlenderAssembly": [
+      {
+        "case": "parented_cube",
+        "input": "Cube below a parent translated +10 on X",
+        "observedWorldCenterX": -16,
+        "expectedWorldCenterX": 0,
+        "underDeclaredRoot": false
+      },
+      {
+        "case": "lod_caps",
+        "sourceTriangles": 80000,
+        "measuredLOD1Triangles": 19199,
+        "measuredLOD2Triangles": 3999,
+        "pairedValidatorCaps": {
+          "lod1": 16000,
+          "lod2": 3000
+        },
+        "pairedValidatorResult": "Both rejected"
+      }
+    ]
+  },
+  "assetFindings": [
+    {
+      "key": "ASSET-01",
+      "severity": "high",
+      "title": "Malformed GLB chunks are accepted as production compliant",
+      "source": "02-BLENDER-AND-ASSET-PIPELINE/validate_glb_ci.py",
+      "lines": [
+        17,
+        31
+      ],
+      "detail": "The parser slices the first JSON chunk without verifying its declared range or alignment and never walks later chunks. A JSON length extending 4,096 bytes beyond the file and four stray trailing bytes both return exit 0. Python JSON parsing also admits NaN; its nonfinite socket drift comparison returns false and passes.",
+      "verification": "Executed synthetic reproduction; source left unchanged",
+      "implementation_issues": [
+        843,
+        810
+      ],
+      "status": "Geometry-profile guard added; broader pipeline qualification remains open"
+    },
+    {
+      "key": "ASSET-02",
+      "severity": "high",
+      "title": "Socket validation ignores hierarchy and matrix transforms",
+      "source": "02-BLENDER-AND-ASSET-PIPELINE/validate_glb_ci.py",
+      "lines": [
+        52,
+        73
+      ],
+      "detail": "A parent translating all four anchors by 10 m passes. Equivalent correct matrix-encoded anchors fail because only local translation is read. Name-map overwrites also erase duplicate names and no selected-root reachability is checked.",
+      "verification": "Executed synthetic reproduction; source left unchanged",
+      "implementation_issues": [
+        843,
+        810
+      ],
+      "status": "Geometry-profile guard added; broader pipeline qualification remains open"
+    },
+    {
+      "key": "ASSET-03",
+      "severity": "high",
+      "title": "Triangle counts silently omit valid primitive modes and floor malformed lists",
+      "source": "02-BLENDER-AND-ASSET-PIPELINE/validate_glb_ci.py",
+      "lines": [
+        34,
+        46
+      ],
+      "detail": "A valid primitive with 80,003 strip vertices (80,001 triangles) reports zero and passes LOD0. A four-vertex TRIANGLES list reports one triangle and passes. Counting meshes once also does not represent repeated scene-node instances.",
+      "verification": "Executed synthetic reproduction; source left unchanged",
+      "implementation_issues": [
+        843,
+        810
+      ],
+      "status": "Geometry-profile guard added; broader pipeline qualification remains open"
+    },
+    {
+      "key": "ASSET-04",
+      "severity": "high",
+      "title": "Production gate banner is emitted without structural or complete argument checks",
+      "source": "02-BLENDER-AND-ASSET-PIPELINE/validate_glb_ci.py",
+      "lines": [
+        58,
+        97
+      ],
+      "detail": "Root plus four sockets with no shell, interior, shutter, collider or geometry passes. Supplying a manifest without the optional room argument silently skips all socket validation and passes a nodes-free GLB. The structural checks promised by the docstring/spec are absent.",
+      "verification": "Executed synthetic reproduction; source left unchanged",
+      "implementation_issues": [
+        843,
+        810
+      ],
+      "status": "Geometry-profile guard added; broader pipeline qualification remains open"
+    },
+    {
+      "key": "ASSET-05",
+      "severity": "medium",
+      "title": "KTX2 check trusts an extension label and does not inspect compressed texture data",
+      "source": "02-BLENDER-AND-ASSET-PIPELINE/validate_glb_ci.py",
+      "lines": [
+        75,
+        77
+      ],
+      "detail": "A GLB whose only texture is PNG passes --require-ktx2 after merely adding KHR_texture_basisu to extensionsUsed. No BasisU texture source or KTX2 bytes are verified. Draco compliance stated in the docstring is not checked anywhere.",
+      "verification": "Executed synthetic reproduction; source left unchanged",
+      "implementation_issues": [
+        843,
+        810
+      ],
+      "status": "Open; supplied source preserved"
+    },
+    {
+      "key": "ASSET-06",
+      "severity": "high",
+      "title": "Assembly normalization mixes world-space bounds with local object transforms",
+      "source": "02-BLENDER-AND-ASSET-PIPELINE/assemble_and_validate_glb.py",
+      "lines": [
+        46,
+        80
+      ],
+      "detail": "In Blender 4.3.2 a cube under a parent translated +10 m is normalized to world center X=-16 m instead of zero and remains outside Root_GRAIN-02. The function subtracts a world-space center from local locations and parents only previously unparented meshes.",
+      "verification": "Executed synthetic reproduction; source left unchanged",
+      "implementation_issues": [
+        843,
+        810
+      ],
+      "status": "Open; supplied source preserved"
+    },
+    {
+      "key": "ASSET-07",
+      "severity": "medium",
+      "title": "Exported LOD ratios exceed the paired validator budgets",
+      "source": "02-BLENDER-AND-ASSET-PIPELINE/assemble_and_validate_glb.py",
+      "lines": [
+        18,
+        18
+      ],
+      "detail": "The actual source exporter on an 80,000-triangle synthetic grid produced LOD1=19,199 and LOD2=3,999. Its own paired validator rejected them against 16,000 and 3,000 caps. Asset-specific catalog limits are also lower than the global validator caps in many rows.",
+      "verification": "Executed synthetic reproduction; source left unchanged",
+      "implementation_issues": [
+        843,
+        810
+      ],
+      "status": "Open; supplied source preserved"
+    },
+    {
+      "key": "ASSET-08",
+      "severity": "medium",
+      "title": "Optimizer is unpinned and applies ETC1S to every base-color texture, contrary to copper specification",
+      "source": "02-BLENDER-AND-ASSET-PIPELINE/optimize-ktx2.sh",
+      "lines": [
+        10,
+        26
+      ],
+      "detail": "Repeated npx @gltf-transform/cli calls have no version/lockfile pin or installed-tool prerequisite. The UASTC step omits baseColorTexture; the ETC1S step targets all baseColorTexture slots, including the copper albedo that the adjacent spec requires to stay UASTC. No output validation or measured error bound supports the quantization comment.",
+      "verification": "static source inspection; optimizer deliberately not executed",
+      "implementation_issues": [
+        843,
+        810
+      ],
+      "status": "Open; supplied source preserved"
+    },
+    {
+      "key": "ASSET-09",
+      "severity": "medium",
+      "title": "Room schema permits unusable bounds and empty asset paths; collection envelope has no supplied schema",
+      "source": "04-RUST-WASM-AND-PROTOCOL/schemas/RoomManifest.schema.json",
+      "lines": [
+        123,
+        193
+      ],
+      "detail": "The schema itself is valid and all five supplied room objects pass it. It also accepts bounds [0,-1,0] and empty LOD paths. Applying this single-room schema directly to the supplied rooms envelope yields eight missing-field errors: collection validation must explicitly validate each room and uniqueness/references. All 15 declared LOD files are absent from this source pack.",
+      "verification": "Executed synthetic reproduction; source left unchanged",
+      "implementation_issues": [
+        828,
+        842,
+        843
+      ],
+      "status": "Open; supplied source preserved"
+    }
+  ],
+  "runtimeFindings": [
+    {
+      "id": "RT01",
+      "title": "Runtime source is not a closed, runnable frontend package",
+      "evidence": [
+        {
+          "file": "03-WEBGPU-THREEJS-FRONTEND/03-WEBGPU-THREEJS-TSL-SPEC.md",
+          "start_line": 4,
+          "end_line": 12
+        },
+        {
+          "file": "04-RUST-WASM-AND-PROTOCOL/spawn-world-core/Cargo.toml",
+          "start_line": 1,
+          "end_line": 11
+        },
+        {
+          "file": "04-RUST-WASM-AND-PROTOCOL/04-RUST-WASM-AND-PROTOCOL-SPEC.md",
+          "start_line": 16,
+          "end_line": 22
+        }
+      ],
+      "observed": "The archive contains a real Rust crate (Cargo.toml and src/lib.rs) and two exported TypeScript helper modules. It has no package.json, TS configuration, frontend entry point, dependency lockfile, Rust toolchain pin, Cargo.lock, generated WASM/JS glue, GLB or KTX2 binary. All 15 GLB paths referenced by the five-room manifest are absent from the supplied pack. Rust declares wasm-bindgen=\"0.2\"; the frontend merely names r187+ in prose.",
+      "impact": "This is implementation starter source and an authoring specification, not evidence of a buildable/deployed world or complete production pipeline. React, Vite and Solana are target-stack names, not implemented integrations.",
+      "required_action": "Record source ownership and exact dependency/toolchain pins, supply a runnable host and reproducible build, and qualify supplied/derived assets separately. Do not replace the preserved viewer with this directory.",
+      "verification": "File inventory and manifest-path checks executed offline.",
+      "related_specs": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/826",
+        "https://github.com/Spawn-Backrooms/spawn/issues/827",
+        "https://github.com/Spawn-Backrooms/spawn/issues/843",
+        "https://github.com/Spawn-Backrooms/spawn/issues/845",
+        "https://github.com/Spawn-Backrooms/spawn/issues/840"
+      ],
+      "status": "Open; supplied reference is not integrated into the runtime"
+    },
+    {
+      "id": "RT02",
+      "title": "Bootstrap does not link against the preserved Three.js r180 dependency",
+      "evidence": [
+        {
+          "file": "03-WEBGPU-THREEJS-FRONTEND/webgpu-world-bootstrap.ts",
+          "start_line": 1,
+          "end_line": 6
+        },
+        {
+          "file": "03-WEBGPU-THREEJS-FRONTEND/webgpu-world-bootstrap.ts",
+          "start_line": 52,
+          "end_line": 71
+        }
+      ],
+      "observed": "Both TS files parse after Node type stripping. An actual module-link check against locally installed three@0.180.0 fails for bootstrap: three/tsl does not export bloom. That dependency also exports PostProcessing rather than RenderPipeline, and does not export WebGLRenderer from three/webgpu. The materials helper links against r180.",
+      "impact": "The bootstrap cannot be dropped into the retained dependency graph. This test does not establish whether an unspecified r187+ environment works. The WebGLRenderer cast is also not supported by the inspected r180 namespace; no full TypeScript type check was available.",
+      "required_action": "Retain r180 baseline; treat migration as an isolated measured candidate with exact pinned imports/types, API adaptation and device qualification.",
+      "verification": "Node v24.22.3 type stripping, VM syntax parsing and module linking executed; no browser, shader compilation or GPU rendering executed. Results are retained in this receipt at executedChecks.typescript.",
+      "related_specs": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/826",
+        "https://github.com/Spawn-Backrooms/spawn/issues/845",
+        "https://github.com/Spawn-Backrooms/spawn/issues/852"
+      ],
+      "status": "Open; supplied reference is not integrated into the runtime"
+    },
+    {
+      "id": "RT03",
+      "title": "The claimed matrix/state WASM bridge is not implemented",
+      "evidence": [
+        {
+          "file": "03-WEBGPU-THREEJS-FRONTEND/03-WEBGPU-THREEJS-TSL-SPEC.md",
+          "start_line": 10,
+          "end_line": 12
+        },
+        {
+          "file": "04-RUST-WASM-AND-PROTOCOL/04-RUST-WASM-AND-PROTOCOL-SPEC.md",
+          "start_line": 9,
+          "end_line": 10
+        },
+        {
+          "file": "04-RUST-WASM-AND-PROTOCOL/spawn-world-core/src/lib.rs",
+          "start_line": 90,
+          "end_line": 116
+        },
+        {
+          "file": "03-WEBGPU-THREEJS-FRONTEND/tsl-backroom-materials.ts",
+          "start_line": 26,
+          "end_line": 49
+        }
+      ],
+      "observed": "The specification promises 4x4 matrices plus state vectors in a persistent zero-GC linear-memory view. The only generator allocates a new Vec and emits six floats per room: x,y,z,rotation,archetype,cluster. There is no matrix output, state buffer, stable memory-view API, dirty-chunk update, JS bridge or stable room-ID mapping. cluster_count.max(3) permits three clusters despite the 5+ specification; archetypes are random numeric 0..10 with no catalog mapping. The documented state-vector order also differs from the shader attribute order.",
+      "impact": "Neither InstancedMesh.instanceMatrix nor aRoomState can consume this output as documented. Deterministic coordinates alone cannot preserve authoritative room identity, layout revisions or dynamic state.",
+      "required_action": "Define a bounded identity-keyed layout/instance ABI under D01/X04; separately implement/measure any matrix packing and buffer-residency optimization.",
+      "verification": "Static inspection; Rust/WASM toolchain was unavailable.",
+      "related_specs": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/828",
+        "https://github.com/Spawn-Backrooms/spawn/issues/844",
+        "https://github.com/Spawn-Backrooms/spawn/issues/845"
+      ],
+      "status": "Open; supplied reference is not integrated into the runtime"
+    },
+    {
+      "id": "RT04",
+      "title": "Liquidity and conservation helpers accept incomplete horizons and unchecked overflow",
+      "evidence": [
+        {
+          "file": "04-RUST-WASM-AND-PROTOCOL/spawn-world-core/src/lib.rs",
+          "start_line": 39,
+          "end_line": 71
+        }
+      ],
+      "observed": "compute_t_bind uses min(inflow length, obligation length), silently ignoring later entries and returning 0 as solvent-through-horizon. For example, reserves=100, inflows=[0], obligations=[0,150] omits the second obligation instead of rejecting incomplete inputs. i64 sums/subtractions/additions are unchecked. With normal release overflow behavior, conservation inflows=[i64::MAX,i64::MAX], outflows=[0,0], deltas=[-1,-1] can wrap both totals to -2 and report true; debug overflow checks can instead panic. Return values also carry no period/calendar basis, asset, scale, reporting perimeter or source completeness.",
+      "impact": "These arithmetic checks cannot safely act as authoritative custody/solvency validation. The schema calls the result t_bind_days while the kernel returns a generic 1-indexed period, including monthly test vectors.",
+      "required_action": "Reject unequal/incomplete horizons; use checked/wider arithmetic and explicit structured errors; preserve native units, reporting perimeter, period dates and unknown/completeness states in D07/D12 projections. Keep examples synthetic until qualified.",
+      "verification": "Counterexamples derived directly from code; no Rust executable was available, so these were not reported as executed Rust tests.",
+      "related_specs": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/834",
+        "https://github.com/Spawn-Backrooms/spawn/issues/839",
+        "https://github.com/Spawn-Backrooms/spawn/issues/857",
+        "https://github.com/Spawn-Backrooms/spawn/issues/858"
+      ],
+      "status": "Open; supplied reference is not integrated into the runtime"
+    },
+    {
+      "id": "RT05",
+      "title": "RoomManifest is an authored fixture format, not the D01 live world contract",
+      "evidence": [
+        {
+          "file": "04-RUST-WASM-AND-PROTOCOL/schemas/RoomManifest.schema.json",
+          "start_line": 52,
+          "end_line": 99
+        },
+        {
+          "file": "04-RUST-WASM-AND-PROTOCOL/schemas/RoomManifest.schema.json",
+          "start_line": 195,
+          "end_line": 233
+        },
+        {
+          "file": "04-RUST-WASM-AND-PROTOCOL/schemas/vertical-slice-gate3-manifests.json"
+        }
+      ],
+      "observed": "The schema and all five supplied manifests pass Draft 2020-12 structural validation; the schema-version regex is valid. It nevertheless accepts visibility=cold_boot together with a_live_empty=false, and a negative t_bind_days. Visibility mixes owned/public/private with lifecycle cold_boot. Economic/activity fields lack independent unknown, stale, redacted, provenance, scope and completeness axes; edges mix observed/proposed work with blocked_transitive_test and omit authoritative original/source coordinates.",
+      "impact": "Static fixture flags could be mistaken for permissions, live state or custody facts. The currently required booleans/numbers cannot express D01/D12 unavailable evidence or replay correction semantics.",
+      "required_action": "Keep this as an explicitly labeled fixture/asset input or map it into the shared versioned D01 projection. Separate lifecycle, viewer relationship, disclosure and authority; add source-backed typed relations rather than maintaining a competing state model.",
+      "verification": "Executed jsonschema validation and an in-memory contradictory-state acceptance check against the unchanged original schema. Results are retained in this receipt at executedChecks.schema.",
+      "related_specs": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/828",
+        "https://github.com/Spawn-Backrooms/spawn/issues/829",
+        "https://github.com/Spawn-Backrooms/spawn/issues/831",
+        "https://github.com/Spawn-Backrooms/spawn/issues/839"
+      ],
+      "status": "Open; supplied reference is not integrated into the runtime"
+    },
+    {
+      "id": "RT06",
+      "title": "Boolean predicate helpers do not implement protocol authority or historical replay",
+      "evidence": [
+        {
+          "file": "04-RUST-WASM-AND-PROTOCOL/spawn-world-core/src/lib.rs",
+          "start_line": 3,
+          "end_line": 37
+        },
+        {
+          "file": "04-RUST-WASM-AND-PROTOCOL/spawn-world-core/src/lib.rs",
+          "start_line": 119,
+          "end_line": 156
+        }
+      ],
+      "observed": "verify_direct_edge trusts caller-supplied permission/resolve/admit booleans; verify_fork_cold_boot trusts caller-supplied digest/transform assertions and a count. ForkRecoveryState is an enum, without attempt-original reconciliation or a transition protocol. No source adapter, authenticated action boundary, exact release/dependency selection, event reducer, event coordinates, checkpoints, correction handling, historical cutoff or current-scope reauthorization exists in these runtime files.",
+      "impact": "A client can call these pure predicates; their return values cannot certify actual authority, digest validity, execution outcome or custody. PRNG determinism is not the deterministic historical replay required by D12.",
+      "required_action": "Reuse the helpers, if desired, as clearly scoped pure test vectors. Bind actual authority and records through existing D02/D10 owners, and implement D01/D12 snapshot/event replay without side effects. Do not label the kernel the authoritative source of truth.",
+      "verification": "Static source coverage review; no wallet, provider, payment or live network operations were executed or found implemented in the inspected runtime files.",
+      "related_specs": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/828",
+        "https://github.com/Spawn-Backrooms/spawn/issues/829",
+        "https://github.com/Spawn-Backrooms/spawn/issues/838",
+        "https://github.com/Spawn-Backrooms/spawn/issues/839",
+        "https://github.com/Spawn-Backrooms/spawn/issues/840"
+      ],
+      "status": "Open; supplied reference is not integrated into the runtime"
+    },
+    {
+      "id": "RT07",
+      "title": "Bootstrap omits the retained viewer lifecycle and fallback contract",
+      "evidence": [
+        {
+          "file": "03-WEBGPU-THREEJS-FRONTEND/webgpu-world-bootstrap.ts",
+          "start_line": 21,
+          "end_line": 30
+        },
+        {
+          "file": "03-WEBGPU-THREEJS-FRONTEND/webgpu-world-bootstrap.ts",
+          "start_line": 50,
+          "end_line": 55
+        },
+        {
+          "file": "03-WEBGPU-THREEJS-FRONTEND/webgpu-world-bootstrap.ts",
+          "start_line": 73,
+          "end_line": 102
+        }
+      ],
+      "observed": "The canvas is appended before renderer.init, with no cleanup/recovery if initialization rejects. There is no integration with the retained diagram fallback, context-loss behavior, selection/focus/port/playback/export API or verified split-model loader. Its dispose callback does not remove its appended canvas or dispose owned postprocessing nodes; scene-asset disposal ownership is unspecified. The animation loop has no explicit idle/visibility suspension. Only KTX2 and Draco loaders are configured; Meshopt-compressed assets need a decoder that is not configured here.",
+      "impact": "Even after resolving imports, substituting this helper loses working behavior and can leave failed/obsolete resources. Built-in WebGPU-to-WebGL fallback, if supported by the chosen version, does not provide the existing no-WebGL diagram fallback.",
+      "required_action": "Integrate behind the current renderer interface, preserve verified model loading and mode parity, define resource ownership, catch/clean initialization failures, and qualify required codecs and lifecycle transitions.",
+      "verification": "Static control-flow comparison with preserved examples/observatory/web/{scene.js,app.js,model-asset.js}; installed r180 GLTFLoader explicitly requires setMeshoptDecoder for Meshopt files. No real GPU/device test performed.",
+      "related_specs": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/845",
+        "https://github.com/Spawn-Backrooms/spawn/issues/848",
+        "https://github.com/Spawn-Backrooms/spawn/issues/852",
+        "https://github.com/Spawn-Backrooms/spawn/issues/855",
+        "https://github.com/Spawn-Backrooms/spawn/issues/861"
+      ],
+      "status": "Open; supplied reference is not integrated into the runtime"
+    },
+    {
+      "id": "RT08",
+      "title": "Material code changes the approved identity and contradicts the all-dark cold-boot claim",
+      "evidence": [
+        {
+          "file": "03-WEBGPU-THREEJS-FRONTEND/tsl-backroom-materials.ts",
+          "start_line": 26,
+          "end_line": 30
+        },
+        {
+          "file": "03-WEBGPU-THREEJS-FRONTEND/tsl-backroom-materials.ts",
+          "start_line": 51,
+          "end_line": 75
+        },
+        {
+          "file": "03-WEBGPU-THREEJS-FRONTEND/webgpu-world-bootstrap.ts",
+          "start_line": 25,
+          "end_line": 26
+        },
+        {
+          "file": "03-WEBGPU-THREEJS-FRONTEND/webgpu-world-bootstrap.ts",
+          "start_line": 57,
+          "end_line": 70
+        }
+      ],
+      "observed": "The shader uses mint #52ffb0, cyan #7bf5ff, amber and crimson, with altered exposure and colored lighting rather than the retained #4CFFA9 identity/display treatment. powerState gates mint/cyan/amber, but not crimson: a cold-boot instance with economic pressure or a lock still emits red. The prose bridge calls the second state field shutterOpen, while the shader reads econPressure there and isLockedVault in the third slot.",
+      "impact": "Colors and meanings cannot be accepted as a transparent optimization of the published viewer. The hardware shader needs a reviewed mapping from independent domain evidence and a consistent instance ABI; a visible effect is not proof of a protocol event.",
+      "required_action": "Resolve alternate art direction and state semantics in P01/X01, preserve the approved baseline, and qualify per-instance mappings against explicit known/unknown/fixture cases before enabling hardware-state effects.",
+      "verification": "Static material-expression and documentation comparison; shader compilation and appearance were not tested.",
+      "related_specs": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/826",
+        "https://github.com/Spawn-Backrooms/spawn/issues/841",
+        "https://github.com/Spawn-Backrooms/spawn/issues/828",
+        "https://github.com/Spawn-Backrooms/spawn/issues/850"
+      ],
+      "status": "Open; supplied reference is not integrated into the runtime"
+    },
+    {
+      "id": "RT09",
+      "title": "The supplied tests do not substantiate spatial, replay, size or rendering completion",
+      "evidence": [
+        {
+          "file": "04-RUST-WASM-AND-PROTOCOL/spawn-world-core/src/lib.rs",
+          "start_line": 119,
+          "end_line": 156
+        },
+        {
+          "file": "04-RUST-WASM-AND-PROTOCOL/04-RUST-WASM-AND-PROTOCOL-SPEC.md",
+          "start_line": 9,
+          "end_line": 21
+        },
+        {
+          "file": "03-WEBGPU-THREEJS-FRONTEND/03-WEBGPU-THREEJS-TSL-SPEC.md",
+          "start_line": 22,
+          "end_line": 26
+        }
+      ],
+      "observed": "There are five Rust unit tests: direct-edge positives/shortcut rejection, cold-boot count, two liquidity examples and simple conservation. There are no spatial determinism tests, replay tests, overflow/horizon edge cases, browser integration tests, shader tests, compressed-WASM measurement or actual frame/memory results. The spec comment says cargo test runs spatial tests, which the supplied source does not contain.",
+      "impact": "Neither 100% invariant/spatial coverage, a sub-150-KB Brotli binary, 60 fps with 1,000 interactive rooms nor any live production gate is established by this package.",
+      "required_action": "Treat named performance and stage gates as proposed targets; retain exact build/device/workload evidence under D13/P08/P10 after executing the agreed checks.",
+      "verification": "Rust tests and WASM build were not run: rustc, cargo, rustup and wasm-pack were not found on PATH; no toolchains or dependencies were installed.",
+      "related_specs": [
+        "https://github.com/Spawn-Backrooms/spawn/issues/840",
+        "https://github.com/Spawn-Backrooms/spawn/issues/845",
+        "https://github.com/Spawn-Backrooms/spawn/issues/861",
+        "https://github.com/Spawn-Backrooms/spawn/issues/864"
+      ],
+      "status": "Open; supplied reference is not integrated into the runtime"
+    }
+  ],
+  "reconciliation": [
+    {
+      "area": "Brand/materials",
+      "pack": "Obsidian basalt, emissive copper amber, mint/cyan/crimson optics.",
+      "existing": "Naturally colored stone, natural nonemissive copper, #4CFFA9 primary circuitry; restrained warning colors with text/shape.",
+      "decision": "Retain baseline; extract useful shape/detail references and implement optional material profiles only after a recorded design decision.",
+      "issues": [
+        826,
+        841,
+        843,
+        855
+      ]
+    },
+    {
+      "area": "Renderer/runtime",
+      "pack": "Declares WebGPU/TSL/Rust locked and excludes 2D at hero zoom.",
+      "existing": "Browser Three baseline; evaluate alternative backend by measurable benefit; preserve ordinary semantic UI and no-GPU fallback.",
+      "decision": "Do not replace preserved baseline with an unqualified new stack. Keep architecture evaluation and fallback acceptance in the existing runtime issues.",
+      "issues": [
+        827,
+        845,
+        852
+      ]
+    },
+    {
+      "area": "Layout",
+      "pack": "Zero-G polycentric and no dominant hub is labeled evidently decentralized.",
+      "existing": "Stable identity-based multi-scale layout; actual concentrated relationships remain visible.",
+      "decision": "Adopt polycentric composition as a display choice while exposing real topology and never claiming visual spacing proves governance independence.",
+      "issues": [
+        828,
+        844,
+        847
+      ]
+    },
+    {
+      "area": "Room and authority semantics",
+      "pack": "Public/owned/private/cold_boot tiers and dark until Steward Admission.",
+      "existing": "Ownership, disclosure, connectivity, lifecycle, observation freshness and action authority are independent.",
+      "decision": "Keep privacy field-scoped and server-authorized; render cold fork without ambient authority while retaining independent network/visibility states.",
+      "issues": [
+        828,
+        829,
+        838,
+        848,
+        849,
+        850
+      ]
+    },
+    {
+      "area": "First complete journey",
+      "pack": "GRAIN, SPLICE, CLIPS, private vault and cold child.",
+      "existing": "Commissioning/work room, GRAIN, SPLICE, permitted CLIPS projection and method/fork destination; private/offline states occur within those places.",
+      "decision": "Reuse pack rooms and props as coverage fixtures but preserve a purposeful commissioning-to-delivery journey and method evaluation as slice acceptance.",
+      "issues": [
+        842,
+        849,
+        856,
+        858,
+        859,
+        860
+      ]
+    },
+    {
+      "area": "Economics/protocol hardware",
+      "pack": "Three-ledger conduits, NO FIAT fin, t_bind valve, custody/recoil and steward hardware.",
+      "existing": "Exact economic records, obligation identities, scoped authority and stale/unknown/error states are represented with evidence.",
+      "decision": "Make hardware a view of typed records with accessible inspector explanations. Do not allow color, sparks or physical valves to fabricate legal/financial/state certainty.",
+      "issues": [
+        828,
+        834,
+        835,
+        836,
+        837,
+        847,
+        850,
+        857
+      ]
+    },
+    {
+      "area": "Qualification",
+      "pack": "60 fps, 1,000+5 rooms, under 450 MB and under 36 MB textures.",
+      "existing": "Representative assets and specified device/resolution workload before performance or production claims.",
+      "decision": "Treat numeric values as proposed budgets until concrete run receipts pass agreed device/browser tiers.",
+      "issues": [
+        845,
+        855,
+        861,
+        862,
+        864,
+        809,
+        813,
+        817
+      ]
+    }
+  ],
+  "implementedIncrement": {
+    "registry": "../authoring/asset-registry.json",
+    "sourceCheck": "../scripts/check-production-pack.mjs",
+    "geometryValidator": "../scripts/validate-room-asset.mjs",
+    "geometryProfile": "observatory-room-geometry/v1",
+    "verificationReceipt": "production-pack-integration.md",
+    "freshPackageResults": "package-validation.json",
+    "originalSourceEdited": false
+  },
+  "limits": [
+    "No reconstruction or delivery of absent models, textures or compiled WASM.",
+    "No Rust/Cargo/WASM build or test execution; required toolchains were unavailable.",
+    "No execution of supplied optimizer or its unpinned npx commands; no supplied Python bytecode execution.",
+    "No test of the proposed r187+ stack, browser shader compilation, GPU rendering, device performance or touch behavior.",
+    "Workbook inspected as ZIP/XML, not recalculated by a spreadsheet engine; formulas and planning estimates are not measurements.",
+    "Representative reference images were inspected; exact hidden geometry, original artist identity and asset-by-asset rights are not established by file presence.",
+    "Geometry validation does not certify texture codecs, decoded index values, deformation, full glTF conformance, authority, production gates or export/native adoption."
+  ]
+}

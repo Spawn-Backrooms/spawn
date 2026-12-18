@@ -1,0 +1,698 @@
+{
+  "format": "observatory-texture-build/v1",
+  "status": "exported-awaiting-independent-profile-and-browser-qualification",
+  "sourceCommit": "3843247160cd7261312b5dc03348876e47fa60f1",
+  "workingTreeChanged": true,
+  "python": "3.12.16",
+  "zlib": "1.3.2",
+  "blender": "4.3.2",
+  "encoder": {
+    "uri": "ktx",
+    "bytes": 2489680,
+    "sha256": "2028e023a18e827e66362a9e184052f40192566b10f92655a337e2eb8ea0829b",
+    "version": "4.4.2"
+  },
+  "commands": [
+    {
+      "argv": [
+        "ktx",
+        "create",
+        "--encode",
+        "uastc",
+        "--uastc-quality",
+        "4",
+        "--zstd",
+        "18",
+        "--threads",
+        "1",
+        "--generate-mipmap",
+        "--mipmap-filter",
+        "lanczos4",
+        "--mipmap-wrap",
+        "wrap",
+        "--assign-texcoord-origin",
+        "top-left",
+        "--format",
+        "R8G8B8A8_SRGB",
+        "--assign-tf",
+        "srgb",
+        "--assign-primaries",
+        "bt709",
+        "textures/png/concrete-baseColor.png",
+        "textures/ktx2/concrete-baseColor.ktx2"
+      ],
+      "validation": {
+        "$schema": "https://schema.khronos.org/ktx/validate_v0.json",
+        "valid": true,
+        "messages": []
+      },
+      "exit": 0
+    },
+    {
+      "argv": [
+        "ktx",
+        "create",
+        "--encode",
+        "uastc",
+        "--uastc-quality",
+        "4",
+        "--zstd",
+        "18",
+        "--threads",
+        "1",
+        "--generate-mipmap",
+        "--mipmap-filter",
+        "lanczos4",
+        "--mipmap-wrap",
+        "wrap",
+        "--assign-texcoord-origin",
+        "top-left",
+        "--format",
+        "R8G8B8A8_UNORM",
+        "--assign-tf",
+        "linear",
+        "--assign-primaries",
+        "none",
+        "--normalize",
+        "textures/png/concrete-normal.png",
+        "textures/ktx2/concrete-normal.ktx2"
+      ],
+      "validation": {
+        "$schema": "https://schema.khronos.org/ktx/validate_v0.json",
+        "valid": true,
+        "messages": []
+      },
+      "exit": 0
+    },
+    {
+      "argv": [
+        "ktx",
+        "create",
+        "--encode",
+        "uastc",
+        "--uastc-quality",
+        "4",
+        "--zstd",
+        "18",
+        "--threads",
+        "1",
+        "--generate-mipmap",
+        "--mipmap-filter",
+        "lanczos4",
+        "--mipmap-wrap",
+        "wrap",
+        "--assign-texcoord-origin",
+        "top-left",
+        "--format",
+        "R8G8B8A8_UNORM",
+        "--assign-tf",
+        "linear",
+        "--assign-primaries",
+        "none",
+        "textures/png/concrete-orm.png",
+        "textures/ktx2/concrete-orm.ktx2"
+      ],
+      "validation": {
+        "$schema": "https://schema.khronos.org/ktx/validate_v0.json",
+        "valid": true,
+        "messages": []
+      },
+      "exit": 0
+    },
+    {
+      "argv": [
+        "ktx",
+        "create",
+        "--encode",
+        "uastc",
+        "--uastc-quality",
+        "4",
+        "--zstd",
+        "18",
+        "--threads",
+        "1",
+        "--generate-mipmap",
+        "--mipmap-filter",
+        "lanczos4",
+        "--mipmap-wrap",
+        "wrap",
+        "--assign-texcoord-origin",
+        "top-left",
+        "--format",
+        "R8G8B8A8_SRGB",
+        "--assign-tf",
+        "srgb",
+        "--assign-primaries",
+        "bt709",
+        "textures/png/copper-baseColor.png",
+        "textures/ktx2/copper-baseColor.ktx2"
+      ],
+      "validation": {
+        "$schema": "https://schema.khronos.org/ktx/validate_v0.json",
+        "valid": true,
+        "messages": []
+      },
+      "exit": 0
+    },
+    {
+      "argv": [
+        "ktx",
+        "create",
+        "--encode",
+        "uastc",
+        "--uastc-quality",
+        "4",
+        "--zstd",
+        "18",
+        "--threads",
+        "1",
+        "--generate-mipmap",
+        "--mipmap-filter",
+        "lanczos4",
+        "--mipmap-wrap",
+        "wrap",
+        "--assign-texcoord-origin",
+        "top-left",
+        "--format",
+        "R8G8B8A8_UNORM",
+        "--assign-tf",
+        "linear",
+        "--assign-primaries",
+        "none",
+        "--normalize",
+        "textures/png/copper-normal.png",
+        "textures/ktx2/copper-normal.ktx2"
+      ],
+      "validation": {
+        "$schema": "https://schema.khronos.org/ktx/validate_v0.json",
+        "valid": true,
+        "messages": []
+      },
+      "exit": 0
+    },
+    {
+      "argv": [
+        "ktx",
+        "create",
+        "--encode",
+        "uastc",
+        "--uastc-quality",
+        "4",
+        "--zstd",
+        "18",
+        "--threads",
+        "1",
+        "--generate-mipmap",
+        "--mipmap-filter",
+        "lanczos4",
+        "--mipmap-wrap",
+        "wrap",
+        "--assign-texcoord-origin",
+        "top-left",
+        "--format",
+        "R8G8B8A8_UNORM",
+        "--assign-tf",
+        "linear",
+        "--assign-primaries",
+        "none",
+        "textures/png/copper-orm.png",
+        "textures/ktx2/copper-orm.ktx2"
+      ],
+      "validation": {
+        "$schema": "https://schema.khronos.org/ktx/validate_v0.json",
+        "valid": true,
+        "messages": []
+      },
+      "exit": 0
+    },
+    {
+      "argv": [
+        "ktx",
+        "create",
+        "--encode",
+        "uastc",
+        "--uastc-quality",
+        "4",
+        "--zstd",
+        "18",
+        "--threads",
+        "1",
+        "--generate-mipmap",
+        "--mipmap-filter",
+        "lanczos4",
+        "--mipmap-wrap",
+        "wrap",
+        "--assign-texcoord-origin",
+        "top-left",
+        "--format",
+        "R8G8B8A8_SRGB",
+        "--assign-tf",
+        "srgb",
+        "--assign-primaries",
+        "bt709",
+        "textures/png/green-baseColor.png",
+        "textures/ktx2/green-baseColor.ktx2"
+      ],
+      "validation": {
+        "$schema": "https://schema.khronos.org/ktx/validate_v0.json",
+        "valid": true,
+        "messages": []
+      },
+      "exit": 0
+    },
+    {
+      "argv": [
+        "ktx",
+        "create",
+        "--encode",
+        "uastc",
+        "--uastc-quality",
+        "4",
+        "--zstd",
+        "18",
+        "--threads",
+        "1",
+        "--generate-mipmap",
+        "--mipmap-filter",
+        "lanczos4",
+        "--mipmap-wrap",
+        "wrap",
+        "--assign-texcoord-origin",
+        "top-left",
+        "--format",
+        "R8G8B8A8_UNORM",
+        "--assign-tf",
+        "linear",
+        "--assign-primaries",
+        "none",
+        "--normalize",
+        "textures/png/green-normal.png",
+        "textures/ktx2/green-normal.ktx2"
+      ],
+      "validation": {
+        "$schema": "https://schema.khronos.org/ktx/validate_v0.json",
+        "valid": true,
+        "messages": []
+      },
+      "exit": 0
+    },
+    {
+      "argv": [
+        "ktx",
+        "create",
+        "--encode",
+        "uastc",
+        "--uastc-quality",
+        "4",
+        "--zstd",
+        "18",
+        "--threads",
+        "1",
+        "--generate-mipmap",
+        "--mipmap-filter",
+        "lanczos4",
+        "--mipmap-wrap",
+        "wrap",
+        "--assign-texcoord-origin",
+        "top-left",
+        "--format",
+        "R8G8B8A8_UNORM",
+        "--assign-tf",
+        "linear",
+        "--assign-primaries",
+        "none",
+        "textures/png/green-orm.png",
+        "textures/ktx2/green-orm.ktx2"
+      ],
+      "validation": {
+        "$schema": "https://schema.khronos.org/ktx/validate_v0.json",
+        "valid": true,
+        "messages": []
+      },
+      "exit": 0
+    },
+    {
+      "argv": [
+        "ktx",
+        "create",
+        "--encode",
+        "uastc",
+        "--uastc-quality",
+        "4",
+        "--zstd",
+        "18",
+        "--threads",
+        "1",
+        "--generate-mipmap",
+        "--mipmap-filter",
+        "lanczos4",
+        "--mipmap-wrap",
+        "wrap",
+        "--assign-texcoord-origin",
+        "top-left",
+        "--format",
+        "R8G8B8A8_SRGB",
+        "--assign-tf",
+        "srgb",
+        "--assign-primaries",
+        "bt709",
+        "textures/png/green-emissive.png",
+        "textures/ktx2/green-emissive.ktx2"
+      ],
+      "validation": {
+        "$schema": "https://schema.khronos.org/ktx/validate_v0.json",
+        "valid": true,
+        "messages": []
+      },
+      "exit": 0
+    },
+    {
+      "argv": [
+        "ktx",
+        "create",
+        "--encode",
+        "uastc",
+        "--uastc-quality",
+        "4",
+        "--zstd",
+        "18",
+        "--threads",
+        "1",
+        "--generate-mipmap",
+        "--mipmap-filter",
+        "lanczos4",
+        "--mipmap-wrap",
+        "wrap",
+        "--assign-texcoord-origin",
+        "top-left",
+        "--format",
+        "R8G8B8A8_SRGB",
+        "--assign-tf",
+        "srgb",
+        "--assign-primaries",
+        "bt709",
+        "textures/png/panel-baseColor.png",
+        "textures/ktx2/panel-baseColor.ktx2"
+      ],
+      "validation": {
+        "$schema": "https://schema.khronos.org/ktx/validate_v0.json",
+        "valid": true,
+        "messages": []
+      },
+      "exit": 0
+    },
+    {
+      "argv": [
+        "ktx",
+        "create",
+        "--encode",
+        "uastc",
+        "--uastc-quality",
+        "4",
+        "--zstd",
+        "18",
+        "--threads",
+        "1",
+        "--generate-mipmap",
+        "--mipmap-filter",
+        "lanczos4",
+        "--mipmap-wrap",
+        "wrap",
+        "--assign-texcoord-origin",
+        "top-left",
+        "--format",
+        "R8G8B8A8_UNORM",
+        "--assign-tf",
+        "linear",
+        "--assign-primaries",
+        "none",
+        "--normalize",
+        "textures/png/panel-normal.png",
+        "textures/ktx2/panel-normal.ktx2"
+      ],
+      "validation": {
+        "$schema": "https://schema.khronos.org/ktx/validate_v0.json",
+        "valid": true,
+        "messages": []
+      },
+      "exit": 0
+    },
+    {
+      "argv": [
+        "ktx",
+        "create",
+        "--encode",
+        "uastc",
+        "--uastc-quality",
+        "4",
+        "--zstd",
+        "18",
+        "--threads",
+        "1",
+        "--generate-mipmap",
+        "--mipmap-filter",
+        "lanczos4",
+        "--mipmap-wrap",
+        "wrap",
+        "--assign-texcoord-origin",
+        "top-left",
+        "--format",
+        "R8G8B8A8_UNORM",
+        "--assign-tf",
+        "linear",
+        "--assign-primaries",
+        "none",
+        "textures/png/panel-orm.png",
+        "textures/ktx2/panel-orm.ktx2"
+      ],
+      "validation": {
+        "$schema": "https://schema.khronos.org/ktx/validate_v0.json",
+        "valid": true,
+        "messages": []
+      },
+      "exit": 0
+    },
+    {
+      "argv": [
+        "ktx",
+        "create",
+        "--encode",
+        "uastc",
+        "--uastc-quality",
+        "4",
+        "--zstd",
+        "18",
+        "--threads",
+        "1",
+        "--generate-mipmap",
+        "--mipmap-filter",
+        "lanczos4",
+        "--mipmap-wrap",
+        "wrap",
+        "--assign-texcoord-origin",
+        "top-left",
+        "--format",
+        "R8G8B8A8_SRGB",
+        "--assign-tf",
+        "srgb",
+        "--assign-primaries",
+        "bt709",
+        "textures/png/panel-emissive.png",
+        "textures/ktx2/panel-emissive.ktx2"
+      ],
+      "validation": {
+        "$schema": "https://schema.khronos.org/ktx/validate_v0.json",
+        "valid": true,
+        "messages": []
+      },
+      "exit": 0
+    }
+  ],
+  "outputs": [
+    {
+      "uri": "editable/reopened.json",
+      "bytes": 3789,
+      "sha256": "e611e8853ea0e9eba7c631c60a2b52c6a9c3662763e2c24243a314fb9323e5c0"
+    },
+    {
+      "uri": "editable/workshop-textures.blend",
+      "bytes": 504191,
+      "sha256": "20b7f65fd447243da236f0e184942dc7a667fadfe61dcce378cfa0b9ca3fb402"
+    },
+    {
+      "uri": "payload/ktx2-lod0.glb",
+      "bytes": 1054688,
+      "sha256": "ca88fd7cc6d86d7f023cf142c2141d418ee711102dc33c4d6122a0ba0aee949d"
+    },
+    {
+      "uri": "payload/ktx2-lod1.glb",
+      "bytes": 378232,
+      "sha256": "03925a99facc23337af8df86084c945d7722a6bc6e741ac64581e537fb64d5da"
+    },
+    {
+      "uri": "payload/ktx2-lod2.glb",
+      "bytes": 97264,
+      "sha256": "053b7b0d1f2c93b0dae4241afa7d8227bcb2cddf986a0f85b0a0ac4333463d16"
+    },
+    {
+      "uri": "payload/png-lod0.glb",
+      "bytes": 1054048,
+      "sha256": "83b40bb94d838fb1b53bb8cc5da898070c604512f1cb39cadc71a5449db0f464"
+    },
+    {
+      "uri": "payload/png-lod1.glb",
+      "bytes": 377592,
+      "sha256": "14c2449fe72e616a0cfc2eb5902476071caa0c6cb303a69269c845a5a9437de3"
+    },
+    {
+      "uri": "payload/png-lod2.glb",
+      "bytes": 96624,
+      "sha256": "7e302cd7ffad8273be489f29f35bd741ea6f737a35f54b75ffb5c6a7ded63378"
+    },
+    {
+      "uri": "payload/specimen.json",
+      "bytes": 83916,
+      "sha256": "f78566290ca53bbfa6dfde8207bd0501bd0df24ea447e59807b4058fb843be02"
+    },
+    {
+      "uri": "payload/textures/ktx2/concrete-baseColor.ktx2",
+      "bytes": 60035,
+      "sha256": "64bfa45b993fe8ae397c004097fb32c3bcf4ab2683455b6a034d59bfd6717448"
+    },
+    {
+      "uri": "payload/textures/ktx2/concrete-normal.ktx2",
+      "bytes": 4360,
+      "sha256": "bace720fb67820d99cbb1b5748ac3cbb1844987a864f0f1dfd0355ae41b43393"
+    },
+    {
+      "uri": "payload/textures/ktx2/concrete-orm.ktx2",
+      "bytes": 15261,
+      "sha256": "e0be0a2c5bfa1e84edd6bf72dc2e2d27d719926cc5b1325ac873722349f67a32"
+    },
+    {
+      "uri": "payload/textures/ktx2/copper-baseColor.ktx2",
+      "bytes": 50381,
+      "sha256": "150555983d5fb41a1c2b4c90b68cab5036b64a7eb1b63e417dfda70b51ef15d6"
+    },
+    {
+      "uri": "payload/textures/ktx2/copper-normal.ktx2",
+      "bytes": 1369,
+      "sha256": "7096390ef7b29b1af099da6a06d42695e38b2dbbe293ab21366631655e7ecd0d"
+    },
+    {
+      "uri": "payload/textures/ktx2/copper-orm.ktx2",
+      "bytes": 1956,
+      "sha256": "bfd7fb7b204870047489e2dd9822a06396aea5ccc7ceb1c496ae4b371f099e09"
+    },
+    {
+      "uri": "payload/textures/ktx2/green-baseColor.ktx2",
+      "bytes": 740,
+      "sha256": "bf391af4698a17a1a35993a660c9f728ac701f4b20efa02e49a58376c61bf6c3"
+    },
+    {
+      "uri": "payload/textures/ktx2/green-emissive.ktx2",
+      "bytes": 740,
+      "sha256": "bf391af4698a17a1a35993a660c9f728ac701f4b20efa02e49a58376c61bf6c3"
+    },
+    {
+      "uri": "payload/textures/ktx2/green-normal.ktx2",
+      "bytes": 4612,
+      "sha256": "3dac20fe518e2c3268ed934e933012a49be056273b872932625be5cbc0d19e63"
+    },
+    {
+      "uri": "payload/textures/ktx2/green-orm.ktx2",
+      "bytes": 14396,
+      "sha256": "755e3be0891930d3f99bb861a99ff6241ae677f862b4b6c3e656e50f05e79b15"
+    },
+    {
+      "uri": "payload/textures/ktx2/panel-baseColor.ktx2",
+      "bytes": 28989,
+      "sha256": "945171447f7c8d160e51fb11ecf9429880859e43786d99eacba5071c9f573cce"
+    },
+    {
+      "uri": "payload/textures/ktx2/panel-emissive.ktx2",
+      "bytes": 1278,
+      "sha256": "bf7030e34ceed95d25dd4f867894527c6eb03db1f7144f700039f300cd4d9ab3"
+    },
+    {
+      "uri": "payload/textures/ktx2/panel-normal.ktx2",
+      "bytes": 4041,
+      "sha256": "2f7661a959295cd53db68093bf36706b31cf75fe0a82e667ab517d15eee1835d"
+    },
+    {
+      "uri": "payload/textures/ktx2/panel-orm.ktx2",
+      "bytes": 14733,
+      "sha256": "1a032fc62379c9515950abe54ff4612adc16e5674627ff44a667a28181f6309d"
+    },
+    {
+      "uri": "payload/textures/png/concrete-baseColor.png",
+      "bytes": 46415,
+      "sha256": "e4814304a6e490e5c6b3b00da7e1c34a816fe5429b9af8ee8b27686f54e4f188"
+    },
+    {
+      "uri": "payload/textures/png/concrete-normal.png",
+      "bytes": 11084,
+      "sha256": "921fdb8fbe7945bf135ab6f1f2a5b2cc412315b949fdc487002a54478add7c02"
+    },
+    {
+      "uri": "payload/textures/png/concrete-orm.png",
+      "bytes": 21079,
+      "sha256": "59cc2857d8ee02b866d6e756816920320b7e66c3b137617a7f3932d9eed06a63"
+    },
+    {
+      "uri": "payload/textures/png/copper-baseColor.png",
+      "bytes": 49397,
+      "sha256": "9b6990c364dfc5665808f2fe53f3fc0e661e53305af544d2afde4dbe7a0baf1b"
+    },
+    {
+      "uri": "payload/textures/png/copper-normal.png",
+      "bytes": 2340,
+      "sha256": "d5f3e2145a12885fda863d3b08115078ab2ab26339ec187d5712eeab9ecbb298"
+    },
+    {
+      "uri": "payload/textures/png/copper-orm.png",
+      "bytes": 2919,
+      "sha256": "93c2eacbb0778d2063d9dda2171ce6bc0d1ae3430901e871e6dc13e6e4b76335"
+    },
+    {
+      "uri": "payload/textures/png/green-baseColor.png",
+      "bytes": 678,
+      "sha256": "8dc15c62de5761a219faba9156e7e86a0763cf72b7323fa1f28ef4201eb6b720"
+    },
+    {
+      "uri": "payload/textures/png/green-emissive.png",
+      "bytes": 678,
+      "sha256": "8dc15c62de5761a219faba9156e7e86a0763cf72b7323fa1f28ef4201eb6b720"
+    },
+    {
+      "uri": "payload/textures/png/green-normal.png",
+      "bytes": 6582,
+      "sha256": "7aba93777f1f0e062bb7b797619d1e9fa55e911f8dc18c9f533d8bea7559d645"
+    },
+    {
+      "uri": "payload/textures/png/green-orm.png",
+      "bytes": 21191,
+      "sha256": "86f048838c1bf82e8f0661630afba07f58f3ba3a1a47bf020929bb4b869527d3"
+    },
+    {
+      "uri": "payload/textures/png/panel-baseColor.png",
+      "bytes": 23246,
+      "sha256": "6da780d75de330ad8cd72b05c5a925df3909aadf1e2d46d568fc1587d1c4e249"
+    },
+    {
+      "uri": "payload/textures/png/panel-emissive.png",
+      "bytes": 1390,
+      "sha256": "d007d6d48cd7380024462f660487d9eec81a1b445c24be53cfc3f1b2509cf642"
+    },
+    {
+      "uri": "payload/textures/png/panel-normal.png",
+      "bytes": 3962,
+      "sha256": "316c8ec52c36dde17e306fcb8f5d64a2b1db135ba1ed24377a4aa4fa5f50c4a4"
+    },
+    {
+      "uri": "payload/textures/png/panel-orm.png",
+      "bytes": 21153,
+      "sha256": "ac1b7d4045c7e82d276278b15e81e1bfbccc7fd007316b28a32fb0100d48bbfa"
+    }
+  ]
+}

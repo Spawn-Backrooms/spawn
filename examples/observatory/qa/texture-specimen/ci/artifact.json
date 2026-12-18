@@ -1,0 +1,28 @@
+{
+  "sourceHead": "253d095bf4f479b706fbe190f880b7277c4a47b0",
+  "workflowRun": 47980311466,
+  "artifactId": 16131453806,
+  "artifactUrl": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47980311466/artifacts/16131453806",
+  "archiveBytes": 2024603,
+  "archiveSha256": "171b07c44026b7ce14c7aecda5ce806aaad3061a01e451a96ed18e25e9bcdb89",
+  "receiptSha256": "e5857adb6f2ee44eedcb8b671d53864018fcc751eb6d8940dc4c5211317e86c8",
+  "status": "PASS",
+  "cases": 34,
+  "workingTreeChanged": false,
+  "modelCapturesByteIdenticalToLocal": [
+    "lod0-distance1-png.png",
+    "lod0-distance1-ktx2.png",
+    "lod0-distance1.6-png.png",
+    "lod0-distance1.6-ktx2.png",
+    "lod1-distance1-png.png",
+    "lod1-distance1-ktx2.png",
+    "lod1-distance1.6-png.png",
+    "lod1-distance1.6-ktx2.png",
+    "lod2-distance1-png.png",
+    "lod2-distance1-ktx2.png",
+    "lod2-distance1.6-png.png",
+    "lod2-distance1.6-ktx2.png"
+  ],
+  "pageCaptureNote": "The metrics-page screenshot is environment-dependent; no byte-identity claim for it.",
+  "inputHashSetsEqual": true
+}

@@ -1,0 +1,33 @@
+{
+  "mode": "fixture",
+  "selection_id": "creative:selection:clips",
+  "source": {
+    "artifact_id": "creative:animatic",
+    "revision": "1",
+    "sha256": "sha256:625b266769254e1d20d2cc48c9ffd8ed07c7b48b6c4f4627edfec69a0b058280"
+  },
+  "take_ids": [
+    "take-01"
+  ],
+  "permitted_ranges": [
+    {
+      "start_ms": 1000,
+      "end_ms": 5000
+    }
+  ],
+  "selected_range": {
+    "start_ms": 2000,
+    "end_ms": 5000
+  },
+  "permissions": {
+    "inspect": true,
+    "derive_teaser": true,
+    "publish": false
+  },
+  "directory_resolution": {
+    "role": "CLIPS-00",
+    "installed_room_id": "creative:room:clips",
+    "mode": "synthetic",
+    "live_registration": false
+  }
+}

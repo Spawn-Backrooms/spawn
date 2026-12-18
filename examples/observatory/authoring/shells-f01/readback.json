@@ -1,0 +1,4597 @@
+{
+  "schema": "public-shell-reopen/1",
+  "passed": true,
+  "blender": "4.3.2",
+  "assembly_sha256": "98ec9dd28215565748a312699ec9def55a263affa6300ef6f6565721795b8242",
+  "placements_sha256": "aa8e317f266d2a74829bb70c4d8fe6189b69b6f55fc1ee3a621535b24f3bb59e",
+  "registered_sites_verified": 111,
+  "original_sites_retained": 0,
+  "replaced_sites_verified": 111,
+  "protected_GRAIN_components": 16,
+  "relative_libraries_verified": 221,
+  "replacements": {
+    "CATGPT-00": {
+      "site": "F01-01-01",
+      "sill_error_m": 2.086162567138672e-07,
+      "front_vector_error": 8.940696716308594e-08,
+      "proxy_sha256": "4afc68e634746f39033e213483e14c10794875fb61c3ed411ec4d4b7be6e945d",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 13,
+      "triangles": 88662,
+      "bounds_error_m": 1.1920928955078125e-06
+    },
+    "The Backrooms": {
+      "site": "F01-01-02",
+      "sill_error_m": 2.682209014892578e-07,
+      "front_vector_error": 6.138482667221421e-07,
+      "proxy_sha256": "8f8409b812ddf07caed706b0b6fe2a15c250098c43f68aeefbfe390b84419c2e",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 7,
+      "triangles": 69996,
+      "bounds_error_m": 8.940696716308594e-07
+    },
+    "INDEX-09": {
+      "site": "F01-01-03",
+      "sill_error_m": 4.275361023051571e-06,
+      "front_vector_error": 1.3328003749250113e-07,
+      "proxy_sha256": "71d26589c7b9db434c4195ef8b798e0621d26aa2293c1d07fc637471976b5dc8",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011997744064217386,
+            -0.01192536863717919,
+            -0.0120266312457602,
+            -0.012004334801247296,
+            -0.013965971666777932
+          ],
+          "shoe_face": 112,
+          "housing_face": 6837,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 6.798777014796117,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011998729985862155,
+            -0.011480959733034979,
+            -0.01093529356057843,
+            -0.012360300505861233,
+            -0.011492852532683173
+          ],
+          "shoe_face": 81,
+          "housing_face": 2535,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 6.611374167118271,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 11,
+      "triangles": 94469,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "CLIPS-00": {
+      "site": "F01-01-04",
+      "sill_error_m": 3.822140584440565e-06,
+      "front_vector_error": 5.960464477539063e-08,
+      "proxy_sha256": "391444916a0956dd4fc9fc1767f42a3f1ee176cdcc7df6cd1ad80b7ce698e80a",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 9,
+      "triangles": 66086,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "CHAR-67": {
+      "site": "F01-01-05",
+      "sill_error_m": 2.384185791015625e-07,
+      "front_vector_error": 6.224691442908472e-07,
+      "proxy_sha256": "b68dd5964461a13b2c34033c5c9b82a9f51f798f42c0b4affc1de2e3dedec9ad",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71977,
+      "bounds_error_m": 3.859400749206543e-06
+    },
+    "AL1C3-00": {
+      "site": "F01-01-06",
+      "sill_error_m": 1.3486991523486091e-06,
+      "front_vector_error": 6.664001874625056e-08,
+      "proxy_sha256": "5854569623040f1ead6738e2eb88806c70ca53c24b3ce55633b2be7fbdb7c48f",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71995,
+      "bounds_error_m": 2.5033950805664062e-06
+    },
+    "LATCH-03": {
+      "site": "F01-01-07",
+      "sill_error_m": 4.76837158203125e-06,
+      "front_vector_error": 6.143906154658885e-08,
+      "proxy_sha256": "03251758a02fd82e0df76f272c65c6bdf5688002c23e1f8e9d1a8f3c7b0c9215",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000928487395868,
+            -0.008693838637555018,
+            -0.01217411903780885,
+            -0.006823600473580882,
+            -0.011974543478572741
+          ],
+          "shoe_face": 106,
+          "housing_face": 29989,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.060405968087208,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.01200085284654051,
+            -0.01424460757698398,
+            -0.01708285097265616,
+            -0.01200268103275448,
+            -0.012586613069288433
+          ],
+          "shoe_face": 75,
+          "housing_face": 51079,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.668082582868436,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71868,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "ECHO-19": {
+      "site": "F01-01-08",
+      "sill_error_m": 4.3702847432669066e-06,
+      "front_vector_error": 6.143906154658885e-08,
+      "proxy_sha256": "6604862ba6766d5262c0004df31ce41c983959198c03eb66b757ce4960c3a62f",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71668,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "RAVEL-12": {
+      "site": "F01-01-09",
+      "sill_error_m": 0.0,
+      "front_vector_error": 1.7881393432617188e-07,
+      "proxy_sha256": "506208c5b2d686340888f116baec89724c93dc430f827da1dfc0aa1e51842ccb",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 7,
+      "triangles": 73972,
+      "bounds_error_m": 1.7285346984863281e-06
+    },
+    "VESPER-04": {
+      "site": "F01-01-10",
+      "sill_error_m": 2.6973983046972182e-06,
+      "front_vector_error": 1.6049041769309353e-07,
+      "proxy_sha256": "01a2ef5dd7abed9afd6efa75072157f81f6bfe00be6a61b15ab784e70f92abe9",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999921043297945,
+            -0.01149092809191643,
+            -0.016271533585040743,
+            -0.01190744845325753,
+            -0.016413032275977457
+          ],
+          "shoe_face": 106,
+          "housing_face": 38125,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.19776616612217,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012001265880826395,
+            -0.01625376612355467,
+            -0.01432531799946446,
+            -0.014345587769639678,
+            -0.013984251090732869
+          ],
+          "shoe_face": 75,
+          "housing_face": 49074,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.766260689178908,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71638,
+      "bounds_error_m": 2.0265579223632812e-06
+    },
+    "MOTH-07": {
+      "site": "F01-01-11",
+      "sill_error_m": 9.5367431640625e-07,
+      "front_vector_error": 1.6391277313232422e-07,
+      "proxy_sha256": "990e56a712f818c95b32f2b543e8913416ca7ba2a217517518eb230675df04a4",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71961,
+      "bounds_error_m": 1.1622905731201172e-06
+    },
+    "RUSHES-03": {
+      "site": "F01-02-01",
+      "sill_error_m": 3.814697265625e-06,
+      "front_vector_error": 5.960464477539063e-08,
+      "proxy_sha256": "4f66eec81d59cf765bc3924f766e88f05afffdcbbed498105517ddd6cf774769",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 9,
+      "triangles": 66176,
+      "bounds_error_m": 3.6954879760742188e-06
+    },
+    "SPLICE-01": {
+      "site": "F01-02-02",
+      "sill_error_m": 5.400062395527899e-06,
+      "front_vector_error": 8.429369702178807e-08,
+      "proxy_sha256": "1fdd4d8baf7dcd0c38396d48617efbb4fd225d8e2b370e082051afd2c3ddcd60",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 9,
+      "triangles": 68368,
+      "bounds_error_m": 4.5299530029296875e-06
+    },
+    "BEATMAP-21": {
+      "site": "F01-02-03",
+      "sill_error_m": 3.814697265625e-06,
+      "front_vector_error": 8.940696716308594e-08,
+      "proxy_sha256": "f42a307ca29a4de0c9d3e51e6767f4763d45e1403eac17c002818ac3c5312078",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.011998789999292825,
+            -0.010010017146992567,
+            -0.008342044614023436,
+            -0.012001351571750973,
+            -0.012002444509075616
+          ],
+          "shoe_face": 112,
+          "housing_face": 36104,
+          "slot_min_clearance_m": 0.024001121520996094,
+          "entry_horizontal_clearance_m": 5.608741524161621,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.012001261905311367,
+            -0.010531256680906154,
+            -0.01152697506745426,
+            -0.01179480783434883,
+            -0.010246233387306347
+          ],
+          "shoe_face": 81,
+          "housing_face": 33170,
+          "slot_min_clearance_m": 0.024001121520996094,
+          "entry_horizontal_clearance_m": 4.993093910267774,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71941,
+      "bounds_error_m": 2.384185791015625e-07
+    },
+    "GUTTER-07": {
+      "site": "F01-02-04",
+      "sill_error_m": 3.844384073399806e-06,
+      "front_vector_error": 1.1920928955078125e-07,
+      "proxy_sha256": "95e42df1c7200caf3db2f6845dc5386026822c35f1c93274f777be075afdc5c1",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999913539946085,
+            -0.012025307073362175,
+            -0.012066358491882685,
+            -0.011583694281160834,
+            -0.011887765979498628
+          ],
+          "shoe_face": 168,
+          "housing_face": 36412,
+          "slot_min_clearance_m": 0.045009009540081024,
+          "entry_horizontal_clearance_m": 4.276886406191141,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.01200039051798285,
+            -0.01200039293212285,
+            -0.012001644893075536,
+            -0.012186181161382592,
+            -0.011991933729177617
+          ],
+          "shoe_face": 109,
+          "housing_face": 41002,
+          "slot_min_clearance_m": 0.04501917213201523,
+          "entry_horizontal_clearance_m": 4.694517045459869,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71994,
+      "bounds_error_m": 3.5315752029418945e-06
+    },
+    "SALON-06": {
+      "site": "F01-02-05",
+      "sill_error_m": 3.814697265625e-06,
+      "front_vector_error": 6.664001874625056e-08,
+      "proxy_sha256": "7082476eab2a01f6ea84156c5596eb9ff9a687f02a8d994e84332ad03f76f9d1",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914
+          ],
+          "housing_patch_offsets_m": [
+            -0.011998976256890614,
+            -0.011657599591856638,
+            -0.010704529159951903,
+            -0.011821676660716207,
+            -0.012001449966064115
+          ],
+          "shoe_face": 112,
+          "housing_face": 28412,
+          "slot_min_clearance_m": 0.024000167846679688,
+          "entry_horizontal_clearance_m": 5.5157406629565475,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000435247728092,
+            -0.010732391803344399,
+            -0.011284941540850468,
+            -0.011992015043915671,
+            -0.011967893556402487
+          ],
+          "shoe_face": 81,
+          "housing_face": 36900,
+          "slot_min_clearance_m": 0.024000167846679688,
+          "entry_horizontal_clearance_m": 5.077134210280422,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71961,
+      "bounds_error_m": 2.384185791015625e-06
+    },
+    "RELIEF-04": {
+      "site": "F01-02-06",
+      "sill_error_m": 5.3947966093944364e-06,
+      "front_vector_error": 2.9802322387695312e-08,
+      "proxy_sha256": "9f76b940e81d1d370d27f4cc1e96c3c60ac48a87e4ae6a0eb040584f768041d5",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 9,
+      "triangles": 71434,
+      "bounds_error_m": 4.947185516357422e-06
+    },
+    "HALFROLL-11": {
+      "site": "F01-02-07",
+      "sill_error_m": 2.9802322387695312e-08,
+      "front_vector_error": 2.1696418193818683e-07,
+      "proxy_sha256": "be63e8801ca3fe716f7aa32996b8527075c8a418a441458019d929d76d4cc87d",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71992,
+      "bounds_error_m": 1.4901161193847656e-06
+    },
+    "SIDECAR-08": {
+      "site": "F01-02-08",
+      "sill_error_m": 3.844384073399806e-06,
+      "front_vector_error": 1.3328003749250113e-07,
+      "proxy_sha256": "149d49938f6c30bbcf64d5e6bf0cc15103ea58e0acb3e763b83e094dab876c5c",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 9,
+      "triangles": 71959,
+      "bounds_error_m": 7.152557373046875e-06
+    },
+    "DERMIS-05": {
+      "site": "F01-02-09",
+      "sill_error_m": 8.529922399520072e-06,
+      "front_vector_error": 1.1920928955078125e-07,
+      "proxy_sha256": "ab6a120f9349cce15b24c0c5ef32484f7d0f96dd36b0c8d85e7b74606b251963",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71978,
+      "bounds_error_m": 9.417533874511719e-06
+    },
+    "GHOSTBOX-67": {
+      "site": "F01-02-10",
+      "sill_error_m": 3.844384073399806e-06,
+      "front_vector_error": 1.0745380149674383e-07,
+      "proxy_sha256": "a7e7ff88c43e01625a1243baab2b681e4130af53c38e918451f083806ab7b81e",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71951,
+      "bounds_error_m": 3.5762786865234375e-06
+    },
+    "NIB-09": {
+      "site": "F01-02-11",
+      "sill_error_m": 7.62939453125e-06,
+      "front_vector_error": 1.884864366154897e-07,
+      "proxy_sha256": "69a5e36e4efa2c4bea46d35630b6759ec4ae82d225534b7abb3e9caf9b47f5ee",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016
+          ],
+          "housing_patch_offsets_m": [
+            -0.011997088693561864,
+            -0.011980210916618717,
+            -0.011843890693569392,
+            -0.012004337177160096,
+            -0.011868018630451616
+          ],
+          "shoe_face": 112,
+          "housing_face": 34728,
+          "slot_min_clearance_m": 0.02399921417236328,
+          "entry_horizontal_clearance_m": 6.27433572712843,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016
+          ],
+          "housing_patch_offsets_m": [
+            -0.012002770423393372,
+            -0.012010041258733395,
+            -0.012403301367427844,
+            -0.011632481298050834,
+            -0.011441801834223497
+          ],
+          "shoe_face": 81,
+          "housing_face": 36055,
+          "slot_min_clearance_m": 0.02399921417236328,
+          "entry_horizontal_clearance_m": 6.122340064538643,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71977,
+      "bounds_error_m": 7.748603820800781e-06
+    },
+    "LIVERY-83": {
+      "site": "F01-02-12",
+      "sill_error_m": 0.0,
+      "front_vector_error": 6.664001874625056e-08,
+      "proxy_sha256": "eda2344ba7596d4a83641174ce03e93790225c6ab2104db2994d6370b6fdc6c5",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71934,
+      "bounds_error_m": 1.1920928955078125e-07
+    },
+    "TURNAROUND-12": {
+      "site": "F01-02-13",
+      "sill_error_m": 2.384185791015625e-07,
+      "front_vector_error": 8.429369702178807e-08,
+      "proxy_sha256": "deb3efad19bce0cebe8f900e48c2dc2faf2f2ad853b0dd092ebe2cafc025f4f1",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71980,
+      "bounds_error_m": 2.384185791015625e-07
+    },
+    "GRAIN-02": {
+      "site": "F01-02-14",
+      "sill_error_m": 5.960464477539063e-08,
+      "front_vector_error": 1.0133885226201597e-07,
+      "proxy_sha256": "3b1541a683f43e0f5d420d82a9fa9c47567aacafec54c69dc758eafd0114d3bb",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71970,
+      "bounds_error_m": 8.642673492431641e-07
+    },
+    "NEEDLEDROP-18": {
+      "site": "F01-03-01",
+      "sill_error_m": 3.932099938981686e-06,
+      "front_vector_error": 8.429369702178807e-08,
+      "proxy_sha256": "a0fb3bb14ffa5db773a0b635154e79e265fb400f8257aa64718dbc4261ab8400",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71991,
+      "bounds_error_m": 6.198883056640625e-06
+    },
+    "FOURTRACK-17": {
+      "site": "F01-03-02",
+      "sill_error_m": 4.264961199760036e-06,
+      "front_vector_error": 8.429369702178807e-08,
+      "proxy_sha256": "39e08a741b84d0779d1224d77f01f5566d6b83b781329a477bab292598bdee3e",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71956,
+      "bounds_error_m": 3.7997961044311523e-06
+    },
+    "FLYPOST-22": {
+      "site": "F01-03-03",
+      "sill_error_m": 7.688768146799611e-06,
+      "front_vector_error": 8.429369702178807e-08,
+      "proxy_sha256": "7318d2ca803df7f9ab31868da9d9c54497033835b14d249ed6230aed1923e14e",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71996,
+      "bounds_error_m": 7.458031177520752e-06
+    },
+    "HOTMIC-15": {
+      "site": "F01-03-04",
+      "sill_error_m": 4.264961199760036e-06,
+      "front_vector_error": 8.940696716308594e-08,
+      "proxy_sha256": "f81e6ae53b429f89be3e13a4160e34fcac91cade53bc0870d3f86ee3aee03aaa",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71986,
+      "bounds_error_m": 4.291534423828125e-06
+    },
+    "BEND-19": {
+      "site": "F01-03-05",
+      "sill_error_m": 0.0,
+      "front_vector_error": 5.960464477539063e-08,
+      "proxy_sha256": "db995bb20a4cb6d794963c539321de68f9a21b8f0421676a0110e5a0350100c4",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999716149063033,
+            -0.011988642723650855,
+            -0.012276394289727932,
+            -0.009145262459014702,
+            -0.011546335118964635
+          ],
+          "shoe_face": 112,
+          "housing_face": 25503,
+          "slot_min_clearance_m": 0.02399921417236328,
+          "entry_horizontal_clearance_m": 4.713696442701231,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.011996914671044578,
+            -0.013214578611496108,
+            -0.016662064478396132,
+            -0.01353286024539102,
+            -0.014709777559687609
+          ],
+          "shoe_face": 81,
+          "housing_face": 25807,
+          "slot_min_clearance_m": 0.02399921417236328,
+          "entry_horizontal_clearance_m": 4.949800187736575,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71960,
+      "bounds_error_m": 1.1920928955078125e-07
+    },
+    "CURFEW-23": {
+      "site": "F01-03-06",
+      "sill_error_m": 0.0,
+      "front_vector_error": 8.429369702178807e-08,
+      "proxy_sha256": "0c5ab9c510c6fd64128a9a99c2c35507039cd9a12bdb466678bec972f660f8f0",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.012003371197351953,
+            -0.011924873165298777,
+            -0.012003371197351953,
+            -0.011574935827411537,
+            -0.018976485504936136
+          ],
+          "shoe_face": 112,
+          "housing_face": 24687,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 4.977125389464328,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.011998840423075308,
+            -0.012800297733065236,
+            -0.01271164820445847,
+            -0.012030280592625786,
+            -0.0133742437874389
+          ],
+          "shoe_face": 81,
+          "housing_face": 34073,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 5.2778975175954,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 9,
+      "triangles": 69348,
+      "bounds_error_m": 1.1920928955078125e-07
+    },
+    "EARWORM-20": {
+      "site": "F01-03-07",
+      "sill_error_m": 8.529922399520072e-06,
+      "front_vector_error": 1.884864366154897e-07,
+      "proxy_sha256": "197e8f5bb83541356434c9a53dc39ccd2d62b4524feae42f71c30948db0d6cf7",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 9,
+      "triangles": 70819,
+      "bounds_error_m": 8.344650268554688e-06
+    },
+    "SPLITSHEET-24": {
+      "site": "F01-03-08",
+      "sill_error_m": 7.864199877963372e-06,
+      "front_vector_error": 1.9082797281243946e-07,
+      "proxy_sha256": "ef0700ac48bec056048a90618583814429b90219c4801d46626dcf5f8b2d8deb",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71978,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "DOGEAR-13": {
+      "site": "F01-03-09",
+      "sill_error_m": 1.9073486328125e-06,
+      "front_vector_error": 0.0,
+      "proxy_sha256": "aeacb5fa1432be30d57c4c569560c008c200f421efc8a6c7686d1ddfc477445a",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.01199822833322628,
+            -0.01099847280389099,
+            -0.010437227796018078,
+            -0.012518565485663657,
+            -0.011401901486948418
+          ],
+          "shoe_face": 106,
+          "housing_face": 28089,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 4.364076867496727,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.01200686374947546,
+            -0.012158709875371265,
+            -0.01200686374947546,
+            -0.0056441925806032245,
+            -0.005119751397465011
+          ],
+          "shoe_face": 75,
+          "housing_face": 35852,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 4.72987493421452,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71988,
+      "bounds_error_m": 1.043081283569336e-07
+    },
+    "MARGIN-14": {
+      "site": "F01-03-10",
+      "sill_error_m": 1.9073486328125e-06,
+      "front_vector_error": 6.664001874625056e-08,
+      "proxy_sha256": "2593c79b32a78418f54b15ad42ecb326c9689fa466819dda058b8ff8775d1ecc",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.011998515692539513,
+            -0.015499570406973362,
+            -0.012269566534087062,
+            -0.018002607626840472,
+            -0.014160987571813166
+          ],
+          "shoe_face": 106,
+          "housing_face": 19891,
+          "slot_min_clearance_m": 0.024097442626953125,
+          "entry_horizontal_clearance_m": 5.44414011209772,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.012001121533103287,
+            -0.015742255141958594,
+            -0.012000457849353552,
+            -0.01541099400492385,
+            -0.011836558696813881
+          ],
+          "shoe_face": 75,
+          "housing_face": 27378,
+          "slot_min_clearance_m": 0.024097442626953125,
+          "entry_horizontal_clearance_m": 5.617088600443749,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71989,
+      "bounds_error_m": 1.9073486328125e-06
+    },
+    "ELSEWHERE-16": {
+      "site": "F01-03-11",
+      "sill_error_m": 9.5367431640625e-07,
+      "front_vector_error": 5.960464477539063e-08,
+      "proxy_sha256": "3b4fa0ae2b76577df9c73f75644ef71a41c4c93d813d0bd35fb73f29255486f7",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.011997474124655128,
+            -0.011999490903690457,
+            -0.012131081894040108,
+            -0.010868194454815239,
+            -0.011582774779526517
+          ],
+          "shoe_face": 112,
+          "housing_face": 20210,
+          "slot_min_clearance_m": 0.02399921417236328,
+          "entry_horizontal_clearance_m": 5.472967779117605,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.01199988546431996,
+            -0.011722898700099904,
+            -0.011402252901461907,
+            -0.019480532850138843,
+            -0.012001629329461139
+          ],
+          "shoe_face": 81,
+          "housing_face": 22698,
+          "slot_min_clearance_m": 0.02399921417236328,
+          "entry_horizontal_clearance_m": 5.081666624836245,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 9,
+      "triangles": 48231,
+      "bounds_error_m": 1.9073486328125e-06
+    },
+    "PETTY-25": {
+      "site": "F01-03-12",
+      "sill_error_m": 1.9073486328125e-06,
+      "front_vector_error": 5.960464477539063e-08,
+      "proxy_sha256": "41ea608e1745683f75ced3fe6bdc52d2812440a4c94b89761aba0df19aed630c",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71982,
+      "bounds_error_m": 7.152557373046875e-07
+    },
+    "TOPLINE-30": {
+      "site": "F01-04-01",
+      "sill_error_m": 0.0,
+      "front_vector_error": 1.3328003749250113e-07,
+      "proxy_sha256": "a3327db4ab5991598002ee3311e58531618509e151d8cbd3104a61b5a199f34b",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999763276050984,
+            -0.011702353095258772,
+            -0.011204981089192628,
+            -0.012120284022663519,
+            -0.01197565901800543
+          ],
+          "shoe_face": 112,
+          "housing_face": 3204,
+          "slot_min_clearance_m": 0.023998737335205078,
+          "entry_horizontal_clearance_m": 6.537452820429386,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016
+          ],
+          "housing_patch_offsets_m": [
+            -0.012001965580452634,
+            -0.011830516261113644,
+            -0.012849390081669299,
+            -0.010903576551527294,
+            -0.012098428447643528
+          ],
+          "shoe_face": 81,
+          "housing_face": 3602,
+          "slot_min_clearance_m": 0.023998737335205078,
+          "entry_horizontal_clearance_m": 6.71494367396862,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 9,
+      "triangles": 65676,
+      "bounds_error_m": 2.384185791015625e-07
+    },
+    "NIGHTWIRE-32": {
+      "site": "F01-04-02",
+      "sill_error_m": 9.5367431640625e-07,
+      "front_vector_error": 6.07850493620966e-07,
+      "proxy_sha256": "253e967564a3a2123e4fcb1d78ce48073edb7f0a02d16aa6ce618d7ef06d56e2",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.012004377333568073,
+            -0.011533769037100683,
+            -0.011869185733729637,
+            -0.012011690078423953,
+            -0.012011690078423953
+          ],
+          "shoe_face": 106,
+          "housing_face": 26405,
+          "slot_min_clearance_m": 0.02399921417236328,
+          "entry_horizontal_clearance_m": 6.646660069322516,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000009483591256,
+            -0.012000008094945613,
+            -0.012007291037479106,
+            -0.012540708944134948,
+            -0.013235695135756842
+          ],
+          "shoe_face": 75,
+          "housing_face": 10647,
+          "slot_min_clearance_m": 0.02399921417236328,
+          "entry_horizontal_clearance_m": 7.095125477292318,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71985,
+      "bounds_error_m": 1.9073486328125e-06
+    },
+    "FIELDNOTE-26": {
+      "site": "F01-04-03",
+      "sill_error_m": 7.64428116888113e-06,
+      "front_vector_error": 2.9802322387695312e-08,
+      "proxy_sha256": "7a48b2ac5e173e0b737c2aee593f63012d7072da268c08ff0da4760a99752ea9",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914
+          ],
+          "housing_patch_offsets_m": [
+            -0.011988498699338379,
+            -0.007221596444423994,
+            -0.012731727741254417,
+            -0.009318954975356064,
+            -0.012227463842293673
+          ],
+          "shoe_face": 112,
+          "housing_face": 37334,
+          "slot_min_clearance_m": 0.023999452590942383,
+          "entry_horizontal_clearance_m": 4.803285677075083,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 192,
+          "quad_faces": 144,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914
+          ],
+          "housing_patch_offsets_m": [
+            -0.011989783028545808,
+            -0.011997078078272772,
+            -0.011750827891225946,
+            -0.011999312321129274,
+            -0.011695294988746774
+          ],
+          "shoe_face": 81,
+          "housing_face": 28044,
+          "slot_min_clearance_m": 0.023999452590942383,
+          "entry_horizontal_clearance_m": 4.143922829945694,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 24,
+      "triangles": 75840,
+      "bounds_error_m": 7.539987564086914e-06
+    },
+    "COUNTERFOIL-29": {
+      "site": "F01-04-04",
+      "sill_error_m": 7.62939453125e-06,
+      "front_vector_error": 6.664001874625056e-08,
+      "proxy_sha256": "c843342784d1a7f020617cb8b87de44231aa0e5744884a63f335b537420bb5b5",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.012001086167003905,
+            -0.004783045684163767,
+            -0.011540008668376345,
+            -0.005622758665126071,
+            -0.012218170913982362
+          ],
+          "shoe_face": 112,
+          "housing_face": 27094,
+          "slot_min_clearance_m": 0.02399921417236328,
+          "entry_horizontal_clearance_m": 5.2085388892285875,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.011992618171077996,
+            -0.004774831332987561,
+            -0.012018900967248558,
+            -0.004863968653161466,
+            -0.011323968376544147
+          ],
+          "shoe_face": 81,
+          "housing_face": 29319,
+          "slot_min_clearance_m": 0.02399921417236328,
+          "entry_horizontal_clearance_m": 4.83486359651906,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71980,
+      "bounds_error_m": 7.331371307373047e-06
+    },
+    "LOTMARK-31": {
+      "site": "F01-04-05",
+      "sill_error_m": 0.0,
+      "front_vector_error": 3.332000937312528e-07,
+      "proxy_sha256": "75cbfc25f862e093e20b777d8824bddd48bc207a63e811330f586c1c93409828",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71998,
+      "bounds_error_m": 1.1920928955078125e-07
+    },
+    "ODDLIGHT-99": {
+      "site": "F01-04-06",
+      "sill_error_m": 1.0831658069229648e-05,
+      "front_vector_error": 2.1490760299348766e-07,
+      "proxy_sha256": "ed465f3e945b9ca630c07fc2a7d193da9c533128d0e4cea5859e8342fef47049",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.012011397566597637,
+            -0.012011398716824218,
+            -0.012027365281939595,
+            -0.011689526096519742,
+            -0.011689527246746323
+          ],
+          "shoe_face": 88,
+          "housing_face": 6907,
+          "slot_min_clearance_m": 0.02399921417236328,
+          "entry_horizontal_clearance_m": 5.431027054022098,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.012008001010855196,
+            -0.012377019478918783,
+            -0.011648203523947132,
+            -0.012545536890456788,
+            -0.012008818682971878
+          ],
+          "shoe_face": 57,
+          "housing_face": 2422,
+          "slot_min_clearance_m": 0.02399921417236328,
+          "entry_horizontal_clearance_m": 5.735695657723594,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 15,
+      "triangles": 86049,
+      "bounds_error_m": 9.5367431640625e-06
+    },
+    "KINLOOM-27": {
+      "site": "F01-04-07",
+      "sill_error_m": 0.0,
+      "front_vector_error": 3.625608998714816e-07,
+      "proxy_sha256": "dd1f4b3d16cca1c2c389c2a4007f4ed2ea3ad71ec8f2d73bd8c97a8c408e4a0a",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016
+          ],
+          "housing_patch_offsets_m": [
+            -0.011994798197974887,
+            -0.01409483618408558,
+            -0.012661031405059475,
+            -0.012028904160615639,
+            -0.009871280756669876
+          ],
+          "shoe_face": 168,
+          "housing_face": 51845,
+          "slot_min_clearance_m": 0.22496244311332703,
+          "entry_horizontal_clearance_m": 3.095420861725889,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000192993014025,
+            -0.011821595019455344,
+            -0.010854136477007614,
+            -0.01109282687036739,
+            -0.011838526576809727
+          ],
+          "shoe_face": 109,
+          "housing_face": 40025,
+          "slot_min_clearance_m": 0.22498934715986252,
+          "entry_horizontal_clearance_m": 3.349307222134697,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 13,
+      "triangles": 93797,
+      "bounds_error_m": 1.7881393432617188e-07
+    },
+    "SIEVE-50": {
+      "site": "F01-04-08",
+      "sill_error_m": 0.0,
+      "front_vector_error": 3.8743019104003906e-07,
+      "proxy_sha256": "3fd488ac4c6590ed2da77e63d91a9e72211d30e76e170cd721896be6f42026b7",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016
+          ],
+          "housing_patch_offsets_m": [
+            -0.011998869781216115,
+            -0.010732182725874395,
+            -0.01154050051913913,
+            -0.014242746347186142,
+            -0.011998868617830283
+          ],
+          "shoe_face": 106,
+          "housing_face": 26982,
+          "slot_min_clearance_m": 0.02399921417236328,
+          "entry_horizontal_clearance_m": 4.830896255931058,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999930917227175,
+            -0.01868853949235927,
+            -0.015898680487225647,
+            -0.017622177367229597,
+            -0.01200174862606218
+          ],
+          "shoe_face": 75,
+          "housing_face": 38583,
+          "slot_min_clearance_m": 0.02399921417236328,
+          "entry_horizontal_clearance_m": 4.30536354555026,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71977,
+      "bounds_error_m": 1.1920928955078125e-07
+    },
+    "DOCKET-28": {
+      "site": "F01-04-09",
+      "sill_error_m": 1.0789593218788873e-05,
+      "front_vector_error": 3.625608998714816e-07,
+      "proxy_sha256": "afd39b198f624e1f8a3052513d8ba3a2fd629cc784d2e9e95bbdaf88035229a5",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.01201804781339888,
+            -0.011771525645599468,
+            -0.01201804781339888,
+            -0.010304663215720211,
+            -0.01202022003417369
+          ],
+          "shoe_face": 106,
+          "housing_face": 29522,
+          "slot_min_clearance_m": 0.02399921417236328,
+          "entry_horizontal_clearance_m": 6.349910052962757,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.012011262640470477,
+            -0.0128969753286583,
+            -0.012018558621520015,
+            -0.012011262640470477,
+            -0.012083618255445572
+          ],
+          "shoe_face": 75,
+          "housing_face": 33216,
+          "slot_min_clearance_m": 0.02399921417236328,
+          "entry_horizontal_clearance_m": 5.805862839875557,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 9,
+      "triangles": 64406,
+      "bounds_error_m": 9.357929229736328e-06
+    },
+    "SHOEBOX-36": {
+      "site": "F01-05-01",
+      "sill_error_m": 7.630325796988134e-06,
+      "front_vector_error": 8.940696716308594e-08,
+      "proxy_sha256": "64703401fd4ea982ef2f7b4afe847e5abfc9fcc180ee83fd86104a45c85fa94e",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71984,
+      "bounds_error_m": 7.241964340209961e-06
+    },
+    "CARRY-34": {
+      "site": "F01-05-02",
+      "sill_error_m": 7.62939453125e-06,
+      "front_vector_error": 5.960464477539063e-08,
+      "proxy_sha256": "c33c2385dd9dcbd3cdddcd2c0e9c557fadf3da8645b9770bbfefd8e772d25bcf",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000468187608249,
+            -0.011900399703478115,
+            -0.012014827753695556,
+            -0.01199788504803223,
+            -0.012234485421608099
+          ],
+          "shoe_face": 112,
+          "housing_face": 57664,
+          "slot_min_clearance_m": 0.023999691009521484,
+          "entry_horizontal_clearance_m": 7.270519218419265,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016
+          ],
+          "housing_patch_offsets_m": [
+            -0.012004091017843166,
+            -0.006028241640251508,
+            -0.008644812976854155,
+            -0.014539405611685652,
+            -0.01682103167877358
+          ],
+          "shoe_face": 81,
+          "housing_face": 64512,
+          "slot_min_clearance_m": 0.023999691009521484,
+          "entry_horizontal_clearance_m": 7.506620623043529,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71994,
+      "bounds_error_m": 7.078051567077637e-06
+    },
+    "KEDAI-35": {
+      "site": "F01-05-03",
+      "sill_error_m": 3.814697265625e-06,
+      "front_vector_error": 1.884864366154897e-07,
+      "proxy_sha256": "122605440f265d2f7d7223b347725b0a09c9eecd9ee63f2d87f5b6846529665c",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914
+          ],
+          "housing_patch_offsets_m": [
+            -0.012001452172057725,
+            -0.011485126463981032,
+            -0.011895223391547916,
+            -0.010793795051824873,
+            -0.011468195797363023
+          ],
+          "shoe_face": 112,
+          "housing_face": 34538,
+          "slot_min_clearance_m": 0.02400040626525879,
+          "entry_horizontal_clearance_m": 6.000730287451667,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914,
+            -0.003999948501586914
+          ],
+          "housing_patch_offsets_m": [
+            -0.011997799659333452,
+            -0.012004951503193695,
+            -0.012002292344412524,
+            -0.011902268198504373,
+            -0.011487041907876971
+          ],
+          "shoe_face": 81,
+          "housing_face": 18305,
+          "slot_min_clearance_m": 0.02400040626525879,
+          "entry_horizontal_clearance_m": 6.437968894634922,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71992,
+      "bounds_error_m": 3.7550926208496094e-06
+    },
+    "PARALLAX-37": {
+      "site": "F01-05-04",
+      "sill_error_m": 3.814697265625e-06,
+      "front_vector_error": 8.429369702178807e-08,
+      "proxy_sha256": "0248c4d8de97394b0c626bd2f34ae47737c51f6752f8de90478720f9b4444341",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999139125691727,
+            -0.01209645191556774,
+            -0.011857550853164867,
+            -0.011445010139141232,
+            -0.011636388619081117
+          ],
+          "shoe_face": 118,
+          "housing_face": 32035,
+          "slot_min_clearance_m": 0.023999691009521484,
+          "entry_horizontal_clearance_m": 5.848044820081684,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016
+          ],
+          "housing_patch_offsets_m": [
+            -0.011997731024166569,
+            -0.01336433133110404,
+            -0.012099748739274219,
+            -0.012500280601670966,
+            -0.011997550987871364
+          ],
+          "shoe_face": 87,
+          "housing_face": 37742,
+          "slot_min_clearance_m": 0.023999691009521484,
+          "entry_horizontal_clearance_m": 5.5281597649264596,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71997,
+      "bounds_error_m": 3.978610038757324e-06
+    },
+    "CROSSING-49": {
+      "site": "F01-05-05",
+      "sill_error_m": 8.529922399520072e-06,
+      "front_vector_error": 5.960464477539063e-08,
+      "proxy_sha256": "7d3f5cb6fc7b6982c4768f2660376cb2ff68dabc391209ee0a5ced825cc14d2d",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016
+          ],
+          "housing_patch_offsets_m": [
+            -0.01199846170550245,
+            -0.010668741815834437,
+            -0.011820714375289754,
+            -0.01174840381992226,
+            -0.011860968814517037
+          ],
+          "shoe_face": 112,
+          "housing_face": 15023,
+          "slot_min_clearance_m": 0.023999691009521484,
+          "entry_horizontal_clearance_m": 6.255405915286977,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999054288025945,
+            -0.005263158935122192,
+            -0.013117836555466056,
+            -0.007087050296831876,
+            -0.01261213468387723
+          ],
+          "shoe_face": 81,
+          "housing_face": 26189,
+          "slot_min_clearance_m": 0.023999691009521484,
+          "entry_horizontal_clearance_m": 5.524019789036224,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71944,
+      "bounds_error_m": 8.404254913330078e-06
+    },
+    "CONTRARY-33": {
+      "site": "F01-05-06",
+      "sill_error_m": 7.62939453125e-06,
+      "front_vector_error": 1.9082797281243946e-07,
+      "proxy_sha256": "1c4d290db333c07ab2de5b70c4e7df0df48ae4bb23ff608108693fbf182cc4ae",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.01199874953554847,
+            -0.011643103521334908,
+            -0.011711196069935426,
+            -0.012976501692726572,
+            -0.012035753605285748
+          ],
+          "shoe_face": 168,
+          "housing_face": 21934,
+          "slot_min_clearance_m": 0.22770023345947266,
+          "entry_horizontal_clearance_m": 6.500086926713812,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.011990994493515927,
+            -0.011966868116559226,
+            -0.01200067140072747,
+            -0.011843784458079654,
+            -0.01200067140072747
+          ],
+          "shoe_face": 109,
+          "housing_face": 27549,
+          "slot_min_clearance_m": 0.13498374819755554,
+          "entry_horizontal_clearance_m": 5.725242264779092,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71967,
+      "bounds_error_m": 7.048249244689941e-06
+    },
+    "CUTDECK-46": {
+      "site": "F01-05-07",
+      "sill_error_m": 4.76837158203125e-07,
+      "front_vector_error": 1.884864366154897e-07,
+      "proxy_sha256": "81d68365665cd987ebca9af17bb934674684a017696719732e709f09f58ffbfc",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000866002324528,
+            -0.012000868136254894,
+            -0.011993699475112862,
+            -0.012000866002324528,
+            -0.011993701609043228
+          ],
+          "shoe_face": 112,
+          "housing_face": 38902,
+          "slot_min_clearance_m": 0.023999691009521484,
+          "entry_horizontal_clearance_m": 4.502286649280011,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016
+          ],
+          "housing_patch_offsets_m": [
+            -0.012007108961483937,
+            -0.012316044336547094,
+            -0.012354559880112248,
+            -0.012007109504555302,
+            -0.011999913175021248
+          ],
+          "shoe_face": 81,
+          "housing_face": 49098,
+          "slot_min_clearance_m": 0.023999691009521484,
+          "entry_horizontal_clearance_m": 5.066305943581049,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71990,
+      "bounds_error_m": 9.5367431640625e-07
+    },
+    "LOOPBACK-69": {
+      "site": "F01-05-08",
+      "sill_error_m": 0.0,
+      "front_vector_error": 2.384185791015625e-07,
+      "proxy_sha256": "d665702414562a0a2fdec063f79e29df10c7f6c40c9e84e6dd43878873e2bfc2",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 5.960464477539063e-08,
+          "shoe_patch_offsets_m": [
+            -0.004000037908554077,
+            -0.004000067710876465,
+            -0.004000037908554077,
+            -0.0040000081062316895,
+            -0.0040000081062316895
+          ],
+          "housing_patch_offsets_m": [
+            -0.011996078066687232,
+            -0.010521868908600851,
+            -0.011033410636589025,
+            -0.012022555218237585,
+            -0.013086629856374543
+          ],
+          "shoe_face": 106,
+          "housing_face": 42929,
+          "slot_min_clearance_m": 0.02400048077106476,
+          "entry_horizontal_clearance_m": 4.815897036046392,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000037908554077,
+            -0.004000067710876465,
+            -0.004000037908554077,
+            -0.0040000081062316895,
+            -0.0040000081062316895
+          ],
+          "housing_patch_offsets_m": [
+            -0.012001821163721615,
+            -0.010516390206248616,
+            -0.01138111140789988,
+            -0.009668593089372735,
+            -0.01079896699047822
+          ],
+          "shoe_face": 75,
+          "housing_face": 41363,
+          "slot_min_clearance_m": 0.02400048077106476,
+          "entry_horizontal_clearance_m": 5.1207020076194425,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71992,
+      "bounds_error_m": 2.6226043701171875e-06
+    },
+    "NIGHTJAR-48": {
+      "site": "F01-05-09",
+      "sill_error_m": 7.62939453125e-06,
+      "front_vector_error": 4.2981520598697533e-07,
+      "proxy_sha256": "4e0021242c50bbb41f247dc8d236b42e2ec878361498d22203a5aeef333f5484",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 15,
+      "triangles": 69619,
+      "bounds_error_m": 7.331371307373047e-06
+    },
+    "GLOSS-47": {
+      "site": "F01-05-10",
+      "sill_error_m": 0.0,
+      "front_vector_error": 8.429369702178807e-08,
+      "proxy_sha256": "16a44e35d9f8efe2dc4dc7a5c84b0e481847f43c474cd9a6e26e7666d08bb162",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.01199922332443748,
+            -0.005462701537567227,
+            -0.010786565034322848,
+            -0.006950499918048081,
+            -0.012000491436538141
+          ],
+          "shoe_face": 112,
+          "housing_face": 19966,
+          "slot_min_clearance_m": 0.024000167846679688,
+          "entry_horizontal_clearance_m": 4.928900270381045,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.012001774157397449,
+            -0.01938829361461103,
+            -0.011475509381853044,
+            -0.019389432156458497,
+            -0.011803509667515755
+          ],
+          "shoe_face": 81,
+          "housing_face": 27236,
+          "slot_min_clearance_m": 0.024000167846679688,
+          "entry_horizontal_clearance_m": 4.4073800453157626,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71991,
+      "bounds_error_m": 1.043081283569336e-07
+    },
+    "COINOP-40": {
+      "site": "F01-06-01",
+      "sill_error_m": 7.864199877963372e-06,
+      "front_vector_error": 9.541398640621973e-08,
+      "proxy_sha256": "e1b77c0da57273d1ac23f0d9063e709a09717d03d2e18ea492ae606360efd42e",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999636044492945,
+            -0.011663549288641661,
+            -0.011653421621304005,
+            -0.011928159423405305,
+            -0.011996947781881317
+          ],
+          "shoe_face": 112,
+          "housing_face": 27101,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.668628885182992,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011998804402537644,
+            -0.011636460199952126,
+            -0.00875411881133914,
+            -0.008041436813073233,
+            -0.006705681968014687
+          ],
+          "shoe_face": 81,
+          "housing_face": 32591,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.257948655745292,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71875,
+      "bounds_error_m": 7.927417755126953e-06
+    },
+    "DICEWELL-38": {
+      "site": "F01-06-02",
+      "sill_error_m": 4.264961199760036e-06,
+      "front_vector_error": 1.0745380149674383e-07,
+      "proxy_sha256": "c39a820519d757c57279f4a4d431b0062cca44d81b05e765d8a5fccec7336fa3",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999187641777098,
+            -0.017990106192883104,
+            -0.011285136744845659,
+            -0.017258253588806838,
+            -0.010524669283768162
+          ],
+          "shoe_face": 118,
+          "housing_face": 38347,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 6.4845500948757495,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000739778159186,
+            -0.017725005047395825,
+            -0.011999207024928182,
+            -0.01763751794351265,
+            -0.011979782429989427
+          ],
+          "shoe_face": 87,
+          "housing_face": 38325,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 6.89250988996948,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71987,
+      "bounds_error_m": 4.0531158447265625e-06
+    },
+    "SCENESHOP-44": {
+      "site": "F01-06-03",
+      "sill_error_m": 3.881173275971343e-06,
+      "front_vector_error": 2.1696418193818683e-07,
+      "proxy_sha256": "020044a165c9d392782b27922b437dad9912e7619a44be53489860aa65bc7d50",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.01200058728136355,
+            -0.010801777229062282,
+            -0.011223433873965405,
+            -0.012000248942058533,
+            -0.011999314825516194
+          ],
+          "shoe_face": 112,
+          "housing_face": 33618,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.926163882735823,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000091548543423,
+            -0.01156821438780753,
+            -0.01161736981885042,
+            -0.011869184105307795,
+            -0.011999219190329313
+          ],
+          "shoe_face": 81,
+          "housing_face": 36978,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.534066233125235,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71990,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "CHIMERA-00": {
+      "site": "F01-06-04",
+      "sill_error_m": 3.844384073399806e-06,
+      "front_vector_error": 8.940696716308594e-08,
+      "proxy_sha256": "07b713d2df0c5b6c5d82ada5a5a485ec170dc6f3e0eb9c669c1916b8b9f341ac",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.0120009232632583,
+            -0.013692177410121076,
+            -0.01000375670264475,
+            -0.0120009232632583,
+            -0.006489296218205709
+          ],
+          "shoe_face": 112,
+          "housing_face": 23547,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.571740507478859,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000140268355608,
+            -0.012000691815046594,
+            -0.010232351487502456,
+            -0.012002274132100865,
+            -0.011016779986675829
+          ],
+          "shoe_face": 81,
+          "housing_face": 33281,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.152590974619573,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71989,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "BLINDSTAIR-42": {
+      "site": "F01-06-05",
+      "sill_error_m": 3.814697265625e-06,
+      "front_vector_error": 1.3328003749250113e-07,
+      "proxy_sha256": "fac30dbe2b076357810bdd0b8124f9b156d4889a1502ffda53c9875b321ab726",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 240,
+          "quad_faces": 180,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012003188166382017,
+            -0.012065468966575565,
+            -0.012572164338905623,
+            -0.010927720564453125,
+            -0.011808293667236569
+          ],
+          "shoe_face": 106,
+          "housing_face": 42923,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.400526558963416,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 240,
+          "quad_faces": 180,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012004781069965276,
+            -0.012059207735848787,
+            -0.01276711859766877,
+            -0.01173283828332572,
+            -0.01199729975572339
+          ],
+          "shoe_face": 75,
+          "housing_face": 26987,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.824586126418695,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71999,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "WAYBILL-39": {
+      "site": "F01-06-06",
+      "sill_error_m": 1.9073486328125e-06,
+      "front_vector_error": 2.602375924076584e-07,
+      "proxy_sha256": "3d5acefedff74547f5ab7208422faf4ccc5c651cca825dd40dd1dd0bdcb4e4dd",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012001811198160794,
+            -0.012001855583662291,
+            -0.011999976174706717,
+            -0.011459955876830463,
+            -0.011999976174706717
+          ],
+          "shoe_face": 106,
+          "housing_face": 31914,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.671994325791498,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999370219378136,
+            -0.011051652467536144,
+            -0.01182538298071023,
+            -0.010588865474524312,
+            -0.011986528503435068
+          ],
+          "shoe_face": 75,
+          "housing_face": 41451,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.228532230301366,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71901,
+      "bounds_error_m": 1.9073486328125e-06
+    },
+    "SIDECANON-45": {
+      "site": "F01-06-07",
+      "sill_error_m": 7.864199877963372e-06,
+      "front_vector_error": 4.953375500021774e-07,
+      "proxy_sha256": "636108c4ce375de89b37a7fbf1b3089dbbe01e0b3b7839d575e5832f146f5701",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011985823919530958,
+            -0.011680929746944457,
+            -0.010073241894133389,
+            -0.012374111509416252,
+            -0.011104442703071982
+          ],
+          "shoe_face": 106,
+          "housing_face": 49163,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 3.795569778236516,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011993100866675377,
+            -0.013600575621239841,
+            -0.012046626769006252,
+            -0.010167498083319515,
+            -0.0062240828410722315
+          ],
+          "shoe_face": 75,
+          "housing_face": 58942,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 3.5710533074082966,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 13,
+      "triangles": 68542,
+      "bounds_error_m": 7.033348083496094e-06
+    },
+    "TOUCHLINE-41": {
+      "site": "F01-06-08",
+      "sill_error_m": 1.9073486328125e-06,
+      "front_vector_error": 1.1920928955078125e-07,
+      "proxy_sha256": "0004c263ccae8727a5f7b8b6fc777076181e6c6c3d3cc4f5f500d2136b8490e0",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011987174987780236,
+            -0.011994728159152146,
+            -0.004423250000627377,
+            -0.011994364157544624,
+            -0.005736738158020671
+          ],
+          "shoe_face": 106,
+          "housing_face": 27445,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.847724136042633,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011988593570322337,
+            -0.011988164463446083,
+            -0.011118807141684783,
+            -0.010696338903784408,
+            -0.010477039911478414
+          ],
+          "shoe_face": 75,
+          "housing_face": 35773,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.512272620759749,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 9,
+      "triangles": 73109,
+      "bounds_error_m": 3.4570693969726562e-06
+    },
+    "DRAFTLOT-71": {
+      "site": "F01-06-09",
+      "sill_error_m": 4.264961199760036e-06,
+      "front_vector_error": 9.541398640621973e-08,
+      "proxy_sha256": "2889fc57c2ef0fcd874c2120fefee8abcf4c9af6e32fa7376b2572bbe0de4788",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012003918876871467,
+            -0.01126331475097686,
+            -0.011995186214335263,
+            -0.012005437980405986,
+            -0.012003918876871467
+          ],
+          "shoe_face": 112,
+          "housing_face": 39529,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.886255964376703,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012001466297078878,
+            -0.012009852973278612,
+            -0.011624644830590114,
+            -0.012428455840563402,
+            -0.011992758052656427
+          ],
+          "shoe_face": 81,
+          "housing_face": 44031,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 6.288388939012438,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 9,
+      "triangles": 66737,
+      "bounds_error_m": 4.887580871582031e-06
+    },
+    "TWENTY-43": {
+      "site": "F01-06-10",
+      "sill_error_m": 1.9073486328125e-06,
+      "front_vector_error": 1.2013700229374393e-07,
+      "proxy_sha256": "392c35ed4f4b81999dca9c45d4cf80559c3e3a0488d930f9e9e46fc73d94765d",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011997297900961712,
+            -0.017040652746800333,
+            -0.011272200179519132,
+            -0.016543830162845552,
+            -0.011823193897726014
+          ],
+          "shoe_face": 106,
+          "housing_face": 24938,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.791221321103316,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999880691291764,
+            -0.011999880691291764,
+            -0.008513714041328058,
+            -0.012214360598591156,
+            -0.004933430813252926
+          ],
+          "shoe_face": 75,
+          "housing_face": 32852,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.525669564383877,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71858,
+      "bounds_error_m": 1.9073486328125e-06
+    },
+    "PINCH-52": {
+      "site": "F01-07-01",
+      "sill_error_m": 7.630325796988134e-06,
+      "front_vector_error": 8.940696716308594e-08,
+      "proxy_sha256": "68a9ce764ffb64f0b989dfdf0a3efa1eb44c82c6dac6653aeb447eb6abace2de",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.01200054557590935,
+            -0.011950272591843003,
+            -0.008184233047694,
+            -0.011877319184190327,
+            -0.0077351606818121255
+          ],
+          "shoe_face": 112,
+          "housing_face": 28447,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 4.2988681176631305,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000100784007373,
+            -0.011999508986718865,
+            -0.010490558934634464,
+            -0.009958170825257184,
+            -0.00830880634521236
+          ],
+          "shoe_face": 81,
+          "housing_face": 33676,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 3.5253652259709716,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71987,
+      "bounds_error_m": 1.3530254364013672e-05
+    },
+    "EMBER-51": {
+      "site": "F01-07-02",
+      "sill_error_m": 4.074098465594068e-06,
+      "front_vector_error": 9.541398640621973e-08,
+      "proxy_sha256": "eb734b260b47e76557d4a078e6735a43a826b030c5700bbd8f33844c9aaaf093",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 13,
+      "triangles": 70607,
+      "bounds_error_m": 4.455447196960449e-06
+    },
+    "COVERS-53": {
+      "site": "F01-07-03",
+      "sill_error_m": 3.881173275971343e-06,
+      "front_vector_error": 2.5288109106536417e-07,
+      "proxy_sha256": "ff742e7c33fd0cf2811b0285174441366cbe82c590d48842ecf60ba495c1062f",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.01200175914391366,
+            -0.00560692466356727,
+            -0.0093467557629765,
+            -0.012097977222310874,
+            -0.01226867962805045
+          ],
+          "shoe_face": 112,
+          "housing_face": 54892,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 5.100792567310693,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012002985739314909,
+            -0.012786668313935934,
+            -0.014154156679268226,
+            -0.010310264914181744,
+            -0.010121969999630664
+          ],
+          "shoe_face": 81,
+          "housing_face": 62453,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 4.911851718099654,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 11,
+      "triangles": 63962,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "SIXTOP-56": {
+      "site": "F01-07-04",
+      "sill_error_m": 2.2649765014648438e-06,
+      "front_vector_error": 9.541398640621973e-08,
+      "proxy_sha256": "eb6c9683d55810197b10ee4952af74f3b7cd96b391a1409d6e4363af4c6d70e4",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999050188941512,
+            -0.011999839227444686,
+            -0.01189946704291106,
+            -0.011999050397223987,
+            -0.012084636962770678
+          ],
+          "shoe_face": 112,
+          "housing_face": 42960,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 4.202778471970319,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999884736724198,
+            -0.011999745620414615,
+            -0.012042702699545771,
+            -0.011999745620414615,
+            -0.011999745620414615
+          ],
+          "shoe_face": 81,
+          "housing_face": 50929,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 4.776979072948299,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71978,
+      "bounds_error_m": 1.9073486328125e-06
+    },
+    "CRISPER-54": {
+      "site": "F01-07-05",
+      "sill_error_m": 9.5367431640625e-07,
+      "front_vector_error": 1.4675941767984784e-07,
+      "proxy_sha256": "4660923acfdff558743ca5c7bb2f1611a23e23410d5f7e8b597a83fb25cc2cf4",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012002431903965771,
+            -0.011232950986595824,
+            -0.01200258216704242,
+            -0.013012923009227961,
+            -0.011999333393760026
+          ],
+          "shoe_face": 106,
+          "housing_face": 36623,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 5.132101234255762,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012007751865894534,
+            -0.010885267111007124,
+            -0.011168432058184408,
+            -0.01327283467981033,
+            -0.011840824750834145
+          ],
+          "shoe_face": 75,
+          "housing_face": 45606,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 5.535566474203503,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71985,
+      "bounds_error_m": 1.7881393432617188e-07
+    },
+    "DRUMHOUR-55": {
+      "site": "F01-07-06",
+      "sill_error_m": 3.814697265625e-06,
+      "front_vector_error": 3.5762786865234375e-07,
+      "proxy_sha256": "c0c633410727038e7428f0460b8684db8b988fd6133ebac94dfe7f609e121054",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999987389472722,
+            -0.011988773453325052,
+            -0.019799852880026947,
+            -0.012379650003552456,
+            -0.019996236328580608
+          ],
+          "shoe_face": 106,
+          "housing_face": 28458,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 3.207919498611334,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011998478106875154,
+            -0.012000352635723743,
+            -0.018929721569037383,
+            -0.012124253113498185,
+            -0.015752784719481383
+          ],
+          "shoe_face": 75,
+          "housing_face": 35547,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 3.952778134953303,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71979,
+      "bounds_error_m": 4.0531158447265625e-06
+    },
+    "LASTEGG-57": {
+      "site": "F01-07-07",
+      "sill_error_m": 7.62939453125e-06,
+      "front_vector_error": 3.625608998714816e-07,
+      "proxy_sha256": "23e2c26e7f3e38fd2d3ac5650ea0c3df3588d098780b7d207096d6df96a2b293",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000448637991212,
+            -0.006046998685633298,
+            -0.0065711593051673844,
+            -0.01782471070328029,
+            -0.018538042611908168
+          ],
+          "shoe_face": 106,
+          "housing_face": 39420,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 3.353476337784615,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.0119982252799673,
+            -0.011896391224581748,
+            -0.008266955919680186,
+            -0.012041542009683326,
+            -0.012061252520652488
+          ],
+          "shoe_face": 75,
+          "housing_face": 44096,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 4.022258304693274,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71978,
+      "bounds_error_m": 7.510185241699219e-06
+    },
+    "DAYBREAK-58": {
+      "site": "F01-07-08",
+      "sill_error_m": 8.529922399520072e-06,
+      "front_vector_error": 2.9802322387695312e-08,
+      "proxy_sha256": "e275422affcc5eee07f3ef72c6f27188547a8f1f51af0f7067e0844969aea2f4",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012001739523839206,
+            -0.007470145541446982,
+            -0.016470573260448873,
+            -0.00848583469633013,
+            -0.017346033215289935
+          ],
+          "shoe_face": 106,
+          "housing_face": 37098,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 4.4612982672350565,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.01199722992896568,
+            -0.007782247128488962,
+            -0.017736708323354833,
+            -0.007891699424362741,
+            -0.017541449793498032
+          ],
+          "shoe_face": 75,
+          "housing_face": 42735,
+          "slot_min_clearance_m": 0.023998260498046875,
+          "entry_horizontal_clearance_m": 5.034906239263861,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71921,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "GROUNDLEVEL-68": {
+      "site": "F01-08-01",
+      "sill_error_m": 0.0,
+      "front_vector_error": 5.960464477539063e-08,
+      "proxy_sha256": "8df77575bfe870b24e0fbf6258085fa4cbe913d08fccb98a180a21e6b8f0780c",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 216,
+          "quad_faces": 162,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000668965356454,
+            -0.00933352876529625,
+            -0.01412474481890058,
+            -0.008636198941530893,
+            -0.01339578718921075
+          ],
+          "shoe_face": 112,
+          "housing_face": 29297,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.3263703215939895,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 216,
+          "quad_faces": 162,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012012860308914242,
+            -0.011531710481222035,
+            -0.011577985691019421,
+            -0.009188103727524322,
+            -0.010258371609097594
+          ],
+          "shoe_face": 81,
+          "housing_face": 22231,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 3.6480143874012323,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71927,
+      "bounds_error_m": 2.562999725341797e-06
+    },
+    "LANDING-62": {
+      "site": "F01-08-02",
+      "sill_error_m": 4.76837158203125e-06,
+      "front_vector_error": 1.2731557704981462e-07,
+      "proxy_sha256": "9c9d84709e6d73dc4772582f6a1fcdae1c288045438d165af53b3034173d829f",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012009298008365477,
+            -0.011808744822360495,
+            -0.010404286421746178,
+            -0.012009730636805216,
+            -0.011993926820309753
+          ],
+          "shoe_face": 112,
+          "housing_face": 36338,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.178419579939556,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012010589884027922,
+            -0.012025730395123446,
+            -0.010564937793901663,
+            -0.011933467367214234,
+            -0.011948962872281754
+          ],
+          "shoe_face": 81,
+          "housing_face": 43674,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.690797248506572,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71977,
+      "bounds_error_m": 3.874301910400391e-06
+    },
+    "LAYOVER-59": {
+      "site": "F01-08-03",
+      "sill_error_m": 5.364418029785156e-07,
+      "front_vector_error": 1.2731557704981462e-07,
+      "proxy_sha256": "e609be021762d64abd19fa3a247142f9a45b73c6dab7bedd2d3978fbcb9d33f0",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.011993804044664103,
+            -0.012922482564817983,
+            -0.01225699054202778,
+            -0.012767726305128235,
+            -0.011885828513527485
+          ],
+          "shoe_face": 112,
+          "housing_face": 32865,
+          "slot_min_clearance_m": 0.024000167846679688,
+          "entry_horizontal_clearance_m": 4.699556778424739,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.011993089606221474,
+            -0.01285843445498358,
+            -0.011962028763491617,
+            -0.01319830690431445,
+            -0.011421114171298541
+          ],
+          "shoe_face": 81,
+          "housing_face": 41310,
+          "slot_min_clearance_m": 0.024000167846679688,
+          "entry_horizontal_clearance_m": 4.221813201330454,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71972,
+      "bounds_error_m": 4.76837158203125e-07
+    },
+    "THIRDPLACE-61": {
+      "site": "F01-08-04",
+      "sill_error_m": 1.5793318902663418e-05,
+      "front_vector_error": 5.960464477539063e-08,
+      "proxy_sha256": "d07a6bd51b5c780714bcd6663d5b00ce5315fb36b2e232d443fabd741a9160a1",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.01200400831760362,
+            -0.010353302001590237,
+            -0.011047035999240506,
+            -0.010044300788763394,
+            -0.011988706338456723
+          ],
+          "shoe_face": 112,
+          "housing_face": 33487,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.367386251861402,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.01201007575452806,
+            -0.012025628113928377,
+            -0.011222800900736019,
+            -0.012025121387136295,
+            -0.011129883866100698
+          ],
+          "shoe_face": 81,
+          "housing_face": 41656,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.87023850660446,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71857,
+      "bounds_error_m": 1.537799835205078e-05
+    },
+    "FALSEWALL-66": {
+      "site": "F01-08-05",
+      "sill_error_m": 3.932099938981686e-06,
+      "front_vector_error": 3.2098083538618706e-07,
+      "proxy_sha256": "9b25c899e9436f1c9dd7426e0a9b93302662c506b333b36a3cb627e8c9b3d522",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71978,
+      "bounds_error_m": 1.2993812561035156e-05
+    },
+    "RESERVE-64": {
+      "site": "F01-08-06",
+      "sill_error_m": 1.9073486328125e-06,
+      "front_vector_error": 5.960464477539063e-08,
+      "proxy_sha256": "cadceabc4ce992bed09bd306614739549bcf9372cf0709294e59400485019645",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71912,
+      "bounds_error_m": 8.13603401184082e-06
+    },
+    "FLIGHTCASE-63": {
+      "site": "F01-08-07",
+      "sill_error_m": 1.9073486328125e-06,
+      "front_vector_error": 8.429369702178807e-08,
+      "proxy_sha256": "d6b990184ea7d04475979fbb7ceae826691b300e503a341bf988662a6c06e3f4",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011971947827078111,
+            -0.013591928244750306,
+            -0.01045986027293111,
+            -0.013314405466189783,
+            -0.010984363236275385
+          ],
+          "shoe_face": 88,
+          "housing_face": 21681,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 6.884430711852696,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011985947225184646,
+            -0.013732899096794426,
+            -0.010036943473096471,
+            -0.016547858336707577,
+            -0.011985442964942195
+          ],
+          "shoe_face": 57,
+          "housing_face": 28653,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 6.1447740961251895,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 9,
+      "triangles": 69990,
+      "bounds_error_m": 1.9669532775878906e-06
+    },
+    "CHALKMARK-65": {
+      "site": "F01-08-08",
+      "sill_error_m": 4.264961199760036e-06,
+      "front_vector_error": 1.4901161193847656e-07,
+      "proxy_sha256": "7e53d6750f55569048ccac9a7c5bc40b37ce6d172ec857e8be46e7e8431904b3",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012002168341666675,
+            -0.012002168341666675,
+            -0.012002168341666675,
+            -0.011632778051279047,
+            -0.011775127272557029
+          ],
+          "shoe_face": 168,
+          "housing_face": 25672,
+          "slot_min_clearance_m": 0.04498147964477539,
+          "entry_horizontal_clearance_m": 4.948418618179181,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012003815110915639,
+            -0.008008867044111412,
+            -0.008971311845641594,
+            -0.01475240853244486,
+            -0.01589481833127593
+          ],
+          "shoe_face": 109,
+          "housing_face": 38047,
+          "slot_min_clearance_m": 0.04500024300068617,
+          "entry_horizontal_clearance_m": 5.340520304150939,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 9,
+      "triangles": 64199,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "CHILANGO-60": {
+      "site": "F01-08-09",
+      "sill_error_m": 4.264961199760036e-06,
+      "front_vector_error": 1.043081283569336e-07,
+      "proxy_sha256": "7f01ee7b5da55c08723880d5954d098d27a77f12f69f7aeacaeece823f1d69f5",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011998129434111604,
+            -0.013018583479031065,
+            -0.011997699628743419,
+            -0.011483179481110994,
+            -0.011998129434111604
+          ],
+          "shoe_face": 106,
+          "housing_face": 38194,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 3.365003219652422,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.01200186102405229,
+            -0.011592923131408556,
+            -0.011821904502446218,
+            -0.011644248260287954,
+            -0.01197546361699739
+          ],
+          "shoe_face": 75,
+          "housing_face": 37994,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.077917086407239,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71992,
+      "bounds_error_m": 4.0531158447265625e-06
+    },
+    "ROUNDBELL-75": {
+      "site": "F01-09-01",
+      "sill_error_m": 8.148196931188136e-06,
+      "front_vector_error": 2.1696418193818683e-07,
+      "proxy_sha256": "014a2d968d8e1bce5e7815ac007394a8318f88fe8b7733e9fe8c7e4c818035d6",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71990,
+      "bounds_error_m": 8.940696716308594e-06
+    },
+    "SIGHTLINE-73": {
+      "site": "F01-09-02",
+      "sill_error_m": 1.9073486328125e-06,
+      "front_vector_error": 6.664001874625056e-08,
+      "proxy_sha256": "222fe6091b60557910300a9e29bc8a9dfb41af3dbcdda285f8e10e474b06a853",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71872,
+      "bounds_error_m": 3.2186508178710938e-06
+    },
+    "PRESSBOX-74": {
+      "site": "F01-09-03",
+      "sill_error_m": 7.703540049268489e-06,
+      "front_vector_error": 6.664001874625056e-08,
+      "proxy_sha256": "8ef68981066bb2098abee768054d7e4097d6532a4dfd6d973472e79e881ab332",
+      "bearing_extensions": 1,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016,
+            -0.004000186920166016
+          ],
+          "housing_patch_offsets_m": [
+            -0.011997891822829843,
+            -0.011997857713140547,
+            -0.01199517457280308,
+            -0.0111977846827358,
+            -0.012023759074509144
+          ],
+          "shoe_face": 115,
+          "housing_face": 41766,
+          "slot_min_clearance_m": 0.13503050804138184,
+          "entry_horizontal_clearance_m": 1.726295091524932,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "grid_rays": 126,
+          "max_surface_error_m": 1.5735626220703125e-05,
+          "area_m2": 0.006912
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71860,
+      "bounds_error_m": 7.62939453125e-06
+    },
+    "BLUEICE-72": {
+      "site": "F01-09-04",
+      "sill_error_m": 7.864199877963372e-06,
+      "front_vector_error": 1.0745380149674383e-07,
+      "proxy_sha256": "fa0b640b6ca802eea74c33f0a6e67989aea17d601ecbd6109cd8615b40fd225b",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71974,
+      "bounds_error_m": 8.016824722290039e-06
+    },
+    "SPLITTIME-70": {
+      "site": "F01-09-05",
+      "sill_error_m": 1.063304096268547e-05,
+      "front_vector_error": 3.7342202920143806e-07,
+      "proxy_sha256": "ef4f71d716f1d3a172505ac061cc40512c76747b7e25fba5c75ad5fe8f182920",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71878,
+      "bounds_error_m": 9.655952453613281e-06
+    },
+    "RIGBAY-91": {
+      "site": "F01-10-01",
+      "sill_error_m": 1.9073486328125e-06,
+      "front_vector_error": 4.470348358154297e-08,
+      "proxy_sha256": "604202df804505dd93fd9104780d0daaf342ea3774c6ac0c84455f3a22fd6bee",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.011997928505024902,
+            -0.011577383411804476,
+            -0.01216630147723663,
+            -0.011999452344525707,
+            -0.01306828334304555
+          ],
+          "shoe_face": 112,
+          "housing_face": 26505,
+          "slot_min_clearance_m": 0.024000167846679688,
+          "entry_horizontal_clearance_m": 4.3928999296166875,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000538707134467,
+            -0.011735295505850729,
+            -0.01173341898739011,
+            -0.011777942745602843,
+            -0.011548268809139728
+          ],
+          "shoe_face": 81,
+          "housing_face": 32765,
+          "slot_min_clearance_m": 0.024000167846679688,
+          "entry_horizontal_clearance_m": 3.90189092045043,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71862,
+      "bounds_error_m": 1.7881393432617188e-06
+    },
+    "SWITCHYARD-76": {
+      "site": "F01-10-02",
+      "sill_error_m": 0.0,
+      "front_vector_error": 2.9802322387695312e-08,
+      "proxy_sha256": "9a82e8c93e67935e8df522e26304898be9a9a0088a28b441360d4dd4866ba8ea",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71896,
+      "bounds_error_m": 1.7881393432617188e-07
+    },
+    "BREADBOARD-78": {
+      "site": "F01-10-03",
+      "sill_error_m": 0.0,
+      "front_vector_error": 6.664001874625056e-08,
+      "proxy_sha256": "52b9e0551f7b5d1a8b6c813583cf44834e0bc81909bbbbe69afd0f558545e3e4",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71968,
+      "bounds_error_m": 1.1920928955078125e-07
+    },
+    "CALIPER-10": {
+      "site": "F01-10-04",
+      "sill_error_m": 7.62939453125e-06,
+      "front_vector_error": 7.450580596923828e-08,
+      "proxy_sha256": "bec6df5fdb1e91b48f17db57199ff179ec79977cc3a8b946bcbc2f9894884033",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999000098967372,
+            -0.011934351964100642,
+            -0.012598080136285716,
+            -0.011333396271993479,
+            -0.01186912743423818
+          ],
+          "shoe_face": 112,
+          "housing_face": 21965,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.560665935042027,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011998916589618602,
+            -0.010576629198112641,
+            -0.011998916589618602,
+            -0.011845168058243871,
+            -0.012920862084683904
+          ],
+          "shoe_face": 81,
+          "housing_face": 33839,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.036178953121709,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71989,
+      "bounds_error_m": 7.748603820800781e-06
+    },
+    "KERF-82": {
+      "site": "F01-10-05",
+      "sill_error_m": 0.0,
+      "front_vector_error": 6.143906154658885e-08,
+      "proxy_sha256": "d39e2220d4e02991cb4e8d56933e6a2f4cece086b609a5fc32e38996d1e931ae",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000211861504795,
+            -0.006642721555493836,
+            -0.011481378142974563,
+            -0.007619436214682196,
+            -0.012002083819879772
+          ],
+          "shoe_face": 112,
+          "housing_face": 20422,
+          "slot_min_clearance_m": 0.024000167846679688,
+          "entry_horizontal_clearance_m": 4.7800337991138635,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 144,
+          "quad_faces": 108,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.011998077190355616,
+            -0.013355377802326984,
+            -0.011859228546200029,
+            -0.014223724918565495,
+            -0.012085165585176583
+          ],
+          "shoe_face": 81,
+          "housing_face": 34368,
+          "slot_min_clearance_m": 0.024000167846679688,
+          "entry_horizontal_clearance_m": 4.2443568902260695,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71748,
+      "bounds_error_m": 5.960464477539063e-08
+    },
+    "DYELOT-92": {
+      "site": "F01-10-06",
+      "sill_error_m": 8.092194914091653e-06,
+      "front_vector_error": 2.9802322387695312e-08,
+      "proxy_sha256": "0bf76c8641e6d798fde37bc4f86509e354747738372245fc2d44bb486bc040e6",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.011998308340480435,
+            -0.01215970537305111,
+            -0.013226682953245472,
+            -0.009683142409812717,
+            -0.011998383411992108
+          ],
+          "shoe_face": 112,
+          "housing_face": 24077,
+          "slot_min_clearance_m": 0.024000167846679688,
+          "entry_horizontal_clearance_m": 4.90374119017425,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.01199945002235836,
+            -0.013732298843137869,
+            -0.012321184392021678,
+            -0.009864591816494794,
+            -0.007833230848859785
+          ],
+          "shoe_face": 81,
+          "housing_face": 34328,
+          "slot_min_clearance_m": 0.024000167846679688,
+          "entry_horizontal_clearance_m": 4.439379252183598,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71938,
+      "bounds_error_m": 7.867813110351562e-06
+    },
+    "THUMBPRINT-81": {
+      "site": "F01-10-07",
+      "sill_error_m": 3.932099938981686e-06,
+      "front_vector_error": 1.2013700229374393e-07,
+      "proxy_sha256": "8970ec5ff7f8c1ea49fd7057fb2993eb3e463787d367ccc519140ae4343e1fb9",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012002639438784768,
+            -0.01199478582834368,
+            -0.011925017776726832,
+            -0.012142723305211489,
+            -0.012088296697535639
+          ],
+          "shoe_face": 106,
+          "housing_face": 23211,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.136733605116178,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000644760624013,
+            -0.01199315599580153,
+            -0.012078625580118185,
+            -0.011899828393429956,
+            -0.012047577439163959
+          ],
+          "shoe_face": 75,
+          "housing_face": 28621,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.668722083625159,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 9,
+      "triangles": 70634,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "MAGPIE-77": {
+      "site": "F01-10-08",
+      "sill_error_m": 7.864199877963372e-06,
+      "front_vector_error": 9.541398640621973e-08,
+      "proxy_sha256": "950b7fcd737c8179d7671cb5554cca0cb36d9a0f5b520c7d400a0e11f3f59a01",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71859,
+      "bounds_error_m": 7.748603820800781e-06
+    },
+    "CASTING-80": {
+      "site": "F01-10-09",
+      "sill_error_m": 3.5762786865234375e-07,
+      "front_vector_error": 1.744136200952474e-07,
+      "proxy_sha256": "137f19bc8efd07bba3479c0aaaaac82168c3e39a21c8850239fded76351b55e1",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 14,
+      "triangles": 72251,
+      "bounds_error_m": 9.5367431640625e-07
+    },
+    "PORTAGE-79": {
+      "site": "F01-10-10",
+      "sill_error_m": 4.264961199760036e-06,
+      "front_vector_error": 1.7881393432617188e-07,
+      "proxy_sha256": "0e7ae72d1f82870d02cafdf35671bebb442e19c821de817b5061d5a4b0f147c0",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71937,
+      "bounds_error_m": 3.933906555175781e-06
+    },
+    "GRAFT-98": {
+      "site": "F01-10-11",
+      "sill_error_m": 1.9073486328125e-06,
+      "front_vector_error": 1.744136200952474e-07,
+      "proxy_sha256": "40fd0cbd2aa4808bbb0d8ea0b379de4ca2783f6cc2bb996e976a74c69fa79dc5",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000516938314831,
+            -0.012263349108707189,
+            -0.016118978748636437,
+            -0.012008006036467123,
+            -0.012054743486260122
+          ],
+          "shoe_face": 106,
+          "housing_face": 31354,
+          "slot_min_clearance_m": 0.024000167846679688,
+          "entry_horizontal_clearance_m": 5.4603121384123385,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125,
+            -0.0039997100830078125
+          ],
+          "housing_patch_offsets_m": [
+            -0.011995442243460275,
+            -0.01423135085406102,
+            -0.014678374456707388,
+            -0.009420606361345563,
+            -0.012003318964161735
+          ],
+          "shoe_face": 75,
+          "housing_face": 39550,
+          "slot_min_clearance_m": 0.024000167846679688,
+          "entry_horizontal_clearance_m": 5.010248087041931,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71872,
+      "bounds_error_m": 1.9073486328125e-06
+    },
+    "TIEBREAK-97": {
+      "site": "F01-11-01",
+      "sill_error_m": 3.814697265625e-06,
+      "front_vector_error": 8.429369702178807e-08,
+      "proxy_sha256": "436e106ec4b4d811d5073d68915c6d661ce4f803185e3baaf6dcf233c8374c52",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 11,
+      "triangles": 92496,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "PARVALUE-94": {
+      "site": "F01-11-02",
+      "sill_error_m": 3.814697265625e-06,
+      "front_vector_error": 1.884864366154897e-07,
+      "proxy_sha256": "aeb80a92fd9204e1349156c078089107cbb7af0eb5389da43947e5d01562a7a8",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 216,
+          "quad_faces": 162,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000053207891881,
+            -0.012001309911291003,
+            -0.01194395964922279,
+            -0.01256841295150224,
+            -0.012780727140913939
+          ],
+          "shoe_face": 112,
+          "housing_face": 33346,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.128267065058273,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 216,
+          "quad_faces": 162,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999331880360842,
+            -0.012032578466460109,
+            -0.01193538960069418,
+            -0.013505436945706606,
+            -0.011999331880360842
+          ],
+          "shoe_face": 81,
+          "housing_face": 41880,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.78114169728791,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71769,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "VARIANT-89": {
+      "site": "F01-11-03",
+      "sill_error_m": 5.478441854990033e-06,
+      "front_vector_error": 8.429369702178807e-08,
+      "proxy_sha256": "88bcee9057ee6d46d468c7e149fc49fa7346785cc3a92bf0c10a2e35e7f6e316",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999980351220074,
+            -0.014644734027569939,
+            -0.015109990094515524,
+            -0.0070904306753618584,
+            -0.008657825047521328
+          ],
+          "shoe_face": 112,
+          "housing_face": 30113,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.983218347085155,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011998684393574877,
+            -0.0131568335045813,
+            -0.011488523284697294,
+            -0.011998008835462315,
+            -0.011777638149396807
+          ],
+          "shoe_face": 81,
+          "housing_face": 38400,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.594508458416816,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71985,
+      "bounds_error_m": 4.0531158447265625e-06
+    },
+    "BACKLABEL-84": {
+      "site": "F01-11-04",
+      "sill_error_m": 4.264961199760036e-06,
+      "front_vector_error": 1.6049041769309353e-07,
+      "proxy_sha256": "3e99fcd5ea693d5abc60ba6981a8fab07a5176c4506785f322825129745e758b",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 216,
+          "quad_faces": 162,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012307082666666247,
+            -0.006333586567052407,
+            -0.009442080561711919,
+            -0.011098385402874555,
+            -0.014345880001201294
+          ],
+          "shoe_face": 112,
+          "housing_face": 41679,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 3.9241638081723704,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 216,
+          "quad_faces": 162,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011996768065728247,
+            -0.01453017967287451,
+            -0.011799832922406495,
+            -0.006594496371690184,
+            -0.004554724757326767
+          ],
+          "shoe_face": 81,
+          "housing_face": 44446,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.386532302552659,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71897,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "BOTTLECAP-85": {
+      "site": "F01-11-05",
+      "sill_error_m": 4.76837158203125e-06,
+      "front_vector_error": 1.4901161193847656e-07,
+      "proxy_sha256": "c2559698ba20c42e32fe493ec126b6e0443ddb8d23c284928485a1c0a605f3d6",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999448294957915,
+            -0.012000358197113314,
+            -0.011999700002732538,
+            -0.01199946367962923,
+            -0.011723418952172437
+          ],
+          "shoe_face": 106,
+          "housing_face": 26485,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.479762063596913,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012001853860056144,
+            -0.013120310194608464,
+            -0.015014585488643206,
+            -0.008636010799364158,
+            -0.01086176447915932
+          ],
+          "shoe_face": 75,
+          "housing_face": 34649,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.013554737809435,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71909,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "CURBSIDE-88": {
+      "site": "F01-11-06",
+      "sill_error_m": 8.740569486533813e-06,
+      "front_vector_error": 2.7476383618393204e-07,
+      "proxy_sha256": "74a9538eae23e7ada7787cc6241d3d0b904e1e92cceb3000f9930255a0720a49",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.01200017618310767,
+            -0.01309615843221934,
+            -0.012605985200409009,
+            -0.013748383518901619,
+            -0.01200017618310767
+          ],
+          "shoe_face": 106,
+          "housing_face": 42133,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.629343617191467,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 96,
+          "quad_faces": 72,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012001540357914564,
+            -0.012000628593114016,
+            -0.012000579658888455,
+            -0.011638323233455594,
+            -0.012000579658888455
+          ],
+          "shoe_face": 75,
+          "housing_face": 43285,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.171561233231773,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71968,
+      "bounds_error_m": 5.5730342864990234e-06
+    },
+    "PARCEL-90": {
+      "site": "F01-11-07",
+      "sill_error_m": 5.478441854990033e-06,
+      "front_vector_error": 1.3328003749250113e-07,
+      "proxy_sha256": "ac8122dce6125dab0448e44750b41b325b31f14d1b4c5e62643797ce167ab1b0",
+      "bearing_extensions": 2,
+      "evaluated_meshes": 1,
+      "triangles": 71944,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "ODDWEEK-95": {
+      "site": "F01-11-08",
+      "sill_error_m": 3.814697265625e-06,
+      "front_vector_error": 2.3276357876976293e-07,
+      "proxy_sha256": "911c735b9edfa3e5e6a3bf46ea331f47cd8201da9c1a647a05857371f0b1bc20",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012001021998003125,
+            -0.008475097012706101,
+            -0.01185304787941277,
+            -0.011824516055639833,
+            -0.011997903930023313
+          ],
+          "shoe_face": 106,
+          "housing_face": 24700,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.819414573142,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011998876571851724,
+            -0.009812656914618856,
+            -0.006214409550921118,
+            -0.011133236234854849,
+            -0.005372986575821415
+          ],
+          "shoe_face": 75,
+          "housing_face": 30948,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.631112481708573,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71904,
+      "bounds_error_m": 4.112720489501953e-06
+    },
+    "NAMEPLATE-87": {
+      "site": "F01-11-09",
+      "sill_error_m": 4.264961199760036e-06,
+      "front_vector_error": 2.1490760299348766e-07,
+      "proxy_sha256": "cfb1fd4b5104b85c5cc07c0fade463918ed93d5e867b9126cc86cf2d527a3d9a",
+      "bearing_extensions": 0,
+      "evaluated_meshes": 1,
+      "triangles": 71879,
+      "bounds_error_m": 1.7583370208740234e-06
+    },
+    "BAROMETER-96": {
+      "site": "F01-11-10",
+      "sill_error_m": 3.814697265625e-06,
+      "front_vector_error": 2.1490760299348766e-07,
+      "proxy_sha256": "bada7678539eed3e6c77dbff8cc4e1812b61cd2d30ca26034d7055d4883097de",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.01199750299565494,
+            -0.009016117081046104,
+            -0.011763955146307126,
+            -0.01199750299565494,
+            -0.006490611383924261
+          ],
+          "shoe_face": 106,
+          "housing_face": 36086,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 3.988148601787439,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 120,
+          "quad_faces": 90,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012000107373751234,
+            -0.007828455574895088,
+            -0.010797206620964062,
+            -0.014758215261963414,
+            -0.01608949555975414
+          ],
+          "shoe_face": 75,
+          "housing_face": 36838,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.43053137396121,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71952,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "SHELFTEST-93": {
+      "site": "F01-11-11",
+      "sill_error_m": 5.3947966093944364e-06,
+      "front_vector_error": 1.1920928955078125e-07,
+      "proxy_sha256": "013ba4e49803a471d939532c0a5e0ffcc51a81ffcaa30ad618da8cc5a3eb01fe",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011997428787253739,
+            -0.014642170164734125,
+            -0.012126640962378588,
+            -0.009352688399303588,
+            -0.013845588383446739
+          ],
+          "shoe_face": 106,
+          "housing_face": 29602,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.107901117590201,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 168,
+          "quad_faces": 126,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.012003291709788755,
+            -0.010063069667921809,
+            -0.012039472311244026,
+            -0.00619714339040911,
+            -0.010924639466793451
+          ],
+          "shoe_face": 75,
+          "housing_face": 35541,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.620041599272179,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71987,
+      "bounds_error_m": 3.814697265625e-06
+    },
+    "SNAGLIST-86": {
+      "site": "F01-11-12",
+      "sill_error_m": 5.3947966093944364e-06,
+      "front_vector_error": 1.1920928955078125e-07,
+      "proxy_sha256": "a3dac86ba45c11d782aa58c6710034a0b3c0fb7ea03c913b167a44785b55e430",
+      "bearing_extensions": 2,
+      "support_proof": [
+        {
+          "vertices": 216,
+          "quad_faces": 162,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999277687126053,
+            -0.011994535136842899,
+            -0.011954708465715669,
+            -0.012114012414464526,
+            -0.01212133763866241
+          ],
+          "shoe_face": 106,
+          "housing_face": 41792,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 4.549933176183819,
+          "legacy_vertical_contact_rays": 4
+        },
+        {
+          "vertices": 216,
+          "quad_faces": 162,
+          "geometry_max_error_m": 0.0,
+          "shoe_patch_offsets_m": [
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375,
+            -0.003997802734375
+          ],
+          "housing_patch_offsets_m": [
+            -0.011999199890396994,
+            -0.012237115203788562,
+            -0.011998145342204225,
+            -0.012018579141567898,
+            -0.01203534830301578
+          ],
+          "shoe_face": 75,
+          "housing_face": 41901,
+          "slot_min_clearance_m": 0.0240020751953125,
+          "entry_horizontal_clearance_m": 5.142483819164091,
+          "legacy_vertical_contact_rays": 4
+        }
+      ],
+      "evaluated_meshes": 1,
+      "triangles": 71980,
+      "bounds_error_m": 3.814697265625e-06
+    }
+  },
+  "foundation_study": {
+    "site": "F01-02-14",
+    "contacts": [
+      [
+        "foot0",
+        "near-left-under::CLUSTER_R3_solid_utility_stack__Concrete_neutr",
+        4
+      ],
+      [
+        "head0",
+        "GRAIN-02 | Generated shell",
+        11
+      ],
+      [
+        "foot1",
+        "near-left-under::CLUSTER_R3_solid_utility_stack__Concrete_neutr",
+        4
+      ],
+      [
+        "head1",
+        "GRAIN-02 | Generated shell",
+        4
+      ]
+    ],
+    "pads": [
+      {
+        "min_z": -0.24225412912750244,
+        "max_z": -0.24225412912750244,
+        "normal_z": [
+          1.0,
+          1.0
+        ],
+        "faces": [
+          548
+        ],
+        "rays": 25
+      },
+      {
+        "min_z": 0.24522645167922974,
+        "max_z": 0.2497007339439392,
+        "normal_z": [
+          -0.9999271035194397,
+          -0.9998998045921326
+        ],
+        "faces": [
+          15588,
+          15589,
+          20403,
+          20444,
+          20447
+        ],
+        "rays": 25
+      },
+      {
+        "min_z": -0.24225412912750244,
+        "max_z": -0.24225412912750244,
+        "normal_z": [
+          1.0,
+          1.0
+        ],
+        "faces": [
+          548
+        ],
+        "rays": 25
+      },
+      {
+        "min_z": 0.2983947484931946,
+        "max_z": 0.3040092676124573,
+        "normal_z": [
+          -0.9996150732040405,
+          -0.9996150732040405
+        ],
+        "faces": [
+          28152
+        ],
+        "rays": 25
+      }
+    ],
+    "unintended_triangle_intersections": [],
+    "nearby_evaluated_shapes": 40,
+    "registered_objects_checked": 16,
+    "socket_clearance_m": {
+      "grain-restoration-primary::GRAIN_R3_ECON": 5.735316276550293,
+      "grain-restoration-primary::GRAIN_R3_GOV": 8.748895645141602,
+      "grain-restoration-primary::GRAIN_R3_IN": 4.630523681640625,
+      "grain-restoration-primary::GRAIN_R3_OUT": 8.400527000427246
+    },
+    "door_witness_clearance_m": 9.140861511230469,
+    "mesh_world_position_max_error_m": 0.0,
+    "vertices": 128,
+    "faces": 96
+  }
+}

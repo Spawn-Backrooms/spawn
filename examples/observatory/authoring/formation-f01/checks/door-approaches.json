@@ -1,0 +1,4728 @@
+{
+ "world_sha256": "bfe9ee0cee006a6d15a2797376657dfb2e19ec9cd59138c5e2635491106ced5c",
+ "method": "Tested actual collision geometry by downward rays at six distances from 0.08 to 1.78 m outside the door, sampling center/left/right over a body corridor up to 0.60 m wide. Recorded nearly horizontal tread surfaces within a 0.12 m vertical window. Fifteen horizontal rays check obstructions from 1.80 m to 0.07 m outside the door at 0.13 to 1.72 m above its measured sill. These static approach tests do not simulate door operation, establish wheelchair compliance or inter-campus paths. GRAIN retains its historic arrival condition and has no new pad.",
+ "sites": 111,
+ "new_landing_sites": 110,
+ "new_landing_full_support": 109,
+ "new_landing_clear_sampled_bodies": 35,
+ "source_entrance_inferred": [
+  "RAVEL-12",
+  "BLINDSTAIR-42"
+ ],
+ "records": [
+  {
+   "room": "CATGPT-00",
+   "site": "F01-01-01",
+   "door_object": "Flush graphite entry leaf",
+   "leaf_width_m": 1.1912,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry sill",
+    "F01-01-01 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "The Backrooms",
+   "site": "F01-01-02",
+   "door_object": "Entry | threshold rebate",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.1192
+   ],
+   "pad_or_threshold_names": [
+    "F01-01-02 | Arrival pad",
+    "Forum_Threshold",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.153,
+     "object": [
+      "Recessed door pull",
+      "The Backrooms.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "INDEX-09",
+   "site": "F01-01-03",
+   "door_object": "Flush graphite entry leaf",
+   "leaf_width_m": 0.9799,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry sill",
+    "F01-01-03 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "CLIPS-00",
+   "site": "F01-01-04",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-01-04 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "CLIPS-00.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "CHAR-67",
+   "site": "F01-01-05",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-01-05 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "CHAR-67.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "AL1C3-00",
+   "site": "F01-01-06",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-01-06 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "AL1C3-00.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "LATCH-03",
+   "site": "F01-01-07",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-01-07 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "LATCH-03.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "ECHO-19",
+   "site": "F01-01-08",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-01-08 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "ECHO-19.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "RAVEL-12",
+   "site": "F01-01-09",
+   "door_object": "Flush graphite entry leaf",
+   "leaf_width_m": 1.0967,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": false,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry sill",
+    "F01-01-09 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "VESPER-04",
+   "site": "F01-01-10",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-01-10 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "VESPER-04.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "MOTH-07",
+   "site": "F01-01-11",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-01-11 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "MOTH-07.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "RUSHES-03",
+   "site": "F01-02-01",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-02-01 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "RUSHES-03.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "SPLICE-01",
+   "site": "F01-02-02",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.68,
+   "evaluated_body_width_m": 0.5800000000000001,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-02-02 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.0,
+      1.72
+     ],
+     "depth_from_door_m": 0.107,
+     "object": [
+      "Plaque | local shell identity",
+      "SPLICE-01.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.27,
+      1.72
+     ],
+     "depth_from_door_m": 0.107,
+     "object": [
+      "Plaque | local shell identity",
+      "SPLICE-01.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "BEATMAP-21",
+   "site": "F01-02-03",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-02-03 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "BEATMAP-21.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "GUTTER-07",
+   "site": "F01-02-04",
+   "door_object": "Flush graphite entry leaf",
+   "leaf_width_m": 0.924,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry sill",
+    "F01-02-04 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "SALON-06",
+   "site": "F01-02-05",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-02-05 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "SALON-06.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "RELIEF-04",
+   "site": "F01-02-06",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.68,
+   "evaluated_body_width_m": 0.5800000000000001,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-02-06 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "HALFROLL-11",
+   "site": "F01-02-07",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.7701,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-02-07 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "SIDECAR-08",
+   "site": "F01-02-08",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.68,
+   "evaluated_body_width_m": 0.5800000000000001,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-02-08 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "DERMIS-05",
+   "site": "F01-02-09",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-02-09 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "DERMIS-05.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "GHOSTBOX-67",
+   "site": "F01-02-10",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.68,
+   "evaluated_body_width_m": 0.5800000000000001,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-02-10 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "NIB-09",
+   "site": "F01-02-11",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.68,
+   "evaluated_body_width_m": 0.5800000000000001,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-02-11 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "LIVERY-83",
+   "site": "F01-02-12",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-02-12 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "LIVERY-83.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "TURNAROUND-12",
+   "site": "F01-02-13",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-02-13 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "TURNAROUND-12.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "GRAIN-02",
+   "site": "F01-02-14",
+   "door_object": "Front entry | graphite leaf",
+   "leaf_width_m": 1.201,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": true,
+   "support_rays": 18,
+   "supported_samples": 3,
+   "sampled_surface_offsets_m": [
+    0.0,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Front | dressed threshold"
+   ],
+   "unsuitable_surface_samples": [
+    {
+     "offset": [
+      -0.28,
+      0.3
+     ],
+     "height_relative_m": null,
+     "object": null,
+     "normal_z": null
+    },
+    {
+     "offset": [
+      0.0,
+      0.3
+     ],
+     "height_relative_m": null,
+     "object": null,
+     "normal_z": null
+    },
+    {
+     "offset": [
+      0.28,
+      0.3
+     ],
+     "height_relative_m": null,
+     "object": null,
+     "normal_z": null
+    },
+    {
+     "offset": [
+      -0.28,
+      0.6
+     ],
+     "height_relative_m": null,
+     "object": null,
+     "normal_z": null
+    },
+    {
+     "offset": [
+      0.0,
+      0.6
+     ],
+     "height_relative_m": null,
+     "object": null,
+     "normal_z": null
+    },
+    {
+     "offset": [
+      0.28,
+      0.6
+     ],
+     "height_relative_m": null,
+     "object": null,
+     "normal_z": null
+    },
+    {
+     "offset": [
+      -0.28,
+      1.0
+     ],
+     "height_relative_m": null,
+     "object": null,
+     "normal_z": null
+    },
+    {
+     "offset": [
+      0.0,
+      1.0
+     ],
+     "height_relative_m": null,
+     "object": null,
+     "normal_z": null
+    },
+    {
+     "offset": [
+      0.28,
+      1.0
+     ],
+     "height_relative_m": null,
+     "object": null,
+     "normal_z": null
+    },
+    {
+     "offset": [
+      -0.28,
+      1.5
+     ],
+     "height_relative_m": null,
+     "object": null,
+     "normal_z": null
+    },
+    {
+     "offset": [
+      0.0,
+      1.5
+     ],
+     "height_relative_m": null,
+     "object": null,
+     "normal_z": null
+    },
+    {
+     "offset": [
+      0.28,
+      1.5
+     ],
+     "height_relative_m": null,
+     "object": null,
+     "normal_z": null
+    },
+    {
+     "offset": [
+      -0.28,
+      1.78
+     ],
+     "height_relative_m": null,
+     "object": null,
+     "normal_z": null
+    },
+    {
+     "offset": [
+      0.0,
+      1.78
+     ],
+     "height_relative_m": null,
+     "object": null,
+     "normal_z": null
+    },
+    {
+     "offset": [
+      0.28,
+      1.78
+     ],
+     "height_relative_m": null,
+     "object": null,
+     "normal_z": null
+    }
+   ],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "retained-original-step"
+  },
+  {
+   "room": "NEEDLEDROP-18",
+   "site": "F01-03-01",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-03-01 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "NEEDLEDROP-18.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "FOURTRACK-17",
+   "site": "F01-03-02",
+   "door_object": "Flush graphite entry leaf",
+   "leaf_width_m": 0.924,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry sill",
+    "F01-03-02 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "FLYPOST-22",
+   "site": "F01-03-03",
+   "door_object": "Flush graphite entry leaf",
+   "leaf_width_m": 0.945,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry sill",
+    "F01-03-03 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "HOTMIC-15",
+   "site": "F01-03-04",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.68,
+   "evaluated_body_width_m": 0.5800000000000001,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-03-04 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "BEND-19",
+   "site": "F01-03-05",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-03-05 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "BEND-19.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "CURFEW-23",
+   "site": "F01-03-06",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-03-06 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "CURFEW-23.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "EARWORM-20",
+   "site": "F01-03-07",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-03-07 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "EARWORM-20.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "SPLITSHEET-24",
+   "site": "F01-03-08",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-03-08 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "SPLITSHEET-24.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "DOGEAR-13",
+   "site": "F01-03-09",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-03-09 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "DOGEAR-13.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "MARGIN-14",
+   "site": "F01-03-10",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-03-10 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "MARGIN-14.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "ELSEWHERE-16",
+   "site": "F01-03-11",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-03-11 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "ELSEWHERE-16.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "PETTY-25",
+   "site": "F01-03-12",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-03-12 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "PETTY-25.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "TOPLINE-30",
+   "site": "F01-04-01",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "F01-04-01 | Arrival pad",
+    "Octagonal_Platform_2"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "NIGHTWIRE-32",
+   "site": "F01-04-02",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-04-02 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Entry | pull on front leaf",
+      "NIGHTWIRE-32.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "FIELDNOTE-26",
+   "site": "F01-04-03",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-04-03 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "FIELDNOTE-26.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "COUNTERFOIL-29",
+   "site": "F01-04-04",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.68,
+   "evaluated_body_width_m": 0.5800000000000001,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-04-04 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "LOTMARK-31",
+   "site": "F01-04-05",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-04-05 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "LOTMARK-31.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "ODDLIGHT-99",
+   "site": "F01-04-06",
+   "door_object": "Flush graphite entry leaf",
+   "leaf_width_m": 1.4532,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry sill",
+    "F01-04-06 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      0.13
+     ],
+     "depth_from_door_m": 1.089,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      -0.28,
+      0.48
+     ],
+     "depth_from_door_m": 1.089,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 1.089,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      -0.28,
+      1.42
+     ],
+     "depth_from_door_m": 1.089,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      -0.28,
+      1.72
+     ],
+     "depth_from_door_m": 1.089,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      0.13
+     ],
+     "depth_from_door_m": 0.848,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      0.48
+     ],
+     "depth_from_door_m": 0.848,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      1.05
+     ],
+     "depth_from_door_m": 0.848,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      1.42
+     ],
+     "depth_from_door_m": 0.848,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      1.72
+     ],
+     "depth_from_door_m": 0.848,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      0.13
+     ],
+     "depth_from_door_m": 0.606,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      0.48
+     ],
+     "depth_from_door_m": 0.606,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.606,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      1.42
+     ],
+     "depth_from_door_m": 0.606,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      1.72
+     ],
+     "depth_from_door_m": 0.606,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [
+    {
+     "offset_m": [
+      -0.28,
+      0.13
+     ],
+     "depth_from_door_m": 1.089,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      -0.28,
+      0.48
+     ],
+     "depth_from_door_m": 1.089,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 1.089,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      -0.28,
+      1.42
+     ],
+     "depth_from_door_m": 1.089,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      -0.28,
+      1.72
+     ],
+     "depth_from_door_m": 1.089,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      0.13
+     ],
+     "depth_from_door_m": 0.848,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      0.48
+     ],
+     "depth_from_door_m": 0.848,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      1.05
+     ],
+     "depth_from_door_m": 0.848,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      1.42
+     ],
+     "depth_from_door_m": 0.848,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      1.72
+     ],
+     "depth_from_door_m": 0.848,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      0.13
+     ],
+     "depth_from_door_m": 0.606,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      0.48
+     ],
+     "depth_from_door_m": 0.606,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.606,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      1.42
+     ],
+     "depth_from_door_m": 0.606,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      1.72
+     ],
+     "depth_from_door_m": 0.606,
+     "object": [
+      "Side liner | access panel.003",
+      "ODDLIGHT-99.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "assessment": "source-wall-in-approach"
+  },
+  {
+   "room": "KINLOOM-27",
+   "site": "F01-04-07",
+   "door_object": "KINLOOM | Central entrance | recessed door leaf",
+   "leaf_width_m": 0.8,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "F01-04-07 | Arrival pad",
+    "Privacy core | threshold"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "SIEVE-50",
+   "site": "F01-04-08",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-04-08 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "SIEVE-50.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "DOCKET-28",
+   "site": "F01-04-09",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-04-09 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "DOCKET-28.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "SHOEBOX-36",
+   "site": "F01-05-01",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-05-01 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "SHOEBOX-36.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "CARRY-34",
+   "site": "F01-05-02",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-05-02 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "CARRY-34.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "KEDAI-35",
+   "site": "F01-05-03",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-05-03 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "KEDAI-35.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "PARALLAX-37",
+   "site": "F01-05-04",
+   "door_object": "Stepped east access leaf",
+   "leaf_width_m": 0.7185,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 15,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.1912
+   ],
+   "pad_or_threshold_names": [
+    "F01-05-04 | Arrival pad",
+    "Floor_Stone",
+    "Projecting base lintel"
+   ],
+   "unsuitable_surface_samples": [
+    {
+     "offset": [
+      -0.28,
+      0.08
+     ],
+     "height_relative_m": 0.1912,
+     "object": [
+      "Projecting base lintel",
+      "PARALLAX-37.blend",
+      null,
+      null
+     ],
+     "normal_z": 0.924
+    },
+    {
+     "offset": [
+      0.0,
+      0.08
+     ],
+     "height_relative_m": 0.1912,
+     "object": [
+      "Projecting base lintel",
+      "PARALLAX-37.blend",
+      null,
+      null
+     ],
+     "normal_z": 0.924
+    },
+    {
+     "offset": [
+      0.28,
+      0.08
+     ],
+     "height_relative_m": 0.1912,
+     "object": [
+      "Projecting base lintel",
+      "PARALLAX-37.blend",
+      null,
+      null
+     ],
+     "normal_z": 0.924
+    }
+   ],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      0.13
+     ],
+     "depth_from_door_m": 0.096,
+     "object": [
+      "Projecting base lintel",
+      "PARALLAX-37.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      0.13
+     ],
+     "depth_from_door_m": 0.096,
+     "object": [
+      "Projecting base lintel",
+      "PARALLAX-37.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      0.13
+     ],
+     "depth_from_door_m": 0.096,
+     "object": [
+      "Projecting base lintel",
+      "PARALLAX-37.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-threshold-step"
+  },
+  {
+   "room": "CROSSING-49",
+   "site": "F01-05-05",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-05-05 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "CROSSING-49.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "CONTRARY-33",
+   "site": "F01-05-06",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.9,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-05-06 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "CONTRARY-33.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "CUTDECK-46",
+   "site": "F01-05-07",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-05-07 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "CUTDECK-46.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "LOOPBACK-69",
+   "site": "F01-05-08",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-05-08 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "LOOPBACK-69.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "NIGHTJAR-48",
+   "site": "F01-05-09",
+   "door_object": "Rebated limestone threshold",
+   "leaf_width_m": 1.5568,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0865
+   ],
+   "pad_or_threshold_names": [
+    "F01-05-09 | Arrival pad",
+    "Rebated limestone threshold"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "GLOSS-47",
+   "site": "F01-05-10",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-05-10 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "GLOSS-47.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "COINOP-40",
+   "site": "F01-06-01",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-06-01 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "COINOP-40.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "DICEWELL-38",
+   "site": "F01-06-02",
+   "door_object": "Entry | swing leaf on left hinge",
+   "leaf_width_m": 0.7976,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | continuous raised landing",
+    "F01-06-02 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "SCENESHOP-44",
+   "site": "F01-06-03",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.68,
+   "evaluated_body_width_m": 0.5800000000000001,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-06-03 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "CHIMERA-00",
+   "site": "F01-06-04",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-06-04 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "CHIMERA-00.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "BLINDSTAIR-42",
+   "site": "F01-06-05",
+   "door_object": "Concealed side entrance | flush leaf",
+   "leaf_width_m": 0.83,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": false,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-06-05 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "WAYBILL-39",
+   "site": "F01-06-06",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-06-06 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "WAYBILL-39.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "SIDECANON-45",
+   "site": "F01-06-07",
+   "door_object": "East access | flush leaf",
+   "leaf_width_m": 0.91,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-06-07 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "TOUCHLINE-41",
+   "site": "F01-06-08",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-06-08 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "TOUCHLINE-41.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "DRAFTLOT-71",
+   "site": "F01-06-09",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-06-09 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "DRAFTLOT-71.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "TWENTY-43",
+   "site": "F01-06-10",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-06-10 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "TWENTY-43.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "PINCH-52",
+   "site": "F01-07-01",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-07-01 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "PINCH-52.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "EMBER-51",
+   "site": "F01-07-02",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.68,
+   "evaluated_body_width_m": 0.5800000000000001,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-07-02 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "COVERS-53",
+   "site": "F01-07-03",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-07-03 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      0.13
+     ],
+     "depth_from_door_m": 1.134,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      -0.28,
+      0.48
+     ],
+     "depth_from_door_m": 1.134,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 1.134,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      -0.28,
+      1.42
+     ],
+     "depth_from_door_m": 1.134,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      -0.28,
+      1.72
+     ],
+     "depth_from_door_m": 1.134,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      0.13
+     ],
+     "depth_from_door_m": 1.233,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      0.48
+     ],
+     "depth_from_door_m": 1.233,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      1.05
+     ],
+     "depth_from_door_m": 1.233,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      1.42
+     ],
+     "depth_from_door_m": 1.233,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      1.72
+     ],
+     "depth_from_door_m": 1.233,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      0.13
+     ],
+     "depth_from_door_m": 0.73,
+     "object": [
+      "Galley_End_Pier_-1",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      0.48
+     ],
+     "depth_from_door_m": 0.73,
+     "object": [
+      "Galley_End_Pier_-1",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.73,
+     "object": [
+      "Galley_End_Pier_-1",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      1.42
+     ],
+     "depth_from_door_m": 0.73,
+     "object": [
+      "Galley_End_Pier_-1",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      1.72
+     ],
+     "depth_from_door_m": 0.73,
+     "object": [
+      "Galley_End_Pier_-1",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [
+    {
+     "offset_m": [
+      -0.28,
+      0.13
+     ],
+     "depth_from_door_m": 1.134,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      -0.28,
+      0.48
+     ],
+     "depth_from_door_m": 1.134,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 1.134,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      -0.28,
+      1.42
+     ],
+     "depth_from_door_m": 1.134,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      -0.28,
+      1.72
+     ],
+     "depth_from_door_m": 1.134,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      0.13
+     ],
+     "depth_from_door_m": 1.233,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      0.48
+     ],
+     "depth_from_door_m": 1.233,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      1.05
+     ],
+     "depth_from_door_m": 1.233,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      1.42
+     ],
+     "depth_from_door_m": 1.233,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.0,
+      1.72
+     ],
+     "depth_from_door_m": 1.233,
+     "object": [
+      "Side liner | access panel",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      0.13
+     ],
+     "depth_from_door_m": 0.73,
+     "object": [
+      "Galley_End_Pier_-1",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      0.48
+     ],
+     "depth_from_door_m": 0.73,
+     "object": [
+      "Galley_End_Pier_-1",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.73,
+     "object": [
+      "Galley_End_Pier_-1",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      1.42
+     ],
+     "depth_from_door_m": 0.73,
+     "object": [
+      "Galley_End_Pier_-1",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    },
+    {
+     "offset_m": [
+      0.28,
+      1.72
+     ],
+     "depth_from_door_m": 0.73,
+     "object": [
+      "Galley_End_Pier_-1",
+      "COVERS-53.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "assessment": "source-wall-in-approach"
+  },
+  {
+   "room": "SIXTOP-56",
+   "site": "F01-07-04",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-07-04 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "SIXTOP-56.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "CRISPER-54",
+   "site": "F01-07-05",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-07-05 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "CRISPER-54.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "DRUMHOUR-55",
+   "site": "F01-07-06",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-07-06 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "DRUMHOUR-55.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "LASTEGG-57",
+   "site": "F01-07-07",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-07-07 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "LASTEGG-57.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "DAYBREAK-58",
+   "site": "F01-07-08",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-07-08 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "DAYBREAK-58.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "GROUNDLEVEL-68",
+   "site": "F01-08-01",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-08-01 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "GROUNDLEVEL-68.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "LANDING-62",
+   "site": "F01-08-02",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.68,
+   "evaluated_body_width_m": 0.5800000000000001,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-08-02 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "LAYOVER-59",
+   "site": "F01-08-03",
+   "door_object": "Transit | closed east door",
+   "leaf_width_m": 0.6778,
+   "evaluated_body_width_m": 0.5778,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.09
+   ],
+   "pad_or_threshold_names": [
+    "F01-08-03 | Arrival pad",
+    "High front fascia.001"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "THIRDPLACE-61",
+   "site": "F01-08-04",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-08-04 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "THIRDPLACE-61.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "FALSEWALL-66",
+   "site": "F01-08-05",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-08-05 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "FALSEWALL-66.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "RESERVE-64",
+   "site": "F01-08-06",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-08-06 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "RESERVE-64.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "FLIGHTCASE-63",
+   "site": "F01-08-07",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.68,
+   "evaluated_body_width_m": 0.5800000000000001,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-08-07 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "CHALKMARK-65",
+   "site": "F01-08-08",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-08-08 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "CHALKMARK-65.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "CHILANGO-60",
+   "site": "F01-08-09",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.82,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-08-09 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "ROUNDBELL-75",
+   "site": "F01-09-01",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-09-01 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "ROUNDBELL-75.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "SIGHTLINE-73",
+   "site": "F01-09-02",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-09-02 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "SIGHTLINE-73.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "PRESSBOX-74",
+   "site": "F01-09-03",
+   "door_object": "East service | door leaf",
+   "leaf_width_m": 0.67,
+   "evaluated_body_width_m": 0.5700000000000001,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-09-03 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "BLUEICE-72",
+   "site": "F01-09-04",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.68,
+   "evaluated_body_width_m": 0.5800000000000001,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-09-04 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "SPLITTIME-70",
+   "site": "F01-09-05",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-09-05 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "SPLITTIME-70.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "RIGBAY-91",
+   "site": "F01-10-01",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-10-01 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "RIGBAY-91.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "SWITCHYARD-76",
+   "site": "F01-10-02",
+   "door_object": "Flush graphite entry leaf",
+   "leaf_width_m": 0.756,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry sill",
+    "F01-10-02 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.102,
+     "object": [
+      "Brushed vertical pull",
+      "SWITCHYARD-76.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "BREADBOARD-78",
+   "site": "F01-10-03",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.6813,
+   "evaluated_body_width_m": 0.5813,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-10-03 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "CALIPER-10",
+   "site": "F01-10-04",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-10-04 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "CALIPER-10.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "KERF-82",
+   "site": "F01-10-05",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-10-05 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "KERF-82.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "DYELOT-92",
+   "site": "F01-10-06",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-10-06 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "DYELOT-92.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "THUMBPRINT-81",
+   "site": "F01-10-07",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-10-07 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "THUMBPRINT-81.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "MAGPIE-77",
+   "site": "F01-10-08",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-10-08 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "MAGPIE-77.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "CASTING-80",
+   "site": "F01-10-09",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-10-09 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "CASTING-80.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "PORTAGE-79",
+   "site": "F01-10-10",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-10-10 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "PORTAGE-79.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "GRAFT-98",
+   "site": "F01-10-11",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-10-11 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "GRAFT-98.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "TIEBREAK-97",
+   "site": "F01-11-01",
+   "door_object": "Flush graphite entry leaf",
+   "leaf_width_m": 2.2041,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry sill",
+    "F01-11-01 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "PARVALUE-94",
+   "site": "F01-11-02",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-11-02 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "PARVALUE-94.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "VARIANT-89",
+   "site": "F01-11-03",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.7137,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0352
+   ],
+   "pad_or_threshold_names": [
+    "F01-11-03 | Arrival pad",
+    "VARIANT | entry riser 2"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "BACKLABEL-84",
+   "site": "F01-11-04",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-11-04 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      -0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "BACKLABEL-84.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "BOTTLECAP-85",
+   "site": "F01-11-05",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-11-05 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "BOTTLECAP-85.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "CURBSIDE-88",
+   "site": "F01-11-06",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.061
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-11-06 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "PARCEL-90",
+   "site": "F01-11-07",
+   "door_object": "Flush graphite entry leaf",
+   "leaf_width_m": 0.9685,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry sill",
+    "F01-11-07 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "ODDWEEK-95",
+   "site": "F01-11-08",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.033
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-11-08 | Arrival pad",
+    "Stone glazing sill"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "ODDWEEK-95.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "NAMEPLATE-87",
+   "site": "F01-11-09",
+   "door_object": "Flush graphite entry leaf",
+   "leaf_width_m": 1.0752,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry sill",
+    "F01-11-09 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "BAROMETER-96",
+   "site": "F01-11-10",
+   "door_object": "Flush graphite entry leaf",
+   "leaf_width_m": 0.924,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry sill",
+    "F01-11-10 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  },
+  {
+   "room": "SHELFTEST-93",
+   "site": "F01-11-11",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.8954,
+   "evaluated_body_width_m": 0.6,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    0.0
+   ],
+   "pad_or_threshold_names": [
+    "Entry | threshold rebate",
+    "F01-11-11 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [
+    {
+     "offset_m": [
+      0.28,
+      1.05
+     ],
+     "depth_from_door_m": 0.118,
+     "object": [
+      "Recessed door pull",
+      "SHELFTEST-93.blend",
+      null,
+      null
+     ]
+    }
+   ],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "source-door-hardware-or-plaque"
+  },
+  {
+   "room": "SNAGLIST-86",
+   "site": "F01-11-12",
+   "door_object": "Opaque entry | rebated door",
+   "leaf_width_m": 0.68,
+   "evaluated_body_width_m": 0.5800000000000001,
+   "source_entry_identifiable": true,
+   "retained": false,
+   "support_rays": 18,
+   "supported_samples": 18,
+   "sampled_surface_offsets_m": [
+    -0.003,
+    -0.003
+   ],
+   "pad_or_threshold_names": [
+    "F01-11-12 | Arrival pad"
+   ],
+   "unsuitable_surface_samples": [],
+   "blocked_rays": [],
+   "new_formation_obstructions": [],
+   "source_far_obstructions": [],
+   "assessment": "clear-at-sample-points"
+  }
+ ],
+ "classification_counts": {
+  "clear-at-sample-points": 35,
+  "source-door-hardware-or-plaque": 72,
+  "retained-original-step": 1,
+  "source-wall-in-approach": 2,
+  "source-threshold-step": 1
+ },
+ "formation_blocked_sites": 0
+}

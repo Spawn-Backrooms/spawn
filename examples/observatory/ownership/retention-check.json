@@ -1,0 +1,26 @@
+{
+  "schema_version": "observatory-retention-receipt/v1",
+  "status": "pass",
+  "source_commit": "edb8cf250ac7003b630d1f606ce3bcce4937f767",
+  "source_tree": "284dd4a915a2ed0c7bac8f50a520118aac558812",
+  "inventory_sha256": "87b97e370110c442d6e09250c550d6e8ba8fa97951998eefc437a53814d59997",
+  "node_version": "v24.22.3",
+  "command": "node examples/observatory/ownership/verify-baseline-retention.mjs --write-report",
+  "evidence_level": "local-public-candidate-comparison",
+  "original_baseline_retained": 148,
+  "rejected_regressions": [
+    "RETENTION_MISSING",
+    "RETENTION_CONTENT",
+    "RETENTION_MODE"
+  ],
+  "restored_baseline_retained": 148,
+  "exact_modes_and_bytes": true,
+  "native_exporter_executed": false,
+  "coordinator_ownership_approval": "pending",
+  "native_adoption_qualified": false,
+  "limitations": [
+    "Checks original public baseline bytes in disposable directories; does not execute the absent native public-export runner.",
+    "Future accepted public revisions require their own immutable inventory; this historical baseline does not freeze intentional implementation changes.",
+    "Actual coordinator acceptance, native manifest/overlay changes, two-pass export and configured host adoption remain #827/#861/#864."
+  ]
+}
