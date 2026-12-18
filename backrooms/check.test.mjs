@@ -1821,6 +1821,7 @@ test('refuses consolidated provider secret patterns without false positives on p
     `glpat-${'aB1c-'.repeat(4)}z9`,
     `npm_${'aB1c'.repeat(9)}`,
     `xai-${'aB1c'.repeat(12)}`,
+    `access-production-${'01234567'}-${'89ab'}-${'cdef'}-${'0123'}-${'456789abcdef'}`,
     `pplx-${'aB1c'.repeat(12)}`,
     `client_secret="not_redacted_1234"`,
   ];
