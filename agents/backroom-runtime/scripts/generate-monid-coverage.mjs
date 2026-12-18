@@ -10,7 +10,7 @@
  * Deterministic: same atlas input always produces the same markdown.
  * Run: `node scripts/generate-monid-coverage.mjs` from agents/backroom-runtime.
  */
-import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 
@@ -152,7 +152,15 @@ function isCliEntry(entryArg) {
   const self = fileURLToPath(import.meta.url);
   const entry = resolve(entryPath);
   try {
-    return realpathSync(self) === realpathSync(entry);
+    if (realpathSync(self) === realpathSync(entry)) return true;
+    // A hard link is the same file under a second name (and a case-variant
+    // path names it on a case-insensitive filesystem); both keep distinct
+    // real paths, so compare file identity as well as the path. Without
+    // this, Node 24.0/24.1 (no import.meta.main) exited 0 silently when
+    // the generator was started through a hard link, leaving the tracked
+    // coverage doc stale while the run looked successful.
+    const a = statSync(self, { bigint: true }), b = statSync(entry, { bigint: true });
+    return a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
   } catch {
     return self === entry;
   }
