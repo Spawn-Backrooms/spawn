@@ -1683,3 +1683,24 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     );
   }
 });
+
+test('rejects a bare Daytona dtn_ API key in setup_command', () => {
+  const token = `dtn_${'aB1c'.repeat(8)}`;
+  assert.throws(
+    () => validateConnectorManifest(
+      makeManifest({ setup_command: `example-agent mcp add spawn --header ${token}` }),
+      ALLOWED_SCOPES,
+    ),
+    /setup_command_contains_secret/,
+  );
+  // Controls: the dtn_secret_ placeholder Daytona substitutes at
+  // egress (not the key itself) and prose naming the prefix pass.
+  for (const benign of [`dtn_secret_${'aB1c'.repeat(8)}`, 'dtn_ prefix']) {
+    assert.doesNotThrow(() =>
+      validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn ${benign}` }),
+        ALLOWED_SCOPES,
+      ),
+    );
+  }
+});
