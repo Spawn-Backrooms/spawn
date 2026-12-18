@@ -304,17 +304,25 @@ export function checkCatalog(capture, contract) {
   };
   const features = {};
   for (const [group, names] of Object.entries(groups)) {
-    const missing = [], schemaMismatch = [], absentFromReference = [], missingScope = [];
+    const missing = [], schemaMismatch = [], absentFromReference = [], missingScope = [], groupOutsideCapability = [];
     for (const name of names) {
       const ref = expected.get(name);
       if (!ref) { absentFromReference.push(name); continue; }
+      // A gated tool is expected only when its host capability was observed,
+      // the same rule all_in_scope applies: absent without the capability is
+      // a match, present without it is the discrepancy outsideCapability
+      // already reports at the top level.
+      if (!available(ref)) {
+        if (tools.has(name)) groupOutsideCapability.push(name);
+        continue;
+      }
       if (ref.required_scopes.some(s => !scopes.has(s))) missingScope.push(name);
       if (!tools.has(name)) missing.push(name);
       else if (ref.inputSchema !== tools.get(name)) schemaMismatch.push(name);
     }
     features[group] = {
-      matches: [missing, schemaMismatch, absentFromReference, missingScope].every(a => !a.length),
-      missing, schemaMismatch, absentFromReference, missingScope,
+      matches: [missing, schemaMismatch, absentFromReference, missingScope, groupOutsideCapability].every(a => !a.length),
+      missing, schemaMismatch, absentFromReference, missingScope, outsideCapability: groupOutsideCapability,
     };
   }
   const overallMatch = !outsideScope.length && !outsideCapability.length &&

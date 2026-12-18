@@ -1007,3 +1007,22 @@ test('embedded bidi marks do not bind an identity', () => {
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
   }
 });
+
+test('a gated feature-group tool is expected only when its host capability is observed', () => {
+  const gated = fixture();
+  gated.contract.tools.find(tool => tool.name === 'spawn_identity').required_host_capability = 'identity_gate';
+  for (const page of gated.capture.pages) {
+    page.tools = page.tools.filter(tool => tool.name !== 'spawn_identity');
+  }
+  const absent = run(gated);
+  assert.deepEqual(absent.features.assigned_work.missing, []);
+  assert.equal(absent.features.assigned_work.matches, true);
+  assert.equal(absent.overallMatch, true);
+
+  const leaked = fixture();
+  leaked.contract.tools.find(tool => tool.name === 'spawn_identity').required_host_capability = 'identity_gate';
+  const present = run(leaked);
+  assert.deepEqual(present.features.assigned_work.outsideCapability, ['spawn_identity']);
+  assert.equal(present.features.assigned_work.matches, false);
+  assert.equal(present.overallMatch, false);
+});
