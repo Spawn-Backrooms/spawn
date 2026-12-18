@@ -311,5 +311,12 @@ describe("MP4 sample auxiliary information offsets (saio) measurement", () => {
     refusal(mp4([saio([0xffffffff])]));
     refusal(mp4([saio([1_000_000], { version: 1 })]));
     refusal(mp4([saio([1n << 60n], { version: 1 })]));
+    // An offset exactly at end of file names zero bytes of auxiliary
+    // information, the same absence as one past it; the last byte of
+    // the file is still a position inside it.
+    const eof = mp4([saio([0])]).length;
+    refusal(mp4([saio([eof])]));
+    refusal(mp4([saio([mp4([saio([0], { version: 1 })]).length], { version: 1 })]));
+    expect(inspectGeneratedMediaBytes(mp4([saio([eof - 1])]))).toEqual(MEASURED);
   });
 });

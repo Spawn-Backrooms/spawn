@@ -1233,8 +1233,8 @@ class Mp4Inspection {
     // absolute offsets, u32 in version 0 and u64 in version 1. In the
     // sample table entry_count is one (every chunk's information
     // contiguous) or the chunk count, at most one box names a given
-    // stream, and an offset past the end of the file names information
-    // that is not there. Where inside the file it sits is not
+    // stream, and an offset at or past the end of the file names
+    // information that is not there. Where inside the file it sits is not
     // second-guessed: encrypted tracks point it at their senc data.
     const streams = new Set<string>();
     for (const saio of stbl.filter((box) => box.type === "saio")) {
@@ -1259,7 +1259,7 @@ class Mp4Inspection {
       for (let i = 0; i < entries; i++) {
         const at = entriesAt + 4 + i * (version === 1 ? 8 : 4);
         const offset = version === 1 ? this.u64(at) : this.u32(at);
-        requireValue(offset <= this.bytes.length);
+        requireValue(offset < this.bytes.length);
       }
     }
     const map: { first: number; count: number }[] = [];
