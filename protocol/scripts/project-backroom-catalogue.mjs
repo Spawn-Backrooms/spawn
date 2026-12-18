@@ -97,6 +97,38 @@ async function main() {
   console.log("Verified 111 public descriptors against source " + catalogueDigest(source));
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Run only when Node started this file as the main module. import.meta.main
+// (Node >= 24.2) is true however the entry was reached; a preloaded module
+// keeps it false when Node then runs it as the entry point, so false must
+// fall through to the path comparison instead of returning false. Older
+// Node 24 releases lack it: compare real paths, because Node resolves
+// symlinks for import.meta.url but keeps process.argv[1] as typed -- a
+// lexical comparison skipped the CLI body for a symlinked entry (or a
+// checkout reached through a symlinked directory) and exited 0, which
+// reads as a passing --check. A hard link is the same file under a second
+// name with a distinct real path, so compare file identity as well, and
+// skip eval callers. A --entry-url entry arrives as a file: URL, not a path.
+function isCliEntry(entryArg) {
+  if (import.meta.main === true) return true;
+  if (!entryArg || process.execArgv.some((arg) => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
+  const moduleUrl = new URL(import.meta.url);
+  let entryPath = entryArg, entrySuffix = "";
+  if (/^file:/i.test(entryArg)) {
+    try {
+      const url = new URL(entryArg);
+      entrySuffix = url.search + url.hash;
+      entryPath = fileURLToPath(url);
+    } catch { return false; }
+  }
+  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
+  const self = fileURLToPath(moduleUrl), entry = resolve(entryPath);
+  try {
+    if (realpathSync(self) === realpathSync(entry)) return true;
+    const a = statSync(self, { bigint: true }), b = statSync(entry, { bigint: true });
+    return a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
+  } catch { return self === entry; }
+}
+
+if (isCliEntry(process.argv[1])) {
   main().catch((error) => { console.error(error.message); process.exitCode = 1; });
 }
