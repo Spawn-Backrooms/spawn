@@ -539,6 +539,7 @@ async function json(path) {
     );
     const info = await handle.stat();
     if (!info.isFile()) throw new Error("must be a regular file, not a symlink or special file");
+    if (info.nlink > 1) throw new Error("hard links are not allowed");
     if (info.size > MAX_JSON_BYTES) throw new Error(`must be at most ${MAX_JSON_BYTES} bytes`);
     const buf = Buffer.allocUnsafe(MAX_JSON_BYTES + 1);
     let offset = 0;
@@ -553,6 +554,7 @@ async function json(path) {
     if (error.message === `must be at most ${MAX_JSON_BYTES} bytes`) throw error;
     if (error.code === "ELOOP") throw new Error("symlinks are not allowed");
     if (error.message === "must be a regular file, not a symlink or special file") throw error;
+    if (error.message === "hard links are not allowed") throw error;
     throw new Error(`not valid JSON (${error.message})`);
   } finally {
     await handle?.close();
