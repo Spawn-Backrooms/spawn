@@ -1401,6 +1401,22 @@ class Mp4Inspection {
         : this.u32(tkhd.data + 20);
       requireValue(trackTicks > 0 && trackTicks <= movieTime.ticks);
       longestTrack = Math.max(longestTrack, trackTicks);
+      // The tkhd record past its track_ID and duration (ISO/IEC 14496-12):
+      // only the enabled, in_movie and in_preview flag bits are defined,
+      // the record is exactly 84 bytes (96 in version 1), the reserved
+      // words and the reserved halfword after the volume are 0, and the
+      // volume is not negative. Layer and alternate_group are the
+      // record's own choices and are not read here.
+      const volume = tkhd.data + (version ? 48 : 36);
+      requireValue(
+        tkhd.end - tkhd.data === (version ? 96 : 84) &&
+          ((this.u32(tkhd.data) & 0xffffff) & ~7) === 0 &&
+          this.u32(tkhd.data + (version ? 24 : 16)) === 0 &&
+          this.u32(tkhd.data + (version ? 36 : 24)) === 0 &&
+          this.u32(tkhd.data + (version ? 40 : 28)) === 0 &&
+          this.view.getInt16(volume) >= 0 &&
+          this.view.getUint16(volume + 2) === 0,
+      );
       const mdia = this.one(children, "mdia");
       const media = this.boxes(mdia.data, mdia.end);
       const mediaTime = this.time(this.one(media, "mdhd"), false);
@@ -1563,6 +1579,21 @@ class Mp4Inspection {
             this.u32(at + 4) === dimensions.height * 65536,
         );
         video = dimensions;
+      } else {
+        // An audio track presents no picture (ISO/IEC 14496-12): its
+        // tkhd width and height are 0, and a matrix other than identity
+        // transforms a presentation it does not have.
+        const matrix = tkhd.data + (version ? 52 : 40);
+        const identityMatrix = [0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000];
+        requireValue(
+          identityMatrix.every(
+            (value, i) => this.u32(matrix + i * 4) === value,
+          ),
+          "SOCIAL_MEDIA_MP4_MEASUREMENT_UNSUPPORTED",
+          415,
+        );
+        const at = tkhd.data + (version ? 88 : 76);
+        requireValue(this.u32(at) === 0 && this.u32(at + 4) === 0);
       }
       // The audio trim is bounded as AAC-LC priming, and samples() refuses
       // any nonzero ctts offset on it; the presentation tiling check is for
