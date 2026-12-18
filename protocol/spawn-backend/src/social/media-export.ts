@@ -1421,6 +1421,45 @@ class Mp4Inspection {
           self.end - self.data === 4 &&
           this.u32(self.data) === 1,
       );
+      // The media header describes this track's kind: a vmhd on a video
+      // track, an smhd on a sound track, at most one (ISO/IEC 14496-12).
+      // A vmhd is version 0 with flags 1 (0 reads the same), the one
+      // graphicsmode the standard defines (0, copy), and three opcolor
+      // values; an smhd is version/flags 0, a balance in signed 8.8 fixed
+      // point from -1 (full left) to 1 (full right), and a reserved field
+      // that must be zero. Either record at any other length, or the other
+      // kind's header, does not read as this track's header.
+      const headers = info.filter((box) =>
+        ["vmhd", "smhd", "nmhd", "hmhd"].includes(box.type),
+      );
+      requireValue(
+        headers.length <= 1 &&
+          headers.every(
+            (box) => box.type === (kind === "vide" ? "vmhd" : "smhd"),
+          ),
+      );
+      if (headers.length === 1) {
+        const header = headers[0];
+        if (header.type === "vmhd")
+          requireValue(
+            header.end - header.data === 12 &&
+              this.u32(header.data) <= 1 &&
+              this.view.getUint16(header.data + 4) === 0,
+          );
+        else {
+          const balance =
+            header.end - header.data === 8
+              ? this.view.getInt16(header.data + 4)
+              : 0;
+          requireValue(
+            header.end - header.data === 8 &&
+              this.u32(header.data) === 0 &&
+              balance >= -256 &&
+              balance <= 256 &&
+              this.view.getUint16(header.data + 6) === 0,
+          );
+        }
+      }
       const stbl = this.one(info, "stbl");
       const tables = this.boxes(stbl.data, stbl.end);
       const stsd = this.one(tables, "stsd");
