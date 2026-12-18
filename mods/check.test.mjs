@@ -236,6 +236,48 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects Mongolian characters mixed into the name, keeps wholly Mongolian words", () => {
+  for (const form of ["Neon\u{1830} Karaoke", "\u{1830}on Karaoke", "Neo\u{1830} Karaoke", "Neon\u{1820} Karaoke", "Neon\u{18AA} Karaoke", "Café\u{1830} Neon", "Neon\u0301\u{1830} Karaoke", "Neon\u200d\u{1821} Karaoke", "東京\u{1830} Neon", "Москва\u{1830} Neon", "αβ\u{1830} Neon", "ねおん\u{1830} Neon", "Neon \u{1830}araoke", "\u{1820}Neon Karaoke", "Karaoke\u{18AA}", "\u{1821}Neon Karaoke", "Neon\u{1821} Karaoke", "Neon \u{1821}araoke", "Neon\u{1880} Karaoke", "Neon\u{1860} Karaoke", "Neon\u{1830}\u{1821} Karaoke", "Neon\u200e\u{1830} Karaoke", "Neon\u200f\u{1830} Karaoke", "Neon\u061c\u{1830} Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Mongolian character mixed into a print name")),
+      `expected a mongolian-character error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{1820}\u{1821}\u{1822} Neon", "\u{1880}\u{1881}\u{1882} Neon", "\u{18A8}\u{18AA} Neon", "\u{1830} Neon", "Neon \u{1820}\u{1821}\u{1822}", "\u{1820}\u{1821}\u{1822} Neon \u{1880}\u{1881}\u{1882}", "Neon-\u{1830} Karaoke", "Room 4\u{1830} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{1820}\u{1821}\u{1822}, Neon", "\u{1823}\u{1824}\u{1825} Neon", "Neon \u{18AA}", "\u{1820}\u{1821} Neon", "\u{1880}\u{1881}\u{1882} \u{1820}\u{1821}\u{1822} Neon", "Neon \u{1880}\u{1881}\u{1882}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Mongolian character
+  // (129) in a Latin or Han word is refused, and
+  // every character inside a wholly Mongolian word
+  // keeps passing.
+  const ranges = [[0x1820,0x1878],[0x1880,0x1884],[0x1887,0x18A8],[0x18AA,0x18AA]];
+  let family = 0;
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      family++;
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u{1820}" + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+  assert.equal(family, 129);
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
