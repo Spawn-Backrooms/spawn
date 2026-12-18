@@ -57,6 +57,7 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
   // projection would silently emit an empty native_targets list.
   const targets = [...nativeTargets];
   const targetIds = new Set();
+  const nativeRoomIds = new Set();
   for (const target of targets) {
     // A bare string destructures into its first two characters, so an
     // authoring slip like 'target-2' would project as
@@ -67,10 +68,18 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
       throw new Error(
         `Native target must be an [id, room_id] pair: ${JSON.stringify(target)}`,
       );
-    const [id] = target;
+    const [id, roomId] = target;
     if (targetIds.has(id) || roomIds.has(id))
       throw new Error(`Duplicate native target ${id}`);
     targetIds.add(id);
+    // Two target ids naming one native room claim the same installed
+    // room twice: exchanges to both would count two peer directions
+    // to a single peer, and the coverage schema requires native-target
+    // room ids unique, so refuse it here instead of emitting an atlas
+    // assessBullRoomCoverage then rejects with a generic identity error.
+    if (nativeRoomIds.has(roomId))
+      throw new Error(`Duplicate native target room ${roomId}`);
+    nativeRoomIds.add(roomId);
   }
   return {
     version: 1,
