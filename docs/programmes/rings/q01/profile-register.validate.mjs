@@ -11,6 +11,59 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// The Anatolian hieroglyphs -- letters
+// U+14400-U+14646; 583 letters in all --
+// are the signs Luwian was written in, each
+// one a whole word or syllable on its own
+// (\u{14410}\u{14411} reads as a two-sign
+// word), while no letter in the family
+// NFKC-folds onto the Latin spelling. A word
+// written wholly in Anatolian hieroglyphs
+// keeps its use (\u{14410}\u{14411}), as does
+// a standalone sign, an Anatolian word beside
+// a print word, and a sign after a digit
+// (Room 4\u{14410}). Fusing one into a word
+// of another alphabet (Neon\u{14410},
+// \u{14410}on,
+// \u{6771}\u{4eac}\u{14410}) respells that
+// word while comparing as a different identity
+// wherever names are compared exactly, and the
+// backrooms room-name key does not fold it
+// back either. The test is word-level: a
+// sequence of letters, combining marks and
+// joiners holding both an Anatolian hieroglyph
+// and a letter of any other alphabet is stray,
+// so a combining mark or joiner glued between
+// them does not break the word, while
+// whitespace, punctuation and digits separate
+// words.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedAnatolianHieroglyph(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if (cp >= 0x14400 && cp <= 0x14646) g = 1;
+    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +104,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasMixedAnatolianHieroglyph(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};
