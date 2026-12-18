@@ -1741,6 +1741,39 @@ for (const invisible of ["\u00ad", "\u034f", "\u180e", "\u206a", "\u206f", "\uff
   });
 }
 
+test("Bamum letters mixed into a print word are rejected in identifiers, kept in prose", () => {
+  for (const form of ["Neon\u{A6B0}", "\u{A6B0}on", "Neo\u{A6B0}", "東京\u{A6B0}", "Neon\u{A6A0}"]) {
+    const room = videoTemplate([{ shot_id: "intro" + form + "scene", description: "A quiet setting.", duration_seconds: null }]);
+    room.name = form + " Room";
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [
+      "test.name: must not contain a Bamum letter mixed into a print word",
+      "test.config.shots[0].shot_id: must not contain a Bamum letter mixed into a print word",
+    ], JSON.stringify(form));
+  }
+  const room = researchTemplate(["Explain the notation."]);
+  room.output_sections = ["Summary", "Neon\u{A6B0}"];
+  assert.deepEqual(checkTemplate(room, "test", "proposed"),
+    ["test.output_sections[1]: must not contain a Bamum letter mixed into a print word"]);
+  const coding = wordBreakCodingTemplate();
+  coding.config.language = "Neon\u{A6B0}";
+  coding.config.repository_label = "\u{A6B0}on";
+  assert.deepEqual(checkTemplate(coding, "test", "proposed"), [
+    "test.config.language: must not contain a Bamum letter mixed into a print word",
+    "test.config.repository_label: must not contain a Bamum letter mixed into a print word",
+  ]);
+  const result = runChecker((catalogue) => { catalogue.catalogue_id = "spawn-Neon\u{A6B0}-demo"; });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /catalogue_id: must not contain a Bamum letter mixed into a print word/);
+  const pin = runChecker((catalogue) => { catalogue.source.path = "src/Neon\u{A6B0}/api/demo.ts"; });
+  assert.equal(pin.status, 1, pin.stdout);
+  assert.match(pin.stderr, /source\.path: must not contain a Bamum letter mixed into a print word/);
+  for (const name of ["Neon Room", "\u{A6B0}\u{A6B1}\u{A6B0} Room", "\u{A6A0}\u{A6A1}\u{A6A2} Room", "Neon \u{A6B0}\u{A6B1} Room"]) {
+    const good = researchTemplate(["Quoted as written: Neon\u{A6B0}."]);
+    good.name = name;
+    assert.deepEqual(checkTemplate(good, "test", "proposed"), [], name);
+  }
+});
+
 test("joiners inside a visible room name stay allowed", () => {
   const room = researchTemplate(["Explain the notation."]);
   room.name = "Family \u{1F468}\u200d\u{1F469} Room";
