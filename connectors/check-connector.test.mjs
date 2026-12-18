@@ -1683,3 +1683,24 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     );
   }
 });
+
+test('rejects a bare PubNub sec-c- secret key in setup_command', () => {
+  const token = `sec-c-${'aB1c'.repeat(12)}`;
+  assert.throws(
+    () => validateConnectorManifest(
+      makeManifest({ setup_command: `example-agent mcp add spawn --header ${token}` }),
+      ALLOWED_SCOPES,
+    ),
+    /setup_command_contains_secret/,
+  );
+  // Controls: the publish/subscribe keys clients embed by design
+  // and prose naming the prefix still pass.
+  for (const benign of [`pub-c-${'aB1c'.repeat(9)}`, `sub-c-${'aB1c'.repeat(9)}`, 'sec-c- prefix']) {
+    assert.doesNotThrow(() =>
+      validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn ${benign}` }),
+        ALLOWED_SCOPES,
+      ),
+    );
+  }
+});
