@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { fixture } from './demo.mjs';
 import { planCommission } from './plan.mjs';
@@ -99,4 +101,17 @@ test('one escrow amount and ref spelling mints one commitment', () => {
   assert.deepEqual(respelled, plain);
   assert.equal(plain.request.body.amount, '25.5');
   assert.equal(plain.request.body.ref, '0x' + 'ab'.repeat(20));
+});
+
+test('demo CLI refuses arguments instead of printing the preview', () => {
+  const demo = fileURLToPath(new URL('./demo.mjs', import.meta.url));
+  const direct = spawnSync(process.execPath, [demo], { encoding: 'utf8' });
+  assert.equal(direct.status, 0, direct.stderr);
+  assert.match(direct.stdout, /"state": "local_preview"/);
+  for (const arg of ['--help', '--check']) {
+    const run = spawnSync(process.execPath, [demo, arg], { encoding: 'utf8' });
+    assert.notEqual(run.status, 0, run.stdout);
+    assert.equal(run.stdout, '');
+    assert.match(run.stderr, /Usage: node examples\/bull-commission\/demo\.mjs/);
+  }
 });

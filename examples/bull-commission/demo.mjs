@@ -74,4 +74,10 @@ export function fixture() {
   return { now, card, order, commercial };
 }
 
-if (isCliEntry(import.meta)) console.log(JSON.stringify(planCommission(fixture()), null, 2));
+if (isCliEntry(import.meta)) {
+  // The demo takes no arguments: --help or a mistyped flag must refuse
+  // instead of printing the unsigned preview as if it were asked for,
+  // matching probe.mjs in this folder.
+  if (process.argv.length > 2) throw new Error('Usage: node examples/bull-commission/demo.mjs');
+  console.log(JSON.stringify(planCommission(fixture()), null, 2));
+}
