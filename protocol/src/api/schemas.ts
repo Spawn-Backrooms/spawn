@@ -877,6 +877,12 @@ export const launch = z.object({
       value.expected_wallet_public_key
   ) {
     ctx.addIssue({
+      code: "custom",
+      path: ["verified_receipt", "wallet_public_key"],
+      message:
+        "launch.verified_receipt.wallet_public_key must match launch.expected_wallet_public_key",
+    });
+  }
   // History is the launch's chronological log: an entry stamped before
   // the previous dated entry rewrites that order. Only dated entries
   // are judged, so omitted or retained non-date stamps stay valid.
@@ -892,12 +898,6 @@ export const launch = z.object({
       lastHistoryMs = ms;
     }
   });
-      code: "custom",
-      path: ["verified_receipt", "wallet_public_key"],
-      message:
-        "launch.verified_receipt.wallet_public_key must match launch.expected_wallet_public_key",
-    });
-  }
   if (
     value.verified_receipt &&
     value.verified_receipt.network !== value.network
