@@ -289,6 +289,7 @@ test("rejects consolidated provider secret patterns without false positives on p
     `discord.com/api/webhooks/123456789012345678/${"xy9Z_".repeat(11)}`,
     `SG.${"a1B2c3D4e5F6g7H8i9J0kL"}.${"m1N2o3P4q5R6s7T8u9V0wX1yZ2a3B4c5D6e7F8g9H0i"}`,
     `hf_${"aB1c".repeat(9)}`,
+    `BSA${'aB1c'.repeat(8)}`,
     `gsk_${"aB1c".repeat(13)}`,
     `glpat-${"aB1c-".repeat(4)}z9`,
     `npm_${"aB1c".repeat(9)}`,
