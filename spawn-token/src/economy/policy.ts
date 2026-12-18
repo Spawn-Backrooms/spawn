@@ -51,7 +51,13 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  requireCondition(input!==null&&typeof input==='object'&&!Array.isArray(input),'UNKNOWN_ASSOCIATION_FIELD');
  const inputSnapshot=cloneStructured(input,'UNKNOWN_ASSOCIATION_FIELD');
  onlyFields(inputSnapshot,['economy_id','agent_id','owner_id','launch_intent_id'],'UNKNOWN_ASSOCIATION_FIELD');
- for(const field of ['economy_id','agent_id','owner_id','launch_intent_id'] as const)validateText(inputSnapshot[field],160,'INVALID_ECONOMY_ID');
+ // An association identical to a binding already stored was written under
+ // the old rule: replaying it (or a changed launch under its ids, which the
+ // conflict check below blocks) waives only the Nushu-letter rule, like
+ // exact receipt replay. Anything else is a new binding and the strict
+ // check applies unchanged; every other text check still applies.
+ const storedBinding=existingSnapshot.some(item=>item.economy_id===inputSnapshot.economy_id&&item.agent_id===inputSnapshot.agent_id&&item.owner_id===inputSnapshot.owner_id&&item.launch_intent_id===inputSnapshot.launch_intent_id);
+ for(const field of ['economy_id','agent_id','owner_id','launch_intent_id'] as const)validateText(inputSnapshot[field],160,'INVALID_ECONOMY_ID',storedBinding?{nushuLetter:'stored'}:undefined);
  requireCondition(launch!==null&&typeof launch==='object'&&!Array.isArray(launch),'INVALID_LAUNCH_RECEIPT');
  const launchSnapshot=cloneStructured(launch,'INVALID_LAUNCH_RECEIPT');
  requireCondition(launchSnapshot.status==='finalized','UNFINALIZED_LAUNCH');requireCondition(inputSnapshot.launch_intent_id===launchSnapshot.intent_id,'LAUNCH_INTENT_MISMATCH');
@@ -212,7 +218,13 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
  requireCondition(proposal!==null&&typeof proposal==='object'&&!Array.isArray(proposal),'UNKNOWN_PROPOSAL_FIELD');
  const proposalSnapshot=cloneStructured(proposal,'UNKNOWN_PROPOSAL_FIELD');
  onlyFields(proposalSnapshot,['proposal_id','agent_id','owner_id','economy_id','policy_version','action','requested_lamports','reason'],'UNKNOWN_PROPOSAL_FIELD');
- validateText(proposalSnapshot.proposal_id,160,'INVALID_PROPOSAL_ID');validateText(proposalSnapshot.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(proposalSnapshot.requested_lamports);
+ // A proposal_id the validated audit already holds was written under the
+ // old rule: re-evaluating that stored proposal (or a changed one under its
+ // id, which the conflict check below blocks) waives only the Nushu-letter
+ // rule, like exact receipt replay. An unseen id is a new proposal and the
+ // strict check applies unchanged; every other text check still applies.
+ const storedProposalId=auditSnapshot.some(item=>item.proposal?.proposal_id===proposalSnapshot.proposal_id);
+ validateText(proposalSnapshot.proposal_id,160,'INVALID_PROPOSAL_ID',storedProposalId?{nushuLetter:'stored'}:undefined);validateText(proposalSnapshot.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(proposalSnapshot.requested_lamports);
  let reason=policyBlockReason(bindingSnapshot,normalizedPolicy);
  if(!reason&&(proposalSnapshot.economy_id!==bindingSnapshot.economy_id||proposalSnapshot.agent_id!==bindingSnapshot.agent_id||proposalSnapshot.owner_id!==bindingSnapshot.owner_id))reason='PROPOSAL_IDENTITY_MISMATCH';
  if(!reason&&proposalSnapshot.policy_version!==normalizedPolicy.version)reason='POLICY_VERSION_MISMATCH';
