@@ -108,6 +108,7 @@ const SECRET = [
   /\brzp_(?:live|test)_[A-Za-z0-9]{14}\b/,
   /\bsntry[su]_[A-Za-z0-9_=-]{40,}/,
   /\bsq0(?:atp|csp)-[A-Za-z0-9_-]{22,}/,
+  /\bsk\.eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}(?![A-Za-z0-9_-])/,
   /\bdp\.(?:pt|st(?:\.[a-z0-9_-]{2,35})?|ct|scim|audit|sa|sc)\.[A-Za-z0-9]{40,44}\b/,
   /\br8_[A-Za-z0-9_-]{37}(?![A-Za-z0-9_-])/,
   /\bpplx-[A-Za-z0-9]{48}\b/,
