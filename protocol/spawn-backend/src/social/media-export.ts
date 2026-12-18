@@ -1341,6 +1341,42 @@ class Mp4Inspection {
     }
     requireValue(sample === samples);
   }
+  // A sidx (ISO/IEC 14496-12 SegmentIndexBox) is zero or more at file
+  // level: a full box, version 0 or 1 with flags zero, naming the
+  // reference stream and its timescale, then the earliest
+  // presentation time and first offset (32-bit in version 0, 64-bit
+  // in version 1), a zero reserved halfword, and reference_count
+  // twelve-byte references, each a reference_type bit with a 31-bit
+  // referenced_size, a subsegment_duration, and the SAP word. A
+  // reader seeking by that index can only use one whose references
+  // tile it exactly and each name bytes and a duration, so a
+  // reserved word, a zero timescale, or a reference to no bytes for
+  // no time seeks nowhere it could read.
+  private segmentIndexes(top: Box[]) {
+    for (const index of top.filter((box) => box.type === "sidx")) {
+      const version = this.full(index, 4, [0, 1]);
+      requireValue((this.u32(index.data) & 0xffffff) === 0);
+      const header = version === 1 ? 28 : 20;
+      this.full(index, header + 4, [version]);
+      requireValue(
+        this.u32(index.data + 4) > 0 && this.u32(index.data + 8) > 0,
+      );
+      const at = index.data + header;
+      const count = this.view.getUint16(at + 2);
+      requireValue(
+        this.view.getUint16(at) === 0 &&
+          count > 0 &&
+          index.end - (at + 4) === count * 12,
+      );
+      for (let i = 0; i < count; i++) {
+        const reference = at + 4 + i * 12;
+        requireValue(
+          (this.u32(reference) & 0x7fffffff) > 0 &&
+            this.u32(reference + 4) > 0,
+        );
+      }
+    }
+  }
   inspect(): Measurement {
     const top = this.boxes(0, this.bytes.length);
     requireValue(
@@ -1371,6 +1407,7 @@ class Mp4Inspection {
       (box) => box.type === "mdat" && box.end > box.data,
     );
     requireValue(mdats.length > 0);
+    this.segmentIndexes(top);
     const moov = this.one(top, "moov");
     const movie = this.boxes(moov.data, moov.end);
     requireValue(!movie.some((box) => box.type === "mvex"));
