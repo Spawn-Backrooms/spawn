@@ -106,6 +106,63 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// The cuneiform signs -- letters
+// U+12000-U+12399 plus the Early Dynastic
+// letters U+12480-U+12543; 1,118 letters in
+// all -- are the wedge signs Sumerian and
+// Akkadian were written in, each one a whole
+// word or syllable on its own
+// (\u{1202d}\u{12100} reads as a two-sign
+// word), while no letter in the family
+// NFKC-folds onto the Latin spelling. A word
+// written wholly in cuneiform keeps its use
+// (\u{1202d}\u{12100}), as does a standalone
+// sign, a cuneiform word beside a print word,
+// and a sign after a digit (Room 4\u{1202d}).
+// Fusing one into a word of another alphabet
+// (Neon\u{1202d}, \u{1202d}on,
+// \u{6771}\u{4eac}\u{1202d}) respells that
+// word while comparing as a different identity
+// wherever names are compared exactly, and the
+// backrooms room-name key does not fold it
+// back either. The test is word-level: a
+// sequence of letters, combining marks and
+// joiners holding both a cuneiform sign and a
+// letter of any other alphabet is stray, so a
+// combining mark or joiner glued between them
+// does not break the word, while whitespace,
+// punctuation and digits separate words. The
+// cuneiform numbers and punctuation
+// U+12400-U+1247F are not letters and keep
+// their existing handling.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedCuneiformSign(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if ((cp >= 0x12000 && cp <= 0x12399) ||
+        (cp >= 0x12480 && cp <= 0x12543)) g = 1;
+    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -272,6 +329,12 @@ export function checkManifest(m, at = "mod.json") {
   // one display. U+FFF9-U+FFFB are refused just above.
   if (typeof m.name === "string" && /[\ufff0-\ufff8\ufffc-\uffff]/u.test(m.name))
     errors.push(`${at}.name: no Specials characters`);
+  // A cuneiform sign fused into a print
+  // name (Neon𒀭) respells it while cataloguing as a
+  // different name; a wholly cuneiform word
+  // and the prose description keep working.
+  if (typeof m.name === "string" && hasMixedCuneiformSign(m.name))
+    errors.push(`${at}.name: no cuneiform sign mixed into a print name`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.description === "string") {
     // Emoji tag sequences are meaningful flags, not invisible padding.
