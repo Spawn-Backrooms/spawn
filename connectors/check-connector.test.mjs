@@ -1009,6 +1009,28 @@ test('rejects AWS access key IDs and api-key assignments like the sibling checke
   );
 });
 
+test('rejects a bare Circle TEST_API_KEY:/LIVE_API_KEY: API key in manifest text', () => {
+  for (const setup_command of [
+    `example-agent run --token TEST_API_KEY:${'aB1c'.repeat(4)}:${'dE2f'.repeat(8)}`,
+    `example-agent run --token LIVE_API_KEY:${'aB1c'.repeat(4)}:${'dE2f'.repeat(8)}`,
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      setup_command,
+    );
+  }
+  for (const setup_command of [
+    'example-agent run --token TEST_API_KEY:short:short',
+    'example-agent run --circle LIVE_API_KEY:',
+  ]) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      setup_command,
+    );
+  }
+});
+
 test('rejects an Authorization Basic credential in manifest text, like noSecrets', () => {
   for (const setup_command of [
     'example-agent mcp add spawn --header "Authorization: Basic dXNlcjpwYXNzd29yZA=="',
