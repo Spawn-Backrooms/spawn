@@ -236,6 +236,48 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects Cherokee characters mixed into the name, keeps wholly Cherokee words", () => {
+  for (const form of ["Neon\u{13B0} Karaoke", "\u{13B0}on Karaoke", "Neo\u{13B0} Karaoke", "Neon\u{13A0} Karaoke", "Neon\u{ABBF} Karaoke", "Café\u{13B0} Neon", "Neon\u0301\u{13B0} Karaoke", "Neon\u200d\u{13A1} Karaoke", "東京\u{13B0} Neon", "Москва\u{13B0} Neon", "αβ\u{13B0} Neon", "ねおん\u{13B0} Neon", "Neon \u{13B0}araoke", "\u{13A0}Neon Karaoke", "Karaoke\u{ABBF}", "\u{13A1}Neon Karaoke", "Neon\u{13A1} Karaoke", "Neon \u{13A1}araoke", "Neon\u{13F8} Karaoke", "Neon\u{AB80} Karaoke", "Neon\u{13B0}\u{13A1} Karaoke", "Neon\u200e\u{13B0} Karaoke", "Neon\u200f\u{13B0} Karaoke", "Neon\u061c\u{13B0} Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Cherokee character mixed into a print name")),
+      `expected a cherokee-character error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{13A0}\u{13A1}\u{13A2} Neon", "\u{AB70}\u{AB71}\u{AB72} Neon", "\u{ABBE}\u{ABBF} Neon", "\u{13B0} Neon", "Neon \u{13A0}\u{13A1}\u{13A2}", "\u{13A0}\u{13A1}\u{13A2} Neon \u{AB70}\u{AB71}\u{AB72}", "Neon-\u{13B0} Karaoke", "Room 4\u{13B0} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{13A0}\u{13A1}\u{13A2}, Neon", "\u{13A3}\u{13A4}\u{13A5} Neon", "Neon \u{ABBF}", "\u{13A0}\u{13A1} Neon", "\u{AB70}\u{AB71}\u{AB72} \u{13A0}\u{13A1}\u{13A2} Neon", "Neon \u{AB70}\u{AB71}\u{AB72}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Cherokee character
+  // (172) in a Latin or Han word is refused, and
+  // every character inside a wholly Cherokee word
+  // keeps passing.
+  const ranges = [[0x13A0,0x13F5],[0x13F8,0x13FD],[0xAB70,0xABBF]];
+  let family = 0;
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      family++;
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u{13A0}" + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+  assert.equal(family, 172);
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
@@ -271,7 +313,7 @@ test("rejects unassigned code points in name and description", () => {
   }
   // Assigned letters from the same blocks, and other scripts, stay valid.
   const m = structuredClone(validStyle);
-  m.name = "Neon \u0b85\u0d85\uaa00\u13a0 Karaoke";
+  m.name = "Neon \u0b85\u0d85\uaa00 \u13a0 Karaoke";
   m.description = "Greek \u03b1, Cyrillic \u0436, CJK \u4e2d, Hangul \ud55c, Hebrew \u05d0, Arabic \u0627.";
   assert.deepEqual(checkManifest(m), []);
   // The prose exceptions are assigned characters, not Cn: a description
