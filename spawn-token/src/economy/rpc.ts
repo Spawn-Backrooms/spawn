@@ -91,6 +91,13 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
    requireCondition(tx!=null&&typeof tx==='object'&&!Array.isArray(tx),'INVALID_TRANSACTION_SIGNATURES');
    const signatures=denseArray<unknown>(tx.signatures,'INVALID_TRANSACTION_SIGNATURES');
    requireCondition(signatures.length>0&&signatures.every((sig):sig is string=>typeof sig==='string'&&sig.length>0),'INVALID_TRANSACTION_SIGNATURES');
+   // Each signature belongs to a distinct signer key and is verified
+   // against that key by the runtime, so a landed transaction cannot
+   // carry the same signature string twice. A repeated signature is a
+   // malformed RPC observation, refused here like the duplicate
+   // inner-instruction group indices below instead of being served
+   // in the DTO.
+   requireCondition(new Set(signatures).size===signatures.length,'INVALID_TRANSACTION_SIGNATURES');
    const message=tx.message;
    requireCondition(message!=null&&typeof message==='object'&&typeof message.getAccountKeys==='function'&&typeof message.isAccountSigner==='function'&&typeof message.isAccountWritable==='function','MALFORMED_TRANSACTION_MESSAGE');
    const keys=message.getAccountKeys({accountKeysFromLookups:meta.loadedAddresses});

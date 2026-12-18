@@ -145,6 +145,27 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
     }
   });
 
+  it('refuses a fee transaction whose signatures repeat', async () => {
+    const duplicated = createEconomyRpcAdapter({
+      getTransaction: async () => {
+        const tx = baseTransaction();
+        tx.transaction.signatures = ['sig1', 'sig1'];
+        tx.transaction.message.isAccountSigner = (index: number) => index < 2;
+        return tx;
+      },
+    } as unknown as Connection);
+    await expect(duplicated.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'INVALID_TRANSACTION_SIGNATURES' });
+    const distinct = createEconomyRpcAdapter({
+      getTransaction: async () => {
+        const tx = baseTransaction();
+        tx.transaction.signatures = ['sig1', 'sig2'];
+        tx.transaction.message.isAccountSigner = (index: number) => index < 2;
+        return tx;
+      },
+    } as unknown as Connection);
+    await expect(distinct.getFeeTransaction('sig')).resolves.toMatchObject({ signatures: ['sig1', 'sig2'] });
+  });
+
   it('guards missing err fields and malformed transaction signatures', async () => {
     const missingStatusErr = createEconomyRpcAdapter({
       getSignatureStatuses: async () => ({ value: [{ confirmationStatus: 'finalized', slot: 42 }] }),
