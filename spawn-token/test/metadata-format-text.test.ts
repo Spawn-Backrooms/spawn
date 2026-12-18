@@ -52,3 +52,37 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Duployan characters mixed into new text', () => {
+  it.each([
+    ['Duployan character in Latin word', 'Neon\u{1BC10} Karaoke'],
+    ['Duployan character before word', '\u{1BC10}on Karaoke'],
+    ['first Duployan character in word', 'Neo\u{1BC00} Karaoke'],
+    ['Duployan character in Han word', '東京\u{1BC10} Neon'],
+    ['last Duployan character in word', 'Neon\u{1BC99} Karaoke'],
+    ['extra Duployan character in word', 'Neon\u{1BC70} Karaoke'],
+    ['Duployan character fused with accent', '\u{1BC10}é Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'Neon\u{1BC10}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly Duployan words, print words and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1BC00}\u{1BC01}\u{1BC02} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1BC70}\u{1BC71}\u{1BC72} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u{1BC10} Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u{1BC10} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u{1BC10} Karaoke', 32, 'INVALID_NAME', { duployanLetter: 'stored' })).not.toThrow();
+    expect(() => validateText('Neon\u{1BC10} Karaoke\u200b', 32, 'INVALID_NAME', { duployanLetter: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u{1BC10} Karaoke\u2028Live', 32, 'INVALID_NAME', { duployanLetter: 'stored' })).toThrow();
+  });
+});
