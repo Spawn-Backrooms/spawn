@@ -218,3 +218,14 @@ for (const operation of ['send', 'read', 'abort'] as const) {
     assert.equal(conversationReads, 0);
   });
 }
+
+for (const state of ['pending', 'needs_attention', 'cancelled'] as const) {
+  test(`private runtime does not complete a ${state} receipt as a successful stop`, async () => {
+    const f = await fixture();
+    f.native.execute = async () => ({ ...f.receipt, state });
+    const result = await f.invoke();
+    assert.equal(result.stopReason, 'error');
+    assert.equal(result.errorMessage, 'PRIVATE_ROOM_RUNTIME_UNAVAILABLE');
+    assert.deepEqual(result.content, []);
+  });
+}
