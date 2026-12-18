@@ -1263,6 +1263,25 @@ class Mp4Inspection {
     }
     requireValue(sample === samples);
   }
+  // A meta (ISO/IEC 14496-12 MetaBox) is zero or one at each of file,
+  // moov and trak level: a full box whose contained boxes tile it
+  // exactly, and which is required to contain an hdlr declaring the
+  // format of the metadata it carries. A reader honouring that
+  // metadata can only use a meta that reads that way, so a second
+  // meta at one level, version/flags, children that trail or overrun
+  // the box, or a missing, duplicated or truncated handler names no
+  // format it could read the rest by.
+  private meta(boxes: Box[]) {
+    const metas = boxes.filter((box) => box.type === "meta");
+    requireValue(metas.length <= 1);
+    if (metas.length === 0) return;
+    const meta = metas[0];
+    this.full(meta, 4);
+    requireValue(this.u32(meta.data) === 0);
+    const handler = this.one(this.boxes(meta.data + 4, meta.end), "hdlr");
+    this.full(handler, 24);
+    requireValue(this.u32(handler.data) === 0);
+  }
   inspect(): Measurement {
     const top = this.boxes(0, this.bytes.length);
     requireValue(
@@ -1293,9 +1312,11 @@ class Mp4Inspection {
       (box) => box.type === "mdat" && box.end > box.data,
     );
     requireValue(mdats.length > 0);
+    this.meta(top);
     const moov = this.one(top, "moov");
     const movie = this.boxes(moov.data, moov.end);
     requireValue(!movie.some((box) => box.type === "mvex"));
+    this.meta(movie);
     const movieTime = this.time(this.one(movie, "mvhd"), true);
     const tracks = movie.filter((box) => box.type === "trak");
     requireValue(tracks.length > 0 && tracks.length <= 16);
@@ -1303,6 +1324,7 @@ class Mp4Inspection {
     let longestTrack = 0;
     for (const track of tracks) {
       const children = this.boxes(track.data, track.end);
+      this.meta(children);
       const edits = children.filter((box) => box.type === "edts");
       requireValue(
         edits.length <= 1,
