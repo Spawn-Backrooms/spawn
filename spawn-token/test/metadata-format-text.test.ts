@@ -52,3 +52,37 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Nushu characters mixed into new text', () => {
+  it.each([
+    ['Nushu character in Latin word', 'Neon\u{1B180} Karaoke'],
+    ['Nushu character before word', '\u{1B180}on Karaoke'],
+    ['first Nushu character in word', 'Neo\u{1B170} Karaoke'],
+    ['Nushu character in Han word', '東京\u{1B180} Neon'],
+    ['last Nushu character in word', 'Neon\u{1B2FB} Karaoke'],
+    ['extra Nushu character in word', 'Neon\u{16FE1} Karaoke'],
+    ['Nushu character fused with accent', '\u{1B180}é Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'Neon\u{1B180}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly Nushu words, print words and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1B170}\u{1B171}\u{1B172} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{1B2F9}\u{1B2FA}\u{1B2FB} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u{1B180} Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u{1B180} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u{1B180} Karaoke', 32, 'INVALID_NAME', { nushuLetter: 'stored' })).not.toThrow();
+    expect(() => validateText('Neon\u{1B180} Karaoke\u200b', 32, 'INVALID_NAME', { nushuLetter: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u{1B180} Karaoke\u2028Live', 32, 'INVALID_NAME', { nushuLetter: 'stored' })).toThrow();
+  });
+});
