@@ -94,6 +94,7 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bnyk_v[01]_[A-Za-z0-9_-]{20,}/,
   /\bAPP_USR-\d{9,}-\d{6}-[A-Za-z0-9]{16,}-\d+\b/,
   /\bIST\.eyJ[A-Za-z0-9_-]{20,}/,
+  /\bapify_api_[A-Za-z0-9_-]{20,}(?![A-Za-z0-9_-])/,
   /\bmlsn\.[A-Za-z0-9_-]{20,}/,
 ];
 
