@@ -1,5 +1,5 @@
 import { canonicalJson } from './research-exchange.mjs';
-import { hash, one } from './offline-conversation.mjs';
+import { hash, one, subdivisionFlags } from './offline-conversation.mjs';
 
 // Ordinary conversation negotiation for one conversation host store. It keeps
 // invitation, participation agreement, message delivery, transcript agreement,
@@ -71,7 +71,8 @@ function shape(x, required, optional = []) {
 function clean(raw, code = 'CONVERSATION_INVALID') { try { return JSON.parse(canonicalJson(raw)); } catch { fail(code); } }
 function text(x, max) { check(typeof x === 'string' && x.isWellFormed() && x.length > 0 && [...x].length <= max); return x; }
 // Prose permits U+200B word breaks; labels stay single-line. Script-shaping
-// joiners are allowed in either, provided visible text remains.
+// joiners are allowed in either, provided visible text remains. Prose also
+// keeps complete subdivision flags, as offline conversation prose does.
 const FORBIDDEN_TEXT_CHARS = /(?![\u200B\u200C\u200D])[\p{Cf}\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/u;
 const FORBIDDEN_LABEL_CHARS = /(?![\u200C\u200D])[\p{Cf}\x00-\x1f\x7f-\x9f\u2028\u2029]/u;
 function visibleText(x, singleLine = false) {
@@ -80,7 +81,7 @@ function visibleText(x, singleLine = false) {
   // so they cannot be the visible text either; same set the Backroom
   // catalogue guard strips.
   check(x.replace(/[\u200B\u200C\u200D\u2800\u115F\u1160\u3164\uFFA0]|\p{Mn}|\p{Me}/gu, '').trim().length > 0);
-  check(!(singleLine ? FORBIDDEN_LABEL_CHARS : FORBIDDEN_TEXT_CHARS).test(x));
+  check(singleLine ? !FORBIDDEN_LABEL_CHARS.test(x) : !FORBIDDEN_TEXT_CHARS.test(x.replace(subdivisionFlags, '')));
   return x;
 }
 // One criterion listed twice is one criterion, however respelled with
