@@ -34,6 +34,7 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{12,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bwhsec_[A-Za-z0-9]{16,}/,
+  /\basat_[A-Za-z0-9]{20,}(?![A-Za-z0-9])/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
