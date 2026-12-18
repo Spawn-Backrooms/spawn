@@ -14,7 +14,63 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// The Linear A characters -- the undeciphered
+// syllabic script of Minoan Crete, 341
+// characters (U+10600-U+10736,
+// U+10740-U+10755 and U+10760-U+10767), all
+// Lo -- while no character in the family
+// NFKC-folds onto the Latin spelling. A word
+// written wholly in Linear A characters keeps
+// its use (\u{10600}\u{10601}\u{10602}), as
+// does a standalone character, a Linear A word
+// beside a print word, and a character after a
+// digit (Room 4\u{10610}). Fusing one into a
+// word of another alphabet (Neon\u{10610},
+// \u{10610}on,
+// \u{6771}\u{4eac}\u{10610}) respells that
+// word while comparing as a different identity
+// wherever names are compared exactly, and the
+// backrooms room-name key does not fold it
+// back either. The test is word-level: a
+// sequence of letters, combining marks and
+// joiners holding both a Linear A character
+// and a letter of any other alphabet is stray,
+// so a combining mark or joiner glued between
+// them does not break the word, while
+// whitespace, punctuation and digits separate
+// words. The range table is exactly the
+// assigned characters (Script=Linear_A and
+// \p{L}); the unassigned gaps between the
+// ranges are not letters and stay under their
+// own rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedLinearALetter(value: string): boolean {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0) as number;
+    let g = 0;
+    if ((cp >= 0x10600 && cp <= 0x10736) || (cp >= 0x10740 && cp <= 0x10755) || (cp >= 0x10760 && cp <= 0x10767)) g = 1;
+    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, linearALetter = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; linearALetter?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +106,19 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A Linear A character fused into a print
+  // name (Neon\u{10610}) respells it in wallets while
+  // remaining a distinct token identity; a wholly
+  // Linear A word keeps passing. New
+  // single-line text only, like the line separators:
+  // stored and visible free text keep the old rule,
+  // and linearALetter:'stored' waives only this rule for
+  // historical reconstruction and exact receipt
+  // replay, where every other check still applies
+  // as before.
+  const linearAOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || linearALetter === 'stored' || !hasMixedLinearALetter(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && linearAOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
