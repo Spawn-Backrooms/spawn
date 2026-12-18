@@ -11,6 +11,84 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// The Ethiopic letters -- the fidel
+// syllable letters Amharic, Tigrinya and
+// Ge'ez are written in (\u{1230}\u{120B}\u{121D}
+// reads selam), 481 letters across the
+// Ethiopic (326), Ethiopic Supplement
+// (16), Ethiopic Extended (79), Ethiopic
+// Extended-A (32) and Ethiopic Extended-B
+// (28) blocks, all Lo -- while no letter
+// in the family NFKC-folds onto the Latin
+// spelling. A word written wholly in
+// Ethiopic letters, from any of the blocks,
+// keeps its use (\u{1230}\u{120B}\u{121D},
+// \u{1200}\u{1380}), as does a standalone
+// letter, an Ethiopic word beside a print
+// word, and a letter after a digit
+// (Room 4\u{1230}). Fusing one into a word
+// of another alphabet (Neon\u{1230},
+// \u{1230}on,
+// \u{6771}\u{4eac}\u{1230}) respells that
+// word while comparing as a different identity
+// wherever names are compared exactly, and the
+// backrooms room-name key does not fold it
+// back either. The test is word-level: a
+// sequence of letters, combining marks and
+// joiners holding both an Ethiopic letter
+// and a letter of any other alphabet is stray,
+// so a combining mark or joiner glued between
+// them does not break the word, while
+// whitespace, punctuation and digits separate
+// words. The range table is exactly the
+// assigned letters (Script=Ethiopic and
+// \p{L}); the unassigned gaps, punctuation
+// and digits of the blocks are not letters
+// and stay under their own rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedEthiopicLetter(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if ((cp >= 0x1200 && cp <= 0x1248) || (cp >= 0x124A && cp <= 0x124D) ||
+        (cp >= 0x1250 && cp <= 0x1256) || cp === 0x1258 ||
+        (cp >= 0x125A && cp <= 0x125D) || (cp >= 0x1260 && cp <= 0x1288) ||
+        (cp >= 0x128A && cp <= 0x128D) || (cp >= 0x1290 && cp <= 0x12B0) ||
+        (cp >= 0x12B2 && cp <= 0x12B5) || (cp >= 0x12B8 && cp <= 0x12BE) ||
+        cp === 0x12C0 || (cp >= 0x12C2 && cp <= 0x12C5) ||
+        (cp >= 0x12C8 && cp <= 0x12D6) || (cp >= 0x12D8 && cp <= 0x1310) ||
+        (cp >= 0x1312 && cp <= 0x1315) || (cp >= 0x1318 && cp <= 0x135A) ||
+        (cp >= 0x1380 && cp <= 0x138F) || (cp >= 0x2D80 && cp <= 0x2D96) ||
+        (cp >= 0x2DA0 && cp <= 0x2DA6) || (cp >= 0x2DA8 && cp <= 0x2DAE) ||
+        (cp >= 0x2DB0 && cp <= 0x2DB6) || (cp >= 0x2DB8 && cp <= 0x2DBE) ||
+        (cp >= 0x2DC0 && cp <= 0x2DC6) || (cp >= 0x2DC8 && cp <= 0x2DCE) ||
+        (cp >= 0x2DD0 && cp <= 0x2DD6) || (cp >= 0x2DD8 && cp <= 0x2DDE) ||
+        (cp >= 0xAB01 && cp <= 0xAB06) || (cp >= 0xAB09 && cp <= 0xAB0E) ||
+        (cp >= 0xAB11 && cp <= 0xAB16) || (cp >= 0xAB20 && cp <= 0xAB26) ||
+        (cp >= 0xAB28 && cp <= 0xAB2E) || (cp >= 0x1E7E0 && cp <= 0x1E7E6) ||
+        (cp >= 0x1E7E8 && cp <= 0x1E7EB) || (cp >= 0x1E7ED && cp <= 0x1E7EE) ||
+        (cp >= 0x1E7F0 && cp <= 0x1E7FE)) g = 1;
+    else if (/[\u200c\u200d\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +129,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasMixedEthiopicLetter(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};
