@@ -14,7 +14,67 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// The Duployan characters -- the shorthand
+// of Jean-Marie Duploye, 139 characters
+// (U+1BC00-U+1BC6A, U+1BC70-U+1BC7C,
+// U+1BC80-U+1BC88 and U+1BC90-U+1BC99),
+// all Lo -- while no character in the
+// family NFKC-folds onto the Latin
+// spelling. A word written wholly in
+// Duployan characters keeps its use
+// (\u{1BC00}\u{1BC01}\u{1BC02}), as
+// does a standalone character, a Duployan
+// word beside a print word, and a
+// character after a digit (Room
+// 4\u{1BC10}). Fusing one into a word of
+// another alphabet (Neon\u{1BC10},
+// \u{1BC10}on,
+// \u{6771}\u{4eac}\u{1BC10}) respells
+// that word while comparing as a different
+// identity wherever names are compared
+// exactly, and the backrooms room-name key
+// does not fold it back either. The test is
+// word-level: a sequence of letters,
+// combining marks, joiners and bidi marks
+// holding both a Duployan character and a
+// letter of any other alphabet is stray, so
+// a combining mark, joiner or bidi mark
+// glued between them does not break the
+// word, while whitespace, punctuation and
+// digits separate words. The range table is
+// exactly the assigned characters
+// (Script=Duployan and \p{L}); the sign,
+// marks and punctuation U+1BC9C-U+1BC9F are
+// not letters and stay under their own
+// rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedDuployanLetter(value: string): boolean {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0) as number;
+    let g = 0;
+    if ((cp >= 0x1BC00 && cp <= 0x1BC6A) || (cp >= 0x1BC70 && cp <= 0x1BC7C) || (cp >= 0x1BC80 && cp <= 0x1BC88) || (cp >= 0x1BC90 && cp <= 0x1BC99)) g = 1;
+    else if (/[\u200c\u200d\u200e\u200f\u061c\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, duployanLetter = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; duployanLetter?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +110,19 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A Duployan character fused into a print
+  // name (Neon\u{1BC10}) respells it in wallets while
+  // remaining a distinct token identity; a wholly
+  // Duployan word keeps passing. New
+  // single-line text only, like the line separators:
+  // stored and visible free text keep the old rule,
+  // and duployanLetter:'stored' waives only this rule for
+  // historical reconstruction and exact receipt
+  // replay, where every other check still applies
+  // as before.
+  const duployanOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || duployanLetter === 'stored' || !hasMixedDuployanLetter(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && duployanOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
