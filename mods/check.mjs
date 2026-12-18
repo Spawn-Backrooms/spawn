@@ -106,6 +106,63 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// The Old Hungarian letters -- the historic
+// Rovas script of Hungarian, 102 letters
+// (U+10C80-U+10CB2 and U+10CC0-U+10CF2),
+// 51 Lu and 51 Ll -- while no letter in the
+// family NFKC-folds onto the Latin spelling.
+// A word written wholly in Old Hungarian
+// letters keeps its use
+// (\u{10C80}\u{10C81}\u{10C82}), as does a
+// standalone letter, an Old Hungarian word
+// beside a print word, and a letter after a
+// digit (Room 4\u{10C81}). Fusing one into a
+// word of another alphabet
+// (Neon\u{10C81}, \u{10C81}on,
+// \u{6771}\u{4eac}\u{10C81}) respells that
+// word while comparing as a different
+// identity wherever names are compared
+// exactly, and the backrooms room-name key
+// does not fold it back either. The test is
+// word-level: a sequence of letters,
+// combining marks, joiners and bidi marks
+// holding both an Old Hungarian letter and a
+// letter of any other alphabet is stray, so
+// a combining mark, joiner or bidi mark
+// glued between them does not break the
+// word, while whitespace, punctuation and
+// digits separate words. The range table is
+// exactly the assigned letters
+// (Script=Old_Hungarian and \p{L}); the Old
+// Hungarian numbers U+10CFA-U+10CFF are not
+// letters and stay under their own rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedOldHungarianLetter(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if ((cp >= 0x10C80 && cp <= 0x10CB2) || (cp >= 0x10CC0 && cp <= 0x10CF2)) g = 1;
+    else if (/[\u200c\u200d\u200e\u200f\u061c\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -272,6 +329,12 @@ export function checkManifest(m, at = "mod.json") {
   // one display. U+FFF9-U+FFFB are refused just above.
   if (typeof m.name === "string" && /[\ufff0-\ufff8\ufffc-\uffff]/u.test(m.name))
     errors.push(`${at}.name: no Specials characters`);
+  // A Old Hungarian character fused into a print
+  // name (Neon\u{10C81}) respells it while cataloguing as a
+  // different name; a wholly Old Hungarian word
+  // and the prose description keep working.
+  if (typeof m.name === "string" && hasMixedOldHungarianLetter(m.name))
+    errors.push(`${at}.name: no Old Hungarian character mixed into a print name`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.description === "string") {
     // Emoji tag sequences are meaningful flags, not invisible padding.

@@ -1741,6 +1741,39 @@ for (const invisible of ["\u00ad", "\u034f", "\u180e", "\u206a", "\u206f", "\uff
   });
 }
 
+test("Old Hungarian characters mixed into a print word are rejected in identifiers, kept in prose", () => {
+  for (const form of ["Neon\u{10C81}", "\u{10C81}on", "Neo\u{10C81}", "東京\u{10C81}", "Neon\u{10C80}"]) {
+    const room = videoTemplate([{ shot_id: "intro" + form + "scene", description: "A quiet setting.", duration_seconds: null }]);
+    room.name = form + " Room";
+    assert.deepEqual(checkTemplate(room, "test", "proposed"), [
+      "test.name: must not contain a Old Hungarian character mixed into a print word",
+      "test.config.shots[0].shot_id: must not contain a Old Hungarian character mixed into a print word",
+    ], JSON.stringify(form));
+  }
+  const room = researchTemplate(["Explain the notation."]);
+  room.output_sections = ["Summary", "Neon\u{10C81}"];
+  assert.deepEqual(checkTemplate(room, "test", "proposed"),
+    ["test.output_sections[1]: must not contain a Old Hungarian character mixed into a print word"]);
+  const coding = wordBreakCodingTemplate();
+  coding.config.language = "Neon\u{10C81}";
+  coding.config.repository_label = "\u{10C81}on";
+  assert.deepEqual(checkTemplate(coding, "test", "proposed"), [
+    "test.config.language: must not contain a Old Hungarian character mixed into a print word",
+    "test.config.repository_label: must not contain a Old Hungarian character mixed into a print word",
+  ]);
+  const result = runChecker((catalogue) => { catalogue.catalogue_id = "spawn-Neon\u{10C81}-demo"; });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /catalogue_id: must not contain a Old Hungarian character mixed into a print word/);
+  const pin = runChecker((catalogue) => { catalogue.source.path = "src/Neon\u{10C81}/api/demo.ts"; });
+  assert.equal(pin.status, 1, pin.stdout);
+  assert.match(pin.stderr, /source\.path: must not contain a Old Hungarian character mixed into a print word/);
+  for (const name of ["Neon Room", "\u{10C80}\u{10C81}\u{10C82} Room", "\u{10CC0}\u{10CC1}\u{10CC2} Room", "Neon \u{10C80}\u{10C81}\u{10C82} Room"]) {
+    const good = researchTemplate(["Quoted as written: Neon\u{10C81}."]);
+    good.name = name;
+    assert.deepEqual(checkTemplate(good, "test", "proposed"), [], name);
+  }
+});
+
 test("joiners inside a visible room name stay allowed", () => {
   const room = researchTemplate(["Explain the notation."]);
   room.name = "Family \u{1F468}\u200d\u{1F469} Room";

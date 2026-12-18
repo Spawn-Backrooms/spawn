@@ -298,9 +298,73 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// The Old Hungarian letters -- the historic
+// Rovas script of Hungarian, 102 letters
+// (U+10C80-U+10CB2 and U+10CC0-U+10CF2),
+// 51 Lu and 51 Ll -- while no letter in the
+// family NFKC-folds onto the Latin spelling.
+// A word written wholly in Old Hungarian
+// letters keeps its use
+// (\u{10C80}\u{10C81}\u{10C82}), as does a
+// standalone letter, an Old Hungarian word
+// beside a print word, and a letter after a
+// digit (Room 4\u{10C81}). Fusing one into a
+// word of another alphabet
+// (Neon\u{10C81}, \u{10C81}on,
+// \u{6771}\u{4eac}\u{10C81}) respells that
+// word while comparing as a different
+// identity wherever names are compared
+// exactly, and the backrooms room-name key
+// does not fold it back either. The test is
+// word-level: a sequence of letters,
+// combining marks, joiners and bidi marks
+// holding both an Old Hungarian letter and a
+// letter of any other alphabet is stray, so
+// a combining mark, joiner or bidi mark
+// glued between them does not break the
+// word, while whitespace, punctuation and
+// digits separate words. The range table is
+// exactly the assigned letters
+// (Script=Old_Hungarian and \p{L}); the Old
+// Hungarian numbers U+10CFA-U+10CFF are not
+// letters and stay under their own rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedOldHungarianLetter(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if ((cp >= 0x10C80 && cp <= 0x10CB2) || (cp >= 0x10CC0 && cp <= 0x10CF2)) g = 1;
+    else if (/[\u200c\u200d\u200e\u200f\u061c\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 function checkInvisibleFormatCharacters(errors, where, value) {
-  if (typeof value === "string")
+  if (typeof value === "string") {
     check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+    // A Old Hungarian character fused into a print
+    // identifier (Neon\u{10C81}) respells it while the
+    // room-name key, which does not fold
+    // Old Hungarian characters, keeps it a different key; a wholly
+    // Old Hungarian word and prose keep working.
+    check(errors, where, !hasMixedOldHungarianLetter(value), "must not contain a Old Hungarian character mixed into a print word");
+  }
 }
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;
