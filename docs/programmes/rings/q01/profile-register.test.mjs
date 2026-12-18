@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Vai character fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Vai word stays valid.
+ for (const form of ["Neon\u{A510} Karaoke", "\u{A510}on Karaoke", "Neo\u{A510} Karaoke", "Neon\u{A500} Karaoke", "Neon\u{A62B} Karaoke", "Café\u{A510} Neon", "Neon\u0301\u{A510} Karaoke", "Neon\u200d\u{A501} Karaoke", "東京\u{A510} Neon", "Москва\u{A510} Neon", "αβ\u{A510} Neon", "ねおん\u{A510} Neon", "Neon \u{A510}araoke", "\u{A500}Neon Karaoke", "Karaoke\u{A62B}", "\u{A501}Neon Karaoke", "Neon\u{A501} Karaoke", "Neon \u{A501}araoke", "Neon\u{A60C} Karaoke", "Neon\u{A58F} Karaoke", "Neon\u{A510}\u{A501} Karaoke"]) {
+  test("a Vai character cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Vai-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{A500}\u{A501}\u{A502}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{A500}\u{A501}\u{A502}";
+ }, true);
+ test("a wholly Vai-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{A610}\u{A611}\u{A612}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{A610}\u{A611}\u{A612}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);

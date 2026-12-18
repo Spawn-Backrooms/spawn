@@ -1149,6 +1149,22 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects Vai characters mixed into display_name', () => {
+  for (const form of ['Neon\u{A510} Karaoke', '\u{A510}on Karaoke', 'Neo\u{A510} Karaoke', 'Neon\u{A500} Karaoke', 'Neon\u{A62B} Karaoke', 'Café\u{A510} Neon', 'Neon\u0301\u{A510} Karaoke', 'Neon\u200d\u{A501} Karaoke', '東京\u{A510} Neon', 'Москва\u{A510} Neon', 'αβ\u{A510} Neon', 'ねおん\u{A510} Neon', 'Neon \u{A510}araoke', '\u{A500}Neon Karaoke', 'Karaoke\u{A62B}', '\u{A501}Neon Karaoke', 'Neon\u{A501} Karaoke', 'Neon \u{A501}araoke', 'Neon\u{A60C} Karaoke', 'Neon\u{A58F} Karaoke', 'Neon\u{A510}\u{A501} Karaoke']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: form }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(form),
+    );
+  }
+  for (const display_name of ['Example Agent', '\u{A500}\u{A501}\u{A502} Agent', '\u{A610}\u{A611}\u{A612} Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(
