@@ -11,7 +11,12 @@ import { copy } from "./paper";
 import { ceilRatio, decide, markedValue, openRiskDay } from "./policy";
 
 export const INDEX_FIXTURE_INSTRUMENT = SPYX_CANDIDATE.identity;
-export const FIXTURE_SCENARIOS = [
+// The scenario vocabulary is fixed fixture data: `as const` is compile-time
+// only, so freeze the array or one caller pushing/splicing through the
+// export rewrites the scenarios every later consumer iterates (a pushed
+// name has no entry in the scenario table below and crashes the fixture
+// builder; a spliced one silently drops a scenario).
+export const FIXTURE_SCENARIOS = Object.freeze([
   "buy",
   "allocate",
   "hold",
@@ -19,7 +24,7 @@ export const FIXTURE_SCENARIOS = [
   "unavailable",
   "stale-mark",
   "no-route",
-] as const;
+] as const);
 export type FixtureScenario = (typeof FIXTURE_SCENARIOS)[number];
 // Fixed historical local data. These are deliberately not current market observations or live admission evidence.
 const FRIDAY_OPEN = Date.parse("2026-10-30T13:30:00.000Z");
