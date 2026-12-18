@@ -14,7 +14,68 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// The Mongolian letters -- the traditional
+// vertical script of Mongolian, Manchu and
+// Todo, 129 letters (U+1820-U+1878,
+// U+1880-U+1884, U+1887-U+18A8 and
+// U+18AA), 128 Lo and 1 Lm -- while no
+// letter in the family NFKC-folds onto the
+// Latin spelling. A word written wholly in
+// Mongolian letters keeps its use
+// (\u{1820}\u{1821}\u{1822}), as does a
+// standalone letter, a Mongolian word
+// beside a print word, and a letter after a
+// digit (Room 4\u{1830}). Fusing one into a
+// word of another alphabet (Neon\u{1830},
+// \u{1830}on,
+// \u{6771}\u{4eac}\u{1830}) respells that
+// word while comparing as a different
+// identity wherever names are compared
+// exactly, and the backrooms room-name key
+// does not fold it back either. The test is
+// word-level: a sequence of letters,
+// combining marks, joiners and bidi marks
+// holding both a Mongolian letter and a
+// letter of any other alphabet is stray, so
+// a combining mark, joiner or bidi mark
+// glued between them does not break the
+// word, while whitespace, punctuation and
+// digits separate words. The range table is
+// exactly the assigned letters
+// (Script=Mongolian and \p{L}); the
+// punctuation, free variation selectors,
+// vowel separator, digits and signs
+// U+1800-U+1819, U+1885-U+1886, U+18A9 and
+// U+11660-U+1166C are not letters and stay
+// under their own rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedMongolianLetter(value: string): boolean {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0) as number;
+    let g = 0;
+    if ((cp >= 0x1820 && cp <= 0x1878) || (cp >= 0x1880 && cp <= 0x1884) || (cp >= 0x1887 && cp <= 0x18A8) || cp === 0x18AA) g = 1;
+    else if (/[\u200c\u200d\u200e\u200f\u061c\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, mongolianLetter = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; mongolianLetter?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +111,19 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A Mongolian character fused into a print
+  // name (Neon\u{1830}) respells it in wallets while
+  // remaining a distinct token identity; a wholly
+  // Mongolian word keeps passing. New
+  // single-line text only, like the line separators:
+  // stored and visible free text keep the old rule,
+  // and mongolianLetter:'stored' waives only this rule for
+  // historical reconstruction and exact receipt
+  // replay, where every other check still applies
+  // as before.
+  const mongolianOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || mongolianLetter === 'stored' || !hasMixedMongolianLetter(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && mongolianOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property
