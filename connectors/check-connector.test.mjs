@@ -1683,3 +1683,24 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     );
   }
 });
+
+test('rejects a bare OneSignal os_v2_app_/os_v2_org_ API key in setup_command', () => {
+  for (const token of [`os_v2_app_${'a2b3c4d5'.repeat(8)}`, `os_v2_org_${'a2b3c4d5'.repeat(8)}`]) {
+    assert.throws(
+      () => validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn --header ${token}` }),
+        ALLOWED_SCOPES,
+      ),
+      /setup_command_contains_secret/,
+    );
+  }
+  // Controls: a short fragment and prose naming the prefix still pass.
+  for (const benign of ['os_v2_app_short', 'os_v2_app_ prefix']) {
+    assert.doesNotThrow(() =>
+      validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn ${benign}` }),
+        ALLOWED_SCOPES,
+      ),
+    );
+  }
+});
