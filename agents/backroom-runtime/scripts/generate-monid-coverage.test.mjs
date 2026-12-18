@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -53,6 +53,17 @@ test('preloading the generator does not suppress the intended CLI invocation', (
   );
   assert.equal(entryUrl.status, 0, entryUrl.stderr);
   assert.equal(entryUrl.stdout, direct.stdout);
+  assert.equal(readFileSync(output, 'utf8'), expected);
+
+  // A hard link is the same file under a second name with a distinct real
+  // path: started through it, the generator must still write, not exit 0
+  // silently on Node releases without import.meta.main.
+  rmSync(output);
+  const hardLink = join(dirname(isolated), 'hardlinked-generate-monid-coverage.mjs');
+  linkSync(isolated, hardLink);
+  const hardLinked = spawnSync(process.execPath, [hardLink], { encoding: 'utf8' });
+  assert.equal(hardLinked.status, 0, hardLinked.stderr);
+  assert.equal(hardLinked.stdout, direct.stdout);
   assert.equal(readFileSync(output, 'utf8'), expected);
 
   assert.equal(readFileSync(doc, 'utf8'), originalBefore);
