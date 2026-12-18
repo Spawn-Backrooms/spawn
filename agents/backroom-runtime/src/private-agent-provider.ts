@@ -132,6 +132,14 @@ export function privateAgentProvider(
           !options?.signal?.aborted,
         'PRIVATE_ROOM_RUNTIME_RECEIPT_CHANGED',
       );
+      // The receipt state is the outcome of the retained work: a pending,
+      // needs-attention or cancelled receipt must not complete this turn
+      // as a successful stop, or the submission reads as finished work
+      // that never succeeded. Only a succeeded receipt emits the status.
+      requireCondition(
+        result.state === 'succeeded',
+        'PRIVATE_ROOM_RUNTIME_NOT_SUCCEEDED',
+      );
       requireCondition(
         Date.now() < binding.deadline_ms,
         'PRIVATE_ROOM_RUNTIME_DEADLINE_EXCEEDED',
