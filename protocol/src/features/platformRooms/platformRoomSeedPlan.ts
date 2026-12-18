@@ -157,6 +157,8 @@ export function buildPlatformRoomSeedPacket(input: {
 export function rebuildPlatformSeedPacket(
   packet: PlatformSeedPacket,
 ): PlatformSeedPacket {
+  const templates = packet.templates ?? platformRoomSeedsV1.templates;
+  requireValue(Array.isArray(templates), "SEED_IDENTITIES_REQUIRED");
   return preparePacket(
     {
       scope: packet.plan.scope,
@@ -167,7 +169,7 @@ export function rebuildPlatformSeedPacket(
         ]),
       ),
     },
-    structuredClone(packet.templates ?? platformRoomSeedsV1.templates),
+    structuredClone(templates),
   );
 }
 

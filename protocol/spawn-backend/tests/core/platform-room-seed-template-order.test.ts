@@ -108,4 +108,14 @@ describe("a seed packet prepared in another template order", () => {
     expect(() => parsePlatformSeedConfiguration({ ...f.configuration, packet }))
       .toThrow("PLATFORM_SEED_PACKET_CHANGED");
   });
+
+  it("is refused with a seed error when its templates are not a list", () => {
+    const f = backroomsFixture("fixture_project");
+    fixtures.push(f);
+    for (const templates of ["abcdef", { length: 6 }]) {
+      const packet = { ...f.configuration.packet, templates } as unknown as PlatformSeedPacket;
+      expect(() => parsePlatformSeedConfiguration({ ...f.configuration, packet }))
+        .toThrow("SEED_IDENTITIES_REQUIRED");
+    }
+  });
 });
