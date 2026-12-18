@@ -276,8 +276,15 @@ export function friendlyRouteName(
   );
   if (matched) return friendlyModelName(matched.display.name);
   // A variant suffix is meaningful; never reduce :free/:batch to the suffix alone.
-  const shown = (model.model.split("/").at(-1) || model.model)
+  // An empty final segment ("openai/", "/") names no model: falling back to
+  // the whole id would render the provider and slash as the model name,
+  // unlike a blank-rendering final segment, which already falls back.
+  // Trimming after separator expansion also keeps a padded or
+  // separator-led segment (" gpt-4o", "-gpt-4o") from rendering with a
+  // leading space and missing the GPT casing.
+  const shown = (model.model.split("/").at(-1) ?? "")
     .replace(/[-_]/g, " ")
+    .trim()
     .replace(/^gpt\b/i, "GPT");
   return hasVisibleContent(shown) ? shown : "Model name unavailable";
 }
