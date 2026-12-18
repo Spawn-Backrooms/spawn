@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Coptic character fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Coptic word stays valid.
+ for (const form of ["Neon\u{2C90} Karaoke", "\u{2C90}on Karaoke", "Neo\u{2C90} Karaoke", "Neon\u{3E2} Karaoke", "Neon\u{2CF3} Karaoke", "Café\u{2C90} Neon", "Neon\u0301\u{2C90} Karaoke", "Neon\u200d\u{3E3} Karaoke", "東京\u{2C90} Neon", "Москва\u{2C90} Neon", "αβ\u{2C90} Neon", "ねおん\u{2C90} Neon", "Neon \u{2C90}araoke", "\u{3E2}Neon Karaoke", "Karaoke\u{2CF3}", "\u{3E3}Neon Karaoke", "Neon\u{3E3} Karaoke", "Neon \u{3E3}araoke", "Neon\u{2CEB} Karaoke", "Neon\u{2CA0} Karaoke", "Neon\u{2C90}\u{3E3} Karaoke", "Neon\u200e\u{2C90} Karaoke", "Neon\u200f\u{2C90} Karaoke", "Neon\u061c\u{2C90} Karaoke"]) {
+  test("a Coptic character cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Coptic-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{2C80}\u{2C81}\u{2C82}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{2C80}\u{2C81}\u{2C82}";
+ }, true);
+ test("a wholly Coptic-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{3E2}\u{3E3}\u{3E4}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{3E2}\u{3E3}\u{3E4}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
