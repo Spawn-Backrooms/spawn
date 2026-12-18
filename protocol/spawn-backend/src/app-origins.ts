@@ -15,7 +15,10 @@ export function canonicalAppOrigin(env: AppOriginEnvironment): string {
   assert(
     url.protocol === "https:" ||
       (env.ALLOW_LOCAL_HTTP === "true" && url.protocol === "http:" &&
-        ["localhost", "127.0.0.1"].includes(url.hostname)),
+        // URL keeps the brackets on an IPv6 hostname, so the loopback
+        // literal is "[::1]", not "::1": a dev server bound to IPv6
+        // loopback was refused where 127.0.0.1 was allowed.
+        ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)),
     "INVALID_ORIGIN_CONFIG", 503,
   );
   assert(url.origin === env.APP_ORIGIN, "INVALID_ORIGIN_CONFIG", 503);
