@@ -1822,6 +1822,7 @@ test('refuses consolidated provider secret patterns without false positives on p
     `npm_${'aB1c'.repeat(9)}`,
     `xai-${'aB1c'.repeat(12)}`,
     `pplx-${'aB1c'.repeat(12)}`,
+    `pdl_live_apikey_${'a1'.repeat(13)}_${'b2C3'.repeat(5)}d4_e5F`,
     `client_secret="not_redacted_1234"`,
   ];
   for (const s of secrets) {

@@ -977,6 +977,32 @@ test('rejects fine-grained GitHub PATs and secrets in display fields', () => {
   );
 });
 
+test('rejects a bare Paddle API key like the sibling checkers', () => {
+  // Paddle documents API keys as pdl_(live|sdbx)_apikey_ plus a 26-char
+  // segment, a 22-char segment and a 3-char checksum (69 chars total);
+  // mods/check.mjs and backrooms/check.mjs refuse that shape in public
+  // text, so the connector manifest scan must not be the one gap.
+  for (const env of ['live', 'sdbx']) {
+    assert.throws(
+      () =>
+        validateConnectorManifest(
+          makeManifest({
+            setup_command: `example-agent mcp add spawn --token pdl_${env}_apikey_${'a1'.repeat(13)}_${'b2C3'.repeat(5)}d4_e5F`,
+          }),
+          ALLOWED_SCOPES,
+        ),
+      /setup_command_contains_secret/,
+    );
+  }
+  // Controls: a truncated prefix and prose still pass.
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(
+      makeManifest({ setup_command: 'example-agent mcp add spawn --token pdl_live_apikey_short' }),
+      ALLOWED_SCOPES,
+    ),
+  );
+});
+
 test('rejects AWS access key IDs and api-key assignments like the sibling checkers', () => {
   // mods/check.mjs and backrooms/check.mjs both refuse AKIA/ASIA key IDs and
   // api-key= assignments in public text; the connector manifest is likewise
