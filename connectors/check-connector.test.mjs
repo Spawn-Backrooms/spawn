@@ -1683,3 +1683,22 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     );
   }
 });
+
+test('rejects a bare Cal.com cal_live_/cal_ API key in setup_command', () => {
+  for (const token of [`cal_live_${'aB1c'.repeat(8)}`, `cal_${'aB1c'.repeat(8)}`]) {
+    assert.throws(
+      () => validateConnectorManifest(
+        makeManifest({ setup_command: `example-agent mcp add spawn --header ${token}` }),
+        ALLOWED_SCOPES,
+      ),
+      /setup_command_contains_secret/,
+    );
+  }
+  // Control: prose naming the prefix still passes.
+  assert.doesNotThrow(() =>
+    validateConnectorManifest(
+      makeManifest({ setup_command: 'example-agent mcp add spawn cal_live_ prefix' }),
+      ALLOWED_SCOPES,
+    ),
+  );
+});
