@@ -94,12 +94,17 @@ function duplicateMember(text: string): boolean {
   };
   const string = (): string => {
     const start = i++;
-    while (text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+    // End-of-input guard: a truncated string must refuse (the caller's
+    // catch reports corrupt) instead of spinning past the end, so the
+    // scanner does not rely on JSON.parse having succeeded first.
+    while (i < text.length && text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
+    if (i >= text.length) throw Error("truncated string");
     return JSON.parse(text.slice(start, ++i)) as string;
   };
   const value = (depth: number): boolean => {
     if (depth > 64) return true;
     ws();
+    if (i >= text.length) throw Error("truncated value");
     if (text[i] === "{") {
       i++;
       const seen = new Set<string>();

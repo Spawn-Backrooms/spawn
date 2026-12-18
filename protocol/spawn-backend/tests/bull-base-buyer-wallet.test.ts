@@ -614,6 +614,22 @@ describe("Base buyer mandate and original wallet requests", () => {
     ).rejects.toThrow(corrupt);
     expect(wallet.signOnly).not.toHaveBeenCalled();
     expect(offlineRpc).not.toHaveBeenCalled();
+    // A duplicate inside a nested object must refuse too, even when
+    // request_id is recomputed over the collapsed (last-wins) value so
+    // every other check would pass.
+    const { request_id: _original, ...rest } = request;
+    const nested = { ...rest, nested: { sender: request.sender } };
+    const nestedBody =
+      JSON.stringify({ ...nested, request_id: hash(nested) }).slice(0, -1) +
+      ',"nested":{"sender":"0x0000000000000000000000000000000000000001","send\\u0065r":' +
+      JSON.stringify(request.sender) +
+      "}}";
+    sql.db
+      .prepare(
+        "UPDATE bull_buyer_wallet_requests SET body=? WHERE order_id=? AND step=?",
+      )
+      .run(nestedBody, id, "approve");
+    expect(() => journal.read(id, "approve")).toThrow(corrupt);
   });
 
   it("requires a readable stored gas bound before reserving the next step", () => {
