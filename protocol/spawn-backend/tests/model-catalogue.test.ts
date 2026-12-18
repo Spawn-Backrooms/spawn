@@ -65,6 +65,22 @@ describe("modelCatalogue executionRoute and outputPriceSummary", () => {
     const route = makeRoute();
     expect(executionRoute(model, [route])).toBe(route);
   });
+  it.each([
+    { input_token_limit: 0 },
+    { output_token_limit: 0 },
+    { input_token_limit: -1 },
+    { output_token_limit: Number.NaN },
+    { input_token_limit: 1.5 },
+    { output_token_limit: Number.POSITIVE_INFINITY },
+  ])("does not match a route with a non-positive or non-integer token limit: %j", (overrides) => {
+    // The route schema admits a zero limit; a route that admits no input
+    // or can emit no output must not report the model as configured.
+    const model = makeModel();
+    const route = makeRoute(overrides);
+    expect(executionRoute(model, [route])).toBeNull();
+    expect(modelAvailability(model, [route])).toBe("Not enabled");
+    expect(executionRoute(model, [makeRoute()])).not.toBeNull();
+  });
   it.each(["\u200C", "\u2800"])("keeps mixed catalogue and options rows with a retained price dimension: %s", dimension => {
     const good = makeModel();
     const other = makeModel({
