@@ -1235,7 +1235,18 @@ def _ass_literal(text: str) -> str:
     text = " ".join(text.split())
     # Non-whitespace controls (NUL, BEL, DEL, ...) survive split() and would
     # be written raw into the .ass file, where a NUL can truncate parsing.
-    text = "".join(ch for ch in text if unicodedata.category(ch) != "Cc")
+    # Bidi embedding, override and isolate controls survive split() too:
+    # admission refuses them (policy._caption_text_invalid) because they can
+    # make the burned-in caption display differently from the reviewed text,
+    # so strip the same set here instead of writing it into the .ass file.
+    # Joiners stay: real scripts and emoji sequences need them.
+    text = "".join(
+        ch
+        for ch in text
+        if unicodedata.category(ch) != "Cc"
+        and not 0x202A <= ord(ch) <= 0x202E
+        and not 0x2066 <= ord(ch) <= 0x2069
+    )
     return text.translate(str.maketrans({"\\": "＼", "{": "｛", "}": "｝"}))
 
 
