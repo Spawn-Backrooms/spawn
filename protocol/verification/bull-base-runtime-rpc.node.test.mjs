@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile, spawnSync } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { copyFile, link, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -72,6 +72,9 @@ async function cli(t, {fixtureState = 'retained', transport = 'match', via = 'di
   } else if (via === 'file') {
     entry = join(dir, 'linked-bull-base-runtime-rpc.mjs');
     await symlink(script, entry);
+  } else if (via === 'hard') {
+    entry = join(dir, 'hardlinked-bull-base-runtime-rpc.mjs');
+    await link(script, entry);
   }
   let outcome;
   try {
@@ -131,7 +134,7 @@ test('CLI loads the pinned runtime independent of cwd and emits only non-authori
   for (const call of codeCalls) assert.deepEqual(call.params, ['0x6d2497add067d06490b6d9ed2a1f80710b4ec404', {blockHash:hash,requireCanonical:true}]);
 });
 
-for (const via of ['directory', 'file']) {
+for (const via of ['directory', 'file', 'hard']) {
   test(`CLI reached through a ${via} alias reports and holds exactly as when run directly`, async t => {
     const matched = await cli(t, {via});
     assert.equal(matched.code, 0, matched.stderr);
