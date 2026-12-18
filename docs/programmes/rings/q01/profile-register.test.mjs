@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Egyptian hieroglyph fused into a print
+ // name disguises the reviewer identity; a wholly
+ // hieroglyph word stays valid.
+ for (const form of ["Neon\u{13080} Karaoke", "\u{13080}on Karaoke", "Neo\u{13080} Karaoke", "Neon\u{13000} Karaoke", "Neon\u{1342f} Karaoke", "Café\u{13080} Neon", "Neon\u0301\u{13080} Karaoke", "Neon\u200d\u{131a3} Karaoke", "東京\u{13080} Neon", "Москва\u{13080} Neon", "αβ\u{13080} Neon", "ねおん\u{13080} Neon", "Neon \u{13080}araoke", "\u{13000}Neon Karaoke", "Karaoke\u{1342f}", "\u{13001}Neon Karaoke", "Neon\u{131a3} Karaoke", "Neon \u{131a3}araoke"]) {
+  test("an Egyptian hieroglyph cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly hieroglyph-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{13080}\u{131a3}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{13080}\u{131a3}";
+ }, true);
+ test("a wholly hieroglyph-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{13000}\u{13001}\u{13002}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{13000}\u{13001}\u{13002}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
