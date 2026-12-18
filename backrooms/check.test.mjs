@@ -368,6 +368,14 @@ test("catalogue_id rejects control characters and lone surrogates", () => {
   assert.equal(clean.status, 0, clean.stderr);
 });
 
+test("catalogue_id rejects private-use characters", () => {
+  for (const catalogueId of ["spawn\uE003demo", "\uE003\uE004"]) {
+    const result = runChecker((catalogue) => { catalogue.catalogue_id = catalogueId; });
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /catalogue_id: must not contain private-use characters/);
+  }
+});
+
 test("catalogue_id rejects secret-shaped text", () => {
   const result = runChecker((catalogue) => { catalogue.catalogue_id = "ghp_" + "A".repeat(36); });
   assert.equal(result.status, 1, result.stdout);
