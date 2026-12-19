@@ -236,6 +236,48 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects Malayalam characters mixed into the name, keeps wholly Malayalam words", () => {
+  for (const form of ["Neon\u{D15} Karaoke", "\u{D15}on Karaoke", "Neo\u{D15} Karaoke", "Neon\u{D04} Karaoke", "Neon\u{D7F} Karaoke", "Café\u{D15} Neon", "Neon\u0301\u{D15} Karaoke", "Neon\u200d\u{D05} Karaoke", "東京\u{D15} Neon", "Москва\u{D15} Neon", "αβ\u{D15} Neon", "ねおん\u{D15} Neon", "Neon \u{D15}araoke", "\u{D04}Neon Karaoke", "Karaoke\u{D7F}", "\u{D05}Neon Karaoke", "Neon\u{D05} Karaoke", "Neon \u{D05}araoke", "Neon\u{D4E} Karaoke", "Neon\u{D3D} Karaoke", "Neon\u{D15}\u{D05} Karaoke", "Neon\u200e\u{D15} Karaoke", "Neon\u200f\u{D15} Karaoke", "Neon\u061c\u{D15} Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Malayalam character mixed into a print name")),
+      `expected a malayalam-character error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{D15}\u{D16}\u{D17} Neon", "\u{D2A}\u{D2C}\u{D2E} Neon", "\u{D7E}\u{D7F} Neon", "\u{D15} Neon", "Neon \u{D15}\u{D16}\u{D17}", "\u{D15}\u{D16}\u{D17} Neon \u{D2A}\u{D2C}\u{D2E}", "Neon-\u{D15} Karaoke", "Room 4\u{D15} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{D15}\u{D16}\u{D17}, Neon", "\u{D38}\u{D39}\u{D3A} Neon", "Neon \u{D7F}", "\u{D04}\u{D05} Neon", "\u{D2A}\u{D2C}\u{D2E} \u{D15}\u{D16}\u{D17} Neon", "Neon \u{D2A}\u{D2C}\u{D2E}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Malayalam character
+  // (67) in a Latin or Han word is refused, and
+  // every character inside a wholly Malayalam word
+  // keeps passing.
+  const ranges = [[0xD04,0xD0C],[0xD0E,0xD10],[0xD12,0xD3A],[0xD3D,0xD3D],[0xD4E,0xD4E],[0xD54,0xD56],[0xD5F,0xD61],[0xD7A,0xD7F]];
+  let family = 0;
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      family++;
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u{D04}" + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+  assert.equal(family, 67);
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
