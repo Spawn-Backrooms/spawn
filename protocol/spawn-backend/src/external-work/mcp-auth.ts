@@ -7,6 +7,7 @@ import type {
   ToolCallback,
 } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { DomainError } from "../common";
 import type { ExternalPrincipal } from "./contracts";
 import { CONVERSATION_MCP_TOOL_SCOPES } from "./agent-conversation-mcp";
 
@@ -324,6 +325,18 @@ export function createExternalMcpToolRegistry(
           cause.code !== "temporarily_unavailable"
         )
           return externalMcpReauthorization(origin);
+        // A domain refusal from the tool itself (e.g. CUSTODIAN_NOT_FOUND
+        // for a room with no published snapshot) is not an authority
+        // outage: retrying unchanged cannot repair it, and masking it as
+        // EXTERNAL_AUTHORITY_UNAVAILABLE sends the caller to retry
+        // instead of fixing the room/service it named. Preserve the code;
+        // only unclassified failures fall through to the outage result.
+        if (cause instanceof DomainError)
+          return {
+            content: [{ type: "text", text: cause.code }],
+            structuredContent: { error: { code: cause.code } },
+            isError: true,
+          };
         // An outage is not evidence that a new grant is needed. Do not entice
         // the owner to grant broader or replacement access to repair it.
         return {

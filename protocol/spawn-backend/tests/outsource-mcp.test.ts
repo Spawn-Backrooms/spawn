@@ -171,6 +171,18 @@ describe("MCP outsourcing over the stateless SDK transport", () => {
     }
   });
 
+  it("reports a missing public custodian as not found, not an authority outage", async () => {
+    const { result } = await rpc(
+      "spawn_read_public_custodian",
+      { room_id: "room_missing" },
+      { publicDirectory: true, data: null },
+    );
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toEqual({
+      error: { code: "CUSTODIAN_NOT_FOUND" },
+    });
+  });
+
   it("does not return an observation after an installation grant changes", async () => {
     const { result } = await rpc("spawn_get_outsource_status", { room_id, proposal_id },
       { after: { ...principal, grant_epoch: 2 } });
