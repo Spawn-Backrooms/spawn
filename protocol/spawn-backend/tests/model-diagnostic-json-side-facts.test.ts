@@ -42,6 +42,10 @@ describe("model diagnostic output JSON side facts", () => {
       // Identity is compared only when both sides parsed, and equal values share a kind.
       { ...trailing, prefix_valid: true, suffix_valid: false, prefix_kind: "object", identical_json_values: false },
       { ...trailing, prefix_valid: true, suffix_valid: true, prefix_kind: "object", suffix_kind: "array", identical_json_values: true },
+      // A side that parsed carries its kind, and two parsed sides carry identity.
+      { ...trailing, prefix_valid: true, suffix_valid: true },
+      { ...trailing, prefix_valid: true, suffix_valid: false },
+      { ...trailing, prefix_valid: true, suffix_valid: true, prefix_kind: "object", suffix_kind: "object" },
     ]) {
       expect(parses(shape)).toBe(false);
     }

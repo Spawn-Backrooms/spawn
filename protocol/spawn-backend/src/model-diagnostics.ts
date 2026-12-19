@@ -217,17 +217,16 @@ export const diagnosticSchema = z
       identical_json_values: z.boolean().optional(),
     }).strict().refine((e) => {
       // projectJsonParseError judges both sides together, only for
-      // trailing content; a kind names a side that parsed; identity is
-      // compared only when both parsed, and equal values share a kind.
+      // trailing content; a side carries a kind exactly when it parsed;
+      // identity is present exactly when both parsed, and equal values share a kind.
       const sides = e.prefix_valid !== undefined;
       return (
         sides === (e.suffix_valid !== undefined) &&
         (!sides || e.category === "trailing_content") &&
-        (e.prefix_kind === undefined || e.prefix_valid === true) &&
-        (e.suffix_kind === undefined || e.suffix_valid === true) &&
-        (e.identical_json_values === undefined ||
-          (e.prefix_valid === true && e.suffix_valid === true &&
-            (!e.identical_json_values || e.prefix_kind === e.suffix_kind)))
+        (e.prefix_kind !== undefined) === (e.prefix_valid === true) &&
+        (e.suffix_kind !== undefined) === (e.suffix_valid === true) &&
+        (e.identical_json_values !== undefined) === (e.prefix_valid === true && e.suffix_valid === true) &&
+        (!e.identical_json_values || e.prefix_kind === e.suffix_kind)
       );
     }).optional(),
     action_schema_issues: z.array(actionIssueSchema).max(4).optional(),
