@@ -367,7 +367,10 @@ export function validate(d: Dataset, r: Registration) {
       .filter((v) => "asset" in v)
       .map((v) => (v as Extract<Record, { asset: Asset }>).asset),
   ]) {
-    const key = `${a.chain}:${a.mint}`,
+    // Chain and mint are free-form identifiers and may contain ":", so
+    // "a:b" + "c" and "a" + "b:c" are two assets, not one pin: key the
+    // pair structurally instead of joining it with the separator.
+    const key = JSON.stringify([a.chain, a.mint]),
       pin = digest(a);
     if (pins.has(key) && pins.get(key) !== pin) fail("ASSET_AMBIGUITY");
     pins.set(key, pin);
