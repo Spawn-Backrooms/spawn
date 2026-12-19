@@ -214,4 +214,31 @@ describe("offline-conversation guards", () => {
     }
   });
 
+  it("refuses a stored packet or ref carrying two values for one field", () => {
+    const store = new SqliteWorkbenchStore(":memory:", source, () => now);
+    try {
+      const journal = new ConversationJournal(store, () => true);
+      const binding = journal.enqueue(makeRequest("k-dup"), "sub");
+      const [row] = store.sql.exec(
+        "SELECT packet FROM offline_conversation_outbox_v1 WHERE id=?",
+        binding.original_id,
+      ) as { packet: string }[];
+      // JSON.parse keeps the last text, so the collapsed packet still
+      // verifies; the stored row nevertheless carries two texts.
+      const dupPacket = row.packet.replace(
+        '"text":"hello offline peer"',
+        '"text":"forged first text","te\\u0078t":"hello offline peer"',
+      );
+      expect(dupPacket).not.toBe(row.packet);
+      store.sql.exec(
+        "UPDATE offline_conversation_outbox_v1 SET packet=? WHERE id=?",
+        dupPacket, binding.original_id,
+      );
+      expect(() => journal.status(binding.original_id, "sub")).toThrow("OFFLINE_CORRUPT");
+      expect(() => journal.enqueue(makeRequest("k-dup"), "sub")).toThrow("OFFLINE_CORRUPT");
+    } finally {
+      store.close();
+    }
+  });
+
 });
