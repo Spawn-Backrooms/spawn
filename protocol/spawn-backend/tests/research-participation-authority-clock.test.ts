@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 // @ts-expect-error -- untyped ESM module
-import { createResearchParticipationAuthority } from "../src/core/research-participation-authority.mjs";
+import { authenticateResearchParticipant, createResearchParticipationAuthority } from "../src/core/research-participation-authority.mjs";
 
 const digest = (n: number) => `sha256:${String(n).padStart(64, "0")}`;
 
@@ -71,5 +71,26 @@ test("the service path refuses a negative clock instead of treating expired reco
     expect(expired.gate(action, "service", expired.packet)).toBe(false);
     const negative = setup(() => -1);
     expect(negative.gate(action, "service", negative.packet)).toBe(false);
+    const zero = setup(() => 0);
+    expect(zero.gate(action, "service", zero.packet)).toBe(false);
   }
+});
+
+test("authenticateResearchParticipant refuses a zero clock instead of treating expired sessions as current", () => {
+  const expected = binding("a");
+  const principal = { owner_id: expected.owner_id, project_id: expected.project_id };
+  const ports = {
+    resolveCaller: () => ({
+      kind: "native",
+      principal,
+      room_id: expected.room_id,
+      agent_id: null,
+      session: { scope: principal, expires_at_ms: 1_000 },
+    }),
+    ownsRoom: () => true,
+    sessionFence: () => ({ assertCurrent: () => undefined }),
+    nativeAgentCurrent: () => true,
+  };
+  expect(authenticateResearchParticipant("subj", expected, "append", ports, 500)).toBe(true);
+  expect(authenticateResearchParticipant("subj", expected, "append", ports, 0)).toBe(false);
 });
