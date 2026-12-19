@@ -41,6 +41,12 @@ class CameraPathGuardsTest(unittest.TestCase):
         for box in out:
             self.assertIsInstance(box, tuple)
 
+    def test_frame_aligned_commands_keeps_huge_int_positions_exact(self):
+        # 2**53 + 1 has no float64 representation: routing the int through
+        # float emitted 9007199254740992, a position never recorded.
+        lines = frame_aligned_commands([2**53 + 1], 30.0)
+        self.assertEqual(lines, ["0.00000000 crop@c x 9007199254740993;"])
+
 
 if __name__ == "__main__":
     unittest.main()
