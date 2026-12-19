@@ -25,7 +25,7 @@ export function validateAgent(input: CreateAgentInput, models: ModelRoute[]) {
     errors.system_instructions = "Instructions exceed 8 KiB of UTF-8 text";
   if (utf8Bytes(input.backstory) > 8192)
     errors.backstory = "Backstory exceeds 8 KiB of UTF-8 text";
-  const model = models.find((m) => m.route_id === input.model_route_id);
+  const model = models.find((m) => m.route_id === input.model_route_id.trim());
   if (!model || !modelUsable(model))
     errors.model_route_id =
       "Choose an enabled, configured and priced generation model";
