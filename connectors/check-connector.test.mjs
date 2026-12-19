@@ -1671,6 +1671,7 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
   for (const tok of [
     `whsec_${'a1B2'.repeat(5)}`,
     `hf_${'aB1c'.repeat(9)}`,
+    `1000.${'a1b2c3d4'.repeat(4)}.${'e5f6a7b8'.repeat(4)}`,
     `gsk_${'aB1c'.repeat(13)}`,
     `glpat-${'aB1c-'.repeat(4)}z9`,
     `npm_${'aB1c'.repeat(9)}`,
