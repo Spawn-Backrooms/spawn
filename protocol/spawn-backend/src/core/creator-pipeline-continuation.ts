@@ -238,6 +238,28 @@ export function recordCreatorContinuationFailure(
       ))
   )
     return;
+  // Blocked, outcome-unknown and finished automation must not run: the
+  // writer stores those states with next_attempt_at null and deletes the
+  // schedule row, and only "ready" carries a next attempt. A retained
+  // schedule row naming such a run would otherwise be rewritten to
+  // "ready" and rescheduled by the transient-failure path below, losing
+  // the authority/review block. Remove the row and preserve the body, as
+  // for a settled run; a pending cancellation still retries.
+  // Guard on "not ready" rather than enumerating today's non-ready states,
+  // so a future automation state cannot fail open into a reschedule.
+  if (
+    stored.run.automation?.state !== undefined &&
+    stored.run.automation.state !== "ready" &&
+    !stored.run.cancellation_pending
+  ) {
+    sql.exec(
+      "DELETE FROM creator_run_continuations WHERE run_id=? AND owner=? AND project=?",
+      original.run_id,
+      scope.owner_id,
+      scope.project_id,
+    );
+    return;
+  }
   const failure = (
     error !== null && typeof error === "object" ? error : {}
   ) as {
