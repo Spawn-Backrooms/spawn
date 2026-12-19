@@ -40,6 +40,16 @@ function isValidIsoCalendarDate(value: string): boolean {
     date.getUTCDate() === day;
 }
 
+// Text that renders as something and has a UTF-8 encoding: blank-rendering
+// means nothing remains once default-ignorable code points, white space,
+// C0/C1 controls, lone nonspacing/enclosing combining marks (Mn/Me, no base
+// character to render on), U+2800, and the invisible format controls
+// outside Default_Ignorable (interlinear annotation anchors U+FFF9-U+FFFB,
+// Egyptian format controls U+13430-U+1343F) are removed; a lone surrogate
+// is not the hashed text once encoded.
+const visibleText = (maxLength: number) => v.pipe(v.string(), v.minLength(1), v.maxLength(maxLength),
+  v.check(value => value.isWellFormed() &&
+    value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Mn}\p{Me}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, '').length > 0));
 const identifier = v.pipe(v.string(), v.regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/));
 const digest = v.pipe(v.string(), v.regex(/^sha256:[a-f0-9]{64}$/));
 const nonNegativeSafeInteger = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(Number.MAX_SAFE_INTEGER));
@@ -52,19 +62,8 @@ export const researchBindingSchema = v.strictObject({
   normalization_version: v.literal(NATIVE_RESEARCH_NORMALIZATION), transport: v.literal('synthetic_native'),
   // The instructions and message are the exact funded call: for new
   // dispatch each must render as text and have a UTF-8 encoding.
-  // Blank-rendering means nothing remains once default-ignorable code
-  // points, white space, C0/C1 controls, lone nonspacing/enclosing
-  // combining marks (Mn/Me, no base character to render on), U+2800, and
-  // the invisible format
-  // controls outside Default_Ignorable (interlinear annotation anchors
-  // U+FFF9-U+FFFB, Egyptian format controls U+13430-U+1343F) are removed;
-  // a lone surrogate is not the hashed text once encoded.
-  system_instructions: v.pipe(v.string(), v.minLength(1), v.maxLength(32768),
-    v.check(value => value.isWellFormed() &&
-      value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Mn}\p{Me}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, '').length > 0)),
-  message: v.pipe(v.string(), v.minLength(1), v.maxLength(131072),
-    v.check(value => value.isWellFormed() &&
-      value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Mn}\p{Me}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, '').length > 0)),
+  system_instructions: visibleText(32768),
+  message: visibleText(131072),
   date_label: v.pipe(v.string(), v.check(isValidCalendarDateLabel)),
   wire_sha256: digest, max_output_tokens: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(2048)),
   deadline_ms: nonNegativeSafeInteger,
@@ -89,7 +88,10 @@ export const researchReplySchema = v.pipe(
   v.strictObject({
     version: v.literal('spawn.native-research-model-result.v2'), binding_hash: digest,
     wire_sha256: digest, operation_id: identifier, provenance: v.literal('synthetic_native'),
-    output: v.pipe(v.string(), v.minLength(1), v.maxLength(65536)), output_hash: digest, capture_hash: digest,
+    // The output is the funded call's result, delivered as the assistant
+    // message: it must render as text and have a UTF-8 encoding, as the
+    // binding's instructions and message must.
+    output: visibleText(65536), output_hash: digest, capture_hash: digest,
     input_tokens: nonNegativeSafeInteger,
     output_tokens: nonNegativeSafeInteger,
     accounting: v.picklist(['settled', 'held']),
