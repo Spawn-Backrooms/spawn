@@ -262,6 +262,15 @@ function transition(state: RecipientState, c: RecipientCommand): RecipientTransi
     return { next: { ...state, accepted, pending: null }, reply: { state: "accepted", revision: c.revision } };
   }
   if (!intersects(state.known,[c.target])) return refusal(state,"unrelated");
+  // A supersede that would amend the genesis to an already-blocked pin bricks
+  // the recipient: the pre-acceptance guard then demands exactly that pin,
+  // and the blocked check refuses it, so no review can ever pass. Refuse the
+  // correction instead, leaving the current genesis reviewable and a later
+  // supersede to an unblocked pin possible. Corrections that do not amend
+  // the genesis (including post-acceptance) still record and block the target.
+  if (!state.accepted && c.correction === "superseded" && c.replacement &&
+    intersects(state.initialSources,[c.target]) &&
+    intersects(state.blocked,[c.replacement])) return refusal(state,"quarantined");
   const blocked = union(state.blocked,[c.target]);
   const active = state.accepted?.sources ?? state.initialSources;
   const newlyAffected = !intersects(state.blocked,[c.target]) && (intersects(active,[c.target]) || !!state.pending && intersects(state.pending.sources,[c.target]));
