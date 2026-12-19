@@ -279,10 +279,17 @@ export const reviewedStockRegistryEntrySchema = z
   .strict()
   .refine(orderedTimes)
   .refine(
+    // Five roles, five on-chain accounts: an entry that gives one account two
+    // roles pins a registry no deployment can match.
     (value) =>
-      distinctMintAndProgram(value) &&
-      value.identity.mint !== value.pump_program,
-    "Asset mint must differ from token_program and pump_program",
+      new Set([
+        value.identity.mint,
+        value.token_program,
+        value.pump_program,
+        value.pump_global,
+        value.pump_quote_control,
+      ]).size === 5,
+    "Asset mint, token_program and the pump accounts must all differ",
   );
 export const stockRegistryEntrySchema = z.union([
   z
@@ -422,6 +429,10 @@ export const stockInstrumentSnapshotSchema = z
   .refine(
     (value) => value.pump_admission.observed_slot === value.observed_slot,
     "Mint and Pump admission must share a finalized slot",
+  )
+  .refine(
+    (value) => value.pump_admission.admission_account !== value.identity.mint,
+    "Pump admission account must differ from the mint",
   );
 export type StockInstrumentSnapshot = z.infer<
   typeof stockInstrumentSnapshotSchema
