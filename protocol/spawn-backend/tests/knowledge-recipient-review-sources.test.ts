@@ -104,3 +104,64 @@ test("the reuse fence never allows a sourceless revision either", () => {
   const status = { scope: SCOPE, candidate: CANDIDATE, epoch: 1, sources: [] as string[], state: "current" as const };
   expect(correctionFenceAllows({ scope: SCOPE, candidate: CANDIDATE, epoch: 1, sources: [] }, status)).toBe(false);
 });
+
+test("a supersede to an already-blocked pin cannot brick the genesis", async () => {
+  const pinA: SourcePin = { releaseDigest: hex("a"), revisionDigest: hex("b") };
+  const pinB: SourcePin = { releaseDigest: hex("c"), revisionDigest: hex("d") };
+  const pinC: SourcePin = { releaseDigest: hex("e"), revisionDigest: hex("f") };
+  const host = memoryPort(initialRecipientState(hex("1"), [pinA, pinB]));
+  const correction = (
+    id: string,
+    target: SourcePin,
+    kind: "retracted" | "superseded",
+    replacement: SourcePin | null,
+    notice: string,
+    authority: string,
+  ): RecipientCommand => ({
+    kind: "correction",
+    id,
+    target,
+    noticeReceipt: hex(notice),
+    authorityReceipt: hex(authority),
+    correction: kind,
+    replacement,
+  });
+
+  // Retracting pinB blocks it and amends the genesis to [pinA] at epoch 1.
+  expect(
+    (await applyRecipientCommand(host.port, SCOPE, correction("correction-1", pinB, "retracted", null, "7", "8"))).state,
+  ).toBe("correction_recorded");
+  expect(host.read().epoch).toBe(1);
+  expect(host.read().initialSources).toEqual([pinA]);
+  expect(host.read().blocked).toEqual([pinB]);
+
+  // Superseding pinA to the blocked pinB would make the genesis [pinB]:
+  // the guard would demand pinB and the blocked check would refuse it.
+  await expect(
+    applyRecipientCommand(host.port, SCOPE, correction("correction-2", pinA, "superseded", pinB, "9", "0")),
+  ).resolves.toEqual({ state: "refused", reason: "quarantined" });
+  expect(host.read().epoch).toBe(1);
+  expect(host.read().initialSources).toEqual([pinA]);
+  expect(host.read().blocked).toEqual([pinB]);
+
+  // A later supersede to an unblocked pin still works and can be reviewed.
+  expect(
+    (await applyRecipientCommand(host.port, SCOPE, correction("correction-3", pinA, "superseded", pinC, "2", "3"))).state,
+  ).toBe("correction_recorded");
+  expect(host.read().epoch).toBe(2);
+  expect(host.read().initialSources).toEqual([pinC]);
+  await expect(
+    applyRecipientCommand(host.port, SCOPE, {
+      kind: "review",
+      id: "review-1",
+      review: {
+        candidate: hex("4"),
+        predecessor: null,
+        epoch: 2,
+        sources: [pinC],
+        reviewReceipt: hex("5"),
+        verdict: "supports",
+      },
+    }),
+  ).resolves.toEqual({ state: "reviewed", candidate: hex("4") });
+});
