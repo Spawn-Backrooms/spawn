@@ -1056,7 +1056,11 @@ async function main() {
                   // null-terminated language tag, a null-terminated
                   // UTF-8 translated keyword, then UTF-8 text (only
                   // uncompressed text can be UTF-8-validated directly).
-                  textOk = body + 1 < chunkLength && head[body] <= 1 && (head[body] === 0 || head[body + 1] === 0);
+                  // The method byte is 0 whether the text is compressed
+                  // or not, as the social media validator requires: an
+                  // uncompressed chunk naming method 1 names a method
+                  // no PNG decoder defines.
+                  textOk = body + 1 < chunkLength && head[body] <= 1 && head[body + 1] === 0;
                   if (textOk) {
                     const scanNull = async (from, asciiOnly = false) => {
                       for (let at = from; at < chunkLength; at += 65_536) {

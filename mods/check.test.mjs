@@ -2396,3 +2396,18 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
   );
   checkEncodedPreviews(cases,"webp");
 });
+
+test("PNG iTXt compression method is zero even when the text is uncompressed", () => {
+  const { start, data, end } = encodedPngParts();
+  const png = (...chunks) => Buffer.concat([start, ...chunks, data, end]);
+  const itxt = (flag, method) => encodedPngChunk("iTXt", Buffer.concat([
+    Buffer.from("Title\0", "latin1"),
+    Buffer.from([flag, method]),
+    Buffer.from("\0\0Hello", "latin1"),
+  ]));
+  checkEncodedPreviews([
+    ["uncompressed iTXt method zero", png(itxt(0, 0)), 0],
+    ["uncompressed iTXt method one", png(itxt(0, 1)), 1],
+    ["compressed iTXt method one", png(itxt(1, 1)), 1],
+  ]);
+});
