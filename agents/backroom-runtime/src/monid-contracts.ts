@@ -560,14 +560,19 @@ export function isRouteExecutableForRoom(
   // are compared as BigInt so a 16-digit minor amount never loses precision.
   // A record built without the parser (a 'bounded' policy with no bound, or
   // an amount moneyMinor would refuse) fails closed instead of throwing or
-  // being read leniently by BigInt.
+  // being read leniently by BigInt. The same holds for a price bound
+  // denominated in another currency: the schema admits USD only, so a
+  // hand-built bound in any other currency is not a USD amount this budget
+  // can cap, and a route or requirement with no price bound or budget
+  // policy at all refuses here instead of throwing out of the gate.
   const moneyValue = (value: unknown): bigint | undefined =>
     typeof value === 'string' && /^(0|[1-9][0-9]{0,15})$/.test(value)
       ? BigInt(value) : undefined;
-  const priceMinor = moneyValue(route.priceBound.maxCostMinor);
+  const priceMinor = route.priceBound?.currency === 'USD'
+    ? moneyValue(route.priceBound.maxCostMinor) : undefined;
   const policy = requirement.budgetPolicy;
-  const budgetMinor = policy.kind === 'none' && policy.maxCostMinor === undefined
-    ? 0n : policy.kind === 'bounded' ? moneyValue(policy.maxCostMinor) : undefined;
+  const budgetMinor = policy?.kind === 'none' && policy.maxCostMinor === undefined
+    ? 0n : policy?.kind === 'bounded' ? moneyValue(policy.maxCostMinor) : undefined;
   if (priceMinor === undefined || budgetMinor === undefined || priceMinor > budgetMinor) {
     return { executable: false, reason: 'MONID_BUDGET_EXCEEDED' };
   }
