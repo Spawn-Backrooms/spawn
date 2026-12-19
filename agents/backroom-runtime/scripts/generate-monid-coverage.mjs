@@ -81,11 +81,19 @@ export function renderCoverageMarkdown(atlas) {
   // Only the sample room's rows are rendered below, so validate every
   // stage's evidence kind and contributor up front: a typo anywhere in
   // the atlas must fail generation, not slip into the summary counts.
-  for (const room of atlas.rooms ?? [])
+  for (const room of atlas.rooms ?? []) {
+    // Stage ids name the ordered requirements within a room: a duplicated
+    // id would render two indistinguishable coverage rows and inflate the
+    // stage count, so refuse it like the evidence/contributor typos.
+    const stageIds = new Set();
     for (const stage of room.stages ?? []) {
+      if (stageIds.has(stage.id))
+        throw new Error(`duplicate stage id: ${stage.id} in room ${room.id}`);
+      stageIds.add(stage.id);
       effectsForEvidence(stage.evidence);
       contributionForStage(stage);
     }
+  }
   const summary = coverageSummary(atlas);
   const sample = atlas.rooms.find((room) => room.id === 'FIELDNOTE-26') ?? atlas.rooms[0];
   const rows = roomStageRows(sample);
