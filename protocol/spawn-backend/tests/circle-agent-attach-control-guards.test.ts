@@ -197,3 +197,24 @@ it("rejects blank-rendering and bidi/format-spoofed challenge nonces", () => {
   }
   expect(attachMessage(baseRow, validChallenge)).toContain("Challenge: nonce-abc\nExpires: ");
 });
+
+it("matches a checksummed enrollment address against the lowercase inventory address", async () => {
+  // EVM addresses are case-insensitive hex; the inventory comparison
+  // lowercased only the inventory side, so a checksummed row address
+  // never matched its own wallet.
+  const row = { ...baseRow, address: "0x" + "A1".repeat(20) };
+  const host: CircleAttachHost = {
+    async listAgentWallets() {
+      return { data: { wallets: [{ type: "agent", blockchain: "BASE-SEPOLIA", address: baseRow.address }] } };
+    },
+    async rpc(_network, method) {
+      if (method === "eth_chainId") return "0x14a34";
+      if (method === "eth_getBlockByNumber") return { hash: "0x" + "11".repeat(32) };
+      if (method === "eth_getCode") return "0x6001";
+      if (method === "eth_call") return "0x1626ba7e" + "0".repeat(56);
+      throw new Error("unexpected method " + method);
+    },
+  };
+  await expect(observeCircleAttach(host, row, validChallenge, validSig))
+    .resolves.toMatch(/^sha256:[\da-f]{64}$/);
+});

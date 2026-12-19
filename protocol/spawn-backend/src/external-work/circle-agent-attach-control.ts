@@ -109,6 +109,9 @@ export async function observeCircleAttach(host: CircleAttachHost, row: WalletEnr
   const dataProp = ownData(inventory, "data");
   const walletsProp = dataProp.ok ? ownData(dataProp.value, "wallets") : { ok: false as const };
   const wallets = walletsProp.ok ? walletsProp.value : undefined;
+  // EVM addresses are case-insensitive hex: a checksummed enrollment
+  // address must match the inventory's lowercase form (and vice versa),
+  // so lowercase both sides of the comparison.
   check(Array.isArray(wallets) && wallets.filter(value => {
     const typeProp = ownData(value, "type");
     const chainProp = ownData(value, "blockchain");
@@ -117,7 +120,7 @@ export async function observeCircleAttach(host: CircleAttachHost, row: WalletEnr
       chainProp.ok && chainProp.value === chain &&
       addrProp.ok && typeof addrProp.value === "string" &&
       /^0x[0-9a-fA-F]{40}$/.test(addrProp.value) &&
-      addrProp.value.toLowerCase() === snapshotRow.address;
+      addrProp.value.toLowerCase() === address.toLowerCase();
   }).length === 1, "WALLET_AGENT_INVENTORY_REQUIRED");
 
   const rpc = (method: string, params: readonly unknown[]) => host.rpc(snapshotRow.network, method, params);
