@@ -1009,6 +1009,28 @@ test('rejects AWS access key IDs and api-key assignments like the sibling checke
   );
 });
 
+test('rejects a bare Revolut oa_prod_/oa_sand_ token in manifest text', () => {
+  for (const setup_command of [
+    `example-agent run --token oa_prod_${'aB1c'.repeat(8)}`,
+    `example-agent run --token oa_sand_${'aB1c'.repeat(8)}`,
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      setup_command,
+    );
+  }
+  for (const setup_command of [
+    'example-agent run --token oa_prod_short',
+    'example-agent run --revolut oa_prod_ oa_sand_ prefixes',
+  ]) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      setup_command,
+    );
+  }
+});
+
 test('rejects an Authorization Basic credential in manifest text, like noSecrets', () => {
   for (const setup_command of [
     'example-agent mcp add spawn --header "Authorization: Basic dXNlcjpwYXNzd29yZA=="',
