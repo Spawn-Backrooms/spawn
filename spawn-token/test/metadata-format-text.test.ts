@@ -52,3 +52,37 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Devanagari characters mixed into new text', () => {
+  it.each([
+    ['Devanagari character in Latin word', 'Neon\u{915} Karaoke'],
+    ['Devanagari character before word', '\u{915}on Karaoke'],
+    ['first Devanagari character in word', 'Neo\u{904} Karaoke'],
+    ['Devanagari character in Han word', '東京\u{915} Neon'],
+    ['last Devanagari character in word', 'Neon\u{A8FE} Karaoke'],
+    ['extra Devanagari character in word', 'Neon\u{93D} Karaoke'],
+    ['Devanagari character fused with accent', '\u{915}é Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'Neon\u{915}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly Devanagari words, print words and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{915}\u{916}\u{917} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{919}\u{91A}\u{91C} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u{915} Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u{915} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u{915} Karaoke', 32, 'INVALID_NAME', { devanagariLetter: 'stored' })).not.toThrow();
+    expect(() => validateText('Neon\u{915} Karaoke\u200b', 32, 'INVALID_NAME', { devanagariLetter: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u{915} Karaoke\u2028Live', 32, 'INVALID_NAME', { devanagariLetter: 'stored' })).toThrow();
+  });
+});
