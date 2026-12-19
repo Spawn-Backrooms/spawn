@@ -203,3 +203,20 @@ test("planAutomaticReview rejects a selection with the expected ID but a differe
   expect(() => planAutomaticReview({ ...input, selection: { ...selection, terms: otherTerms } }))
     .toThrow("ENGINEERING_REVIEW_AUTOMATION_CONFLICT");
 });
+
+test("planAutomaticReview rejects zero and non-positive clocks with ENGINEERING_REVIEW_AUTOMATION_CLOCK", () => {
+  const { root, source } = fixture();
+  for (const badNow of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 1.5]) {
+    expect(() =>
+      planAutomaticReview({
+        root,
+        source,
+        selection: null,
+        reviewAssignment: null,
+        now: badNow,
+        hash,
+        canonicalJson,
+      }),
+    ).toThrow("ENGINEERING_REVIEW_AUTOMATION_CLOCK");
+  }
+});

@@ -138,6 +138,12 @@ export function indexFixtureInput(
           spec.at + state.strategy.definition.simulation_latency_ms,
         available_at_ms:
           spec.at + state.strategy.definition.simulation_latency_ms,
+        // Simulation latency may run to 60s, past the 10-second validity
+        // above: the observed copy must still be valid when it is
+        // observed, or the fixture command fails its own quote schema
+        // (available_at_ms <= valid_until_ms).
+        valid_until_ms:
+          spec.at + state.strategy.definition.simulation_latency_ms + 10_000,
       },
     ];
   }

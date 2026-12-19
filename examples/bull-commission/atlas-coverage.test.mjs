@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { linkSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -33,6 +33,39 @@ test('the coverage register prints when the CLI is reached through a symlinked f
   const usage = run(linkedFile, '--export', 'only-one-argument');
   assert.equal(usage.status, 1);
   assert.match(usage.stderr, /Usage: atlas-coverage\.mjs/);
+});
+
+test('the coverage register refuses a snapshot naming rooms twice', t => {
+  // JSON.parse keeps only the last duplicate, so a snapshot naming rooms
+  // twice would be assessed as the second array while a reader that keeps
+  // the first (or the acceptance register, which already refuses duplicate
+  // keys in this same atlas) sees a different atlas.
+  const home = mkdtempSync(join(tmpdir(), 'bull-atlas-duplicate-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const bull = join(home, 'examples', 'bull-commission');
+  mkdirSync(join(home, 'backrooms', 'catalogue'), { recursive: true });
+  mkdirSync(bull, { recursive: true });
+  copyFileSync(command, join(bull, 'atlas-coverage.mjs'));
+  copyFileSync(join(dirname(command), 'plan.mjs'), join(bull, 'plan.mjs'));
+  copyFileSync(join(dirname(command), 'cli-entry.mjs'), join(bull, 'cli-entry.mjs'));
+  mkdirSync(join(home, 'protocol', 'spawn-backend'), { recursive: true });
+  cpSync(fileURLToPath(new URL('../../protocol/spawn-backend/src', import.meta.url)),
+    join(home, 'protocol', 'spawn-backend', 'src'), { recursive: true });
+  symlinkSync(fileURLToPath(new URL('../../protocol/node_modules', import.meta.url)),
+    join(home, 'protocol', 'node_modules'), 'dir');
+  symlinkSync(fileURLToPath(new URL('../../connectors', import.meta.url)), join(home, 'connectors'), 'dir');
+  for (const [snapshotText, key] of [
+    ['{"version":1,"rooms":[],"rooms":[],"native_targets":[]}\n', 'rooms'],
+    // A duplicated key nested inside a room object is refused too: the
+    // any-depth claim in atlas-coverage.mjs is pinned here, not just the
+    // top-level rooms key.
+    ['{"version":1,"rooms":[{"id":"room-1","id":"room-2"}],"native_targets":[]}\n', 'id'],
+  ]) {
+    writeFileSync(join(home, 'backrooms', 'catalogue', 'bull-atlas.v1.json'), snapshotText);
+    const result = run(join(bull, 'atlas-coverage.mjs'));
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, new RegExp(`duplicate key "${key}"`));
+  }
 });
 
 test('projection rejects duplicate residents and unknown stage roles', t => {

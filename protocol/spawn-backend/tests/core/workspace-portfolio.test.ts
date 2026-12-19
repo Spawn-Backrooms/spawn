@@ -109,4 +109,12 @@ describe("portable Workspace portfolio authority", () => {
     expect(f.read()).toEqual([]);
     expect(rows(f.sql, "SELECT * FROM portfolio_consent_receipts")).toEqual([]);
   });
+
+  it("recording respects the external-work switch like check and grant do", async () => {
+    const f = fixture();
+    f.host.enabled = false;
+    await expect(f.record()).rejects.toThrow("EXTERNAL_WORK_DISABLED");
+    expect(f.sourceCalls()).toBe(0);
+    expect(rows(f.sql, "SELECT 1 FROM sqlite_master WHERE name='portfolio_entries'")).toEqual([]);
+  });
 });

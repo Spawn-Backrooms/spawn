@@ -37,6 +37,8 @@ describe("explicit native and public reference conversation profiles", () => {
     expect(profile.component).toBe("registerConversationTools");
     expect(profile.scopes).toEqual(["commissions:request", "conversations:read", "conversations:write"]);
     expect(profile.tools).toHaveLength(13);
+    const names = profile.tools.map(tool => tool.name);
+    expect(names).toEqual([...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
     expect(profile.tools.filter(tool => !tool.required_host_capability)).toHaveLength(10);
     expect(profile.tools.filter(tool => tool.required_host_capability === "bull_funded_orders")).toHaveLength(3);
     const text = JSON.stringify(profile, null, 2) + "\n";

@@ -4,6 +4,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import type { RoomRoleName } from "../../api/roomTypes";
 import { researchConfigForWrite } from "../../api/roomSchemas";
 import { modelUsable, utf8Bytes } from "../agents/validation";
+import { noSecrets as noKnownSecrets } from "../../../spawn-backend/src/common";
 import type {
   ConfigurationExportGrant,
   CreationCatalogue,
@@ -15,12 +16,12 @@ import type {
 
 // Conservative portable-package limits, not new server quotas or permissions.
 export const CREATION_PACKAGE_MAX_BYTES = 262144;
-// Match the existing backend's recognizable-secret fence (common.ts:69).
+// The backend's recognizable-secret fence itself, not a local copy: the
+// copy this replaces only knew Bearer/sk-/private-key/api_key/access_token/
+// password, so an unlabeled GitHub/Stripe/AWS/Slack token, a bare JWT, a
+// client_secret/refresh_token label or a credential-bearing URL passed into
+// an exported creation package even though common.ts refuses all of those.
 // This is not a substitute for source export authorization and redaction.
-const noKnownSecrets = (value: string) =>
-  !/(?:\bBearer\s+[A-Za-z0-9._-]{12,}|\bsk-[A-Za-z0-9]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:api[_ -]?key|access[_ -]?token|password)\s*[:=]\s*\S{8,})/i.test(
-    value,
-  );
 const key = z
   .string()
   .regex(/^[a-zA-Z0-9_-]{1,80}$/)
