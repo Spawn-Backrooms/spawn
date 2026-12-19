@@ -314,7 +314,12 @@ export function shuffledDonor(d: Dataset, r: ControlsRegistration, at: number) {
 
 export function trainingFitInput(d: Dataset, r: ControlsRegistration) {
   const train = r.splits[0];
-  return {
+  // Copy the projection: assets/conditions/permissions, the filtered record
+  // and tape objects, and parameters.train/offsets otherwise alias the
+  // caller's dataset and registration, so mutating the returned input would
+  // rewrite the very data its hash (training_input_hash) is computed from
+  // and every later derivation over the same dataset.
+  return structuredClone({
     rule: "training-post-attempt-mean-base-weight.v1",
     assets: d.assets,
     source_version: d.source_version,
@@ -340,7 +345,7 @@ export function trainingFitInput(d: Dataset, r: ControlsRegistration) {
       stress: "fee1-delay500",
       arm: "sentiment-flow",
     },
-  };
+  });
 }
 export function exposureFitArtifact(
   d: Dataset,
