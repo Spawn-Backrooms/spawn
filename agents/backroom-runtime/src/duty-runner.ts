@@ -5,6 +5,7 @@ import {
   dutyHumanSubmissionSchema,
   DutyRuntimeError,
   hasVisibleDutyText,
+  isValidSubmissionTimestamp,
   type BackroomArchetype,
   type BackroomDutyReceipt,
   type BackroomManifest,
@@ -203,7 +204,7 @@ async function manualReceipt(
     submission.stage_id !== stage.id ||
     submission.evidence_kind !== (stage.manualEvidence ?? stage.evidence) ||
     !submission.artifact_ref ||
-    !Number.isFinite(Date.parse(submission.submitted_at))
+    !isValidSubmissionTimestamp(submission.submitted_at)
   )
     invalidSubmission();
 
@@ -338,7 +339,7 @@ async function retainedReceiptValid(
         typeof output.content !== 'string' || !/\S/.test(output.content) ||
         typeof output.artifact_ref !== 'string' || !/\S/.test(output.artifact_ref) ||
         typeof output.submitted_at !== 'string' ||
-        !Number.isFinite(Date.parse(output.submitted_at)) ||
+        !isValidSubmissionTimestamp(output.submitted_at) ||
         canonicalJson(output.input_stage_ids) !== canonicalJson(inputStageIds) ||
         receipt.summary !== humanSummary(roomId, stage.id, output.content)
       ) return false;

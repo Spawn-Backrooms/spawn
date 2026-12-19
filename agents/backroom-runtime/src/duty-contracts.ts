@@ -155,13 +155,36 @@ export type BackroomCatalogue = v.InferOutput<typeof backroomCatalogueSchema>;
 
 export type DutyTrigger = 'authorized_request' | 'commission' | 'owner_resume' | 'idle_tick';
 
+// valibot's isoTimestamp is a format check (day 01-31 for any month)
+// and Date.parse normalizes an overflow day (2026-02-30 reads as
+// Mar 2), so a submission stamped on a day that does not exist passed
+// both and its evidence digest bound a timestamp no consumer reads
+// back as written. Require a real calendar date and a finite parse,
+// as the native and monid receipt timestamps do.
+export function isValidSubmissionTimestamp(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day &&
+    Number.isFinite(Date.parse(value))
+  );
+}
+
 export const dutyHumanSubmissionSchema = v.strictObject({
   stage_id: identifier,
   submitted_by: nonEmptyText,
   evidence_kind: evidenceKindSchema,
   content: nonEmptyText,
   artifact_ref: nonEmptyText,
-  submitted_at: v.pipe(v.string(), v.isoTimestamp()),
+  submitted_at: v.pipe(v.string(), v.isoTimestamp(),
+    v.check(isValidSubmissionTimestamp, 'INVALID_SUBMISSION_TIMESTAMP')),
 });
 export type DutyHumanSubmission = v.InferOutput<typeof dutyHumanSubmissionSchema>;
 
