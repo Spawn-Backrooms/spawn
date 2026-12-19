@@ -229,14 +229,18 @@ function parseScope(scope) {
 
 function isCanonicalRedirectUri(uri, url) {
   if (url.href === uri) return true;
-  // URL.href omits default ports. Allow only that spelling difference
-  // for HTTPS and loopback HTTP, preserving even a bare trailing "?".
+  // URL.href drops default ports and inserts "/" for an empty path.
+  // Allow the empty path only with an explicit default port.
   if (url.port !== "") return false;
   const loopbackHttp = url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname);
   if (url.protocol !== "https:" && !loopbackHttp) return false;
   const port = loopbackHttp ? ":80" : ":443";
   const prefix = `${url.protocol}//${url.hostname}`;
-  return uri.startsWith(`${prefix}${port}/`) && `${prefix}${uri.slice(prefix.length + port.length)}` === url.href;
+  const authority = `${prefix}${port}`;
+  if (!uri.startsWith(authority)) return false;
+  const rest = uri.slice(authority.length);
+  if (rest === "" || rest.startsWith("?")) return `${prefix}/${rest}` === url.href;
+  return rest.startsWith("/") && `${prefix}${rest}` === url.href;
 }
 
 /**

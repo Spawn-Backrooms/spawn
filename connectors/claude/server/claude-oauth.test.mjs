@@ -927,6 +927,36 @@ test("a loopback callback on port 0 is refused, not matched port-agnostically", 
   await rejects(portZeroDoc.resolveMetadataClient(CODE_ID), "invalid_client");
 });
 
+test("empty paths with explicit default ports preserve HTTPS spelling and loopback queries", () => {
+  for (const suffix of ["", "?", "?x=1"]) {
+    const explicit = `https://client.example:443${suffix}`;
+    const withSlash = `https://client.example:443/${suffix}`;
+    const implicit = `https://client.example/${suffix}`;
+    assert.ok(redirectUriMatches(implicit, implicit));
+    assert.ok(redirectUriMatches(explicit, explicit));
+    assert.ok(redirectUriMatches(withSlash, withSlash));
+    assert.ok(!redirectUriMatches(explicit, withSlash));
+    assert.ok(!redirectUriMatches(withSlash, explicit));
+    assert.ok(!redirectUriMatches(withSlash, implicit));
+    assert.ok(!redirectUriMatches(implicit, withSlash));
+    assert.ok(!redirectUriMatches(explicit, implicit) && !redirectUriMatches(implicit, explicit));
+
+    const loopback = `http://127.0.0.1:80${suffix}`;
+    const canonical = `http://127.0.0.1/${suffix}`;
+    assert.ok(redirectUriMatches(loopback, canonical));
+    assert.ok(redirectUriMatches(canonical, loopback));
+  }
+  assert.ok(!redirectUriMatches("http://127.0.0.1:80?", "http://127.0.0.1/"));
+  for (const uri of [
+    "https://client.example",
+    "https://client.example:4430",
+    "https://client.example:443@evil.example",
+    "https://client.example:443?x=\t1",
+  ]) {
+    assert.ok(!redirectUriMatches(uri, uri));
+  }
+});
+
 test("redirectUriMatches refuses non-canonical URLs, non-strings, and bare query mismatches", () => {
   // WHATWG URL parsing strips ASCII tabs/newlines and outer whitespace,
   // collapses dot segments and backslashes, and rewrites alternate loopback
@@ -1036,6 +1066,20 @@ test("CIMD metadata drops non-canonical loopback redirect_uris and refuses when 
   });
   const port80Client = await port80Doc.resolveMetadataClient(CODE_ID);
   assert.deepEqual(port80Client.redirectUris, ["http://127.0.0.1:80/callback"]);
+
+  const emptyPath = "http://127.0.0.1:80?x=1";
+  const oauth = createClaudeOAuth({
+    fetch: fakeFetch({ [CODE_ID]: { ...doc, redirect_uris: [emptyPath] } }),
+  });
+  const authorize = (redirectUri) =>
+    oauth.validateAuthorizeRequest(authorizeParams({ client_id: CODE_ID, redirect_uri: redirectUri }));
+  for (const redirectUri of [emptyPath, "http://127.0.0.1:27902/?x=1"]) {
+    const result = await authorize(redirectUri);
+    assert.equal(result.redirectUri, redirectUri);
+  }
+  for (const redirectUri of ["http://127.0.0.1:80?x=2", "http://127.0.0.1:27902/?x=2"]) {
+    await assert.rejects(authorize(redirectUri), { code: "invalid_request", redirectable: false });
+  }
 });
 
 test("token endpoint: CIMD clients are public, need a verifier and a matching resource", async () => {
