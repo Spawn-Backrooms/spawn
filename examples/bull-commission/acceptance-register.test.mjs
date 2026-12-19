@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, linkSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const observation=JSON.parse(readFileSync(new URL('./acceptance-observation.v1.json',import.meta.url),'utf8'));
@@ -177,6 +177,24 @@ test('does not attribute same-count altered role or peer contexts to the pinned 
   const result=spawnSync(process.execPath,[fileURLToPath(location)],{encoding:'utf8'});
   assert.equal(result.status,0,result.stderr);
   assert.equal(JSON.parse(result.stdout).schema,'spawn.bull-acceptance-register.v1');
+ });
+ test('the acceptance register still prints through a hard-linked script',()=>{
+  // A hard link is the same file under a second name with a distinct real
+  // path, so the real-path-only entry fallback (Node 24.0/24.1, no
+  // import.meta.main) silently skipped the CLI and exited 0. The link
+  // sits beside the script so its relative imports resolve as direct.
+  const script=fileURLToPath(location);
+  const link=fileURLToPath(new URL('./hardlinked-acceptance-register.mjs',import.meta.url));
+  let entry=link;
+  try{linkSync(script,link);}catch(error){
+   if(error?.code!=='EXDEV')throw error;
+   entry=script; // a hard link cannot cross filesystems
+  }
+  try{
+   const result=spawnSync(process.execPath,[entry],{encoding:'utf8'});
+   assert.equal(result.status,0,result.stderr);
+   assert.equal(JSON.parse(result.stdout).schema,'spawn.bull-acceptance-register.v1');
+  }finally{if(entry===link)rmSync(link,{force:true});}
  });
  test('preloading the module itself does not suppress the direct CLI run',()=>{
   const script=fileURLToPath(location);
