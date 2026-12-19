@@ -1116,7 +1116,22 @@ export class MonidHttpAdapter {
         `Monid run response is malformed (${source}).`,
       );
     switch (status) {
-      case 'COMPLETED':
+      case 'COMPLETED': {
+        // A present-but-malformed provider httpStatus is an unknown
+        // provider outcome, not a provider success: refuse it instead
+        // of silently dropping it to undefined. Only an absent field
+        // keeps the no-status reading; a numeric value still reaches
+        // the schema bounds (integer, 100-599) below.
+        if (
+          providerResponse !== undefined &&
+          providerResponse['httpStatus'] !== undefined &&
+          typeof providerResponse['httpStatus'] !== 'number'
+        ) {
+          throw new MonidAdapterError(
+            'MONID_MALFORMED_RESPONSE',
+            `Monid run providerResponse.httpStatus is not a number (${source}).`,
+          );
+        }
         return parseResult({
           kind: 'completed',
           ...base,
@@ -1129,13 +1144,24 @@ export class MonidHttpAdapter {
           billedUnits: typeof json['billedUnits'] === 'number' ? json['billedUnits'] : undefined,
           resultCount: typeof json['resultCount'] === 'number' ? json['resultCount'] : undefined,
         });
-      case 'BLOCKED':
+      }
+      case 'BLOCKED': {
+        // Same rule for the blocked reason: a present non-string reason
+        // is an unreadable block explanation, not a block with no
+        // reason. An absent reason keeps the no-reason reading.
+        if (json['reason'] !== undefined && typeof json['reason'] !== 'string') {
+          throw new MonidAdapterError(
+            'MONID_MALFORMED_RESPONSE',
+            `Monid run reason is not a string (${source}).`,
+          );
+        }
         return parseResult({
           kind: 'blocked',
           ...base,
           status,
           reason: typeof json['reason'] === 'string' ? json['reason'] : undefined,
         });
+      }
       case 'READY':
       case 'RUNNING':
       case 'STOPPING':
