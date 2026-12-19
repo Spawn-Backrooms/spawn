@@ -105,6 +105,13 @@ test('readQuoteJson refuses duplicate object keys in a quote response', async ()
   );
 });
 
+test('readQuoteJson refuses a BOM-prefixed quote response', async () => {
+  // The sibling Bull readers preserve a BOM and reject it as invalid JSON;
+  // stripping it here accepted a quote body every other reader refuses.
+  const bom = new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode('{"quote":true}')]);
+  await assert.rejects(() => readQuoteJson(new Response(bom)));
+});
+
 // The probe CLI takes no arguments: --help (or any flag) must print usage
 // and exit before any network call, never POST the example commission to
 // the live planner. A preload stub makes any fetch attempt visible.
