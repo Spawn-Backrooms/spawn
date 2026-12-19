@@ -6,7 +6,7 @@
 //
 // The rules mirror what SPAWN's room store accepts when a room is created,
 // so a proposal that passes here can be provisioned without reshaping.
-import { constants, realpathSync } from "node:fs";
+import { constants, realpathSync, statSync } from "node:fs";
 import { lstat, open, readdir } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -787,6 +787,15 @@ function isCliEntry(entryArg) {
   }
   if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
   const self = fileURLToPath(moduleUrl), entry = resolve(entryPath);
-  try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
+  try {
+    if (realpathSync(self) === realpathSync(entry)) return true;
+    // A hard link is the same file under a second name (and a case-variant
+    // path names it on a case-insensitive filesystem); both keep distinct
+    // real paths, so compare file identity as well as the path. Without
+    // this, Node 24.0/24.1 (no import.meta.main) exited 0 silently when
+    // the CLI was started through a hard link.
+    const a = statSync(self, { bigint: true }), b = statSync(entry, { bigint: true });
+    return a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
+  } catch { return self === entry; }
 }
 if (isCliEntry(process.argv[1])) await main();
