@@ -1456,6 +1456,10 @@ class Mp4Inspection {
           // box, and a sequence header may appear only once, first, and
           // naming the record's profile.
           const at = config.data;
+          // The fixed header is four bytes; reads past config.end would
+          // coerce to zero under the masks below, so state the length
+          // here rather than rely on the generic config minimum above.
+          requireValue(config.end - at >= 4);
           const profile = this.bytes[at + 1] >> 5;
           requireValue(
             this.bytes[at] === 0x81 &&

@@ -121,6 +121,13 @@ describe("MP4 av1C decoder configuration", () => {
 
   it("refuses an av1C whose record or config OBUs do not read", () => {
     for (const bytes of [
+      // A record truncated inside its fixed four-byte header: the marker
+      // byte alone, and with only part of the profile/flags bytes. Reads
+      // past the box would coerce to zero and satisfy the header masks,
+      // so the length itself has to refuse these.
+      mp4(AV1_C.subarray(0, 1)),
+      mp4(AV1_C.subarray(0, 2)),
+      mp4(AV1_C.subarray(0, 3)),
       // Marker clear, and a version other than 1.
       mp4(mutated(0, 0x01)),
       mp4(mutated(0, 0x82)),
