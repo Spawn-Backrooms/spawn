@@ -479,6 +479,23 @@ it.each([
       await expect(release(recipient, async () =>
         new Uint8Array(policy.byte_length),
       )).rejects.toThrow("BULL_PEER_ARTIFACT_MISMATCH");
+      // Empty chunks around the exact approved bytes are delivery
+      // chunking, not a different artifact.
+      const exact = await selectedInput();
+      await expect(parent.releaseBoundedInput(
+        id, recipient, readOrder, async () => ({
+          media_type: policy.media_type,
+          byte_length: policy.byte_length,
+          body: new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(new Uint8Array(0));
+              controller.enqueue(exact);
+              controller.enqueue(new Uint8Array(0));
+              controller.close();
+            },
+          }),
+        }),
+      )).resolves.toEqual(exact);
     }
     if (outcome === "discrepancy") {
       const receipt = { ...lock, kind: "release" as const, block_number: 102, transaction_hash: tx("f"), recipient: terms.payee, token:terms.token, contract:terms.contract, amount_micro:terms.amount_micro };
