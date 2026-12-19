@@ -149,10 +149,16 @@ function decide(
   decision: Decision,
   issued: OutsourceAcceptance | null,
 ) {
+  // A decision key is scoped to its proposal, like the proposal id is
+  // scoped to its request key: the same key reused to decide a second
+  // proposal is a new decision, not a replay of the first one. Without
+  // the proposal in the token, the unique decision_key column refused
+  // that second, unrelated decision as an idempotency conflict.
   const token = hash([
     scopeOf(actor),
     actor.grant,
     decision.action,
+    decision.proposal_id,
     decision.idempotency_key,
   ]);
   assert(
