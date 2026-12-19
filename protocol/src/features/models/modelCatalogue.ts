@@ -271,12 +271,13 @@ export function friendlyRouteName(
   model: Pick<ModelRoute, "model">,
   catalogue?: ModelCatalogue,
 ): string {
+  const modelId = model.model.trim();
   const matched = catalogue?.models.find(
-    (candidate) => candidate.id === model.model,
+    (candidate) => candidate.id === modelId,
   );
   if (matched) return friendlyModelName(matched.display.name);
   // A variant suffix is meaningful; never reduce :free/:batch to the suffix alone.
-  const shown = (model.model.split("/").at(-1) || model.model)
+  const shown = (modelId.split("/").at(-1) || modelId)
     .replace(/[-_]/g, " ")
     .replace(/^gpt\b/i, "GPT");
   return hasVisibleContent(shown) ? shown : "Model name unavailable";
