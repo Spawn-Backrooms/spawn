@@ -4,6 +4,7 @@ import {
   DUTY_RECEIPT_VERSION,
   dutyHumanSubmissionSchema,
   DutyRuntimeError,
+  hasVisibleDutyText,
   type BackroomArchetype,
   type BackroomDutyReceipt,
   type BackroomManifest,
@@ -335,10 +336,10 @@ async function retainedReceiptValid(
       const output = receipt.output;
       if (
         receipt.checks_passed !== true ||
-        typeof receipt.submitted_by !== 'string' || !/\S/.test(receipt.submitted_by) ||
+        typeof receipt.submitted_by !== 'string' || !hasVisibleDutyText(receipt.submitted_by) ||
         !exactKeys(output, ['content', 'submitted_at', 'artifact_ref', 'input_stage_ids']) ||
-        typeof output.content !== 'string' || !/\S/.test(output.content) ||
-        typeof output.artifact_ref !== 'string' || !/\S/.test(output.artifact_ref) ||
+        typeof output.content !== 'string' || !hasVisibleDutyText(output.content) ||
+        typeof output.artifact_ref !== 'string' || !hasVisibleDutyText(output.artifact_ref) ||
         typeof output.submitted_at !== 'string' ||
         !Number.isFinite(Date.parse(output.submitted_at)) ||
         canonicalJson(output.input_stage_ids) !== canonicalJson(inputStageIds) ||

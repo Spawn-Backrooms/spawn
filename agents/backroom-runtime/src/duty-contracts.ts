@@ -135,12 +135,27 @@ export type BackroomCatalogue = v.InferOutput<typeof backroomCatalogueSchema>;
 
 export type DutyTrigger = 'authorized_request' | 'commission' | 'owner_resume' | 'idle_tick';
 
+// `\S` alone admits evidence made only of blank-rendering characters
+// (zero-width/format controls, the braille blank, lone combining
+// marks): a human stage could complete and verify on content that
+// displays as nothing. Require visible text for the submission
+// fields, the same blank-rendering set validateNonEmptyInput applies
+// to the brief in duty-runner.ts; visible text containing such
+// characters (ZWJ emoji, marks on a base) still passes.
+export function hasVisibleDutyText(value: string): boolean {
+  return typeof value === 'string' &&
+    value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, '').length > 0;
+}
+
+const visibleText = v.pipe(v.string(), v.minLength(1),
+  v.check(hasVisibleDutyText, 'DUTY_EVIDENCE_NOT_VISIBLE'));
+
 export const dutyHumanSubmissionSchema = v.strictObject({
   stage_id: identifier,
-  submitted_by: nonEmptyText,
+  submitted_by: visibleText,
   evidence_kind: evidenceKindSchema,
-  content: nonEmptyText,
-  artifact_ref: nonEmptyText,
+  content: visibleText,
+  artifact_ref: visibleText,
   submitted_at: v.pipe(v.string(), v.isoTimestamp()),
 });
 export type DutyHumanSubmission = v.InferOutput<typeof dutyHumanSubmissionSchema>;
