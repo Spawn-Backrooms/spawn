@@ -130,13 +130,21 @@ export const enrollmentIntent = (v: unknown) => parse(enrollmentSchema, v);
 export const enrollmentAck = (v: unknown) => parse(enrollmentAckSchema, v);
 export const revocationIntent = (v: unknown) => parse(revocationSchema, v);
 export const revocationAck = (v: unknown) => parse(revocationAckSchema, v);
+// The ack is a separate record from the intent it confirms: sharing the
+// binding object would let a caller editing the ack (or the intent) rewrite
+// the other, so the two could silently disagree about epoch, scope or
+// expiry after the hash checks that compared them.
+const copyBinding = (binding: CoreSessionBinding): CoreSessionBinding => ({
+  ...binding,
+  scope: { ...binding.scope },
+});
 export function expectedEnrollmentAck(
   intent: SessionEnrollmentIntent,
 ): SessionEnrollmentAck {
   return {
     ack_version: "spawn.session-enrollment-ack.v1",
     activation_id: intent.activation_id,
-    binding: intent.binding,
+    binding: copyBinding(intent.binding),
     state: "active",
   };
 }
@@ -146,7 +154,7 @@ export function expectedRevocationAck(
   return {
     ack_version: "spawn.session-revocation-ack.v1",
     revocation_id: intent.revocation_id,
-    binding: intent.binding,
+    binding: copyBinding(intent.binding),
     successor_epoch: intent.successor_epoch,
     state: "revoked",
   };
