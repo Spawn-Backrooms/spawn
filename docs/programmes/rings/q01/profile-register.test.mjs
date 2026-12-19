@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Devanagari character fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Devanagari word stays valid.
+ for (const form of ["Neon\u{915} Karaoke", "\u{915}on Karaoke", "Neo\u{915} Karaoke", "Neon\u{904} Karaoke", "Neon\u{A8FE} Karaoke", "Café\u{915} Neon", "Neon\u0301\u{915} Karaoke", "Neon\u200d\u{905} Karaoke", "東京\u{915} Neon", "Москва\u{915} Neon", "αβ\u{915} Neon", "ねおん\u{915} Neon", "Neon \u{915}araoke", "\u{904}Neon Karaoke", "Karaoke\u{A8FE}", "\u{905}Neon Karaoke", "Neon\u{905} Karaoke", "Neon \u{905}araoke", "Neon\u{93D} Karaoke", "Neon\u{950} Karaoke", "Neon\u{915}\u{905} Karaoke", "Neon\u200e\u{915} Karaoke", "Neon\u200f\u{915} Karaoke", "Neon\u061c\u{915} Karaoke"]) {
+  test("a Devanagari character cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Devanagari-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{915}\u{916}\u{917}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{915}\u{916}\u{917}";
+ }, true);
+ test("a wholly Devanagari-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{919}\u{91A}\u{91C}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{919}\u{91A}\u{91C}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
