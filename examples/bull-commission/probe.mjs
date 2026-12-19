@@ -80,7 +80,10 @@ export async function readQuoteJson(response, maxBytes = 256 * 1024) {
   // readers: JSON.parse keeps only the last duplicate, so a quote naming
   // amountRaw twice would be summarized as the second amount while a
   // reader that keeps the first sees a different quote.
-  return parseManifestJson(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks, size)));
+  // ignoreBOM: true matches the sibling Bull readers: a BOM is preserved
+  // and rejected as invalid JSON instead of being silently stripped, so a
+  // quote body is accepted here exactly when the other readers accept it.
+  return parseManifestJson(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(Buffer.concat(chunks, size)));
 }
 
 if (isCliEntry(import.meta)) {
