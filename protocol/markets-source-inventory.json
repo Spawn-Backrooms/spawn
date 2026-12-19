@@ -16,15 +16,15 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/autonomous-contracts.ts",
-      "git_blob_sha1": "84d244cc76b4a1abaa862eb669d240806f31a52b"
+      "git_blob_sha1": "67eb7f81bf8b34b0e604a8ca71f2a38d0b46ec84"
     },
     {
       "path": "protocol/spawn-backend/src/trading/causal/controls-domain.ts",
-      "git_blob_sha1": "e5c814b7979bd43ccf05927f5a698d4771df79b0"
+      "git_blob_sha1": "fe889cf4cabec16a47939ada5b8d03a7d4b7f043"
     },
     {
       "path": "protocol/spawn-backend/src/trading/causal/domain.ts",
-      "git_blob_sha1": "25044cacb5e9587b81006643981d58f61feed6df"
+      "git_blob_sha1": "a88e417daf9a55f1b5ff52d3c90f291fb9d57b19"
     },
     {
       "path": "protocol/spawn-backend/src/trading/contracts.ts",
@@ -32,7 +32,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/fixtures.ts",
-      "git_blob_sha1": "3e642fedd8247f3a3e2c28e47eb03b33d9ad7e03"
+      "git_blob_sha1": "c043dabbd38ecf72b951104a4bcfa24a950d29dc"
     },
     {
       "path": "protocol/spawn-backend/src/trading/historical-clock.d.mts",
@@ -68,7 +68,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/paper.ts",
-      "git_blob_sha1": "b4abd0eb0015c244f55e95d844addedc4b318205"
+      "git_blob_sha1": "8fd749c28533d181928c2275d7fb5da47b4a89ba"
     },
     {
       "path": "protocol/spawn-backend/src/trading/policy.ts",
@@ -108,7 +108,7 @@
     },
     {
       "path": "protocol/spawn-backend/tests/trading-paper-kernel.test.ts",
-      "git_blob_sha1": "094b4ab0da8b8d575797bc12de1c33a9e6d69373"
+      "git_blob_sha1": "f1b7ba2597f3a3c7fe4f1c6bc0cd3bd89d34e52d"
     }
   ],
   "adaptations": [
