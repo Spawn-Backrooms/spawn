@@ -38,7 +38,9 @@ export function listBackroomManifests(): readonly BackroomManifest[] {
 
 export function getBackroomManifest(roomId: string): BackroomManifest {
   cachedBackroomCatalogue();
-  const manifest = cachedIndex?.get(roomId);
+  // A padded spelling names the same room (manifest room ids carry no
+  // leading/trailing space of their own, internal spaces included).
+  const manifest = cachedIndex?.get(roomId.trim());
   if (!manifest) {
     throw new Error(`BACKROOM_MANIFEST_NOT_FOUND:${roomId}`);
   }
