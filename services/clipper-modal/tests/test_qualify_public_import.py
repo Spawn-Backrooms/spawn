@@ -1,5 +1,7 @@
 import importlib.util
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -28,6 +30,16 @@ class EvidenceSourceUrlTest(unittest.TestCase):
         module = _load_script()
         url = "https://media.example:8443/trailer.mp4"
         self.assertEqual(module._evidence_source_url(url), url)
+
+
+class TruncatedFlagTest(unittest.TestCase):
+    def test_truncated_output_flag_is_not_the_flag(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "--out", directory],
+                capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn("--out", result.stderr)
 
 
 if __name__ == "__main__":
