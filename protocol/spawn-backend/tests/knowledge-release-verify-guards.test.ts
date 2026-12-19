@@ -55,6 +55,32 @@ describe('knowledge-release-verify fail-closed snapshot and input guards', () =>
     }
   });
 
+  test('dualReleaseForkAuthorizer refuses array snapshots and non-enumerable snapshot fields', async () => {
+    const arraySnapshot = Object.assign([], {
+      state: 'current',
+      fence: 'grant-epoch-1',
+      source: validSource,
+      trustedBinding: trusted,
+      evidence,
+    });
+    const arrayGate = dualReleaseForkAuthorizer(codec, async () => arraySnapshot as never);
+    await expect(arrayGate(scope, req, validCanonical)).resolves.toEqual({ state: 'refused' });
+
+    const hiddenFieldSnapshot = {
+      fence: 'grant-epoch-1',
+      source: validSource,
+      trustedBinding: trusted,
+      evidence,
+    };
+    Object.defineProperty(hiddenFieldSnapshot, 'state', {
+      value: 'current',
+      enumerable: false,
+      configurable: true,
+    });
+    const hiddenGate = dualReleaseForkAuthorizer(codec, async () => hiddenFieldSnapshot as never);
+    await expect(hiddenGate(scope, req, validCanonical)).resolves.toEqual({ state: 'refused' });
+  });
+
   test('dualReleaseForkAuthorizer refuses missing, empty, whitespace, blank-rendering, control-only, or non-string fences', async () => {
     for (const badFence of [undefined, null, '', '   ', '\u2800', '\u200b', '\u3164', '\u0085', '\u0000', '\u0007', '\uFFF9', '\u{13430}', 123, {}]) {
       const gate = dualReleaseForkAuthorizer(
