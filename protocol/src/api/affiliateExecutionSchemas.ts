@@ -40,6 +40,11 @@ const DISPLAY_SPOOF =
 // surrogate not followed by a low one, or a low one not preceded by a high.
 const LONE_SURROGATE =
   /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u;
+// Private-use characters (category Co) have no agreed glyph without a
+// separately agreed font mapping, which the creative listing does not
+// carry, so one displays blank or as a box while staying a distinct
+// stored value. Same rule mods/check.mjs applies to mod display text.
+const PRIVATE_USE = /\p{Co}/u;
 const text = (max: number) =>
   z
     .string()
@@ -51,8 +56,8 @@ const text = (max: number) =>
       "Must contain visible text",
     )
     .refine(
-      (v) => !DISPLAY_SPOOF.test(v) && !LONE_SURROGATE.test(v),
-      "Must not contain bidi or control characters",
+      (v) => !DISPLAY_SPOOF.test(v) && !LONE_SURROGATE.test(v) && !PRIVATE_USE.test(v),
+      "Must not contain bidi, control or private-use characters",
     );
 
 export const affiliateCreativeCommand = z
