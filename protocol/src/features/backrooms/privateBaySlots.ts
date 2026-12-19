@@ -17,5 +17,5 @@ for (let campus = 1; campus <= 11; campus++) {
 }
 
 export function privateBaySlots(campus: string): readonly string[] {
-  return reviewed.get(campus) ?? [];
+  return reviewed.get(campus.trim()) ?? [];
 }
