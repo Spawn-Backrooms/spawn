@@ -542,6 +542,10 @@ async function webpContainerOk(readAt, size, header) {
       const frame = await readAt(at + 8, 16);
       const width = frame.readUIntLE(6,3) + 1, height = frame.readUIntLE(9,3) + 1;
       if (2 * frame.readUIntLE(0,3) + width > canvas[0] || 2 * frame.readUIntLE(3,3) + height > canvas[1]) return false;
+      // The frame header's last byte is blending (bit 0), disposal (bit 1)
+      // and six reserved bits that must be zero (RFC 9649 section 2.6); a
+      // reserved bit set is a frame header no decoder is required to read.
+      if (frame[15] & 0xfc) return false;
       let sub = at + 24, images = 0, frameAlpha = false;
       while (sub < end) {
         const sh = await readAt(sub, Math.min(8, end - sub));
