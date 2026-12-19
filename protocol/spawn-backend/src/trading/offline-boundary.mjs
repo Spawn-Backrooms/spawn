@@ -61,7 +61,12 @@ const ident = word => [...word].map(letter => {
 const name = word => String.raw`(?<![A-Za-z0-9_$\\])${ident(word)}(?![A-Za-z0-9_$\\])`;
 const bracket = word =>
   String.raw`\[${gap}(?<q_${word}>["'\x60])${ident(word)}\k<q_${word}>${gap}\]`;
-const callSuffix = String.raw`(?:${callGap}\(|${gap}\)${gap}\(|${gap}(?:\.|\?\.)${gap}(?:call|apply|bind)${callGap}\()`;
+// Grouping parentheses nest: `((fetch))(url)`, `((0, eval))(code)` and
+// `(fetch).call(null, url)` invoke the same authority as the single-group
+// spellings, so the suffix allows any number of closing groups before the
+// call parenthesis or the `.call`/`.apply`/`.bind` suffix.
+const grouped = String.raw`(?:${gap}\)${gap})+`;
+const callSuffix = String.raw`(?:${callGap}\(|${grouped}(?:\(|(?:\.|\?\.)${gap}(?:call|apply|bind)${callGap}\()|${gap}(?:\.|\?\.)${gap}(?:call|apply|bind)${callGap}\()`;
 const callNames = ["require", "eval", "fetch", "Function", "signTransaction",
   "signAllTransactions", "sendTransaction", "sendRawTransaction",
   "broadcastTransaction", "placeOrder", "submitOrder",
@@ -73,8 +78,14 @@ const callNames = ["require", "eval", "fetch", "Function", "signTransaction",
 // same authority fetch/eval do, so `new` on any of them is banned alike.
 const constructorNames = ["WebSocket", "XMLHttpRequest", "EventSource",
   "Worker", "SharedWorker"];
+// A grouped constructor is the same construction: `new (WebSocket)(url)`
+// and `new ((Worker))(url)` open the channel the plain spelling does, and
+// `new WebSocket` without an argument list still constructs one. The name
+// helper keeps a longer identifier (`new WebSocketFactory(...)`) allowed
+// and covers unicode-escaped spellings of the constructor name.
+const constructorCall = String.raw`new${gap}(?:\(${gap})*(?:${constructorNames.map(name).join("|")})(?:${gap}\))*${gap}(?:\()?`;
 const activeAuthority = new RegExp(
-  String.raw`\bimport${gap}\(|(?:${callNames.map(name).join("|")})${callSuffix}|new${gap}(?:${constructorNames.map(name).join("|")})${gap}\(|${name("process")}${gap}(?:(?:\.|\?\.)${gap}${name("env")}|(?:\?\.)?${bracket("env")})|(?:${[...callNames, ...constructorNames].map(bracket).join("|")})${callSuffix}`);
+  String.raw`\bimport${gap}\(|(?:${callNames.map(name).join("|")})${callSuffix}|${constructorCall}|${name("process")}${gap}(?:(?:\.|\?\.)${gap}${name("env")}|(?:\?\.)?${bracket("env")})|(?:${[...callNames, ...constructorNames].map(bracket).join("|")})${callSuffix}`);
 const importSpecifier = new RegExp(String.raw`\b(?:from${gap}|import${gap})(["'])([^"'\n]+)\1`, "g");
 export function checkMarketsBoundary(sources) {
   const edges = [];
