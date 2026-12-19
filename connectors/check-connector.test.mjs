@@ -1149,6 +1149,25 @@ test('rejects a display_name that renders blank but keeps joiners inside visible
   }
 });
 
+test('rejects compatibility jamo mixed into display_name', () => {
+  // A compatibility jamo mixed into a syllable
+  // name spells the same Korean letters while naming a
+  // different connector.
+  for (const form of ['\ud55c\u3131\u3161\u3139 Neon', '\ud55c\u3131 Neon', '\u3131\ud55c Neon', '\ud55c\uae00\u3139 Neon', '\ud55c\u314f Neon', '\ud55c\u3133 Neon', '\ud55c\u318d Neon', '\u1100\u1161\u3139 Neon', '\ud55c\u0301\u3131 Neon', 'Neon \ud55c\u3131\u3161\u3139', '\uc11c\uc6b8\u3131 Neon', '\ud55c\u3131\uae00 Neon', '\uac00\u3134\ub098 Neon', '\ubd80\uc0b0\u314e Neon']) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ display_name: form }), ALLOWED_SCOPES),
+      /display_name_invalid/,
+      JSON.stringify(form),
+    );
+  }
+  for (const display_name of ['Example Agent', '\ud55c\uae00 Agent', '\u3131\u3145 Agent']) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES),
+      display_name,
+    );
+  }
+});
+
 test('rejects private-use characters in display_name and verified_host_version', () => {
   for (const display_name of ['Example\uE000Agent', 'Example\uF8FFAgent', '\u{F0000}', '\u{100000}']) {
     assert.throws(

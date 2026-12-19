@@ -14,7 +14,61 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// Hangul compatibility jamo (U+3131-U+318E) are the legacy
+// standalone spellings of the same jamo letters: each
+// NFKC-folds onto its conjoining counterpart (ㄱ ->
+// ᄀ, ㅡ -> ᅳ, ㄹ -> ᄅ). A word written
+// wholly in compatibility jamo keeps its ordinary use
+// (ㄱㅅ, ㅋㅋㅋ, ㄱㅡㄹ), as does a
+// syllable word (한글) or a conjoining-jamo spelling
+// (간). Mixing a compatibility jamo into a
+// syllable or conjoining word (한ㄱㅡㄹ,
+// 한ㄱ, 가ㄹ) spells the same Korean
+// letters while comparing as a different identity wherever
+// names are compared exactly; 93 such code points fold
+// this way. The Hangul filler U+3164 is a blank filler, a
+// separate family, and stays outside this test, as do the
+// halfwidth jamo and enclosed Hangul forms. Only a
+// compatibility jamo touching a Hangul syllable or a
+// conjoining jamo is stray; combining marks and joiners
+// do not break the word. backrooms/check.mjs needs no such
+// rule: its room-name and duplicate keys already NFKC-fold
+// compatibility jamo onto the conjoining jamo.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// connectors/check-connector.mjs, connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasStrayCompatJamo(value: string): boolean {
+  const chars = [...value];
+  const compatJamo = (ch: string) => {
+    const cp = ch.codePointAt(0) as number;
+    return cp >= 0x3131 && cp <= 0x318e && cp !== 0x3164;
+  };
+  const plainHangul = (ch: string) => {
+    const cp = ch.codePointAt(0) as number;
+    return (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0x1100 && cp <= 0x11ff) ||
+      (cp >= 0xa960 && cp <= 0xa97f) ||
+      (cp >= 0xd7b0 && cp <= 0xd7ff);
+  };
+  // A combining mark or joiner on the neighbouring letter does
+  // not break the word, so the neighbour that decides is the
+  // nearest base character past them, in either order.
+  const base = (i: number, step: number) => {
+    for (let j = i + step; j >= 0 && j < chars.length; j += step)
+      if (!/[‌‍\p{M}]/u.test(chars[j])) return chars[j];
+    return undefined;
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!compatJamo(chars[i])) continue;
+    const touchesPlain = [base(i, -1), base(i, 1)].some(
+      (ch) => ch !== undefined && plainHangul(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, compatJamo = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; compatJamo?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +104,18 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A compatibility jamo mixed into a syllable name
+  // (\\ud55c\\u3131\\u3161\\u3139) spells the same Korean letters in
+  // wallets while remaining a distinct token identity; a
+  // wholly compatibility-jamo word keeps passing. New
+  // single-line text only, like the line separators: stored
+  // and visible free text keep the old rule, and
+  // compatJamo:'stored' waives only this rule for historical
+  // reconstruction and exact receipt replay, where every
+  // other check still applies as before.
+  const compatJamoOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || compatJamo === 'stored' || !hasStrayCompatJamo(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && compatJamoOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property

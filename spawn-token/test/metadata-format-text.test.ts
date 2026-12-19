@@ -52,3 +52,43 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses compatibility jamo mixed into new text', () => {
+  // A compatibility jamo mixed into a syllable
+  // name spells the same Korean letters in wallets while
+  // remaining a distinct token identity. A wholly
+  // compatibility-jamo word keeps passing.
+  it.each([
+    ['compat spelling after syllable', '\ud55c\u3131\u3161\u3139 Neon'],
+    ['compat jamo after syllable', '\ud55c\u3131 Neon'],
+    ['compat jamo before syllable', '\u3131\ud55c Neon'],
+    ['compat jamo after word', '\ud55c\uae00\u3139 Neon'],
+    ['compat vowel after syllable', '\ud55c\u314f Neon'],
+    ['archaic compat jamo', '\ud55c\u318d Neon'],
+    ['compat jamo after conjoining jamo', '\u1100\u1161\u3139 Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: '\ud55c\u3131' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly compatibility-jamo words, syllables and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\ud55c\uae00 Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u3131\u3145 Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u3131 Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('\ud55c\u3131\u3161\u3139 Neon', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew \ud55c\u3131\u3161\u3139 hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('\ud55c\u3131\u3161\u3139 Neon', 32, 'INVALID_NAME', { compatJamo: 'stored' })).not.toThrow();
+    // The waiver does not reopen zero-width or line-separator text.
+    expect(() => validateText('\ud55c\u3131\u3161\u3139 Neon\u200b', 32, 'INVALID_NAME', { compatJamo: 'stored' })).toThrow();
+    expect(() => validateText('\ud55c\u3131\u3161\u3139 Neon\u2028Live', 32, 'INVALID_NAME', { compatJamo: 'stored' })).toThrow();
+  });
+});

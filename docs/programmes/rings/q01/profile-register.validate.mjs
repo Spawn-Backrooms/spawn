@@ -11,6 +11,60 @@ function utcTime(value) {
  return second + "." + fraction.slice(0, end);
 }
 
+// Hangul compatibility jamo (U+3131-U+318E) are the legacy
+// standalone spellings of the same jamo letters: each
+// NFKC-folds onto its conjoining counterpart (ㄱ ->
+// ᄀ, ㅡ -> ᅳ, ㄹ -> ᄅ). A word written
+// wholly in compatibility jamo keeps its ordinary use
+// (ㄱㅅ, ㅋㅋㅋ, ㄱㅡㄹ), as does a
+// syllable word (한글) or a conjoining-jamo spelling
+// (간). Mixing a compatibility jamo into a
+// syllable or conjoining word (한ㄱㅡㄹ,
+// 한ㄱ, 가ㄹ) spells the same Korean
+// letters while comparing as a different identity wherever
+// names are compared exactly; 93 such code points fold
+// this way. The Hangul filler U+3164 is a blank filler, a
+// separate family, and stays outside this test, as do the
+// halfwidth jamo and enclosed Hangul forms. Only a
+// compatibility jamo touching a Hangul syllable or a
+// conjoining jamo is stray; combining marks and joiners
+// do not break the word. backrooms/check.mjs needs no such
+// rule: its room-name and duplicate keys already NFKC-fold
+// compatibility jamo onto the conjoining jamo.
+// Duplicated verbatim in the standalone checkers (mods/check.mjs,
+// connectors/check-connector.mjs, connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy in sync.
+function hasStrayCompatJamo(value) {
+  const chars = [...value];
+  const compatJamo = (ch) => {
+    const cp = ch.codePointAt(0);
+    return cp >= 0x3131 && cp <= 0x318e && cp !== 0x3164;
+  };
+  const plainHangul = (ch) => {
+    const cp = ch.codePointAt(0);
+    return (cp >= 0xac00 && cp <= 0xd7a3) ||
+      (cp >= 0x1100 && cp <= 0x11ff) ||
+      (cp >= 0xa960 && cp <= 0xa97f) ||
+      (cp >= 0xd7b0 && cp <= 0xd7ff);
+  };
+  // A combining mark or joiner on the neighbouring letter does
+  // not break the word, so the neighbour that decides is the
+  // nearest base character past them, in either order.
+  const base = (i, step) => {
+    for (let j = i + step; j >= 0 && j < chars.length; j += step)
+      if (!/[‌‍\p{M}]/u.test(chars[j])) return chars[j];
+    return undefined;
+  };
+  for (let i = 0; i < chars.length; i++) {
+    if (!compatJamo(chars[i])) continue;
+    const touchesPlain = [base(i, -1), base(i, 1)].some(
+      (ch) => ch !== undefined && plainHangul(ch));
+    if (touchesPlain) return true;
+  }
+  return false;
+}
 export function validate(data,schema,at=new Date().toISOString()){
  const errors=[]; const fail=(p,m)=>errors.push(p+": "+m);
  function shape(v,s,p){
@@ -51,6 +105,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
+  !hasStrayCompatJamo(value)&&
   !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};
