@@ -236,6 +236,48 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects Devanagari characters mixed into the name, keeps wholly Devanagari words", () => {
+  for (const form of ["Neon\u{915} Karaoke", "\u{915}on Karaoke", "Neo\u{915} Karaoke", "Neon\u{904} Karaoke", "Neon\u{A8FE} Karaoke", "Café\u{915} Neon", "Neon\u0301\u{915} Karaoke", "Neon\u200d\u{905} Karaoke", "東京\u{915} Neon", "Москва\u{915} Neon", "αβ\u{915} Neon", "ねおん\u{915} Neon", "Neon \u{915}araoke", "\u{904}Neon Karaoke", "Karaoke\u{A8FE}", "\u{905}Neon Karaoke", "Neon\u{905} Karaoke", "Neon \u{905}araoke", "Neon\u{93D} Karaoke", "Neon\u{950} Karaoke", "Neon\u{915}\u{905} Karaoke", "Neon\u200e\u{915} Karaoke", "Neon\u200f\u{915} Karaoke", "Neon\u061c\u{915} Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Devanagari character mixed into a print name")),
+      `expected a devanagari-character error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{915}\u{916}\u{917} Neon", "\u{919}\u{91A}\u{91C} Neon", "\u{A8FD}\u{A8FE} Neon", "\u{915} Neon", "Neon \u{915}\u{916}\u{917}", "\u{915}\u{916}\u{917} Neon \u{919}\u{91A}\u{91C}", "Neon-\u{915} Karaoke", "Room 4\u{915} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{915}\u{916}\u{917}, Neon", "\u{91F}\u{920}\u{921} Neon", "Neon \u{A8FE}", "\u{904}\u{905} Neon", "\u{919}\u{91A}\u{91C} \u{915}\u{916}\u{917} Neon", "Neon \u{919}\u{91A}\u{91C}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Devanagari character
+  // (90) in a Latin or Han word is refused, and
+  // every character inside a wholly Devanagari word
+  // keeps passing.
+  const ranges = [[0x904,0x939],[0x93D,0x93D],[0x950,0x950],[0x958,0x961],[0x971,0x97F],[0xA8F2,0xA8F7],[0xA8FB,0xA8FB],[0xA8FD,0xA8FE]];
+  let family = 0;
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      family++;
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u{904}" + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+  assert.equal(family, 90);
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
