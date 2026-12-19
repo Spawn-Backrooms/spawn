@@ -49,4 +49,16 @@ describe("generated native and reference-host MCP catalogue", () => {
     invalidScope.tools[0].required_scopes.push("ungranted:scope");
     expect(() => composePublishedMcpCatalogue(invalidScope)).toThrow("INVALID_NATIVE_MCP_TOOL");
   });
+
+  it("refuses a native capture that pre-claims a host capability", () => {
+    const profiled = new Set(Object.values(MCP_HOST_CAPABILITY_TOOLS).flat());
+    const claimed = structuredClone(native);
+    const other = claimed.tools.find(tool => !profiled.has(tool.name))!;
+    other.required_host_capability = "bull_funded_orders";
+    expect(() => composePublishedMcpCatalogue(claimed)).toThrow("INVALID_NATIVE_MCP_TOOL");
+    const rewritten = structuredClone(native);
+    rewritten.tools.find(tool => tool.name === "spawn_find_public_capabilities")!
+      .required_host_capability = "bull_funded_orders";
+    expect(() => composePublishedMcpCatalogue(rewritten)).toThrow("INVALID_NATIVE_MCP_TOOL");
+  });
 });

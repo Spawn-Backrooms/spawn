@@ -50,7 +50,14 @@ export function composePublishedMcpCatalogue(native: PublishedMcpCatalogue): Pub
     throw new Error("INVALID_NATIVE_MCP_CATALOGUE");
   const tools = new Map<string, PublishedMcpTool>();
   for (const tool of native.tools) {
-    if (tools.has(tool.name) || !tool.required_scopes.every(scope => native.auth.scopes.includes(scope)))
+    // required_host_capability is this composer's observation, assigned
+    // below from MCP_HOST_CAPABILITY_TOOLS alone. A native capture that
+    // already carries one would either be silently overwritten (a profiled
+    // tool) or retained verbatim (any other tool), so the published
+    // catalogue would claim a capability grouping the profile table does
+    // not make. Refuse the pre-claimed field instead of rewriting it.
+    if (tools.has(tool.name) || tool.required_host_capability !== undefined ||
+        !tool.required_scopes.every(scope => native.auth.scopes.includes(scope)))
       throw new Error("INVALID_NATIVE_MCP_TOOL");
     tools.set(tool.name, structuredClone(tool));
   }
