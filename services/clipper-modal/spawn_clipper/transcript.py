@@ -110,9 +110,16 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
     # U+17B4/U+17B5 / braille pattern blank render
     # blank without being Cf, and the combining grapheme joiner U+034F
     # is default-ignorable with no use in an identifier-like label.
+    # The Specials block has no glyph of its own either: U+FFF0-U+FFF8
+    # are unassigned and U+FFFC/U+FFFD are the object replacement and
+    # replacement characters, so distinct labels carrying them collapse
+    # to the same box or nothing -- the set mods/check.mjs refuses in a
+    # mod name. (U+FFF9-U+FFFB are Cf and refused above.)
     if any(
         ord(char) < 0x20
         or 0x7F <= ord(char) <= 0x9F
+        or 0xFFF0 <= ord(char) <= 0xFFF8
+        or ord(char) in (0xFFFC, 0xFFFD)
         or char in "\u2028\u2029\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0\u034f"
         or (unicodedata.category(char) == "Cf" and char not in "\u200c\u200d")
         for char in language
