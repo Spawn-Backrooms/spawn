@@ -1,12 +1,9 @@
 /** Strict stock-instrument wire contracts. Parsing is never authorization or proof of live eligibility. */
 import bs58 from "bs58";
 import { z } from "zod";
+import { hasVisibleLabel } from "../common";
 
 const id = z.string().regex(/^[A-Za-z0-9_.:-]{1,160}$/);
-// An evidence ref, symbol or name of only blank rendering identifies
-// nothing, and trim() alone lets it through (same set as trading contracts).
-const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 // The blank check alone lets spoofing characters through when they are
 // embedded in visible text: "SPY\u202Ex" renders reordered, a control or
 // newline corrupts the single-line listing these fields are shown in, and
@@ -35,7 +32,7 @@ const visibleText = (max: number) =>
     .min(1)
     .max(max)
     .refine(
-      (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+      hasVisibleLabel,
       "Must contain visible text",
     )
     .refine(
@@ -236,6 +233,10 @@ const orderedTimes = (value: {
   observed_at_ms: number;
   expires_at_ms: number;
 }) => value.expires_at_ms > value.observed_at_ms;
+const distinctMintAndProgram = (value: {
+  identity: { mint: string };
+  token_program: string;
+}) => value.identity.mint !== value.token_program;
 const evidenceKind = z.enum(["rpc_finalized", "synthetic_fixture"]);
 const chainObservation = {
   ...timing,
@@ -276,7 +277,20 @@ export const reviewedStockRegistryEntrySchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(
+    // Five roles, five on-chain accounts: an entry that gives one account two
+    // roles pins a registry no deployment can match.
+    (value) =>
+      new Set([
+        value.identity.mint,
+        value.token_program,
+        value.pump_program,
+        value.pump_global,
+        value.pump_quote_control,
+      ]).size === 5,
+    "Asset mint, token_program and the pump accounts must all differ",
+  );
 export const stockRegistryEntrySchema = z.union([
   z
     .object({
@@ -301,7 +315,8 @@ export const stockIssuerEvidenceSchema = z
     evidence_ref: reference,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(distinctMintAndProgram, "Asset mint must differ from token_program");
 export type StockIssuerEvidence = z.infer<typeof stockIssuerEvidenceSchema>;
 
 /** Already decoded from a coherent finalized account batch by a trusted adapter. No RPC happens here. */
@@ -320,7 +335,8 @@ export const stockMintEvidenceSchema = z
     ...chainObservation,
   })
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(distinctMintAndProgram, "Asset mint must differ from token_program");
 export type StockMintEvidence = z.infer<typeof stockMintEvidenceSchema>;
 
 /** QuoteControl is conditional on the admission source, in evidence and in
@@ -399,7 +415,8 @@ const verifiedIdentityFields = {
 export const verifiedStockIdentitySchema = z
   .object(verifiedIdentityFields)
   .strict()
-  .refine(orderedTimes);
+  .refine(orderedTimes)
+  .refine(distinctMintAndProgram, "Asset mint must differ from token_program");
 export type VerifiedStockIdentity = z.infer<typeof verifiedStockIdentitySchema>;
 export const stockInstrumentSnapshotSchema = z
   .object({
@@ -408,9 +425,14 @@ export const stockInstrumentSnapshotSchema = z
   })
   .strict()
   .refine(orderedTimes)
+  .refine(distinctMintAndProgram, "Asset mint must differ from token_program")
   .refine(
     (value) => value.pump_admission.observed_slot === value.observed_slot,
     "Mint and Pump admission must share a finalized slot",
+  )
+  .refine(
+    (value) => value.pump_admission.admission_account !== value.identity.mint,
+    "Pump admission account must differ from the mint",
   );
 export type StockInstrumentSnapshot = z.infer<
   typeof stockInstrumentSnapshotSchema

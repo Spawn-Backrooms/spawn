@@ -305,6 +305,10 @@ test('rejects unknown scopes, wildcards, non-loopback HTTP, query/hash/userinfo,
     // metadata, CGNAT or documentation embedding a public host. The
     // embedded public 8.8.8.8 control stays accepted (pinned below).
     'https://[2001:4860::5efe:7f00:1]/callback',
+    // The u-bit form (0200:5efe, RFC 5214) embeds the same address; the
+    // canonical serialisation keeps the single 0 hextet before 200.
+    'https://[2001:4860:4860:0:200:5efe:7f00:1]/callback',
+    'https://[2001:4860:4860:0:200:5efe:c0a8:101]/callback',
     'https://[2001:4860::5efe:c0a8:101]/callback',
     'https://[2001:4860::5efe:a9fe:a9fe]/callback',
     'https://[2001:4860:1:2:0:5efe:6440:1]/callback',
@@ -1237,6 +1241,8 @@ test('rejects loopback, reserved and non-canonical docs_url values', () => {
     // ISATAP interface identifier embedding the same loopback address
     // under a global prefix.
     'https://[2001:4860::5efe:7f00:1]/docs',
+    // The u-bit ISATAP form of the same loopback embedding.
+    'https://[2001:4860:4860:0:200:5efe:7f00:1]/docs',
     'https://[::ffff:7f00:2]/docs',
     'https://[::ffff:7fff:ffff]/docs',
     'https://[::ffff:0:0]/docs',
@@ -1471,6 +1477,8 @@ test('accepts globally-reachable IPv6 special-purpose assignments and public con
     // An embedded public address stays valid in the ISATAP form too,
     // like the mapped, compatible and NAT64 forms.
     'https://[2001:4860::5efe:808:808]/callback',
+    // The u-bit ISATAP form with a public embedded address stays valid too.
+    'https://[2001:4860:4860:0:200:5efe:808:808]/callback',
     'https://[2620:4f:8000::1]/callback',
     // Accepted neighbours pin the new rules exact: 2001:4860 is just
     // outside the IETF 2001::/23 block and 3fff:f000 is just above the
@@ -1497,6 +1505,7 @@ test('accepts globally-reachable IPv6 special-purpose assignments and public con
     'https://[64:ff9b::808:808]/docs',
     'https://[::ffff:0:808:808]/docs',
     'https://[2001:4860::5efe:808:808]/docs',
+    'https://[2001:4860:4860:0:200:5efe:808:808]/docs',
     'https://[2620:4f:8000::1]/docs',
     'https://[2001:4860:4860::8888]/docs',
     'https://[3fff:efff::1]/docs',
@@ -1664,5 +1673,22 @@ test('host_id refuses trailing or doubled hyphens like the other id validators',
     const manifest = makeManifest({ host_id });
     delete manifest.setup_command;
     assert.equal(validateConnectorManifest(manifest, ALLOWED_SCOPES).host_id, host_id);
+  }
+});
+
+test('consolidated secret patterns block bare provider tokens in setup_command', () => {
+  for (const tok of [
+    `whsec_${'a1B2'.repeat(5)}`,
+    `hf_${'aB1c'.repeat(9)}`,
+    `gsk_${'aB1c'.repeat(13)}`,
+    `glpat-${'aB1c-'.repeat(4)}z9`,
+    `npm_${'aB1c'.repeat(9)}`,
+    `AIza${'a1-_'.repeat(8)}abc`,
+  ]) {
+    const setup_command = `example-agent mcp add spawn --header ${tok}`;
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+    );
   }
 });

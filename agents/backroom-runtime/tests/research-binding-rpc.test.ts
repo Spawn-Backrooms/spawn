@@ -41,3 +41,23 @@ test('parseResearchBinding accepts the disposer that Workers RPC adds to a retur
   const enumerable = { ...binding, [Symbol.dispose]() {} };
   await assert.rejects(parseResearchBinding(enumerable), /NATIVE_RESEARCH_BINDING_CHANGED/);
 });
+
+test('parseResearchBinding reports a schema-invalid binding with the typed code, not a raw ValibotError', async () => {
+  const binding = await makeSignedBinding();
+  // A field of the wrong type from the authority fails the binding schema;
+  // every other failure in parseResearchBinding is normalized to
+  // NATIVE_RESEARCH_BINDING_CHANGED, and this one must be too.
+  await assert.rejects(
+    parseResearchBinding({ ...binding, max_output_tokens: '512' }),
+    (error: unknown) => {
+      assert.ok(error instanceof Error);
+      assert.equal(error.message, 'NATIVE_RESEARCH_BINDING_CHANGED');
+      return true;
+    },
+  );
+  const { message: _dropped, ...missingField } = binding;
+  await assert.rejects(
+    parseResearchBinding(missingField),
+    /NATIVE_RESEARCH_BINDING_CHANGED/,
+  );
+});

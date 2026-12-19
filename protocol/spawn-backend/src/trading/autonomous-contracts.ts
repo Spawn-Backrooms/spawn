@@ -1,6 +1,6 @@
 /** Autonomous paper v2. Asset/market metadata and synthetic observations never prove live admission. */
 import { z } from "zod";
-import { hash } from "../common";
+import { hash, hasVisibleLabel } from "../common";
 import {
   stockPublicKeySchema,
   stockRawAmountSchema,
@@ -16,17 +16,13 @@ export const autonomousTime = z
   .nonnegative()
   .max(Number.MAX_SAFE_INTEGER);
 export const autonomousRaw = stockRawAmountSchema;
-// An asset symbol or name of only blank rendering identifies nothing in
-// a listing, and trim() alone lets it through.
-const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const visibleText = (max: number) =>
   z
     .string()
     .min(1)
     .max(max)
     .refine(
-      (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+      hasVisibleLabel,
       "Must contain visible text",
     );
 const amount = z.string().regex(/^(0|[1-9][0-9]{0,77})$/);
@@ -51,6 +47,7 @@ export const autonomousAssetSchema = z
   .refine(
     (v) =>
       v.asset_id === `${v.chain}:${v.mint}` &&
+      v.mint !== v.token_program &&
       (v.kind === "stock_backed") === (v.issuer !== null),
   );
 export type AutonomousAsset = z.infer<typeof autonomousAssetSchema>;
@@ -68,6 +65,9 @@ export const autonomousMarketSchema = z
     (v) =>
       v.base_asset.asset_id !== v.quote_asset.asset_id &&
       v.base_asset.chain === v.quote_asset.chain &&
+      // A mint account cannot also be the program that owns the other leg.
+      v.base_asset.mint !== v.quote_asset.token_program &&
+      v.quote_asset.mint !== v.base_asset.token_program &&
       v.version_hash ===
         hash({
           market_id: v.market_id,
@@ -242,6 +242,10 @@ export const autonomousSnapshotSchema = autonomousSnapshotObject.refine(
     // Expiry before the decision stays representable for downstream refusal.
     v.event_at_ms <= v.available_at_ms &&
     v.available_at_ms <= v.decision_at_ms &&
+    // A quote expiring at or before it was observed was never live
+    // (the execution-observation projection already requires this
+    // window); expiry before the decision stays representable as stale.
+    v.quote_observed_at_ms < v.quote_expires_at_ms &&
     v.signal_observed_at_ms <= v.signal_available_at_ms &&
     v.signal_available_at_ms <= v.decision_at_ms &&
     v.quote_observed_at_ms <= v.decision_at_ms &&

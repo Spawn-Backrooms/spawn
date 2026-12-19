@@ -252,6 +252,62 @@ test("rejects Specials characters embedded in the name", () => {
   }
 });
 
+test("rejects unassigned code points in name and description", () => {
+  // One \p{Cn} check replaces a range list per block: reserved holes in
+  // unrelated blocks (Tamil, Sinhala, Cham, Cherokee, Lao, Thai, Greek)
+  // have no glyph of their own, so embedded in visible text they collapse
+  // distinct listings onto one display.
+  const holes = ["\u0b80", "\u0d97", "\uaa37", "\u13f6", "\u0e80", "\u0e5c", "\u0378"];
+  for (const field of ["name", "description"]) {
+    for (const hole of holes) {
+      const m = structuredClone(validStyle);
+      m[field] = field === "name" ? `Neon${hole}Karaoke` : `Lyrics${hole}first`;
+      const errors = checkManifest(m);
+      assert.ok(
+        errors.some((e) => e.includes(`.${field}:`) && e.includes("no unassigned code points")),
+        `expected an unassigned-code-point error for ${field} ${JSON.stringify(hole)}, got: ${JSON.stringify(errors)}`,
+      );
+    }
+  }
+  // Assigned letters from the same blocks, and other scripts, stay valid.
+  const m = structuredClone(validStyle);
+  m.name = "Neon \u0b85\u0d85\uaa00\u13a0 Karaoke";
+  m.description = "Greek \u03b1, Cyrillic \u0436, CJK \u4e2d, Hangul \ud55c, Hebrew \u05d0, Arabic \u0627.";
+  assert.deepEqual(checkManifest(m), []);
+  // The prose exceptions are assigned characters, not Cn: a description
+  // keeps its soft hyphen and mathematical operators.
+  const prose = structuredClone(validStyle);
+  prose.description = "Co\u00adoperate on f\u2061(x) captions.";
+  assert.deepEqual(checkManifest(prose), []);
+});
+
+test("rejects consolidated provider secret patterns without false positives on prose", () => {
+  const secrets = [
+    `-----BEGIN PGP PRIVATE KEY BLOCK-----`,
+    `whsec_${"a1B2".repeat(5)}`,
+    `hooks.slack.com/services/T00000001/B00000002/${"aB3c".repeat(6)}`,
+    `discord.com/api/webhooks/123456789012345678/${"xy9Z_".repeat(11)}`,
+    `SG.${"a1B2c3D4e5F6g7H8i9J0kL"}.${"m1N2o3P4q5R6s7T8u9V0wX1yZ2a3B4c5D6e7F8g9H0i"}`,
+    `hf_${"aB1c".repeat(9)}`,
+    `gsk_${"aB1c".repeat(13)}`,
+    `glpat-${"aB1c-".repeat(4)}z9`,
+    `npm_${"aB1c".repeat(9)}`,
+    `pypi-${"aB1c_".repeat(11)}`,
+    `dop_v1_${"0123456789abcdef".repeat(4)}`,
+    `AIza${"a1-_".repeat(8)}abc`,
+    `xoxb-123456-${"abcd".repeat(3)}`,
+  ];
+  for (const s of secrets) {
+    const m = structuredClone(validStyle);
+    m.description = `Use ${s} here`;
+    const errors = checkManifest(m);
+    assert.ok(errors.length > 0, `expected secret rejection for ${s}`);
+  }
+  const safe = structuredClone(validStyle);
+  safe.description = "Supports Slack, Discord, SendGrid, Hugging Face, Groq, GitLab, and npm.";
+  assert.deepEqual(checkManifest(safe), []);
+});
+
 test("rejects blank-rendering-only name and description", () => {
   for (const [field, value] of [
     ["name", "\u200d"],
@@ -448,6 +504,21 @@ test("CLI does not report bogus undefined folder or duplicate-id errors when id 
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("CLI still runs when a preloaded checker is started with an uppercase FILE: entry URL", () => {
+  // URL schemes are case-insensitive and Node accepts FILE:// as the same
+  // module, but the entry check gated URL parsing on a lowercase "file:"
+  // prefix: a preloaded checker (import.meta.main === false) started via
+  // --entry-url FILE://... fell through to a filesystem-path comparison,
+  // never matched, and silently validated nothing with exit 0.
+  const script = join(here, "check.mjs");
+  const upper = pathToFileURL(script).href.replace(/^file:/, "FILE:");
+  const result = spawnSync(process.execPath, ["--import", script, "--entry-url", upper], {
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /\d+ mod\(s\) are valid\./);
 });
 
 test("CLI runs when invoked through a symlinked directory path", () => {

@@ -1,3 +1,4 @@
+import { hasVisibleLabel } from "../common";
 import { parseCommissioningJson } from "../commissioning/raw-json";
 
 /** Only the existing Go publisher owns OAuth grants, dispatch, throttling and retries. */
@@ -63,14 +64,7 @@ export class PublisherFailure extends Error {
     super(message);
   }
 }
-// A structured error field that renders as nothing (whitespace, zero-width,
-// braille blank, control, interlinear-annotation or Egyptian-format
-// characters) names no failure: trim() alone lets the blank-rendering
-// spellings through as an invisible code/message instead of the fallback.
-const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
-const hasVisibleText = (value: string) =>
-  value.replace(BLANK_RENDERING, "").trim().length > 0;
+const hasVisibleText = hasVisibleLabel;
 // The URL parser strips tab/CR/LF anywhere in the URL and replaces a lone
 // surrogate with U+FFFD, so either one in a route (including its query)
 // would silently dispatch a different request than the caller named.
@@ -360,6 +354,11 @@ export class PublisherClient {
         const remainingSeconds =
           minted.expiresAtSeconds - Math.floor(this.nowMs() / 1000);
         if (remainingSeconds > TOKEN_FRESHNESS_MARGIN_SECONDS) {
+          // A clock that moved backwards during the guard computes a
+          // remaining lifetime beyond the token's whole lifetime; that
+          // reading cannot prove freshness, so it is stale like an
+          // expired token rather than fresh forever.
+          if (remainingSeconds > TOKEN_LIFETIME_SECONDS) continue;
           freshToken = minted.token;
           break;
         }

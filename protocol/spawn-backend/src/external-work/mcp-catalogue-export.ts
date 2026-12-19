@@ -81,6 +81,10 @@ export function composePublishedMcpCatalogue(native: PublishedMcpCatalogue): Pub
   }
   return {
     ...structuredClone(native),
-    tools: [...tools.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    // Ordinal name order: localeCompare would make the published catalogue
+    // bytes depend on the host locale that regenerated them.
+    tools: [...tools.values()].sort((a, b) =>
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+    ),
   };
 }

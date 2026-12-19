@@ -21,11 +21,66 @@ const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COLOR = /^#[0-9A-Fa-f]{6}$/;
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const SECRET = [
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/,
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
+  /\bwhsec_[A-Za-z0-9]{16,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  /\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/,
+  /\bhooks\.slack(?:-gov)?\.com\/services\/T[A-Z0-9]{8,}\/B[A-Z0-9]{8,}\/[A-Za-z0-9]{20,}\b/i,
+  /\b(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/[0-9]{17,20}\/[A-Za-z0-9_-]{50,}\b/i,
+  /\bAIza[0-9A-Za-z_-]{35}/,
+  /\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43,}\b/,
+  /\b\d{8,10}:[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])/,
+  /\bhf_[A-Za-z0-9]{34,}/,
+  /\bgsk_[A-Za-z0-9]{52,}/,
+  /\bglpat-[A-Za-z0-9_-]{20,}/,
+  /\bshpat_[0-9a-fA-F]{32,}/,
+  /\bpypi-[A-Za-z0-9_-]{50,}/,
+  /\bdo[opr]_v1_[0-9a-f]{64,}/,
+  /\bdckr_(?:pat|oat)_[A-Za-z0-9_-]{20,}/,
+  /\bnpm_[A-Za-z0-9]{36}(?![A-Za-z0-9])/,
+  /\blin_api_[A-Za-z0-9]{20,}/,
+  /\bpat[A-Za-z0-9]{14}\.[0-9a-f]{64}/,
+  /\bpscale_(?:tkn|oauth|pw)_[A-Za-z0-9][A-Za-z0-9_=-]{31,}/,
+  /\bPMAK-[0-9a-fA-F]{24}-[0-9a-fA-F]{34}\b/,
+  /\bsbp_[a-z0-9_-]{40}\b/,
+  /\bglsa_[A-Za-z0-9]{32}_[0-9a-fA-F]{8}\b/,
+  /\brzp_(?:live|test)_[A-Za-z0-9]{14}\b/,
+  /\bsntry[su]_[A-Za-z0-9_=-]{40,}/,
+  /\bsq0(?:atp|csp)-[A-Za-z0-9_-]{22,}/,
+  /\bdp\.(?:pt|st(?:\.[a-z0-9_-]{2,35})?|ct|scim|audit|sa|sc)\.[A-Za-z0-9]{40,44}\b/,
+  /\br8_[A-Za-z0-9_-]{37}(?![A-Za-z0-9_-])/,
+  /\bpplx-[A-Za-z0-9]{48}\b/,
+  /\bre_[A-Za-z0-9]{32}\b/,
+  /\bhv[sbr]\.[A-Za-z0-9_-]{24,}/,
+  /\bxai-[A-Za-z0-9]{48,}\b/,
+  /\bHRKU-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/,
+  /\bpul-[0-9a-f]{40}(?![0-9a-f])/,
+  /\bCCIP(?:AT|RJ)_[A-Za-z0-9]{22}_[0-9a-f]{40}(?![0-9a-f])/i,
+  /\bcsk-[A-Za-z0-9]{40,}\b/,
+  /\bpcsk_[A-Za-z0-9_-]{40,}\b/,
+  /\bops_eyJ(?=[A-Za-z0-9_+\/.=-]{100,})[A-Za-z0-9_+\/=-]+(?:\.[A-Za-z0-9_+\/=-]+)*/,
+  /\bfigd_[A-Za-z0-9_-]{40,}\b/,
+  /\bntn_[A-Za-z0-9]{40,}\b/,
+  /\blsv2_(?:pt|sk)_[A-Za-z0-9_]{32,}\b/,
+  /(?<![A-Za-z0-9])rnd_[A-Za-z0-9]{20,}/,
+  /(?<![A-Za-z0-9])tvly-[A-Za-z0-9][A-Za-z0-9_-]{19,}/,
+  /(?<![A-Za-z0-9])NRAK-[A-Za-z0-9]{27,}/,
+  /\bnfp_[A-Za-z0-9]{32,}\b/,
+  /\bgb_pat_[A-Za-z0-9]{20,}/,
+  /\bduffel_(?:live|test)_[A-Za-z0-9_-]{20,}/,
+  /\bshippo_(?:live|test)_[A-Za-z0-9_-]{20,}/,
+  /\bpersona_(?:sandbox|production)_[A-Za-z0-9_-]{20,}/,
+  /\bcreem_(?:test_|live_)?[A-Za-z0-9]{20,}/,
+  /\bloops_ak_[A-Za-z0-9]{48}_[A-Za-z0-9]{6}\b/,
+  /\bory_(?:pat|apikey|wak)_[A-Za-z0-9_-]{20,}/,
+  /\bunkey_[A-Za-z0-9_-]{20,}/,
+  /\bnyk_v[01]_[A-Za-z0-9_-]{20,}/,
+  /\bAPP_USR-\d{9,}-\d{6}-[A-Za-z0-9]{16,}-\d+\b/,
+  /\bIST\.eyJ[A-Za-z0-9_-]{20,}/,
+  /\bmlsn\.[A-Za-z0-9_-]{20,}/,
   // HTTP auth scheme names are case-insensitive (RFC 9110 section 11.1),
   // so a lowercase bearer token is the same credential, and an
   // Authorization Basic value is the credential common.ts noSecrets
@@ -34,6 +89,7 @@ const SECRET = [
   /\bAuthorization["']?\s*:\s*["']?Basic\s+(?!(?:redacted|placeholder|changeme|example)(?![A-Za-z0-9+/=_-]))[A-Za-z0-9+/=_-]{8,}/i,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
+  /\b(?:[A-Za-z0-9]+[_-])?(?:password|passwd|client[_ -]?secret)["']?\s*[:=]\s*(?:["](?!(?:redacted|placeholder|changeme|example)(?:["](?:\s|$|[,}\]])|$))(?:[^"\\]|\\.){8,}["]?|['](?!(?:redacted|placeholder|changeme|example)(?:['](?:\s|$|[,}\]])|$))(?:[^'\\]|\\.){8,}[']?|(?!(?:\[?redacted\]?|<redacted>|placeholder|changeme|example)(?:\s|$|[,}\]]))[^\s"']\S{7,})/i,
   // A bare JWT is the same session credential the Bearer clause above
   // refuses, minus the label (the shape common.ts noSecrets refuses):
   // the header segment of a JSON JOSE header always opens "eyJ" ({"), so
@@ -59,6 +115,16 @@ function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   // Private-use characters need a separately agreed font mapping, which
   // the portable catalogue does not carry.
   if (/\p{Co}/u.test(value)) errors.push(`${at}: no private-use characters`);
+  // Unassigned code points (\p{Cn}) have no glyph of their own in any
+  // block: the reserved holes in Tamil (U+0B80), Cherokee (U+13F6) and
+  // every other block render as the same box or nothing, so names or
+  // descriptions differing only by one collapse to one displayed listing.
+  // One category check covers every block instead of a range list per
+  // block, and follows the runtime's Unicode version as blocks fill in.
+  // Assigned characters keep their existing treatment below: a description
+  // still keeps soft hyphens and mathematical operators, which are not Cn.
+  // Noncharacters are Cn too; they keep their specific error below.
+  if (/\p{Cn}/u.test(value)) errors.push(`${at}: no unassigned code points`);
   // Name and description are catalogue display text, not prose: a control
   // character (NUL, BEL, a newline) has no place in them and can corrupt
   // or spoof the listing they are rendered into. The bidi embedding,
@@ -1141,7 +1207,7 @@ function isCliEntry(entryArg = process.argv[1]) {
   // delimiters, so a bare "?" or "#" still matches the plain module.
   const moduleUrl = new URL(import.meta.url);
   let entryPath = entryArg, entrySuffix = "";
-  if (entryPath.startsWith("file:")) {
+  if (/^file:/i.test(entryPath)) {
     try {
       const url = new URL(entryPath);
       entrySuffix = url.search + url.hash;

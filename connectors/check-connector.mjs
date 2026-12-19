@@ -26,13 +26,14 @@ const REQUIRED_KEYS = [
 const OPTIONAL_KEYS = ['verified_host_version', 'setup_command'];
 const ALLOWED_KEYS = new Set([...REQUIRED_KEYS, ...OPTIONAL_KEYS]);
 const FORBIDDEN_SECRET_PATTERNS = [
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
-  /\bBearer\s+[A-Za-z0-9._-]{8,}/i,
+  /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/,
+  /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/i,
   // An Authorization Basic value is the same credential common.ts
   // noSecrets refuses (exact redacted/placeholder markers still pass).
   /\bAuthorization["']?\s*:\s*["']?Basic\s+(?!(?:redacted|placeholder|changeme|example)(?![A-Za-z0-9+/=_-]))[A-Za-z0-9+/=_-]{8,}/i,
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{12,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
+  /\bwhsec_[A-Za-z0-9]{16,}/,
   /\bgh[pousr]_[A-Za-z0-9]{20,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
   // Same AWS key-ID and api-key assignment shapes mods/check.mjs and
@@ -40,6 +41,60 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
   /client_secret/i,
+  /\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/,
+  /\bhooks\.slack(?:-gov)?\.com\/services\/T[A-Z0-9]{8,}\/B[A-Z0-9]{8,}\/[A-Za-z0-9]{20,}\b/i,
+  /\b(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/[0-9]{17,20}\/[A-Za-z0-9_-]{50,}\b/i,
+  /\bAIza[0-9A-Za-z_-]{35}/,
+  /\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43,}\b/,
+  /\b\d{8,10}:[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])/,
+  /\bhf_[A-Za-z0-9]{34,}/,
+  /\bgsk_[A-Za-z0-9]{52,}/,
+  /\bglpat-[A-Za-z0-9_-]{20,}/,
+  /\bshpat_[0-9a-fA-F]{32,}/,
+  /\bpypi-[A-Za-z0-9_-]{50,}/,
+  /\bdo[opr]_v1_[0-9a-f]{64,}/,
+  /\bdckr_(?:pat|oat)_[A-Za-z0-9_-]{20,}/,
+  /\bnpm_[A-Za-z0-9]{36}(?![A-Za-z0-9])/,
+  /\blin_api_[A-Za-z0-9]{20,}/,
+  /\bpat[A-Za-z0-9]{14}\.[0-9a-f]{64}/,
+  /\bpscale_(?:tkn|oauth|pw)_[A-Za-z0-9][A-Za-z0-9_=-]{31,}/,
+  /\bPMAK-[0-9a-fA-F]{24}-[0-9a-fA-F]{34}\b/,
+  /\bsbp_[a-z0-9_-]{40}\b/,
+  /\bglsa_[A-Za-z0-9]{32}_[0-9a-fA-F]{8}\b/,
+  /\brzp_(?:live|test)_[A-Za-z0-9]{14}\b/,
+  /\bsntry[su]_[A-Za-z0-9_=-]{40,}/,
+  /\bsq0(?:atp|csp)-[A-Za-z0-9_-]{22,}/,
+  /\bdp\.(?:pt|st(?:\.[a-z0-9_-]{2,35})?|ct|scim|audit|sa|sc)\.[A-Za-z0-9]{40,44}\b/,
+  /\br8_[A-Za-z0-9_-]{37}(?![A-Za-z0-9_-])/,
+  /\bpplx-[A-Za-z0-9]{48}\b/,
+  /\bre_[A-Za-z0-9]{32}\b/,
+  /\bhv[sbr]\.[A-Za-z0-9_-]{24,}/,
+  /\bxai-[A-Za-z0-9]{48,}\b/,
+  /\bHRKU-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/,
+  /\bpul-[0-9a-f]{40}(?![0-9a-f])/,
+  /\bCCIP(?:AT|RJ)_[A-Za-z0-9]{22}_[0-9a-f]{40}(?![0-9a-f])/i,
+  /\bcsk-[A-Za-z0-9]{40,}\b/,
+  /\bpcsk_[A-Za-z0-9_-]{40,}\b/,
+  /\bops_eyJ(?=[A-Za-z0-9_+\/.=-]{100,})[A-Za-z0-9_+\/=-]+(?:\.[A-Za-z0-9_+\/=-]+)*/,
+  /\bfigd_[A-Za-z0-9_-]{40,}\b/,
+  /\bntn_[A-Za-z0-9]{40,}\b/,
+  /\blsv2_(?:pt|sk)_[A-Za-z0-9_]{32,}\b/,
+  /(?<![A-Za-z0-9])rnd_[A-Za-z0-9]{20,}/,
+  /(?<![A-Za-z0-9])tvly-[A-Za-z0-9][A-Za-z0-9_-]{19,}/,
+  /(?<![A-Za-z0-9])NRAK-[A-Za-z0-9]{27,}/,
+  /\bnfp_[A-Za-z0-9]{32,}\b/,
+  /\bgb_pat_[A-Za-z0-9]{20,}/,
+  /\bduffel_(?:live|test)_[A-Za-z0-9_-]{20,}/,
+  /\bshippo_(?:live|test)_[A-Za-z0-9_-]{20,}/,
+  /\bpersona_(?:sandbox|production)_[A-Za-z0-9_-]{20,}/,
+  /\bcreem_(?:test_|live_)?[A-Za-z0-9]{20,}/,
+  /\bloops_ak_[A-Za-z0-9]{48}_[A-Za-z0-9]{6}\b/,
+  /\bory_(?:pat|apikey|wak)_[A-Za-z0-9_-]{20,}/,
+  /\bunkey_[A-Za-z0-9_-]{20,}/,
+  /\bnyk_v[01]_[A-Za-z0-9_-]{20,}/,
+  /\bAPP_USR-\d{9,}-\d{6}-[A-Za-z0-9]{16,}-\d+\b/,
+  /\bIST\.eyJ[A-Za-z0-9_-]{20,}/,
+  /\bmlsn\.[A-Za-z0-9_-]{20,}/,
 ];
 
 function isPlainObject(v) {
@@ -342,7 +397,8 @@ function isTranslatedNonPublicIpv4(host) {
     isSpecialUseIpv4(first, second, low >> 8, low & 0xff);
 }
 
-// An ISATAP interface identifier (0000:5efe:a.b.c.d, RFC 5214) embeds its
+// An ISATAP interface identifier (0000:5efe:a.b.c.d or 0200:5efe:a.b.c.d
+// with the u-bit set, RFC 5214) embeds its
 // IPv4 address in the last 32 bits under any unicast prefix, so a global
 // prefix does not make the address public when the embedded address is
 // not: [2001:4860::5efe:7f00:1] names 127.0.0.1 through an ISATAP router,
@@ -369,7 +425,7 @@ function isIsatapEmbeddedNonPublicIpv4(host) {
     parts = [...headParts, ...Array(missing).fill('0'), ...tailParts];
   }
   const n = parts.map((h) => Number.parseInt(h, 16));
-  if (n[4] !== 0 || n[5] !== 0x5efe) return false;
+  if ((n[4] & 0xfdff) !== 0 || n[5] !== 0x5efe) return false;
   const first = n[6] >> 8, second = n[6] & 0xff;
   return first === 0 || first === 127 || isPrivateIpv4(first, second) ||
     isSpecialUseIpv4(first, second, n[7] >> 8, n[7] & 0xff);

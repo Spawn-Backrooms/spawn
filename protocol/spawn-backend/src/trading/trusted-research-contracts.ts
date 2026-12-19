@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasVisibleLabel } from "../common";
 
 export const TRUSTED_RESEARCH_LIMITS = Object.freeze({
   stored_bytes: 64 * 1024 * 1024, records: 4096, record_bytes: 8192,
@@ -8,18 +9,12 @@ export const TRUSTED_RESEARCH_LIMITS = Object.freeze({
 });
 export const researchId = z.string().regex(/^[A-Za-z0-9_.:-]{1,160}$/);
 export const researchHash = z.string().regex(/^sha256:[a-f0-9]{64}$/);
-// Semantic text and source gaps/exclusions must contain visible
-// characters: a value of only blank rendering (zero-width, Braille
-// blank, NEL, control or format controls) names no observation, gap or
-// exclusion while rendering as an empty entry.
-const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const visibleText = (max: number) =>
   z
     .string()
     .max(max)
     .refine(
-      (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+      hasVisibleLabel,
       "Must contain visible text",
     );
 export const researchClock = z.number().int().nonnegative().max(8_640_000_000_000_000);
@@ -208,7 +203,9 @@ export const researchDatasetSchema = z.object({
     (v.seal_at_ms !== null && v.manifest_hash !== null)) &&
   v.intervals[1].start_ms >= v.intervals[0].end_ms &&
   v.intervals[2].start_ms >= v.intervals[1].end_ms &&
-  new Set(v.source_event_ids).size === v.source_event_ids.length,
+  new Set(v.source_event_ids).size === v.source_event_ids.length &&
+  // The evaluation kernel consumes each listed record once.
+  v.partitions.every(p => new Set(p.record_hashes).size === p.record_hashes.length),
   "Dataset partitions must be train, calibration, final with distinct assets");
 export type ResearchDataset = z.infer<typeof researchDatasetSchema>;
 export type ResearchDatasetSelector = Pick<ResearchDataset, "id" | "state" | "manifest_hash" | "qualification" | "reason">;

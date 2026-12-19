@@ -331,6 +331,14 @@ def assert_public_addresses(addresses: list[str]) -> None:
                 isinstance(address, ipaddress.IPv4Address)
                 and int(address) >> 8 == 0xC05863
             )
+            # ORCHIDv2 2001:20::/28 (RFC 7343) is non-routable identifier
+            # space, yet ipaddress reports it as global and neither
+            # private nor reserved, like 3fff::/20 above; it never names
+            # a public import host.
+            or (
+                isinstance(address, ipaddress.IPv6Address)
+                and int(address) >> 100 == 0x2001002
+            )
             or address.is_private
             or address.is_unspecified
         ):
@@ -565,6 +573,11 @@ def windows_from_transcript(
 
     This is not a virality score. OpenShorts still supplies the transcript.
     """
+    if max_clips <= 0:
+        # A non-positive cap asks for no clips. Without this the final
+        # clips[:max_clips] slice turns a negative cap into "all but the
+        # last N", returning clips the caller capped away.
+        return []
     clips: list[dict] = []
     start = None
     last_end = None
@@ -576,6 +589,19 @@ def windows_from_transcript(
     # next window starts there instead of re-suggesting covered speech
     # in an overlapping clip.
     covered_until = 0
+    # Grouping below is a single chronological pass: a segment listed after
+    # a later burst would otherwise be folded into that burst's window (its
+    # text captioned over speech it does not belong to) and its own range
+    # never suggested. Sort by the same start/end the loop reads, keeping
+    # malformed entries last for the loop's existing skip rules.
+    def segment_order(segment: object) -> tuple[int, int, int]:
+        if not isinstance(segment, dict):
+            return (1, 0, 0)
+        try:
+            return (0, int(segment.get("start_ms")), int(segment.get("end_ms")))
+        except (TypeError, ValueError, OverflowError):
+            return (1, 0, 0)
+    ordered = sorted(segments, key=segment_order)
     def append_usable(window_start: int, speech_end: int) -> None:
         nonlocal covered_until
         clip = _window(window_start, speech_end, texts, duration_ms)
@@ -583,7 +609,7 @@ def windows_from_transcript(
             clips.append(clip)
             covered_until = clip["out_ms"]
 
-    for segment in _split_long_segments(segments, duration_ms):
+    for segment in _split_long_segments(ordered, duration_ms):
         # A transcript can carry a null/string entry among valid segments.
         # Skip it instead of aborting planning with AttributeError.
         if not isinstance(segment, dict):
