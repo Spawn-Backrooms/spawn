@@ -133,6 +133,10 @@ export function indexFixtureInput(
       quote,
       {
         ...quote,
+        // Its own amount context, not the first quote's: the spread alone
+        // shared the nested object, so writing through one quote's context
+        // silently rewrote the other quote's units too.
+        amount_context: copy(quote.amount_context),
         quote_id: quote.quote_id + "_observed",
         observed_at_ms:
           spec.at + state.strategy.definition.simulation_latency_ms,
