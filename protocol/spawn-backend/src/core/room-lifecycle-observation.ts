@@ -56,7 +56,23 @@ export function readOwnedPrivateRoom(
     id,
   );
   assert(row, "ROOM_NOT_OWNER", 403);
-  const room = JSON.parse(row.body) as RoomWorkspace & {
+  // A corrupt retained body cannot establish that this is the owner's
+  // private room: JSON.parse threw a raw SyntaxError (and a body parsing
+  // to null crashed on .visibility) instead of the typed refusal every
+  // other ownership mismatch gets. Fail closed like the capability
+  // companion reader does for its retained body.
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(row.body);
+  } catch {
+    parsed = null;
+  }
+  assert(
+    parsed !== null && typeof parsed === "object" && !Array.isArray(parsed),
+    "ROOM_NOT_OWNER",
+    403,
+  );
+  const room = parsed as RoomWorkspace & {
     is_canonical_platform_room?: boolean;
   };
   const seeded =
