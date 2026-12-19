@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
+  linkSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -53,6 +54,30 @@ test('all published connector manifests and template validate against the live M
   const ids = new Set(report.connectors.map((c) => c.host_id));
   for (const expected of ['claude', 'codex', 'cursor', 'grok-bot', 'hermes', 'openai', 'example-agent']) {
     assert.ok(ids.has(expected), `missing manifest for ${expected}`);
+  }
+});
+
+test('the checker runs through a hard-linked script', () => {
+  // A hard link is the same file under a second name with a distinct real
+  // path, so the real-path-only entry fallback (Node 24.0/24.1, no
+  // import.meta.main) silently skipped main() and exited 0 unvalidated.
+  // The link sits beside the script so its relative contract and manifest
+  // discovery resolve exactly as the direct run's do.
+  const link = fileURLToPath(new URL('./hardlinked-check-connector.mjs', import.meta.url));
+  let entry = link;
+  try {
+    linkSync(CLI_PATH, link);
+  } catch (error) {
+    if (error?.code !== 'EXDEV') throw error;
+    entry = CLI_PATH; // a hard link cannot cross filesystems
+  }
+  try {
+    const stdout = execFileSync(process.execPath, [entry, '--all'], { encoding: 'utf8' });
+    const report = JSON.parse(stdout);
+    assert.equal(report.status, 'ok');
+    assert.ok(report.count >= 6);
+  } finally {
+    if (entry === link) rmSync(link, { force: true });
   }
 });
 
