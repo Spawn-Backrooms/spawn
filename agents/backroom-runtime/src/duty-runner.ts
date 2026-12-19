@@ -151,6 +151,30 @@ function validateStageGraph(stages: readonly DutyStage[]): void {
   }
 }
 
+// The verification predicate names the stages that must pass. A required id
+// that no stage carries can never pass, so the duty would run every provider
+// effect and only then report failed; with no native stages the predicate is
+// replaced by the custodian stage, so a required id there would be silently
+// ignored and the duty could complete without the stage it demands. Refuse
+// both shapes before the lifecycle fence or any provider effect, like the
+// stage graph above. Published manifests follow this: required_stage_ids is
+// empty exactly when native_stages is empty.
+function validateRequiredStages(
+  manifest: BackroomManifest,
+  requiredStageIds: readonly string[],
+  stages: readonly DutyStage[],
+): void {
+  const stageIds = new Set(stages.map((stage) => stage.id));
+  const invalid = manifest.native_stages.length === 0
+    ? requiredStageIds.length > 0
+    : requiredStageIds.length === 0 ||
+      new Set(requiredStageIds).size !== requiredStageIds.length ||
+      requiredStageIds.some((id) => !stageIds.has(id));
+  if (invalid) {
+    throw new DutyRuntimeError('DUTY_STAGE_GRAPH_INVALID', 422);
+  }
+}
+
 function validateNonEmptyInput(value: string): string {
   // \S alone admits a brief, materials note or request id made only of
   // blank-rendering characters (zero-width/format controls, the braille
@@ -404,6 +428,7 @@ export async function executeBackroomDuty(
   await verifyManifestDigest(manifest);
   const stages = resolveEffectiveStages(manifest);
   validateStageGraph(stages);
+  validateRequiredStages(manifest, service.verification_predicate.required_stage_ids, stages);
   const initialLease = await options.lifecycleFence.assertRunning(runtimeRoomId, expectedLease);
 
   const stageReceipts: DutyStageReceipt[] = [];
