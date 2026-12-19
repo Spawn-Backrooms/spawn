@@ -51,14 +51,19 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  requireCondition(input!==null&&typeof input==='object'&&!Array.isArray(input),'UNKNOWN_ASSOCIATION_FIELD');
  const inputSnapshot=cloneStructured(input,'UNKNOWN_ASSOCIATION_FIELD');
  onlyFields(inputSnapshot,['economy_id','agent_id','owner_id','launch_intent_id'],'UNKNOWN_ASSOCIATION_FIELD');
- for(const field of ['economy_id','agent_id','owner_id','launch_intent_id'] as const)validateText(inputSnapshot[field],160,'INVALID_ECONOMY_ID');
+ // The mixed-Devanagari rule is new-writes only: an exact retry of a binding
+ // stored before it (or changed data conflicting with one) keeps the text
+ // checks its writer applied, so waive only that rule here and re-apply it
+ // below once the registration is known to admit a new binding. Every other
+ // check still applies exactly as before.
+ for(const field of ['economy_id','agent_id','owner_id','launch_intent_id'] as const)validateText(inputSnapshot[field],160,'INVALID_ECONOMY_ID',{devanagariLetter:'stored'});
  requireCondition(launch!==null&&typeof launch==='object'&&!Array.isArray(launch),'INVALID_LAUNCH_RECEIPT');
  const launchSnapshot=cloneStructured(launch,'INVALID_LAUNCH_RECEIPT');
  requireCondition(launchSnapshot.status==='finalized','UNFINALIZED_LAUNCH');requireCondition(inputSnapshot.launch_intent_id===launchSnapshot.intent_id,'LAUNCH_INTENT_MISMATCH');
  requireCondition(Number.isSafeInteger(launchSnapshot.slot)&&launchSnapshot.slot>=0,'INVALID_LAUNCH_SLOT');publicKey(launchSnapshot.mint_address);publicKey(launchSnapshot.creator_public_key);
  requireCondition(['mainnet-beta','devnet'].includes(launchSnapshot.network),'INVALID_LAUNCH_RECEIPT');
- validateText(launchSnapshot.genesis_hash,160,'INVALID_LAUNCH_RECEIPT');
- validateText(launchSnapshot.transaction_signature,160,'INVALID_LAUNCH_RECEIPT');
+ validateText(launchSnapshot.genesis_hash,160,'INVALID_LAUNCH_RECEIPT',{devanagariLetter:'stored'});
+ validateText(launchSnapshot.transaction_signature,160,'INVALID_LAUNCH_RECEIPT',{devanagariLetter:'stored'});
  const binding:EconomyBinding={economy_id:inputSnapshot.economy_id,agent_id:inputSnapshot.agent_id,owner_id:inputSnapshot.owner_id,launch_intent_id:inputSnapshot.launch_intent_id,network:launchSnapshot.network,genesis_hash:launchSnapshot.genesis_hash,mint_address:launchSnapshot.mint_address,creator_public_key:launchSnapshot.creator_public_key,launch_signature:launchSnapshot.transaction_signature,launch_slot:launchSnapshot.slot};
  const conflictIndices:number[]=[];
  for(let i=0;i<existingSnapshot.length;i++){
@@ -73,6 +78,11 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
   if(desc&&'value' in desc&&desc.enumerable&&desc.value!==null&&typeof desc.value==='object'&&isDeeplyFrozen(desc.value)&&canonicalJson(desc.value)===canonicalJson(binding))return desc.value as Readonly<EconomyBinding>;
   return frozen(conflict);
  }
+ // No stored binding conflicts, so this admits a new one: the
+ // mixed-Devanagari rule applies to its ids and receipt text in full.
+ for(const field of ['economy_id','agent_id','owner_id','launch_intent_id'] as const)validateText(inputSnapshot[field],160,'INVALID_ECONOMY_ID');
+ validateText(launchSnapshot.genesis_hash,160,'INVALID_LAUNCH_RECEIPT');
+ validateText(launchSnapshot.transaction_signature,160,'INVALID_LAUNCH_RECEIPT');
  return frozen(binding);
 }
 export function validateRecipients(recipients:readonly FeeRecipient[],expectedTotal?:number):void {
@@ -212,7 +222,11 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
  requireCondition(proposal!==null&&typeof proposal==='object'&&!Array.isArray(proposal),'UNKNOWN_PROPOSAL_FIELD');
  const proposalSnapshot=cloneStructured(proposal,'UNKNOWN_PROPOSAL_FIELD');
  onlyFields(proposalSnapshot,['proposal_id','agent_id','owner_id','economy_id','policy_version','action','requested_lamports','reason'],'UNKNOWN_PROPOSAL_FIELD');
- validateText(proposalSnapshot.proposal_id,160,'INVALID_PROPOSAL_ID');validateText(proposalSnapshot.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(proposalSnapshot.requested_lamports);
+ // Re-evaluating a proposal already in the audit log keeps the text checks
+ // its writer applied: waive only the mixed-Devanagari rule for a stored
+ // proposal_id, so an exact retry returns its verdict and changed data
+ // reaches the PROPOSAL_CONFLICT check below. A new proposal_id is strict.
+ validateText(proposalSnapshot.proposal_id,160,'INVALID_PROPOSAL_ID',{devanagariLetter:auditSnapshot.some(item=>item.proposal?.proposal_id===proposalSnapshot.proposal_id)?'stored':'refuse'});validateText(proposalSnapshot.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(proposalSnapshot.requested_lamports);
  let reason=policyBlockReason(bindingSnapshot,normalizedPolicy);
  if(!reason&&(proposalSnapshot.economy_id!==bindingSnapshot.economy_id||proposalSnapshot.agent_id!==bindingSnapshot.agent_id||proposalSnapshot.owner_id!==bindingSnapshot.owner_id))reason='PROPOSAL_IDENTITY_MISMATCH';
  if(!reason&&proposalSnapshot.policy_version!==normalizedPolicy.version)reason='POLICY_VERSION_MISMATCH';
@@ -270,9 +284,11 @@ export function recordEconomyProposal(audit:readonly EvaluatedEconomyProposal[],
  if(isStoredEntry(auditSnapshot,itemSnapshot))return alreadyFrozenAudit?audit:frozen(auditSnapshot);
  validateText(itemSnapshot.reason,160,'INVALID_EVALUATED_PROPOSAL');
  // agent_id, owner_id and economy_id are copies of the stored binding ids, which a binding
- // written before #1048 may hold with U+200B/U+2060/U+FEFF; proposal_id, action and both reasons stay strict.
+ // written before #1048 may hold with U+200B/U+2060/U+FEFF; action and both reasons stay strict,
+ // and proposal_id stays strict unless it names a stored entry, whose changed data must reach
+ // the PROPOSAL_CONFLICT check below under the text checks its writer applied.
  onlyFields(itemSnapshot.proposal,['proposal_id','agent_id','owner_id','economy_id','policy_version','action','requested_lamports','reason'],'UNKNOWN_PROPOSAL_FIELD');
- validateText(itemSnapshot.proposal.proposal_id,160,'INVALID_PROPOSAL_ID');validateText(itemSnapshot.proposal.agent_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});validateText(itemSnapshot.proposal.owner_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});validateText(itemSnapshot.proposal.economy_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});requireCondition(Number.isSafeInteger(itemSnapshot.proposal.policy_version)&&itemSnapshot.proposal.policy_version>0,'INVALID_EVALUATED_PROPOSAL');validateText(itemSnapshot.proposal.action,160,'INVALID_EVALUATED_PROPOSAL');validateText(itemSnapshot.proposal.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(itemSnapshot.proposal.requested_lamports);
+ validateText(itemSnapshot.proposal.proposal_id,160,'INVALID_PROPOSAL_ID',{devanagariLetter:auditSnapshot.some(entry=>entry.proposal?.proposal_id===itemSnapshot.proposal.proposal_id)?'stored':'refuse'});validateText(itemSnapshot.proposal.agent_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});validateText(itemSnapshot.proposal.owner_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});validateText(itemSnapshot.proposal.economy_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});requireCondition(Number.isSafeInteger(itemSnapshot.proposal.policy_version)&&itemSnapshot.proposal.policy_version>0,'INVALID_EVALUATED_PROPOSAL');validateText(itemSnapshot.proposal.action,160,'INVALID_EVALUATED_PROPOSAL');validateText(itemSnapshot.proposal.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(itemSnapshot.proposal.requested_lamports);
  if(itemSnapshot.status==='eligible_human_review'){
   requireCondition(!isBlockReason(itemSnapshot.reason),'INVALID_EVALUATED_PROPOSAL');
   requireCondition(actions.includes(itemSnapshot.proposal.action),'INVALID_EVALUATED_PROPOSAL');
