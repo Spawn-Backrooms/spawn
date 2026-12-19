@@ -246,6 +246,7 @@ export async function inspectPilotPackage(manifestPath, { now = Date.now() } = {
       scope, evidence, now, manifest.evidence_kind)) gaps.add(gap);
     if (operators.length !== ROLES.length) gaps.add('participation_consent_subjects_missing');
     const uniqueEvents = new Set();
+    const eventTimes = new Map();
     const seen = new Set();
     for (const ref of journey.records) {
       const record = evidence(ref, 'observation').parsed;
@@ -265,10 +266,27 @@ export async function inspectPilotPackage(manifestPath, { now = Date.now() } = {
       seen.add(replay);
       counts[record.event]++;
       uniqueEvents.add(record.event);
+      eventTimes.set(record.event, [...(eventTimes.get(record.event) ?? []), record.observed_at_ms]);
     }
     if (uniqueEvents.has('released') && uniqueEvents.has('refunded')) gaps.add('reported_terminal_outcomes_conflict');
     if (uniqueEvents.has('referral_paid') && !uniqueEvents.has('referral_attribution')) gaps.add('referral_attribution_record_missing');
-    const reportedReviewedPaid = ['funded', 'reviewed_delivery', 'released'].every(event => uniqueEvents.has(event)) && !uniqueEvents.has('refunded');
+    // Event presence alone is not a lifecycle: a release observed before
+    // the funding and review it supposedly concludes (or a referral paid
+    // before its attribution) cannot be the reviewed paid order the
+    // metrics report. Equal timestamps stay valid (one observation batch
+    // can stamp the whole chain), and with repeated events any one
+    // in-order chain counts.
+    const times = event => eventTimes.get(event) ?? [];
+    const reviewedPaidChain = times('funded').some(funded =>
+      times('reviewed_delivery').some(reviewed => funded <= reviewed &&
+        times('released').some(released => reviewed <= released)));
+    if (['funded', 'reviewed_delivery', 'released'].every(event => uniqueEvents.has(event)) && !reviewedPaidChain)
+      gaps.add('observation_chronology_conflict');
+    if (uniqueEvents.has('referral_attribution') && uniqueEvents.has('referral_paid') &&
+        !times('referral_attribution').some(attributed =>
+          times('referral_paid').some(paid => attributed <= paid)))
+      gaps.add('observation_chronology_conflict');
+    const reportedReviewedPaid = reviewedPaidChain && !uniqueEvents.has('refunded');
     if (reportedReviewedPaid && participants.buyer.operator_ref !== null && service.service_id !== null && service.revision !== null) {
       const group = canonical([participants.buyer.operator_ref, service.service_id, service.revision]);
       repeatGroups.set(group, (repeatGroups.get(group) ?? 0) + 1);

@@ -459,3 +459,20 @@ test('a pilot manifest with duplicate JSON keys is refused', async t => {
   await writeFile(data.manifestPath, raw);
   await assert.rejects(inspectPilotPackage(data.manifestPath, { now: NOW }), /invalid_json/);
 });
+
+test('a release observed before funding and review is not a reviewed paid order', async t => {
+  const data = await fixture(t, { events: ['funded', 'reviewed_delivery', 'released'] });
+  await data.change('funded-observation-0', { observed_at_ms: 800 });
+  await data.change('released-observation-0', { observed_at_ms: 700 });
+  const report = await data.inspect();
+  assert(report.journeys[0].record_gaps.includes('observation_chronology_conflict'));
+  assert.equal(report.journeys[0].reported_reviewed_paid_order, false);
+  assert.equal(report.reported_metrics.reviewed_paid_orders, 0);
+  assert.equal(report.status, 'incomplete_unverified');
+
+  const referral = await fixture(t, { events: ['referral_attribution', 'referral_paid'] });
+  await referral.change('referral_attribution-observation-0', { observed_at_ms: 800 });
+  await referral.change('referral_paid-observation-0', { observed_at_ms: 700 });
+  const referralReport = await referral.inspect();
+  assert(referralReport.journeys[0].record_gaps.includes('observation_chronology_conflict'));
+});
