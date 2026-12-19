@@ -99,24 +99,32 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
     native_decimals: z.number().int().min(0).max(18), native_price_basis: z.literal("currency_per_raw_unit"),
     native_price: positiveResearchRatioSchema, spread_bps: z.number().int().min(0).max(10000),
     impact_bps: z.number().int().min(0).max(10000), execution_available: z.boolean(),
-    // The kernel charges exactly one cost per kind and refuses any
-    // other set; a missing or repeated kind is unusable in serialized
-    // form, however the record is later read.
+    // Retained records accepted under earlier rules may carry an
+    // incomplete or repeated cost set; the kernel reports those
+    // incomparable at evaluation. Ingestion (below) is stricter.
     costs: z.array(z.object({ kind: z.enum(["data", "model", "operating", "failed_attempt"]),
       asset_id: researchId, amount_raw: z.string().regex(/^[0-9]{1,30}$/),
-      price_per_raw_unit: positiveResearchRatioSchema, currency: researchId }).strict()).length(4)
-      .refine(costs => new Set(costs.map(cost => cost.kind)).size === 4),
+      price_per_raw_unit: positiveResearchRatioSchema, currency: researchId }).strict()).max(4),
   }).strict(),
   z.object({ kind: z.literal("gap"), interval: researchIntervalSchema, reason: researchId }).strict(),
 ]);
 export type ResearchPayload = z.infer<typeof researchPayloadSchema>;
+// Ingestion requires exactly one cost per kind: the kernel charges one
+// of each and refuses any other set, so a missing or repeated kind is
+// unusable in serialized form. Retained readers stay on the payload
+// schema above so previously accepted records remain readable and the
+// evaluator, not the parser, reports their costs incomparable.
+export const researchIngestionPayloadSchema = researchPayloadSchema.refine(
+  payload => payload.kind !== "execution" ||
+    (payload.costs.length === 4 &&
+      new Set(payload.costs.map(cost => cost.kind)).size === 4));
 export const researchWireRecordSchema = z.object({
   id: researchId, lineage: researchId, revision: z.number().int().min(1).max(128), parent_id: researchId.nullable(),
   source_event_id: researchId, source_id: researchId, clocks: z.object({
     event_at_ms: researchClock, asserted_first_seen_at_ms: researchClock.nullable(),
     historical_first_available_at_ms: researchClock.nullable(), available_at_ms: researchClock.nullable(),
     effective_from_ms: researchClock, expires_at_ms: researchClock,
-  }).strict(), payload: researchPayloadSchema,
+  }).strict(), payload: researchIngestionPayloadSchema,
 }).strict().refine(v => {
   // The wire clocks are the researchClocksSchema fields without its
   // causal refine: a record available before it was first available, or
