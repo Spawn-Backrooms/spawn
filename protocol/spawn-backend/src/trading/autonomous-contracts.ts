@@ -65,6 +65,9 @@ export const autonomousMarketSchema = z
     (v) =>
       v.base_asset.asset_id !== v.quote_asset.asset_id &&
       v.base_asset.chain === v.quote_asset.chain &&
+      // A mint account cannot also be the program that owns the other leg.
+      v.base_asset.mint !== v.quote_asset.token_program &&
+      v.quote_asset.mint !== v.base_asset.token_program &&
       v.version_hash ===
         hash({
           market_id: v.market_id,
