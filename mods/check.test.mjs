@@ -236,6 +236,48 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects Telugu characters mixed into the name, keeps wholly Telugu words", () => {
+  for (const form of ["Neon\u{C15} Karaoke", "\u{C15}on Karaoke", "Neo\u{C15} Karaoke", "Neon\u{C05} Karaoke", "Neon\u{C61} Karaoke", "Café\u{C15} Neon", "Neon\u0301\u{C15} Karaoke", "Neon\u200d\u{C06} Karaoke", "東京\u{C15} Neon", "Москва\u{C15} Neon", "αβ\u{C15} Neon", "ねおん\u{C15} Neon", "Neon \u{C15}araoke", "\u{C05}Neon Karaoke", "Karaoke\u{C61}", "\u{C06}Neon Karaoke", "Neon\u{C06} Karaoke", "Neon \u{C06}araoke", "Neon\u{C58} Karaoke", "Neon\u{C3D} Karaoke", "Neon\u{C15}\u{C06} Karaoke", "Neon\u200e\u{C15} Karaoke", "Neon\u200f\u{C15} Karaoke", "Neon\u061c\u{C15} Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Telugu character mixed into a print name")),
+      `expected a telugu-character error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{C15}\u{C16}\u{C17} Neon", "\u{C2A}\u{C2C}\u{C2E} Neon", "\u{C60}\u{C61} Neon", "\u{C15} Neon", "Neon \u{C15}\u{C16}\u{C17}", "\u{C15}\u{C16}\u{C17} Neon \u{C2A}\u{C2C}\u{C2E}", "Neon-\u{C15} Karaoke", "Room 4\u{C15} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{C15}\u{C16}\u{C17}, Neon", "\u{C36}\u{C37}\u{C38} Neon", "Neon \u{C61}", "\u{C05}\u{C06} Neon", "\u{C2A}\u{C2C}\u{C2E} \u{C15}\u{C16}\u{C17} Neon", "Neon \u{C2A}\u{C2C}\u{C2E}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Telugu character
+  // (58) in a Latin or Han word is refused, and
+  // every character inside a wholly Telugu word
+  // keeps passing.
+  const ranges = [[0xC05,0xC0C],[0xC0E,0xC10],[0xC12,0xC28],[0xC2A,0xC39],[0xC3D,0xC3D],[0xC58,0xC5A],[0xC5C,0xC5D],[0xC60,0xC61]];
+  let family = 0;
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      family++;
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u{C05}" + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+  assert.equal(family, 58);
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
