@@ -47,7 +47,11 @@ export const privateAgentReceiptSchema = v.strictObject({
   result_ref: digest,
 });
 export async function parsePrivateAgentBinding(value: unknown) {
-  const binding = v.parse(bindingSchema, value),
+  // A schema-invalid binding is a binding-changed condition like the hash
+  // check below, as in parseResearchBinding; do not leak the raw ValiError.
+  const parsed = v.safeParse(bindingSchema, value);
+  requireCondition(parsed.success, 'PRIVATE_ROOM_RUNTIME_BINDING_CHANGED');
+  const binding = parsed.output,
     { binding_hash, ...payload } = binding;
   requireCondition(
     binding.conversation_id === privateAgentConversation(binding.selector) &&
