@@ -25,6 +25,7 @@ const SECRET = [
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
   /\bwhsec_[A-Za-z0-9]{16,}/,
+  /\bv[1-4]\.(?:local|public)\.[A-Za-z0-9_-]{40,}(?:\.[A-Za-z0-9_-]{4,})?/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
   /\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/,
