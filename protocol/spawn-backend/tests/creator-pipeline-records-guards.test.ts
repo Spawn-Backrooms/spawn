@@ -246,6 +246,50 @@ describe("creator-pipeline-records guards", () => {
     }
   });
 
+  it("refuses to archive a body that is not the stored body", () => {
+    const { db, sql } = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(sql, scope);
+      const stored = { proposal_id: "p1", text: "stored version", amount: 100 };
+      records.put("proposal", "room-1", "p1", stored);
+
+      // A body never stored under this slot must not become the record's
+      // archived history, and the live record stays intact.
+      expect(() =>
+        records.archive(
+          "proposal",
+          "room-1",
+          "p1",
+          { proposal_id: "p1", text: "never stored", amount: 999999 },
+          "2026-12-02T00:00:00.000Z",
+        ),
+      ).toThrow(expect.objectContaining({ code: "CREATOR_RECORD_CHANGED", status: 409 }));
+      expect(records.read<typeof stored>("proposal", "room-1", "p1")).toEqual(stored);
+
+      // A stale snapshot taken before a newer put() must not destroy the
+      // newer stored body either.
+      const snapshot = records.read<typeof stored>("proposal", "room-1", "p1");
+      const newer = { proposal_id: "p1", text: "newer version", amount: 200 };
+      records.put("proposal", "room-1", "p1", newer);
+      expect(() =>
+        records.archive("proposal", "room-1", "p1", snapshot, "2026-12-02T00:00:00.000Z"),
+      ).toThrow(expect.objectContaining({ code: "CREATOR_RECORD_CHANGED", status: 409 }));
+      expect(records.read<typeof stored>("proposal", "room-1", "p1")).toEqual(newer);
+
+      // The stored body itself still archives, in any key order.
+      records.archive(
+        "proposal",
+        "room-1",
+        "p1",
+        { amount: 200, text: "newer version", proposal_id: "p1" },
+        "2026-12-02T00:00:00.000Z",
+      );
+      expect(records.read<typeof stored>("proposal", "room-1", "p1")).toEqual(newer);
+    } finally {
+      db.close();
+    }
+  });
+
   it("keeps the existing run guard: a never-stored run still fails scope conflict", () => {
     const { db, sql } = makeDb();
     try {
@@ -387,17 +431,20 @@ describe("creator-pipeline-records guards", () => {
       });
 
       // Archiving a fluctuating getter object must also serialize once and remain readable.
+      // Archive moves the stored body, so the getter's first read reproduces
+      // it; a second serialization would read "second", fail the stored-body
+      // hash check, and throw instead of archiving.
       let archReads = 0;
       const archFluctuating = {
         get title() {
           archReads++;
-          return archReads === 1 ? "archived-first" : "archived-second";
+          return archReads === 1 ? "first" : "second";
         },
       };
       records.archive("proposal", "room-1", "p-getter", archFluctuating, "2026-12-02T00:00:00.000Z");
       expect(archReads).toBe(1);
       expect(records.read<{ title: string }>("proposal", "room-1", "p-getter")).toEqual({
-        title: "archived-first",
+        title: "first",
       });
 
       // A toJSON() payload that swaps run_id or empties pipeline_id must not bypass run validation.

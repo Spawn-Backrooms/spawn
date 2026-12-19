@@ -535,9 +535,9 @@ export class CreatorPipelineRecords {
     // archive row that read() would later return as if it had been stored.
     // Runs already prove existence through the run-index check above; this
     // covers proposal and planning_goal, which have no index.
-    const live = rows<{ id: string }>(
+    const live = rows<{ id: string; body_hash: string }>(
       this.sql,
-      "SELECT id FROM creator_records WHERE kind=? AND id=? AND owner=? AND project=? AND room=?",
+      "SELECT id,body_hash FROM creator_records WHERE kind=? AND id=? AND owner=? AND project=? AND room=?",
       kind,
       id,
       this.scope.owner_id,
@@ -556,6 +556,18 @@ export class CreatorPipelineRecords {
         409,
       );
     }
+    // Archive moves the stored record, so the body it writes must be that
+    // record's body: a different one (a stale snapshot taken before a newer
+    // put(), or a body never stored under this slot) would delete the live
+    // row and leave read() returning a history that was never stored,
+    // destroying the newer stored body with it. The canonical hash makes
+    // the comparison semantic, so key order and number spelling in the
+    // caller's copy do not matter.
+    assert(
+      bodyHash === live.body_hash,
+      "CREATOR_RECORD_CHANGED",
+      409,
+    );
     assert(
       Number.isSafeInteger(retainedEvidenceBytes) && retainedEvidenceBytes >= 0,
       "CREATOR_ARCHIVE_CAPACITY",
