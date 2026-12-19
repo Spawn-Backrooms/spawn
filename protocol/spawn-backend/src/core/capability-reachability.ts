@@ -268,10 +268,15 @@ function lineage(
 function inbox(sql: SqlLike, target: ReceiverPin, cursor: number) {
   const generation = admitted(sql, target);
   assert(generation !== null, "CAPABILITY_ADMISSION_DENIED", 403);
+  // The cursor is the last delivered sequence, not an offset into the
+  // current generation: reconfiguring admission starts a new generation,
+  // and an offset cursor carried across that boundary would skip the
+  // first page of the new generation's inquiries. Sequences only grow,
+  // so resuming after the last seen one cannot skip or repeat a message.
   const records = table(sql, "capability_inbox")
-    ? rows<{ message: string }>(
+    ? rows<{ sequence: number; message: string }>(
         sql,
-        "SELECT message FROM capability_inbox WHERE receiver=? AND destination=? AND generation=? ORDER BY sequence LIMIT 21 OFFSET ?",
+        "SELECT sequence,message FROM capability_inbox WHERE receiver=? AND destination=? AND generation=? AND sequence>? ORDER BY sequence LIMIT 21",
         target.scope,
         target.room_id,
         generation,
@@ -280,7 +285,7 @@ function inbox(sql: SqlLike, target: ReceiverPin, cursor: number) {
     : [];
   return {
     items: records.slice(0, 20).map((x) => JSON.parse(x.message)),
-    next_cursor: records.length > 20 ? String(cursor + 20) : null,
+    next_cursor: records.length > 20 ? String(records[19].sequence) : null,
   };
 }
 
