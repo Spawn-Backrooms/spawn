@@ -296,6 +296,7 @@ test("rejects consolidated provider secret patterns without false positives on p
     `dop_v1_${"0123456789abcdef".repeat(4)}`,
     `AIza${"a1-_".repeat(8)}abc`,
     `xoxb-123456-${"abcd".repeat(3)}`,
+    `oy2${'a1b2c3d4e5'.repeat(4)}a1b`,
   ];
   for (const s of secrets) {
     const m = structuredClone(validStyle);
