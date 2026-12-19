@@ -298,9 +298,76 @@ function checkIdentifierOperators(errors, where, value) {
 // two rooms would pass the uniqueness rule under one rendered name. Same
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
+// The Sinhala letters -- the script of
+// Sinhala, 59 letters (U+0D85-U+0D96,
+// U+0D9A-U+0DB1, U+0DB3-U+0DBB, U+0DBD
+// and U+0DC0-U+0DC6), all Lo -- while
+// no letter in the family NFKC-folds
+// onto the Latin spelling. A word
+// written wholly in Sinhala letters
+// keeps its use
+// (\u{D9A}\u{D9B}\u{D9C}), as does a
+// standalone letter, a Sinhala word
+// beside a print word, and a letter
+// after a digit (Room 4\u{D9A}). Fusing
+// one into a word of another alphabet
+// (Neon\u{D9A}, \u{D9A}on,
+// \u{6771}\u{4eac}\u{D9A}) respells
+// that word while comparing as a
+// different identity wherever names are
+// compared exactly, and the backrooms
+// room-name key does not fold it back
+// either. The test is word-level: a
+// sequence of letters, combining marks,
+// joiners and bidi marks holding both a
+// Sinhala letter and a letter of any
+// other alphabet is stray, so a
+// combining mark, joiner or bidi mark
+// glued between them does not break the
+// word, while whitespace, punctuation
+// and digits separate words. The range
+// table is exactly the assigned letters
+// (Script=Sinhala and \p{L}); the
+// Sinhala vowel signs, marks and digits
+// are not letters and stay under their
+// own rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedSinhalaLetter(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if ((cp >= 0xD85 && cp <= 0xD96) || (cp >= 0xD9A && cp <= 0xDB1) || (cp >= 0xDB3 && cp <= 0xDBB) || cp === 0xDBD || (cp >= 0xDC0 && cp <= 0xDC6)) g = 1;
+    else if (/[\u200c\u200d\u200e\u200f\u061c\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 function checkInvisibleFormatCharacters(errors, where, value) {
-  if (typeof value === "string")
+  if (typeof value === "string") {
     check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+    // A Sinhala character fused into a print
+    // identifier (Neon\u{D9A}) respells it while the
+    // room-name key, which does not fold
+    // Sinhala characters, keeps it a different key; a wholly
+    // Sinhala word and prose keep working.
+    check(errors, where, !hasMixedSinhalaLetter(value), "must not contain a Sinhala character mixed into a print word");
+  }
 }
 function text(errors, where, value, max, { required = true, allowWordBreak = false } = {}) {
   if (!check(errors, where, typeof value === "string", "must be a string")) return;

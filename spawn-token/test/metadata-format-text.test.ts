@@ -52,3 +52,37 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Sinhala characters mixed into new text', () => {
+  it.each([
+    ['Sinhala character in Latin word', 'Neon\u{D9A} Karaoke'],
+    ['Sinhala character before word', '\u{D9A}on Karaoke'],
+    ['first Sinhala character in word', 'Neo\u{D85} Karaoke'],
+    ['Sinhala character in Han word', '東京\u{D9A} Neon'],
+    ['last Sinhala character in word', 'Neon\u{DC6} Karaoke'],
+    ['extra Sinhala character in word', 'Neon\u{DC0} Karaoke'],
+    ['Sinhala character fused with accent', '\u{D9A}é Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'Neon\u{D9A}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly Sinhala words, print words and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{D9A}\u{D9B}\u{D9C} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{DB4}\u{DB6}\u{DB8} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u{D9A} Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u{D9A} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u{D9A} Karaoke', 32, 'INVALID_NAME', { sinhalaLetter: 'stored' })).not.toThrow();
+    expect(() => validateText('Neon\u{D9A} Karaoke\u200b', 32, 'INVALID_NAME', { sinhalaLetter: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u{D9A} Karaoke\u2028Live', 32, 'INVALID_NAME', { sinhalaLetter: 'stored' })).toThrow();
+  });
+});
