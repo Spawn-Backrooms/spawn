@@ -217,9 +217,16 @@ export function canonicalJson(value: unknown): string {
     if (typeof input === 'string') charge(jsonStringLength(input));
     else if (input === null || typeof input !== 'object') charge((JSON.stringify(input) ?? 'null').length);
     if (input === null || typeof input !== 'object') return JSON.stringify(input) ?? 'null';
-    if (Array.isArray(input)) return `[${input.map((item) => encode(item, depth + 1)).join(',')}]`;
+    if (Array.isArray(input)) {
+      // The per-node unit covers one bracket; charge the closing bracket
+      // and the commas too, or an array of empty arrays encodes well past
+      // the output budget while charging only one unit per element.
+      charge(1 + Math.max(0, input.length - 1));
+      return `[${input.map((item) => encode(item, depth + 1)).join(',')}]`;
+    }
     const record = input as Record<string, unknown>;
     const keys = Object.keys(record).sort();
+    charge(1 + Math.max(0, keys.length - 1));
     return `{${keys
       .map((key) => {
         charge(jsonStringLength(key) + 1);
