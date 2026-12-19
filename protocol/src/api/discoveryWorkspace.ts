@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasVisibleText } from "./visibleText";
 
 const identity = z.string().min(1);
 const digest = z.string().regex(/^sha256:[0-9a-f]{64}$/);
@@ -49,7 +50,10 @@ export const discoveryWorkspace = z
     method: identity,
     requestedCapabilities: z.array(identity),
     capability: identity,
-    requiredTools: z.string(),
+    // The requirements statement names the tools and controls the plan
+    // needs; every catalogue definition supplies it as prose. A blank
+    // statement names nothing, like the other prose fields here.
+    requiredTools: z.string().refine(hasVisibleText, { message: "Required tools must contain visible text" }),
     output: identity,
     acceptance: identity,
     exchanges: z.array(
