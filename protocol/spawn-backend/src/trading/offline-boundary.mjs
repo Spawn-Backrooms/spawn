@@ -51,7 +51,8 @@ const callGap = String.raw`${gap}(?:\?\.${gap})?`;
 // `globalThis["fetch"](url)` and `process["env"]` are the dotted calls
 // with the name in a string, where the same escapes decode identically.
 // Indirect comma/grouped calls `(0, eval)(...)` and `.call`/`.apply`/`.bind`
-// suffixes invoke the same authority, so match those too.
+// suffixes invoke the same authority, so match those too, including the
+// bracket spellings `fetch["call"](...)` / `eval['apply'](...)`.
 const hexDigit = digit => /[a-f]/.test(digit) ? `[${digit}${digit.toUpperCase()}]` : digit;
 const ident = word => [...word].map(letter => {
   const hex = letter.codePointAt(0).toString(16).padStart(2, "0");
@@ -61,7 +62,15 @@ const ident = word => [...word].map(letter => {
 const name = word => String.raw`(?<![A-Za-z0-9_$\\])${ident(word)}(?![A-Za-z0-9_$\\])`;
 const bracket = word =>
   String.raw`\[${gap}(?<q_${word}>["'\x60])${ident(word)}\k<q_${word}>${gap}\]`;
-const callSuffix = String.raw`(?:${callGap}\(|${gap}\)${gap}\(|${gap}(?:\.|\?\.)${gap}(?:call|apply|bind)${callGap}\()`;
+// Bracket access spells the invocation suffix too: fetch["call"](...),
+// eval['apply'](...) and sendTransaction?.["bind"](...) invoke the same
+// authority as the dotted .call/.apply/.bind suffixes. The quote pairs are
+// spelled out instead of a named backreference because callSuffix is
+// interpolated twice into activeAuthority, where duplicate group names
+// would not parse on every runtime.
+const bracketCall = ["call", "apply", "bind"].map(word =>
+  String.raw`(?:\[${gap}"${ident(word)}"${gap}\]|\[${gap}'${ident(word)}'${gap}\]|\[${gap}\x60${ident(word)}\x60${gap}\])`).join("|");
+const callSuffix = String.raw`(?:${callGap}\(|${gap}\)${gap}\(|${gap}(?:\.|\?\.)${gap}(?:call|apply|bind)${callGap}\(|${gap}(?:\?\.)?${gap}(?:${bracketCall})${callGap}\()`;
 const callNames = ["require", "eval", "fetch", "Function", "signTransaction",
   "signAllTransactions", "sendTransaction", "sendRawTransaction",
   "broadcastTransaction", "placeOrder", "submitOrder",
