@@ -83,6 +83,8 @@ describe("PNG singleton ancillary chunks", () => {
   it("rejects singleton ancillary chunks with the wrong length or field values", () => {
     for (const bytes of [
       png(2, 8, [chunk("gAMA", [0, 0, 1])]),
+      // gAMA is gamma x 100000; zero is not a gamma.
+      png(2, 8, [chunk("gAMA", [0, 0, 0, 0])]),
       png(2, 8, [chunk("cHRM", Array(31).fill(0))]),
       // sRGB rendering intent is 0..3.
       png(2, 8, [chunk("sRGB", [4])]),
