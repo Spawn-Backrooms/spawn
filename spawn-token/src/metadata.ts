@@ -118,9 +118,10 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
   // single-line text only, like the line separators:
   // stored and visible free text keep the old rule,
   // and teluguLetter:'stored' waives only this rule for
-  // historical reconstruction and exact receipt
-  // replay, where every other check still applies
-  // as before.
+  // historical reconstruction, exact receipt replay,
+  // and re-reading a stored economy association or
+  // audited proposal_id, where every other check
+  // still applies as before.
   const teluguOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || teluguLetter === 'stored' || !hasMixedTeluguLetter(value));
   requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && teluguOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
