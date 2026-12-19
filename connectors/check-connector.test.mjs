@@ -1675,6 +1675,7 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     `glpat-${'aB1c-'.repeat(4)}z9`,
     `npm_${'aB1c'.repeat(9)}`,
     `AIza${'a1-_'.repeat(8)}abc`,
+    `1/1201234567890123:${'0123456789abcdef'.repeat(2)}`,
   ]) {
     const setup_command = `example-agent mcp add spawn --header ${tok}`;
     assert.throws(
