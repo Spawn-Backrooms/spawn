@@ -1420,6 +1420,8 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
     `${"ASIA"}${"ABCDEFGH23456789"}`,
     "Authorization: Bearer 0123456789abcdef",
     "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.payload1234567890",
+    `secret_live_${"aB1c2D3e"}.${"xY9z".repeat(8)}`,
+    `secret_sandbox_${"aB1c2D3e"}.${"xY9z".repeat(8)}`,
   ]) {
     const template = artTemplate(["art.image_generate"]);
     template.input_brief = `Draw [reference]. ${secret}`;
@@ -1428,7 +1430,7 @@ test("fine-grained GitHub tokens and Bearer credentials are rejected like in mod
       secret,
     );
   }
-  for (const prose of ["Standard-bearer of the old guild.", "The ring-bearer walks the conduit."]) {
+  for (const prose of ["Standard-bearer of the old guild.", "The ring-bearer of the conduit.", `public_live_${"aB1c2D3e"}.${"xY9z".repeat(8)}`, "secret_live_short"]) {
     const template = artTemplate(["art.image_generate"]);
     template.description = prose;
     assert.deepEqual(checkTemplate(template, "test", "proposed"), [], prose);
