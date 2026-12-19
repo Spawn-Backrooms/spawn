@@ -276,7 +276,11 @@ export function friendlyRouteName(
   );
   if (matched) return friendlyModelName(matched.display.name);
   // A variant suffix is meaningful; never reduce :free/:batch to the suffix alone.
-  const shown = (model.model.split("/").at(-1) || model.model)
+  // An empty final segment (a trailing slash) names no model: falling back
+  // to the whole id would display the provider prefix, slash and all, as
+  // the model name, where a blank-rendering final segment already reads as
+  // the fallback below.
+  const shown = (model.model.split("/").at(-1) ?? "")
     .replace(/[-_]/g, " ")
     .replace(/^gpt\b/i, "GPT");
   return hasVisibleContent(shown) ? shown : "Model name unavailable";
