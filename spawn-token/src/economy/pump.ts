@@ -1,7 +1,7 @@
 import {PublicKey,type TransactionInstruction} from '@solana/web3.js';
 import {NATIVE_MINT,TOKEN_PROGRAM_ID} from '@solana/spl-token';
 import {PUMP_SDK,feeSharingConfigPda,canonicalPumpPoolPda,type SharingConfig} from '@pump-fun/pump-sdk';
-import {canonicalJson,cloneStructured,requireCondition,sha256,validateText} from '../metadata.js';
+import {canonicalJson,cloneStructured,requireCondition,requireVisibleText,sha256,validateText} from '../metadata.js';
 import {normalizeEconomyPolicy,frozen,onlyFields,policyBlockReason,publicKey,snapshotOwnEnumerableObject,validateRecipients} from './policy.js';
 import {validateBinding} from './ledger.js';
 import type {EconomyBinding,EconomyPolicy,EconomyChainState,InstructionDto,UnsignedEconomyPlan,FeeRecipient} from './types.js';
@@ -36,7 +36,13 @@ export async function buildUnsignedEconomyPlan(binding:EconomyBinding,policy:Eco
  binding=validateBinding(cloneStructured(binding,'INVALID_ECONOMY_BINDING'),{zeroWidth:'stored'});policy=normalizeEconomyPolicy(policy,{zeroWidth:'stored'});state=cloneStructured(state,'INVALID_CHAIN_STATE');request=cloneStructured(request,'INVALID_PLAN_REQUEST');
  requireCondition(state!==null&&typeof state==='object'&&!Array.isArray(state),'INVALID_CHAIN_STATE');
  onlyFields(request,['plan_id','fee_payer','action'],'INVALID_PLAN_REQUEST');
- requireCondition(policyBlockReason(binding,policy)===null,'INACTIVE_ECONOMY_POLICY');validateText(request.plan_id,160,'INVALID_PLAN_ID');publicKey(request.fee_payer);
+ requireCondition(policyBlockReason(binding,policy)===null,'INACTIVE_ECONOMY_POLICY');validateText(request.plan_id,160,'INVALID_PLAN_ID');
+ // The plan_id names the plan in human review: a value of only combining
+ // marks, joiners or blank fillers passes validateText yet renders blank,
+ // so distinct plans would carry the same visible id. Same visible-text
+ // rule the launch name and symbol already apply. New requests only;
+ // stored bindings and policies keep their re-read rule.
+ requireVisibleText(request.plan_id,'INVALID_PLAN_ID');publicKey(request.fee_payer);
  requireCondition(request.action==='setup_fee_sharing'||request.action==='distribute_creator_fees','UNSUPPORTED_ECONOMY_ACTION');
  requireCondition(policy.allowed_actions.includes(request.action==='setup_fee_sharing'?'propose_fee_setup':'propose_fee_claim'),'ACTION_NOT_PERMITTED');
  requireCondition(state.network===binding.network&&state.genesis_hash===binding.genesis_hash&&state.mint_address===binding.mint_address,'CHAIN_STATE_IDENTITY_MISMATCH');
