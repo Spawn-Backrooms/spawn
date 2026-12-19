@@ -26,6 +26,14 @@ const key = z
   .regex(/^[a-zA-Z0-9_-]{1,80}$/)
   .refine(noKnownSecrets);
 const ref = z.string().min(1).max(160).refine(noKnownSecrets);
+// A route id is an identifier, not prose: padding around the explicit
+// selection names the same route (the model recommendation and generation
+// route schemas trim their ids the same way). Keeping the padding in the
+// draft made it parse and build successfully yet inspect as
+// MODEL_UNAVAILABLE, because inspectCreationDraft compares route ids
+// against the catalogue exactly. Trim before the bounds so a blank
+// selection is still refused and the 160 cap measures the route itself.
+const routeId = z.string().trim().min(1).max(160).refine(noKnownSecrets);
 const positive = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 const text = (max: number) =>
@@ -111,7 +119,7 @@ const config = z.discriminatedUnion("kind", [
 const agentInput = z
   .object({
     name: title,
-    model_route_id: ref,
+    model_route_id: routeId,
     system_instructions: text(8192).refine((value) => value.trim().length > 0),
     backstory: text(8192),
     visibility: z.literal("private"),
