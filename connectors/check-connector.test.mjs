@@ -1009,6 +1009,27 @@ test('rejects AWS access key IDs and api-key assignments like the sibling checke
   );
 });
 
+test('rejects a bare Builder.io bpk- token in manifest text', () => {
+  for (const setup_command of [
+    `example-agent run --token bpk-${'aB1c'.repeat(8)}`,
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      setup_command,
+    );
+  }
+  for (const setup_command of [
+    'example-agent run --token bpk-short',
+    'example-agent run --builder bpk- prefix',
+  ]) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      setup_command,
+    );
+  }
+});
+
 test('rejects an Authorization Basic credential in manifest text, like noSecrets', () => {
   for (const setup_command of [
     'example-agent mcp add spawn --header "Authorization: Basic dXNlcjpwYXNzd29yZA=="',
