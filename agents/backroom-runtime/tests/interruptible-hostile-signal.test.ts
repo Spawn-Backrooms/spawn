@@ -125,3 +125,17 @@ test('nativeResearchProvider entry preflight fails closed when reading aborted t
   assert.equal(reply.errorMessage, 'NATIVE_RESEARCH_ABORTED');
   assert.equal(resolveCalls, 0);
 });
+
+test('interruptible rejects when the abort becomes visible during listener registration', async () => {
+  // The stand-in flips `aborted` inside addEventListener without invoking
+  // the listener: registration succeeded, so only a recheck after it can
+  // observe the abort before the deadline.
+  const signal = hostile({});
+  let aborted = false;
+  Object.defineProperty(signal, 'aborted', { get: () => aborted });
+  signal.addEventListener = () => { aborted = true; };
+  await assert.rejects(
+    interruptible(new Promise(() => {}), Date.now() + 60_000, signal),
+    /NATIVE_MODEL_ABORTED/,
+  );
+});

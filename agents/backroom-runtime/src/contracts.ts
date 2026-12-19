@@ -260,6 +260,10 @@ export function interruptible<T>(
     arm();
     try {
       signal?.addEventListener('abort', abort, { once: true });
+      // Registration itself can make the abort visible without invoking
+      // the listener (a caller-supplied stand-in); recheck so the turn
+      // settles as aborted instead of waiting out the deadline.
+      if (signalAborted(signal)) abort();
     } catch {
       finish(() => reject(new Error(codes.aborted)));
     }
