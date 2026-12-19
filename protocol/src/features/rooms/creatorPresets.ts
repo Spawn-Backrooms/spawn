@@ -142,7 +142,10 @@ export const CREATOR_PRESETS = deepFreeze([
   definition: CreatorDefinition;
 }[]);
 export function creatorPreset(id: string): CreatorDefinition {
-  const preset = CREATOR_PRESETS.find((p) => p.id === id);
+  // A preset id is an identifier, not prose: padding around it names
+  // the same preset. Comparing exactly made a padded selection throw
+  // "Unknown creator template" for a preset that exists.
+  const preset = CREATOR_PRESETS.find((p) => p.id === id.trim());
   if (!preset) throw new Error("Unknown creator template");
   return structuredClone(preset.definition) as CreatorDefinition;
 }
