@@ -244,11 +244,16 @@ export async function readBullHireQuote(plan: Plan, read: typeof fetch = fetch) 
     config = bullHireChains[request.chain],
     isSolana = request.chain === "solana";
   const agreement = isSolana ? quote.agreement : quote.agreement.toLowerCase();
+  // Hex digests are case-insensitive: the planner may return the terms
+  // hash uppercased, like the EVM agreement/from/to/data fields that are
+  // already compared lowercased below. Compare canonically and report
+  // the canonical hash, not the planner's casing.
+  const termsHash = bullTermsHash(request.chain, request.terms);
   const now = Date.now() / 1000;
   assert(
     agreement === config.agreement &&
       quote.chainId === config.id &&
-      quote.termsHash === bullTermsHash(request.chain, request.terms) &&
+      quote.termsHash.toLowerCase() === termsHash &&
       quote.quoteExpiresAt > now &&
       Math.abs(quote.expiresAt - now - request.expiryHours * 3600) <= 60,
     "BULL_HIRE_QUOTE_MISMATCH",
@@ -304,7 +309,7 @@ export async function readBullHireQuote(plan: Plan, read: typeof fetch = fetch) 
     payee: request.payee,
     arbiter: request.arbiter,
     commitment: request.terms,
-    terms_hash: quote.termsHash,
+    terms_hash: termsHash,
     agreement_contract: agreement,
     fee_usd: quote.feeUsd,
     quote_expires_at_seconds: quote.quoteExpiresAt,
