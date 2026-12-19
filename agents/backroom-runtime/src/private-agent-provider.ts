@@ -29,6 +29,19 @@ import {
   privateAgentReceiptSchema,
 } from './private-agent-schemas.ts';
 
+// trim() removes neither default-ignorable format characters (U+200B,
+// U+2060, joiners on their own) nor blank fillers (U+2800) nor lone
+// combining marks (Mn/Me, e.g. U+0301), so a conversation ID made only
+// of them passed the blank check while naming nothing visible. Strip
+// them from a validation copy only, so marks on a visible base and
+// joiners inside visible text keep working, and the ID itself is
+// passed through unchanged. Same guard the native and research
+// providers apply to their instance IDs.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const hasVisibleText = (value: string): boolean =>
+  value.replace(BLANK_RENDERING, '').trim().length > 0;
+
 export function privateAgentProvider(
   authority: () => PrivateAgentAuthority,
 ): Provider {
@@ -101,8 +114,44 @@ export function privateAgentProvider(
           ),
         'PRIVATE_ROOM_RUNTIME_PROMPT_CHANGED',
       );
-      const native = authority(),
-        instance = execution.flue.eventContext?.id ?? execution.flue.instanceId;
+      const native = authority();
+      // The event context and the runtime instance name the same Flue
+      // instance from two sources, as in the native and research
+      // providers: when they disagree the context is confused, and
+      // preferring the event id would resolve and execute another
+      // room's retained work inside this instance's turn. Fail closed
+      // on a malformed context or a mismatch instead of executing
+      // whichever conversation the event id happens to name.
+      const flue = execution.flue;
+      requireCondition(
+        flue !== null && typeof flue === 'object' && !Array.isArray(flue),
+        'PRIVATE_ROOM_RUNTIME_CONTEXT_REQUIRED',
+      );
+      const eventContext = flue.eventContext;
+      requireCondition(
+        eventContext === undefined ||
+          (eventContext !== null &&
+            typeof eventContext === 'object' &&
+            !Array.isArray(eventContext)),
+        'PRIVATE_ROOM_RUNTIME_CONTEXT_REQUIRED',
+      );
+      const eventId = eventContext?.id;
+      const runtimeInstanceId = flue.instanceId;
+      requireCondition(
+        (eventId === undefined ||
+          (typeof eventId === 'string' && hasVisibleText(eventId))) &&
+          (runtimeInstanceId === undefined ||
+            (typeof runtimeInstanceId === 'string' &&
+              hasVisibleText(runtimeInstanceId))),
+        'PRIVATE_ROOM_RUNTIME_CONTEXT_REQUIRED',
+      );
+      requireCondition(
+        eventId === undefined ||
+          runtimeInstanceId === undefined ||
+          eventId === runtimeInstanceId,
+        'PRIVATE_ROOM_RUNTIME_CONTEXT_CHANGED',
+      );
+      const instance = eventId ?? runtimeInstanceId;
       requireCondition(instance, 'PRIVATE_ROOM_RUNTIME_CONTEXT_REQUIRED');
       const binding = await parsePrivateAgentBinding(
         await native.resolveConversation(instance),
