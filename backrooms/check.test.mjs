@@ -1818,6 +1818,8 @@ test('refuses consolidated provider secret patterns without false positives on p
     `discord.com/api/webhooks/123456789012345678/${'xy9Z_'.repeat(11)}`,
     `hf_${'aB1c'.repeat(9)}`,
     `gsk_${'aB1c'.repeat(13)}`,
+    `live_${'aB1c'.repeat(7)}aB`,
+    `test_${'aB1c'.repeat(7)}aB`,
     `glpat-${'aB1c-'.repeat(4)}z9`,
     `npm_${'aB1c'.repeat(9)}`,
     `xai-${'aB1c'.repeat(12)}`,
