@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Tai Viet character fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Tai Viet word stays valid.
+ for (const form of ["Neon\u{AA84} Karaoke", "\u{AA84}on Karaoke", "Neo\u{AA84} Karaoke", "Neon\u{AA80} Karaoke", "Neon\u{AADD} Karaoke", "Café\u{AA84} Neon", "Neon\u0301\u{AA84} Karaoke", "Neon\u200d\u{AA81} Karaoke", "東京\u{AA84} Neon", "Москва\u{AA84} Neon", "αβ\u{AA84} Neon", "ねおん\u{AA84} Neon", "Neon \u{AA84}araoke", "\u{AA80}Neon Karaoke", "Karaoke\u{AADD}", "\u{AA81}Neon Karaoke", "Neon\u{AA81} Karaoke", "Neon \u{AA81}araoke", "Neon\u{AAB1} Karaoke", "Neon\u{AAC0} Karaoke", "Neon\u{AA84}\u{AA81} Karaoke", "Neon\u200e\u{AA84} Karaoke", "Neon\u200f\u{AA84} Karaoke", "Neon\u061c\u{AA84} Karaoke"]) {
+  test("a Tai Viet character cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Tai Viet-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{AA80}\u{AA81}\u{AA82}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{AA80}\u{AA81}\u{AA82}";
+ }, true);
+ test("a wholly Tai Viet-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{AA84}\u{AA85}\u{AA86}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{AA84}\u{AA85}\u{AA86}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);

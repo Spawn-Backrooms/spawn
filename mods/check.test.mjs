@@ -236,6 +236,48 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects Tai Viet characters mixed into the name, keeps wholly Tai Viet words", () => {
+  for (const form of ["Neon\u{AA84} Karaoke", "\u{AA84}on Karaoke", "Neo\u{AA84} Karaoke", "Neon\u{AA80} Karaoke", "Neon\u{AADD} Karaoke", "Café\u{AA84} Neon", "Neon\u0301\u{AA84} Karaoke", "Neon\u200d\u{AA81} Karaoke", "東京\u{AA84} Neon", "Москва\u{AA84} Neon", "αβ\u{AA84} Neon", "ねおん\u{AA84} Neon", "Neon \u{AA84}araoke", "\u{AA80}Neon Karaoke", "Karaoke\u{AADD}", "\u{AA81}Neon Karaoke", "Neon\u{AA81} Karaoke", "Neon \u{AA81}araoke", "Neon\u{AAB1} Karaoke", "Neon\u{AAC0} Karaoke", "Neon\u{AA84}\u{AA81} Karaoke", "Neon\u200e\u{AA84} Karaoke", "Neon\u200f\u{AA84} Karaoke", "Neon\u061c\u{AA84} Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Tai Viet character mixed into a print name")),
+      `expected a taiViet-character error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{AA80}\u{AA81}\u{AA82} Neon", "\u{AA84}\u{AA85}\u{AA86} Neon", "\u{AADC}\u{AADD} Neon", "\u{AA84} Neon", "Neon \u{AA80}\u{AA81}\u{AA82}", "\u{AA80}\u{AA81}\u{AA82} Neon \u{AA84}\u{AA85}\u{AA86}", "Neon-\u{AA84} Karaoke", "Room 4\u{AA84} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{AA80}\u{AA81}\u{AA82}, Neon", "\u{AA87}\u{AA88}\u{AA89} Neon", "Neon \u{AADD}", "\u{AA80}\u{AA81} Neon", "\u{AA84}\u{AA85}\u{AA86} \u{AA80}\u{AA81}\u{AA82} Neon", "Neon \u{AA84}\u{AA85}\u{AA86}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Tai Viet character
+  // (61) in a Latin or Han word is refused, and
+  // every character inside a wholly Tai Viet word
+  // keeps passing.
+  const ranges = [[0xAA80,0xAAAF],[0xAAB1,0xAAB1],[0xAAB5,0xAAB6],[0xAAB9,0xAABD],[0xAAC0,0xAAC0],[0xAAC2,0xAAC2],[0xAADB,0xAADD]];
+  let family = 0;
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      family++;
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u{AA80}" + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+  assert.equal(family, 61);
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
