@@ -1675,11 +1675,17 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     `glpat-${'aB1c-'.repeat(4)}z9`,
     `npm_${'aB1c'.repeat(9)}`,
     `AIza${'a1-_'.repeat(8)}abc`,
+    `secret_live_${'aB1c2D3e'}.${'xY9z'.repeat(8)}`,
+    `secret_sandbox_${'aB1c2D3e'}.${'xY9z'.repeat(8)}`,
   ]) {
     const setup_command = `example-agent mcp add spawn --header ${tok}`;
     assert.throws(
       () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
       /setup_command_contains_secret/,
     );
+  }
+  for (const tok of [`public_live_${'aB1c2D3e'}.${'xY9z'.repeat(8)}`, 'secret_live_short']) {
+    const setup_command = `example-agent mcp add spawn --header ${tok}`;
+    assert.doesNotThrow(() => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES));
   }
 });
