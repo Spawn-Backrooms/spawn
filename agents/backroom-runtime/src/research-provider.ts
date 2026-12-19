@@ -3,7 +3,7 @@ import { createAssistantMessageEventStream, createProvider,
   type AssistantMessage, type Provider, type ProviderStreams } from '@earendil-works/pi-ai';
 import { NATIVE_RESEARCH_MODEL, NATIVE_RESEARCH_PROTOCOL, NATIVE_RESEARCH_PROVIDER,
   type NativeResearchAuthority } from './native-research-contract.ts';
-import { interruptible, requireCondition, sha256, signalAborted } from './contracts.ts';
+import { interruptible, nativeErrorCode, requireCondition, sha256, signalAborted } from './contracts.ts';
 import { nativeExecutionContext } from './execution-context.ts';
 import { parseResearchBinding, researchReplySchema } from './research-contracts.ts';
 import { selectResearchOriginal } from './research-wire.ts';
@@ -146,8 +146,7 @@ export function nativeResearchProvider(authority: () => NativeResearchAuthority)
       output.push({ type: 'text_end', contentIndex: 0, content: result.output, partial: message });
       output.push({ type: 'done', reason: 'stop', message });
     })().catch(error => {
-      const code = error instanceof Error && /^NATIVE_[A-Z_]+$/.test(error.message)
-        ? error.message : 'NATIVE_RESEARCH_PROVIDER_FAILED';
+      const code = nativeErrorCode(error, 'NATIVE_RESEARCH_PROVIDER_FAILED');
       const reason = code === 'NATIVE_RESEARCH_ABORTED' ? 'aborted' : 'error';
       const modelId = safeModelId(model);
       const message: AssistantMessage = {

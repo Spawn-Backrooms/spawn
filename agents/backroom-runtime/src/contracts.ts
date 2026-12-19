@@ -200,6 +200,25 @@ export function nativeConversationError(value: unknown, fallbackCode: string): E
 }
 
 /**
+ * Terminal provider catches turn a failure into a stream error event, so
+ * extracting its code must never throw: a hostile rejection value (a
+ * revoked Proxy, a throwing message getter) escaping the catch would
+ * leave the turn unsettled forever. Inspect the value once, guarded, and
+ * fall back to the provider's failure code when inspection itself fails.
+ */
+export function nativeErrorCode(value: unknown, fallbackCode: string): string {
+  try {
+    if (value instanceof Error) {
+      const message = value.message;
+      if (typeof message === 'string' && /^NATIVE_[A-Z_]+$/.test(message)) return message;
+    }
+  } catch {
+    // Error inspection can itself throw; the fallback is the settlement.
+  }
+  return fallbackCode;
+}
+
+/**
  * Guarded abort preflight shared by every provider boundary: the signal is
  * caller-supplied, so a throwing `aborted` getter counts as aborted instead
  * of escaping as a raw error before the guarded helpers are reached.

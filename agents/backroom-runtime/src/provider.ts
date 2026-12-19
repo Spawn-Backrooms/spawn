@@ -5,7 +5,7 @@ import {
 } from '@earendil-works/pi-ai';
 import {
   MODEL_ID, PROVIDER_ID, SUMMARY_MODEL_ID, WIRE_PROTOCOL,
-  bindingIdentity, interruptible, modelResultSchema, parseBinding, requireCondition, sha256, signalAborted,
+  bindingIdentity, interruptible, modelResultSchema, nativeErrorCode, parseBinding, requireCondition, sha256, signalAborted,
   type NativeAuthority,
 } from './contracts.ts';
 import { nativeExecutionContext } from './execution-context.ts';
@@ -162,8 +162,7 @@ export function nativeFundedProvider(authority: () => NativeAuthority): Provider
       }
       output.push({ type: 'done', reason, message });
     })().catch(error => {
-      const code = error instanceof Error && /^NATIVE_[A-Z_]+$/.test(error.message)
-        ? error.message : 'NATIVE_PROVIDER_FAILED';
+      const code = nativeErrorCode(error, 'NATIVE_PROVIDER_FAILED');
       const reason = code === 'NATIVE_MODEL_ABORTED' ? 'aborted' : 'error';
       const modelId = safeModelId(model);
       const message: AssistantMessage = {
