@@ -69,13 +69,15 @@ export const bindingSchema = v.strictObject({
   // render as a task and have a UTF-8 encoding. Blank-rendering means
   // nothing remains once default-ignorable code points, white space, C0/C1
   // controls, lone nonspacing/enclosing combining marks (Mn/Me, which have
-  // no base character to render on), the braille blank U+2800, and the
-  // invisible format controls
-  // outside Default_Ignorable (interlinear annotation anchors
-  // U+FFF9-U+FFFB, Egyptian format controls U+13430-U+1343F) are removed.
+  // no base character to render on), the braille blank U+2800, the
+  // invisible format controls outside Default_Ignorable (interlinear
+  // annotation anchors U+FFF9-U+FFFB, Egyptian format controls
+  // U+13430-U+1343F), and the glyph-less noncharacter and
+  // object-replacement (U+FFFC) code points protocol/src/api/visibleText.ts
+  // counts as blank-rendering are removed.
   message: v.pipe(v.string(), v.minLength(1), v.maxLength(32_768),
     v.check(value => value.isWellFormed() &&
-      value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Mn}\p{Me}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, '').length > 0)),
+      value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Mn}\p{Me}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Noncharacter_Code_Point}\uFFFC]/gu, '').length > 0)),
   work_preference: v.optional(workPreferenceSchema),
 });
 export type NativeWorkBinding = v.InferOutput<typeof bindingSchema>;
