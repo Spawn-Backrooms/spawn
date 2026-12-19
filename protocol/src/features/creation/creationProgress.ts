@@ -259,10 +259,15 @@ function validateProgress(
           receipt.agent_id === agent.agent_id &&
           receipt.agent_version === agent.version &&
           receipt.revision === roomRevisions.get(room.room_id)! + 1 &&
-          !roleIds.has(receipt.role_id),
+          !roleIds.has(receipt.role_id) &&
+          // Agent and room receipts already share one created-identity
+          // namespace above; a role is a third created entity in the same
+          // journal, so its id must not reuse an agent or room id either.
+          !createdIds.has(receipt.role_id),
         "CREATION_PROGRESS_INVALID",
       );
       roleIds.add(receipt.role_id);
+      createdIds.add(receipt.role_id);
       roomRevisions.set(room.room_id, receipt.revision);
     }
   });
