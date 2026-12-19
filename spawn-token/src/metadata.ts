@@ -118,9 +118,9 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
   // single-line text only, like the line separators:
   // stored and visible free text keep the old rule,
   // and malayalamLetter:'stored' waives only this rule for
-  // historical reconstruction and exact receipt
-  // replay, where every other check still applies
-  // as before.
+  // historical reconstruction, exact receipt replay and
+  // exact retries of stored economy records, where every
+  // other check still applies as before.
   const malayalamOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || malayalamLetter === 'stored' || !hasMixedMalayalamLetter(value));
   requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && malayalamOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
