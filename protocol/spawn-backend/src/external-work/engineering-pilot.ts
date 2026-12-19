@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseCommissioningJson } from "../common";
 import { idSchema, type EngineeringCoordinatorFlags, type ExternalPrincipal } from "./contracts";
 
 type ExternalOwner = Pick<ExternalPrincipal, "owner_id" | "project_id">;
@@ -47,7 +48,12 @@ export function engineeringPilot(env: EngineeringCoordinatorFlags) {
   )
     return undefined;
   try {
-    const p = policy.parse(JSON.parse(env.EXTERNAL_ENGINEERING_PILOT_JSON));
+    // Duplicate object members are malformed configuration: JSON.parse
+    // keeps the last spelling, so a duplicated expires_at_ms (expired
+    // first, future last) or seat field silently rewrote the policy the
+    // operator wrote. The shared strict parser refuses them, and the
+    // catch below admits nobody, as for any malformed configuration.
+    const p = policy.parse(parseCommissioningJson(env.EXTERNAL_ENGINEERING_PILOT_JSON));
     return p.expires_at_ms > Date.now() ? p : undefined;
   } catch {
     return undefined;
