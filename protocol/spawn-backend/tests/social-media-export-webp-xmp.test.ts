@@ -76,6 +76,29 @@ describe("WebP XMP chunk", () => {
       ascii('<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>'),
       // Not UTF-8, so no XML reader could read it.
       [0x3c, 0xff, 0xfe, 0x3e],
+      // An element whose name merely starts with xmpmeta is not the
+      // xmpmeta element, even with a closing xmpmeta tag behind it.
+      ascii(
+        '<x:xmpmetafoo xmlns:x="adobe:ns:meta/"></x:xmpmeta>',
+      ),
+      // The closing tag before a malformed body: ordered exact-tag
+      // matching refuses it, substring checks do not.
+      ascii(
+        '<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>' +
+          "</x:xmpmeta><x:xmpmeta><rdf:RDF>",
+      ),
+      // The inner RDF element is never closed before xmpmeta closes.
+      ascii(
+        '<x:xmpmeta xmlns:x="adobe:ns:meta/">' +
+          '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">' +
+          "</x:xmpmeta>",
+      ),
+      // Mismatched inner tags are not well-formed XML either.
+      ascii(
+        '<x:xmpmeta xmlns:x="adobe:ns:meta/">' +
+          "<rdf:RDF><rdf:Description></rdf:RDF></rdf:Description>" +
+          "</x:xmpmeta>",
+      ),
     ])
       expect(() =>
         inspectGeneratedMediaBytes(

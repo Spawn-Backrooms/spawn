@@ -832,6 +832,115 @@ function png(bytes: Uint8Array): Measurement {
   throw new SocialMediaError("SOCIAL_MEDIA_INVALID");
 }
 
+// A readable XMP packet is well-formed XML whose one root element is
+// exactly x:xmpmeta, optionally wrapped in xpacket processing
+// instructions. Substring checks cannot establish that: an xmpmetafoo
+// element, a closing tag before the body, or an unclosed inner RDF all
+// contain the right substrings. No XML parser is available to this
+// inspector, so walk the markup with an element stack: exact names,
+// quoted attributes, and every element closed in order. A self-closing
+// root carries no packet body and is refused, as before.
+function xmpPacket(packet: string): boolean {
+  const name = /^[A-Za-z_][\w.-]*(?::[A-Za-z_][\w.-]*)?/;
+  const reference = /^&(?:#\d+|#x[0-9a-fA-F]+|amp|lt|gt|quot|apos);/;
+  const references = (text: string) => {
+    for (let i = text.indexOf("&"); i >= 0; i = text.indexOf("&", i + 1))
+      if (!reference.test(text.slice(i))) return false;
+    return true;
+  };
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\uFFFE\uFFFF]/.test(packet))
+    return false;
+  const stack: string[] = [];
+  let root = false;
+  let closed = false;
+  let at = 0;
+  while (at < packet.length) {
+    const lt = packet.indexOf("<", at);
+    const text = packet.slice(at, lt < 0 ? packet.length : lt);
+    if (((!root || closed) && text.trim()) || text.includes("]]>"))
+      return false;
+    if (!references(text)) return false;
+    if (lt < 0) break;
+    if (packet.startsWith("<!--", lt)) {
+      const end = packet.indexOf("-->", lt + 4);
+      if (end < 0 || packet.slice(lt + 4, end).includes("--")) return false;
+      at = end + 3;
+      continue;
+    }
+    if (packet.startsWith("<![CDATA[", lt)) {
+      if (!root || closed) return false;
+      const end = packet.indexOf("]]>", lt + 9);
+      if (end < 0) return false;
+      at = end + 3;
+      continue;
+    }
+    if (packet.startsWith("<?", lt)) {
+      const pi = name.exec(packet.slice(lt + 2));
+      if (!pi) return false;
+      const after = packet[lt + 2 + pi[0].length];
+      if (after !== "?" && !/\s/.test(after ?? "")) return false;
+      // Outside the root only the xpacket wrapper (and an XML
+      // declaration first) belongs; inside, any instruction but xml.
+      if (pi[0] === "xml" ? lt !== 0 : (!root || closed) && pi[0] !== "xpacket")
+        return false;
+      const end = packet.indexOf("?>", lt + 2 + pi[0].length);
+      if (end < 0) return false;
+      at = end + 2;
+      continue;
+    }
+    if (packet.startsWith("<!", lt)) return false;
+    if (packet.startsWith("</", lt)) {
+      const tag = name.exec(packet.slice(lt + 2));
+      if (!tag) return false;
+      let i = lt + 2 + tag[0].length;
+      while (/\s/.test(packet[i] ?? "")) i++;
+      if (packet[i] !== ">" || stack.pop() !== tag[0]) return false;
+      if (stack.length === 0) closed = true;
+      at = i + 1;
+      continue;
+    }
+    const tag = name.exec(packet.slice(lt + 1));
+    if (!tag || closed || (!root && tag[0] !== "x:xmpmeta")) return false;
+    let i = lt + 1 + tag[0].length;
+    const attributes = new Set<string>();
+    for (;;) {
+      let spaced = false;
+      while (/\s/.test(packet[i] ?? "")) {
+        i++;
+        spaced = true;
+      }
+      if (packet.startsWith("/>", i)) {
+        if (!root) return false;
+        at = i + 2;
+        break;
+      }
+      if (packet[i] === ">") {
+        if (stack.length >= 256) return false;
+        stack.push(tag[0]);
+        root = true;
+        at = i + 1;
+        break;
+      }
+      if (!spaced) return false;
+      const attribute = name.exec(packet.slice(i));
+      if (!attribute || attributes.has(attribute[0])) return false;
+      attributes.add(attribute[0]);
+      i += attribute[0].length;
+      while (/\s/.test(packet[i] ?? "")) i++;
+      if (packet[i] !== "=") return false;
+      i++;
+      while (/\s/.test(packet[i] ?? "")) i++;
+      const quote = packet[i];
+      if (quote !== '"' && quote !== "'") return false;
+      const end = packet.indexOf(quote, i + 1);
+      const value = packet.slice(i + 1, end);
+      if (end < 0 || value.includes("<") || !references(value)) return false;
+      i = end + 1;
+    }
+  }
+  return root && closed && stack.length === 0;
+}
+
 function webp(bytes: Uint8Array): Measurement {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   requireValue(
@@ -933,12 +1042,7 @@ function webp(bytes: Uint8Array): Measurement {
         } catch {
           packet = "";
         }
-        requireValue(
-          (packet.startsWith("<?xpacket") ||
-            packet.startsWith("<x:xmpmeta")) &&
-            packet.includes("<x:xmpmeta") &&
-            packet.includes("</x:xmpmeta>"),
-        );
+        requireValue(xmpPacket(packet));
       }
       extended.add(type);
     }
