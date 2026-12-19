@@ -67,3 +67,18 @@ test('native admission lookup treats only a missing receipt as absence', async (
   await assert.rejects(existingAdmission(async () => { throw new Error('NATIVE_AUTHORITY_REVOKED'); }, 'NATIVE_ADMISSION_NOT_RECORDED'), /NATIVE_AUTHORITY_REVOKED/);
   await assert.rejects(existingAdmission(async () => ({ submissionId: 'incomplete' }), 'NATIVE_ADMISSION_NOT_RECORDED'));
 });
+
+test('keyed submission id refuses names that shift the frozen key fields', async () => {
+  // "a\nb" + "c" and "a" + "b\nc" join to the same newline-separated
+  // string, so either spelling must refuse instead of hashing to the
+  // other agent's submission id.
+  await assert.rejects(
+    keyedSubmissionId('a\nb', { ...intent, conversation_id: 'c', delivery_key: 'd' }),
+    /NATIVE_ADMISSION_RECOVERY_MISMATCH/);
+  await assert.rejects(
+    keyedSubmissionId('a', { ...intent, conversation_id: 'b\nc', delivery_key: 'd' }),
+    /NATIVE_ADMISSION_RECOVERY_MISMATCH/);
+  await assert.rejects(
+    keyedSubmissionId(agent, { ...intent, delivery_key: 'd\ne' }),
+    /NATIVE_ADMISSION_RECOVERY_MISMATCH/);
+});
