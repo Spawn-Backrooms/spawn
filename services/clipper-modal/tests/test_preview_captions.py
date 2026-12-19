@@ -1,5 +1,8 @@
 """Regression: preview caption samples are s16le on every host byte order."""
 import importlib.util
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -20,6 +23,17 @@ class S16leSampleTest(unittest.TestCase):
         samples = preview._decode_s16le(raw)
         self.assertEqual(list(samples), [0x0102, -2, 0x7FFF])
         self.assertEqual(preview._encode_s16le(samples), raw)
+
+
+class TruncatedFlagTest(unittest.TestCase):
+    def test_truncated_variants_flag_is_not_the_flag(self):
+        script = Path(__file__).resolve().parents[1] / "scripts" / "preview_captions.py"
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                [sys.executable, str(script), directory, "--var"],
+                capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn("--var", result.stderr)
 
 
 if __name__ == "__main__":

@@ -29,7 +29,10 @@ def _encode_s16le(samples: array.array) -> bytes:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
+    # allow_abbrev=False: --var must not be silently accepted as
+    # --variants, or a truncated flag renders the variant comparison
+    # the caller never spelled.
+    parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("output", type=Path)
     parser.add_argument("--variants", action="store_true", help="Also render style presets and a four-way comparison")
     args = parser.parse_args()
