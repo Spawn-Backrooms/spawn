@@ -37,7 +37,15 @@ describe("offline markets authority boundary", () => {
       'new EventSource("https://example.invalid");','new Worker("https://example.invalid/x.js");',
       'new SharedWorker("https://example.invalid/x.js");','new/*c*/EventSource/*c*/("https://example.invalid");',
       'navigator.sendBeacon("https://example.invalid",data);','globalThis["EventSource"]("https://example.invalid");',
-      'navigator["sendBeacon"]("https://example.invalid",data);']) {
+      'navigator["sendBeacon"]("https://example.invalid",data);',
+      // Grouping parentheses nest, and a grouped callee can still take a
+      // `.call` suffix: these invoke the same authority as `(fetch)(url)`.
+      '((fetch))("https://example.invalid");','((0,eval))("1");',
+      '(fetch).call(null,"https://example.invalid");','((eval)).apply(null,["1"]);',
+      // A grouped constructor, and a constructor with no argument list,
+      // still open the channel the plain `new WebSocket(url)` does.
+      'new (WebSocket)("https://example.invalid");','new ((Worker))("https://example.invalid/x.js");',
+      'new WebSocket;']) {
       expect(() => checkMarketsBoundary({...sources,"trading/paper.ts":sources["trading/paper.ts"]+"\n"+injected})).toThrow();
     }
   });
