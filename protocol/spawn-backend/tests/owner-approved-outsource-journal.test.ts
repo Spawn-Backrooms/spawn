@@ -277,3 +277,46 @@ it("confirms the exact persisted decision instead of relying on a connection's p
     ),
   ).toBe(true);
 });
+
+it("scopes a decision key to its proposal, so one key can decide two proposals", async () => {
+  const f = setup();
+  const first = await f.open().run(propose);
+  // A second, unrelated proposal for a different quote in the same room.
+  f.authority.quote.commission_id = "quote_b";
+  const second = await f.open().run({
+    ...propose,
+    request: {
+      ...request,
+      commission_id: "quote_b",
+      idempotency_key: "request-two",
+    },
+  });
+  expect(second.proposal_id).not.toBe(first.proposal_id);
+  const cancel = (receipt: typeof first) => ({
+    action: "cancel",
+    room_id,
+    proposal_id: receipt.proposal_id,
+    request_hash: receipt.request_hash,
+    expected_revision: receipt.revision,
+    idempotency_key: "decide_1",
+  });
+  expect(await f.open().run(cancel(first))).toMatchObject({
+    status: "cancelled",
+    revision: 2,
+  });
+  // Reusing the same decision key on the second proposal is a new
+  // decision, not a replay or a conflict with the first one.
+  expect(await f.open().run(cancel(second))).toMatchObject({
+    status: "cancelled",
+    revision: 2,
+  });
+  // Exact replays of each decision still return their own receipt.
+  expect(await f.open().run(cancel(first))).toMatchObject({
+    proposal_id: first.proposal_id,
+    status: "cancelled",
+  });
+  expect(await f.open().run(cancel(second))).toMatchObject({
+    proposal_id: second.proposal_id,
+    status: "cancelled",
+  });
+});
