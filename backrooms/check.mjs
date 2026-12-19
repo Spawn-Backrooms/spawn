@@ -136,6 +136,7 @@ const SECRET = [
   /\bory_(?:pat|apikey|wak)_[A-Za-z0-9_-]{20,}/,
   /\bunkey_[A-Za-z0-9_-]{20,}/,
   /\bnyk_v[01]_[A-Za-z0-9_-]{20,}/,
+  /\b(?:live|test)_[A-Za-z0-9]{30}(?![A-Za-z0-9])/,
   /\bAPP_USR-\d{9,}-\d{6}-[A-Za-z0-9]{16,}-\d+\b/,
   /\bIST\.eyJ[A-Za-z0-9_-]{20,}/,
   /\bmlsn\.[A-Za-z0-9_-]{20,}/,
