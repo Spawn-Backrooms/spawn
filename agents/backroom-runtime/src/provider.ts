@@ -49,6 +49,10 @@ function abortable<T>(pending: Promise<T>, signal?: AbortSignal): Promise<T> {
     const onAbort = () => finish(() => reject(new Error('NATIVE_MODEL_ABORTED')));
     try {
       signal.addEventListener('abort', onAbort, { once: true });
+      // Registration itself can make the abort visible without invoking
+      // the listener (a caller-supplied stand-in); recheck so the turn
+      // settles as aborted instead of hanging on a pending promise.
+      if (signalAborted(signal)) onAbort();
     } catch {
       finish(() => reject(new Error('NATIVE_MODEL_ABORTED')));
     }
