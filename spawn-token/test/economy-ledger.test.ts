@@ -1,10 +1,15 @@
 import {describe,expect,it} from 'vitest';
+import bs58 from 'bs58';
 import {PublicKey} from '@solana/web3.js';
 import {createEconomyLedger,createEconomyPolicy,economyTreasuryReport,reconcileEconomyFee} from '../src/economy-policy.js';
 import {LaunchError} from '../src/metadata.js';
 import type {EconomyBinding,EconomyLedger,FinalizedFeeReceipt} from '../src/economy/types.js';
 import {MINT,WALLET} from './fixtures.js';
 
+const SIG1=bs58.encode(new Uint8Array(64).fill(21));
+const SIG2=bs58.encode(new Uint8Array(64).fill(22));
+const SIG3=bs58.encode(new Uint8Array(64).fill(23));
+const SIG1B=bs58.encode(new Uint8Array(64).fill(24));
 const PLATFORM=new PublicKey(new Uint8Array(32).fill(13)).toBase58();
 const validBinding:EconomyBinding={
  economy_id:'economy_01',agent_id:'agent_01',owner_id:'owner_01',launch_intent_id:'launch_01',
@@ -22,7 +27,7 @@ function makeFee(overrides:Partial<FinalizedFeeReceipt>={}):FinalizedFeeReceipt{
  return {
   receipt_id:'r1',economy_id:validBinding.economy_id,network:validBinding.network,
   genesis_hash:validBinding.genesis_hash,mint_address:validBinding.mint_address,
-  transaction_signature:'sig-r1',slot:50,event_index:0,status:'finalized',
+  transaction_signature:SIG1,slot:50,event_index:0,status:'finalized',
   source:'pump_shared_creator_distribution',fee_basis:'creator_fees_received',
   eligible_received_lamports:'100',platform_received_lamports:'20',
   source_distributed_lamports:'100',source_dust_lamports:'0',policy_version:1,
@@ -130,7 +135,7 @@ describe('economy ledger binding, slot, isolation, and treasury report invariant
  });
 
  it('a reloaded ledger whose stored receipt is not one the writer admits is refused as INVALID_ECONOMY_LEDGER by both readers',()=>{
-  const next=makeFee({receipt_id:'r2',transaction_signature:'sig-r2',event_index:1});
+  const next=makeFee({receipt_id:'r2',transaction_signature:SIG2,event_index:1});
   const broken:readonly [string,unknown][]=[
    ['null entry',null],
    ['unfinalized entry',makeFee({status:'confirmed' as never})],
@@ -153,8 +158,8 @@ describe('economy ledger binding, slot, isolation, and treasury report invariant
  });
 
  it('a reloaded ledger is refused when a stored receipt ID or source coordinate repeats',()=>{
-  const next=makeFee({receipt_id:'r3',transaction_signature:'sig-r3',event_index:2});
-  for(const receipts of [[makeFee(),makeFee({transaction_signature:'sig-r1b'})],[makeFee(),makeFee({receipt_id:'r2'})]]){
+  const next=makeFee({receipt_id:'r3',transaction_signature:SIG3,event_index:2});
+  for(const receipts of [[makeFee(),makeFee({transaction_signature:SIG1B})],[makeFee(),makeFee({receipt_id:'r2'})]]){
    const ledger={binding:validBinding,policy:validPolicy,receipts} as unknown as EconomyLedger;
    expect(()=>economyTreasuryReport(ledger,[])).toThrow('INVALID_ECONOMY_LEDGER');
    expect(()=>reconcileEconomyFee(ledger,next)).toThrow('INVALID_ECONOMY_LEDGER');
@@ -164,18 +169,18 @@ describe('economy ledger binding, slot, isolation, and treasury report invariant
  it('a ledger the writer wrote still reloads, reports, replays and extends after a JSON round trip',()=>{
   let ledger=createEconomyLedger(validBinding,validPolicy);
   ledger=reconcileEconomyFee(ledger,makeFee());
-  ledger=reconcileEconomyFee(ledger,makeFee({receipt_id:'r2',transaction_signature:'sig-r2',event_index:1}));
+  ledger=reconcileEconomyFee(ledger,makeFee({receipt_id:'r2',transaction_signature:SIG2,event_index:1}));
   const reloaded=JSON.parse(JSON.stringify(ledger)) as EconomyLedger;
   expect(economyTreasuryReport(reloaded,[])).toMatchObject({receipt_count:2,eligible_received_lamports:'200',platform_received_lamports:'40',platform_entitlement_lamports:'40'});
   expect(reconcileEconomyFee(reloaded,makeFee()).receipts).toHaveLength(2);
-  expect(reconcileEconomyFee(reloaded,makeFee({receipt_id:'r3',transaction_signature:'sig-r3',event_index:2})).receipts).toHaveLength(3);
+  expect(reconcileEconomyFee(reloaded,makeFee({receipt_id:'r3',transaction_signature:SIG3,event_index:2})).receipts).toHaveLength(3);
  });
 
  it('a stored receipt keeps the policy version it was admitted under when the policy moves on',()=>{
   const ledger=reconcileEconomyFee(createEconomyLedger(validBinding,validPolicy),makeFee());
   const rotated={...JSON.parse(JSON.stringify(ledger)),policy:{...validPolicy,version:2}} as EconomyLedger;
   expect(economyTreasuryReport(rotated,[])).toMatchObject({receipt_count:1,eligible_received_lamports:'100',platform_entitlement_lamports:'20'});
-  const next=makeFee({receipt_id:'r2',transaction_signature:'sig-r2',event_index:1});
+  const next=makeFee({receipt_id:'r2',transaction_signature:SIG2,event_index:1});
   expect(reconcileEconomyFee(rotated,{...next,policy_version:2}).receipts).toHaveLength(2);
   expect(()=>reconcileEconomyFee(rotated,next)).toThrow('FEE_IDENTITY_MISMATCH');
  });
@@ -185,7 +190,7 @@ describe('economy ledger binding, slot, isolation, and treasury report invariant
   const rotated={...JSON.parse(JSON.stringify(ledger)),policy:{...validPolicy,version:2}} as EconomyLedger;
   expect(reconcileEconomyFee(rotated,makeFee()).receipts).toHaveLength(1);
   expect(()=>reconcileEconomyFee(rotated,makeFee({eligible_received_lamports:'101'}))).toThrow('FEE_RECEIPT_CONFLICT');
-  const next=makeFee({receipt_id:'r2',transaction_signature:'sig-r2',event_index:1});
+  const next=makeFee({receipt_id:'r2',transaction_signature:SIG2,event_index:1});
   expect(()=>reconcileEconomyFee(rotated,next)).toThrow('FEE_IDENTITY_MISMATCH');
  });
 

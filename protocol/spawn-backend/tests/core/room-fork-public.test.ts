@@ -106,7 +106,8 @@ describe("public manifest projection and native fork", () => {
     const originalHash = hash(edited.skill_dependencies);
     const noop = roomDefinitionCommand.parse({ ...command, key: "equivalent", body: { ...command.body, expected_revision: edited.revision } });
     expect(await request(f, noop, gate)).toEqual(edited);
-    expect(gate).toHaveBeenCalledTimes(1);
+    // An equivalent edit still records a receipt, so it commits inside the fence.
+    expect(gate).toHaveBeenCalledTimes(2);
     expect(power(f.sql, child.room_id)?.lease_generation).toBe(2);
     expect(hash(f.rooms.get(child.room_id).skill_dependencies)).toBe(originalHash);
     expect(await request(f, command, gate)).toEqual(edited);

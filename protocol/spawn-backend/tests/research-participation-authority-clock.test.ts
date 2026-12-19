@@ -63,7 +63,7 @@ function setup(now: () => number) {
   return { gate: createResearchParticipationAuthority(wire, hash, ports, now), packet };
 }
 
-test("the service path refuses a negative clock instead of treating expired records as current", () => {
+test("the service path refuses a negative or zero clock instead of treating expired records as current", () => {
   for (const action of ["dispatch", "receive"]) {
     const live = setup(() => 500);
     expect(live.gate(action, "service", live.packet)).toBe(true);
@@ -93,4 +93,26 @@ test("authenticateResearchParticipant refuses a zero clock instead of treating e
   };
   expect(authenticateResearchParticipant("subj", expected, "append", ports, 500)).toBe(true);
   expect(authenticateResearchParticipant("subj", expected, "append", ports, 0)).toBe(false);
+});
+
+test("authenticateResearchParticipant refuses a zero clock instead of bypassing expiry", () => {
+  const expected = binding("a");
+  const principal = { owner_id: expected.owner_id, project_id: expected.project_id };
+  const ports = {
+    resolveCaller: () => ({
+      kind: "native",
+      principal,
+      room_id: expected.room_id,
+      agent_id: null,
+      session: { scope: principal, expires_at_ms: 1_000 },
+    }),
+    ownsRoom: () => true,
+    sessionFence: () => ({ assertCurrent: () => undefined }),
+    nativeAgentCurrent: () => true,
+  };
+  expect(authenticateResearchParticipant("subj", expected, "append", ports, 500)).toBe(true);
+  expect(authenticateResearchParticipant("subj", expected, "append", ports, 0)).toBe(false);
+  expect(authenticateResearchParticipant("sub", expected, "read", ports, 500)).toBe(true);
+  expect(authenticateResearchParticipant("sub", expected, "read", ports, 0)).toBe(false);
+  expect(authenticateResearchParticipant("sub", expected, "read", ports, -1)).toBe(false);
 });

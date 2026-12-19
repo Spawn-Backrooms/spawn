@@ -162,3 +162,25 @@ test('a suffixed entry-url demo runs exactly once after a plain preload', () => 
     assert.equal(JSON.parse(result.stdout).profile, 'local-synthetic-only', entry + ' did not print exactly one summary');
   }
 });
+
+test('conversation demo CLI rejects a duplicate --keep flag like the workbench demo', () => {
+  const conversationScript = fileURLToPath(new URL('./conversation-demo.mjs', import.meta.url));
+  const result = spawnSync(
+    process.execPath,
+    ['--experimental-sqlite', conversationScript, '--keep', '--keep'],
+    { encoding: 'utf8' },
+  );
+  if (result.status === 0) {
+    // Pre-fix the duplicate flag runs the whole demo and retains its scratch
+    // directory; remove it so the red run leaves nothing behind.
+    try {
+      const kept = JSON.parse(result.stdout).retainedDirectory;
+      if (kept) rmSync(kept, { recursive: true, force: true });
+    } catch {}
+  }
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.match(
+    result.stderr,
+    /Usage: node --experimental-sqlite protocol\/workbench\/conversation-demo\.mjs \[--keep\]/,
+  );
+});

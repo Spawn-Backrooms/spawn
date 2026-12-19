@@ -397,12 +397,20 @@ function finished(review: SocialReview, post: PublisherPost): boolean {
   )
     return false;
   const accounts = review.targets.map((target) => target.account_id);
+  // A remote post belongs to one account on its platform: two published
+  // targets on one platform naming the same remote_id leave the second
+  // publication unproven, so the publisher may still fetch the export.
+  // Remote IDs are platform-scoped; the same spelling elsewhere is fine.
+  const remotePosts = post.targets.map(
+    (target) => `${target?.platform}\u0000${target?.remote_id}`,
+  );
   // A target the journal's qualifiedPost() would refuse to record — no
   // distinct target identity, or a platform outside the publisher's set —
   // is a malformed publisher reply, and confers no deletion authority.
   return (
     accounts.every(identity) &&
     new Set(accounts).size === accounts.length &&
+    (cancelled || new Set(remotePosts).size === accounts.length) &&
     new Set(post.targets.map((target) => target?.id)).size ===
       accounts.length &&
     new Set(post.targets.map((target) => target?.account_id)).size ===

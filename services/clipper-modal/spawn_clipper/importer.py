@@ -644,7 +644,10 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
     # at the actual duration's rate; if that encode overshoots the size
     # headroom, queue one 0.8 fallback below it. Attempts stay bounded
     # (rate, 0.8*rate, refit, 0.8*refit) and the rate never rises.
-    attempts = [rate, int(rate * 0.8)]
+    # The first fallback is floored at the minimum: for a 121-149 kbps rate
+    # plain 80% is below MIN_VIDEO_KBPS, and giving up there refuses an
+    # import the legal floor encode would have fitted.
+    attempts = [rate, max(MIN_VIDEO_KBPS, int(rate * 0.8))]
     tried: set[int] = set()
     while attempts and len(tried) < 4:
         attempt = attempts.pop(0)
