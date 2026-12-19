@@ -290,6 +290,7 @@ test("rejects consolidated provider secret patterns without false positives on p
     `SG.${"a1B2c3D4e5F6g7H8i9J0kL"}.${"m1N2o3P4q5R6s7T8u9V0wX1yZ2a3B4c5D6e7F8g9H0i"}`,
     `hf_${"aB1c".repeat(9)}`,
     `gsk_${"aB1c".repeat(13)}`,
+    `gb_api_${"aB1c".repeat(10)}`,
     `glpat-${"aB1c-".repeat(4)}z9`,
     `npm_${"aB1c".repeat(9)}`,
     `pypi-${"aB1c_".repeat(11)}`,
