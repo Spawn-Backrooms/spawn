@@ -224,6 +224,21 @@ class PolicyTest(unittest.TestCase):
             [(0, 8_000), (60_000, 68_000), (120_000, 128_000)],
         )
 
+    def test_transcript_windows_group_out_of_order_segments_by_time(self):
+        # A later burst listed before an earlier overlapping one: grouping
+        # in listing order started the window at 10s, captioning the
+        # earlier segment's 0-10s speech into a clip that starts after it
+        # and never suggesting that speech itself.
+        clips = windows_from_transcript([
+            {"start_ms": 10_000, "end_ms": 20_000, "text": "later"},
+            {"start_ms": 0, "end_ms": 15_000, "text": "earlier"},
+        ], 60_000, 4)
+        self.assertEqual(
+            [(c["in_ms"], c["out_ms"]) for c in clips],
+            [(0, 15_000), (15_000, 20_000)],
+        )
+        self.assertEqual(clips[0]["captions"][0]["text"], "earlier")
+
     def test_transcript_windows_keep_the_tail_of_one_long_segment(self):
         # One 90s segment used to suggest only (0, 60000): _window caps at
         # MAX_CLIP_MS and the flush reset start, so the 60-90s tail was dropped
