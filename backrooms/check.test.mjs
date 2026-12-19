@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkTemplate, roomNameKey } from "./check.mjs";
 
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -1229,6 +1229,23 @@ test("the checker runs through a symlinked script", () => {
     cpSync(here, dir, { recursive: true });
     const link = join(dir, "linked-check.mjs");
     symlinkSync(join(dir, "check.mjs"), link);
+    const result = spawnSync(process.execPath, [link], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /6 rooms/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// A hard link is the same file under a second name with a distinct real
+// path, so the real-path-only entry fallback (Node 24.0/24.1, no
+// import.meta.main) silently skipped main() and exited 0 unchecked.
+test("the checker runs through a hard-linked script", () => {
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-hardlink-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    const link = join(dir, "hardlinked-check.mjs");
+    linkSync(join(dir, "check.mjs"), link);
     const result = spawnSync(process.execPath, [link], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /6 rooms/);
