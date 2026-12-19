@@ -236,6 +236,48 @@ test("rejects Egyptian hieroglyph format controls embedded in the name", () => {
     }
 });
 
+test("rejects Sinhala characters mixed into the name, keeps wholly Sinhala words", () => {
+  for (const form of ["Neon\u{D9A} Karaoke", "\u{D9A}on Karaoke", "Neo\u{D9A} Karaoke", "Neon\u{D85} Karaoke", "Neon\u{DC6} Karaoke", "Café\u{D9A} Neon", "Neon\u0301\u{D9A} Karaoke", "Neon\u200d\u{D86} Karaoke", "東京\u{D9A} Neon", "Москва\u{D9A} Neon", "αβ\u{D9A} Neon", "ねおん\u{D9A} Neon", "Neon \u{D9A}araoke", "\u{D85}Neon Karaoke", "Karaoke\u{DC6}", "\u{D86}Neon Karaoke", "Neon\u{D86} Karaoke", "Neon \u{D86}araoke", "Neon\u{DC0} Karaoke", "Neon\u{DBD} Karaoke", "Neon\u{D9A}\u{D86} Karaoke", "Neon\u200e\u{D9A} Karaoke", "Neon\u200f\u{D9A} Karaoke", "Neon\u061c\u{D9A} Karaoke"]) {
+    const m = structuredClone(validStyle);
+    m.name = form;
+    const errors = checkManifest(m);
+    assert.ok(
+      errors.some((e) => e.includes(".name:") && e.includes("no Sinhala character mixed into a print name")),
+      `expected a sinhala-character error for ${JSON.stringify(m.name)}, got: ${JSON.stringify(errors)}`,
+    );
+    const d = structuredClone(validStyle);
+    d.description = `${form}, quoted as written.`;
+    assert.deepEqual(checkManifest(d), [], JSON.stringify(d.description));
+  }
+  for (const name of ["Neon Karaoke", "\u{D9A}\u{D9B}\u{D9C} Neon", "\u{DB4}\u{DB6}\u{DB8} Neon", "\u{DC5}\u{DC6} Neon", "\u{D9A} Neon", "Neon \u{D9A}\u{D9B}\u{D9C}", "\u{D9A}\u{D9B}\u{D9C} Neon \u{DB4}\u{DB6}\u{DB8}", "Neon-\u{D9A} Karaoke", "Room 4\u{D9A} Neon", "Café Neon", "x² Neon", "H₂O Neon", "東京タワー Neon", "\u{D9A}\u{D9B}\u{D9C}, Neon", "\u{DBA}\u{DBB}\u{DBD} Neon", "Neon \u{DC6}", "\u{D85}\u{D86} Neon", "\u{DB4}\u{DB6}\u{DB8} \u{D9A}\u{D9B}\u{D9C} Neon", "Neon \u{DB4}\u{DB6}\u{DB8}"]) {
+    const m = structuredClone(validStyle);
+    m.name = name;
+    assert.deepEqual(checkManifest(m), [], name);
+  }
+  // Exhaustively, every Sinhala character
+  // (59) in a Latin or Han word is refused, and
+  // every character inside a wholly Sinhala word
+  // keeps passing.
+  const ranges = [[0xD85,0xD96],[0xD9A,0xDB1],[0xDB3,0xDBB],[0xDBD,0xDBD],[0xDC0,0xDC6]];
+  let family = 0;
+  for (const [lo, hi] of ranges) {
+    for (let cp = lo; cp <= hi; cp++) {
+      family++;
+      const c = String.fromCodePoint(cp);
+      const bad = structuredClone(validStyle);
+      bad.name = "Neon" + c + " Karaoke";
+      assert.ok(checkManifest(bad).length > 0, c.codePointAt(0).toString(16));
+      const badHan = structuredClone(validStyle);
+      badHan.name = "東京" + c + " Neon";
+      assert.ok(checkManifest(badHan).length > 0, c.codePointAt(0).toString(16));
+      const good = structuredClone(validStyle);
+      good.name = "\u{D85}" + c + " Neon";
+      assert.deepEqual(checkManifest(good), [], c.codePointAt(0).toString(16));
+    }
+  }
+  assert.equal(family, 59);
+});
+
 test("rejects Specials characters embedded in the name", () => {
   // U+FFF0-U+FFF8 are unassigned, U+FFFC/U+FFFD are replacement
   // characters and U+FFFE/U+FFFF are noncharacters: none has a glyph of
@@ -271,7 +313,7 @@ test("rejects unassigned code points in name and description", () => {
   }
   // Assigned letters from the same blocks, and other scripts, stay valid.
   const m = structuredClone(validStyle);
-  m.name = "Neon \u0b85\u0d85\uaa00\u13a0 Karaoke";
+  m.name = "Neon \u0b85 \u0d85 \uaa00 \u13a0 Karaoke";
   m.description = "Greek \u03b1, Cyrillic \u0436, CJK \u4e2d, Hangul \ud55c, Hebrew \u05d0, Arabic \u0627.";
   assert.deepEqual(checkManifest(m), []);
   // The prose exceptions are assigned characters, not Cn: a description
