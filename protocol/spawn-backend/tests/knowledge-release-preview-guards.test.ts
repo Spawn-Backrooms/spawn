@@ -239,3 +239,50 @@ describe("knowledgeReleasePreview label line separators", () => {
     expect(() => readReleaseCatalog(makeCatalog(), SOURCE, 1_000)).not.toThrow();
   });
 });
+
+describe("knowledgeReleasePreview noncharacter labels", () => {
+  it("rejects Unicode noncharacters in item and recipient labels", () => {
+    // Noncharacters (U+FDD0-U+FDEF, U+FFFE/U+FFFF and each plane's
+    // last two code points) are permanently unassigned and have no
+    // glyph of their own: a label made only of them passes the
+    // visible-content check yet renders as a box or nothing in the
+    // recipient's review display, and one embedded in visible text
+    // makes a distinct label render as the plain one. They are
+    // neither Cf nor Cc, so the forbidden-text check let them through.
+    for (const label of ["\uFDD0", "Accepted\uFDD0note", "\uFFFE", "\u{1FFFE}"]) {
+      expect(() =>
+        readReleaseCatalog(
+          {
+            ...makeCatalog(),
+            offers: [
+              {
+                ...makeCatalog().offers[0],
+                items: [
+                  { ...makeCatalog().offers[0].items[0], label },
+                ],
+              },
+            ],
+          },
+          SOURCE,
+          1_000,
+        ),
+      ).toThrow();
+    }
+    expect(() =>
+      readReleaseCatalog(
+        {
+          ...makeCatalog(),
+          offers: [
+            {
+              ...makeCatalog().offers[0],
+              recipient: { ownerId: "owner-2", projectId: "project-2", label: "Team\uFDD1B" },
+            },
+          ],
+        },
+        SOURCE,
+        1_000,
+      ),
+    ).toThrow();
+    expect(() => readReleaseCatalog(makeCatalog(), SOURCE, 1_000)).not.toThrow();
+  });
+});
