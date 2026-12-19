@@ -329,6 +329,28 @@ describe("Bull hire planning through authenticated conversation HTTP", () => {
       await expect(f.route()).rejects.toThrow("BULL_HIRE_QUOTE_MISMATCH");
     }
   });
+  it("accepts a planner terms hash returned in uppercase hex", async () => {
+    // Hex digests are case-insensitive and the EVM agreement/from/to/data
+    // fields are already compared lowercased; an uppercased termsHash is
+    // the same commitment, not a quote mismatch.
+    const f = fixture();
+    let expected = "";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url, init) => {
+        const quote = provider(url, init);
+        expected = quote.termsHash;
+        return Response.json({
+          ...quote,
+          termsHash: "0x" + quote.termsHash.slice(2).toUpperCase(),
+        });
+      }),
+    );
+    const res = await f.route();
+    expect(res?.status).toBe(200);
+    const json = (await res!.json()) as { data: Record<string, unknown> };
+    expect(json.data.terms_hash).toBe(expected);
+  });
   it("refuses a quote whose feeUsd is not finite", async () => {
     const f = fixture();
     // Regression coverage: JSON text 1e999 decodes to Infinity, which
