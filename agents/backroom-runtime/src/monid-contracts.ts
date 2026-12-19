@@ -401,6 +401,22 @@ export const monidToolResultSchema = v.pipe(
       (result.schemaValidation === 'passed' && result.domainValidation === 'passed'),
     'INVALID_MONID_RESULT_ACCEPTANCE',
   ),
+  // An accepted result is the stage's exact return: with no visible
+  // normalized text and no artifact it returns nothing, yet the
+  // acceptance above would still pass it on validations alone. A
+  // rejected or revision-needed result may legitimately carry no
+  // normalized output (the provider failed), and an artifact-only
+  // result returns its artifact, so only the accepted-and-empty
+  // shape is refused. Visible uses the same blank-rendering set as
+  // shortText: whitespace- or format-only text names nothing.
+  v.check(
+    (result) =>
+      result.reviewDecision !== 'accepted' ||
+      result.artifactHash !== undefined ||
+      (result.normalizedResult.isWellFormed() &&
+        result.normalizedResult.replace(BLANK_RENDERING, '').length > 0),
+    'INVALID_MONID_RESULT_EMPTY',
+  ),
   v.check(
     (result) =>
       (result.artifactHash === undefined) ===
