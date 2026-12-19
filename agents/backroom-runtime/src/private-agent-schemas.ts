@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { canonicalJson, requireCondition, sha256 } from './contracts.ts';
+import { canonicalJson, receiptSchema, requireCondition, sha256 } from './contracts.ts';
 import {
   PRIVATE_AGENT_OWNER,
   PRIVATE_AGENT_PROTOCOL,
@@ -34,12 +34,12 @@ const bindingSchema = v.strictObject({
   delivery_key: identifier,
   deadline_ms: v.pipe(v.number(), v.integer(), v.minValue(1)),
 });
-export const privateAgentAdmissionSchema = v.strictObject({
-  submissionId: v.string(),
-  acceptedAt: v.string(),
-  uid: v.string(),
-  deduplicated: v.optional(v.boolean()),
-});
+// An admission is the same receipt the native and research bridges
+// record: it must name a submission and an instance and carry a real
+// acceptance instant. Bare strings let a dispatch answer with no
+// submission id be recorded via admitted() and later read back by
+// that empty id, and an impossible acceptedAt pass as proof.
+export const privateAgentAdmissionSchema = receiptSchema;
 export const privateAgentReceiptSchema = v.strictObject({
   version: v.literal(PRIVATE_AGENT_PROTOCOL),
   binding_hash: digest,
