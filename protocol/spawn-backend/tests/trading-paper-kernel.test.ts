@@ -256,6 +256,25 @@ describe("Index Allocation v1 and exact paper accounting", () => {
     expect(view.benchmark_equity_usdc_micros).toBeNull();
     expect(view.benchmark_unavailable_reason).toBe("BENCHMARK_RAW_CAPACITY");
   });
+  it("leaves no phantom benchmark holding when the raw capacity withholds it", () => {
+    const state = initial();
+    const input = inputFor(state, OPEN, "100000000");
+    input.snapshot.mark!.amount_context = {
+      decimals: 18,
+      multiplier: { numerator: "3", denominator: "2" },
+    };
+    sizedQuotes(state, input);
+    const prepared = prepareDecision(state, "attempt_benchmark_capacity", input);
+    // The allocation cannot be represented within the u64 raw cap, so the
+    // benchmark is withheld uninitialized: no capped stock holding and no
+    // cash spent on it may remain in the state.
+    expect(prepared.state.benchmark.initialized_at_ms).toBeNull();
+    expect(prepared.state.benchmark.unavailable_reason).toBe(
+      "BENCHMARK_RAW_CAPACITY",
+    );
+    expect(prepared.state.benchmark.stock_raw_units).toBe("0");
+    expect(prepared.state.benchmark.cash_usdc_micros).toBe("10000000000");
+  });
   it("does not let a refused read outside the schedule delay the next scheduled decision", () => {
     const early = inputFor(initial(), OPEN - 2000);
     const preOpen = run(initial(), early);
