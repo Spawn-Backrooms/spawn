@@ -227,11 +227,28 @@ function parseScope(scope) {
   return String(scope).split(" ").filter(Boolean);
 }
 
+function isCanonicalRedirectUri(uri, url) {
+  if (url.href === uri) return true;
+  // URL.href drops default ports and inserts "/" for an empty path.
+  // Allow the empty path only with an explicit default port.
+  if (url.port !== "") return false;
+  const loopbackHttp = url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname);
+  if (url.protocol !== "https:" && !loopbackHttp) return false;
+  const port = loopbackHttp ? ":80" : ":443";
+  const prefix = `${url.protocol}//${url.hostname}`;
+  const authority = `${prefix}${port}`;
+  if (!uri.startsWith(authority)) return false;
+  const rest = uri.slice(authority.length);
+  if (rest === "" || rest.startsWith("?")) return `${prefix}/${rest}` === url.href;
+  return rest.startsWith("/") && `${prefix}${rest}` === url.href;
+}
+
 /**
  * Port-agnostic loopback match (RFC 8252 7.3), also applied to localhost
  * because Claude Code declares it. Everything else must match exactly.
  */
 export function redirectUriMatches(registered, requested) {
+  if (typeof registered !== "string" || typeof requested !== "string") return false;
   let a;
   let b;
   try {
@@ -240,6 +257,14 @@ export function redirectUriMatches(registered, requested) {
   } catch {
     return false;
   }
+  // Require canonical URL spellings on both sides, matching checkClientIdUrl
+  // and connectors/check-connector.mjs. WHATWG URL parsing silently strips
+  // ASCII tabs/newlines and outer whitespace, collapses dot segments and
+  // backslashes, and normalizes alternate loopback IP forms (e.g. 127.1,
+  // 0177.0.0.1, [0:0:0:0:0:0:0:1]); without this check,
+  // validateAuthorizeRequest would return the raw unnormalized redirect_uri
+  // verbatim to the host.
+  if (!isCanonicalRedirectUri(registered, a) || !isCanonicalRedirectUri(requested, b)) return false;
   // No fragment or credentials in a redirect_uri (RFC 6749 §3.1.2), even
   // when the requested value repeats the registered one exactly — the
   // exact-match shortcut must not bypass the checks below.
@@ -254,22 +279,21 @@ export function redirectUriMatches(registered, requested) {
   if (registered === requested) return true;
   if (a.protocol !== "http:" || b.protocol !== "http:") return false;
   if (!LOOPBACK_HOSTS.has(a.hostname) || a.hostname !== b.hostname) return false;
-  return (
-    a.pathname === b.pathname &&
-    a.search === b.search &&
-    a.hash === "" &&
-    b.hash === "" &&
-    a.username === "" &&
-    b.username === "" &&
-    a.password === "" &&
-    b.password === ""
-  );
+  // Compare by substituting only the port on the registered URL rather than
+  // checking a.search === b.search: URL.search is "" for both an absent
+  // query and a bare trailing "?", which would otherwise match
+  // http://127.0.0.1/callback against http://127.0.0.1:27902/callback?.
+  const withRequestedPort = new URL(a.href);
+  withRequestedPort.port = b.port;
+  return withRequestedPort.href === b.href;
 }
 
 function isLoopbackRedirect(uri) {
+  if (typeof uri !== "string") return false;
   try {
     const u = new URL(uri);
     return (
+      isCanonicalRedirectUri(uri, u) &&
       u.protocol === "http:" &&
       LOOPBACK_HOSTS.has(u.hostname) &&
       u.port !== "0" &&

@@ -331,6 +331,22 @@ test("redirect_uri must be Claude's callback; errors before that are not redirec
   await rejects(oauth.validateAuthorizeRequest(noRedirect), "invalid_request");
 });
 
+test("hosted HTTPS callbacks preserve the exact registered default port spelling", async () => {
+  const implicit = "https://client.example/callback";
+  const explicit = "https://client.example:443/callback";
+  for (const [registered, other] of [[implicit, explicit], [explicit, implicit]]) {
+    const oauth = createClaudeOAuth({
+      httpsRedirects: [registered],
+      fetch: fakeFetch({ [HOSTED_ID]: hostedDoc({ redirect_uris: [registered] }) }),
+    });
+    const client = await oauth.resolveMetadataClient(HOSTED_ID);
+    assert.deepEqual(client.redirectUris, [registered]);
+    const result = await oauth.validateAuthorizeRequest(authorizeParams({ redirect_uri: registered }));
+    assert.equal(result.redirectUri, registered);
+    await rejects(oauth.validateAuthorizeRequest(authorizeParams({ redirect_uri: other })), "invalid_request");
+  }
+});
+
 test("a document whose only callback is not Claude's is refused", async () => {
   const oauth = createClaudeOAuth({
     fetch: fakeFetch({ [HOSTED_ID]: hostedDoc({ redirect_uris: ["https://evil.example/cb"] }) }),
@@ -909,6 +925,161 @@ test("a loopback callback on port 0 is refused, not matched port-agnostically", 
     fetch: fakeFetch({ [CODE_ID]: { ...doc, redirect_uris: ["http://localhost:0/callback"] } }),
   });
   await rejects(portZeroDoc.resolveMetadataClient(CODE_ID), "invalid_client");
+});
+
+test("empty paths with explicit default ports preserve HTTPS spelling and loopback queries", () => {
+  for (const suffix of ["", "?", "?x=1"]) {
+    const explicit = `https://client.example:443${suffix}`;
+    const withSlash = `https://client.example:443/${suffix}`;
+    const implicit = `https://client.example/${suffix}`;
+    assert.ok(redirectUriMatches(implicit, implicit));
+    assert.ok(redirectUriMatches(explicit, explicit));
+    assert.ok(redirectUriMatches(withSlash, withSlash));
+    assert.ok(!redirectUriMatches(explicit, withSlash));
+    assert.ok(!redirectUriMatches(withSlash, explicit));
+    assert.ok(!redirectUriMatches(withSlash, implicit));
+    assert.ok(!redirectUriMatches(implicit, withSlash));
+    assert.ok(!redirectUriMatches(explicit, implicit) && !redirectUriMatches(implicit, explicit));
+
+    const loopback = `http://127.0.0.1:80${suffix}`;
+    const canonical = `http://127.0.0.1/${suffix}`;
+    assert.ok(redirectUriMatches(loopback, canonical));
+    assert.ok(redirectUriMatches(canonical, loopback));
+  }
+  assert.ok(!redirectUriMatches("http://127.0.0.1:80?", "http://127.0.0.1/"));
+  for (const uri of [
+    "https://client.example",
+    "https://client.example:4430",
+    "https://client.example:443@evil.example",
+    "https://client.example:443?x=\t1",
+  ]) {
+    assert.ok(!redirectUriMatches(uri, uri));
+  }
+});
+
+test("redirectUriMatches refuses non-canonical URLs, non-strings, and bare query mismatches", () => {
+  // WHATWG URL parsing strips ASCII tabs/newlines and outer whitespace,
+  // collapses dot segments and backslashes, and rewrites alternate loopback
+  // IP forms (127.1, 0177.0.0.1, [0:0:0:0:0:0:0:1]). Likewise URL.search
+  // is "" for both an absent query and a bare trailing "?", which must not
+  // match across loopback ports.
+  for (const [registered, requested] of [
+    ["http://127.0.0.1/callback", "http://127.0.0.1:27902/a/../callback"],
+    ["http://127.0.0.1/callback", "http://127.0.0.1:27902/call\r\nback"],
+    ["http://127.0.0.1/callback", "http://127.0.0.1/callback\r\n"],
+    ["http://127.0.0.1/callback", "http://127.0.0.1:27902/call\tback"],
+    ["http://127.0.0.1/callback", " http://127.0.0.1:27902/callback "],
+    ["http://127.0.0.1/callback", "http://127.0.0.1:27902\\callback"],
+    ["http://127.0.0.1/callback", "http://127.1:27902/callback"],
+    ["http://127.0.0.1/callback", "http://0177.0.0.1:27902/callback"],
+    ["http://127.0.0.1/callback", "http://2130706433:27902/callback"],
+    ["http://[::1]/callback", "http://[0:0:0:0:0:0:0:1]:27902/callback"],
+    ["http://localhost/callback", "HTTP://LOCALHOST:27902/callback"],
+    ["http://127.0.0.1/callback", "http://127.0.0.1:0009/callback"],
+    ["http://127.0.0.1/callback", "http://127.0.0.1:080/callback"],
+    ["http://127.0.0.1/callback", "http://127.0.0.1:/callback"],
+    ["http://127.0.0.1/callback", "http://127.0.0.1:80/a/../callback"],
+    ["http://127.0.0.1/callback", "http://127.0.0.1:80/callback?"],
+    ["http://127.0.0.1/callback", "http://127.0.0.1:27902/callback?"],
+    ["http://127.0.0.1/callback?", "http://127.0.0.1:27902/callback"],
+    // Exact-match shortcut must not bless non-canonical URLs either.
+    ["https://client.example:0443/callback", "https://client.example:0443/callback"],
+    ["https://client.example:443/a/../callback", "https://client.example:443/a/../callback"],
+    ["http://localhost:27902/a/../callback", "http://localhost:27902/a/../callback"],
+    ["http://localhost:27902/callback\r\n", "http://localhost:27902/callback\r\n"],
+    ["https://claude.ai/a/../api/mcp/auth_callback", "https://claude.ai/a/../api/mcp/auth_callback"],
+  ]) {
+    assert.ok(!redirectUriMatches(registered, requested), `${registered} vs ${JSON.stringify(requested)}`);
+  }
+  // Non-string inputs must fail closed instead of coercing via toString().
+  assert.ok(!redirectUriMatches(null, "http://127.0.0.1/callback"));
+  assert.ok(!redirectUriMatches("http://127.0.0.1/callback", undefined));
+  assert.ok(!redirectUriMatches({ toString: () => "http://127.0.0.1/callback" }, "http://127.0.0.1/callback"));
+  assert.ok(!redirectUriMatches("http://127.0.0.1/callback", { toString: () => "http://127.0.0.1:27902/callback" }));
+  // Canonical loopback callbacks (including explicit port 80 per RFC 8252 §7.3
+  // and matching bare queries on both sides) continue to match.
+  assert.ok(redirectUriMatches("http://127.0.0.1/callback", "http://127.0.0.1:27902/callback"));
+  assert.ok(redirectUriMatches("http://127.0.0.1:27902/callback", "http://127.0.0.1/callback"));
+  assert.ok(redirectUriMatches("http://127.0.0.1/callback", "http://127.0.0.1:80/callback"));
+  assert.ok(redirectUriMatches("http://127.0.0.1:80/callback", "http://127.0.0.1:27902/callback"));
+  assert.ok(redirectUriMatches("http://[::1]/callback", "http://[::1]:80/callback"));
+  assert.ok(redirectUriMatches("http://[::1]/cb?x=1", "http://[::1]:9/cb?x=1"));
+  assert.ok(redirectUriMatches("http://127.0.0.1/callback?", "http://127.0.0.1:27902/callback?"));
+});
+
+test("authorize refuses non-canonical loopback redirect_uris and bare query mismatches", async () => {
+  const doc = {
+    client_id: CODE_ID,
+    client_name: "Claude Code",
+    redirect_uris: ["http://localhost/callback", "http://127.0.0.1/callback"],
+    grant_types: ["authorization_code", "refresh_token"],
+    response_types: ["code"],
+    token_endpoint_auth_method: "none",
+  };
+  const oauth = createClaudeOAuth({ fetch: fakeFetch({ [CODE_ID]: doc }) });
+  for (const badRedirect of [
+    "http://localhost:27902/a/../callback",
+    "http://localhost:27902/callback\r\n",
+    "http://127.1:27902/callback",
+    "http://localhost:27902/callback?",
+  ]) {
+    const err = await oauth
+      .validateAuthorizeRequest(authorizeParams({ client_id: CODE_ID, redirect_uri: badRedirect }))
+      .catch((e) => e);
+    assert.equal(err.code, "invalid_request", JSON.stringify(badRedirect));
+    assert.equal(err.redirectable, false, JSON.stringify(badRedirect));
+  }
+  const explicitPort80 = await oauth.validateAuthorizeRequest(
+    authorizeParams({ client_id: CODE_ID, redirect_uri: "http://127.0.0.1:80/callback" }),
+  );
+  assert.equal(explicitPort80.redirectUri, "http://127.0.0.1:80/callback");
+});
+
+test("CIMD metadata drops non-canonical loopback redirect_uris and refuses when none remain", async () => {
+  const doc = {
+    client_id: CODE_ID,
+    client_name: "Claude Code",
+    redirect_uris: ["http://localhost/callback"],
+    grant_types: ["authorization_code", "refresh_token"],
+    response_types: ["code"],
+    token_endpoint_auth_method: "none",
+  };
+  for (const badRegistered of [
+    "http://localhost/a/../callback",
+    "http://localhost/callback\r\n",
+    "http://127.1/callback",
+    "http://localhost:080/callback",
+    "http://localhost\\callback",
+  ]) {
+    const badOnly = createClaudeOAuth({
+      fetch: fakeFetch({ [CODE_ID]: { ...doc, redirect_uris: [badRegistered] } }),
+    });
+    await rejects(badOnly.resolveMetadataClient(CODE_ID), "invalid_client");
+    const mixed = createClaudeOAuth({
+      fetch: fakeFetch({ [CODE_ID]: { ...doc, redirect_uris: [badRegistered, "http://127.0.0.1/callback"] } }),
+    });
+    const client = await mixed.resolveMetadataClient(CODE_ID);
+    assert.deepEqual(client.redirectUris, ["http://127.0.0.1/callback"]);
+  }
+  const port80Doc = createClaudeOAuth({
+    fetch: fakeFetch({ [CODE_ID]: { ...doc, redirect_uris: ["http://127.0.0.1:80/callback"] } }),
+  });
+  const port80Client = await port80Doc.resolveMetadataClient(CODE_ID);
+  assert.deepEqual(port80Client.redirectUris, ["http://127.0.0.1:80/callback"]);
+
+  const emptyPath = "http://127.0.0.1:80?x=1";
+  const oauth = createClaudeOAuth({
+    fetch: fakeFetch({ [CODE_ID]: { ...doc, redirect_uris: [emptyPath] } }),
+  });
+  const authorize = (redirectUri) =>
+    oauth.validateAuthorizeRequest(authorizeParams({ client_id: CODE_ID, redirect_uri: redirectUri }));
+  for (const redirectUri of [emptyPath, "http://127.0.0.1:27902/?x=1"]) {
+    const result = await authorize(redirectUri);
+    assert.equal(result.redirectUri, redirectUri);
+  }
+  for (const redirectUri of ["http://127.0.0.1:80?x=2", "http://127.0.0.1:27902/?x=2"]) {
+    await assert.rejects(authorize(redirectUri), { code: "invalid_request", redirectable: false });
+  }
 });
 
 test("token endpoint: CIMD clients are public, need a verifier and a matching resource", async () => {
