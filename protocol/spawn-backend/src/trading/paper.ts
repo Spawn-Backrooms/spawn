@@ -166,10 +166,20 @@ export function prepareDecision(
       markIsFresh(snapshot.mark, at, state.strategy.definition)
     ) {
       state.last_mark = copy(snapshot.mark);
+      // The benchmark is a simulated buy, so it starts only where a
+      // decision could trade: the same verified regular-session gate
+      // decide() applies. A halted or pre-open snapshot still refreshes
+      // the mark above, but must not give the benchmark a fill the
+      // strategy itself was refused.
       if (
         state.benchmark.initialized_at_ms === null &&
         state.benchmark.stock_raw_units === "0" &&
-        state.benchmark.unavailable_reason === null
+        state.benchmark.unavailable_reason === null &&
+        snapshot.session.verified &&
+        snapshot.session.status === "regular" &&
+        snapshot.session.opens_at_ms <= at &&
+        snapshot.session.closes_at_ms > at &&
+        riskDay(snapshot.session.opens_at_ms) === riskDay(at)
       ) {
         const allocation = BigInt(state.benchmark.cash_usdc_micros) / 2n;
         const raw = rawForNotional(allocation, snapshot.mark);
