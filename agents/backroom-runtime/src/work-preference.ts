@@ -14,8 +14,12 @@ import { canonicalJson, requireCondition, type AcceptedWorkPreference } from './
 // visible-text check applies. Visible text containing such characters (ZWJ
 // emoji, newlines, marks on a base) still passes; only an all-invisible
 // string is refused.
+// Private-use (\p{Co}), noncharacter and object-replacement code points
+// have no glyph of their own either -- the same blank-rendering set
+// protocol/src/api/visibleText.ts applies -- so a task or preference made
+// only of them dispatched/quoted nothing readable while passing here.
 const visibleText = (value: string) =>
-  value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, '').length > 0;
+  value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Cf}\p{Co}\p{Noncharacter_Code_Point}\u2800\u115f\u1160\u3164\uffa0\uFFFC\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, '').length > 0;
 
 /** Validate the known task before any authority side-effect records intent. */
 export function assertPreferenceTask(task: string): void {
