@@ -17,8 +17,68 @@ const id = value => typeof value === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(
 // Opaque refs are identities compared across records and shown to reviewers:
 // bidi/zero-width format characters spoof them, C1 controls corrupt them, and
 // a lone surrogate is not a Unicode scalar value another reader can reproduce.
+// The Sinhala letters -- the script of
+// Sinhala, 59 letters (U+0D85-U+0D96,
+// U+0D9A-U+0DB1, U+0DB3-U+0DBB, U+0DBD
+// and U+0DC0-U+0DC6), all Lo -- while
+// no letter in the family NFKC-folds
+// onto the Latin spelling. A word
+// written wholly in Sinhala letters
+// keeps its use
+// (\u{D9A}\u{D9B}\u{D9C}), as does a
+// standalone letter, a Sinhala word
+// beside a print word, and a letter
+// after a digit (Room 4\u{D9A}). Fusing
+// one into a word of another alphabet
+// (Neon\u{D9A}, \u{D9A}on,
+// \u{6771}\u{4eac}\u{D9A}) respells
+// that word while comparing as a
+// different identity wherever names are
+// compared exactly, and the backrooms
+// room-name key does not fold it back
+// either. The test is word-level: a
+// sequence of letters, combining marks,
+// joiners and bidi marks holding both a
+// Sinhala letter and a letter of any
+// other alphabet is stray, so a
+// combining mark, joiner or bidi mark
+// glued between them does not break the
+// word, while whitespace, punctuation
+// and digits separate words. The range
+// table is exactly the assigned letters
+// (Script=Sinhala and \p{L}); the
+// Sinhala vowel signs, marks and digits
+// are not letters and stay under their
+// own rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedSinhalaLetter(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if ((cp >= 0xD85 && cp <= 0xD96) || (cp >= 0xD9A && cp <= 0xDB1) || (cp >= 0xDB3 && cp <= 0xDBB) || cp === 0xDBD || (cp >= 0xDC0 && cp <= 0xDC6)) g = 1;
+    else if (/[\u200c\u200d\u200e\u200f\u061c\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 const opaque = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value.trim() === value &&
-  value.isWellFormed() && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
+  value.isWellFormed() && !hasMixedSinhalaLetter(value) && value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800]/gu, "").length > 0 &&
   !/[\x00-\x1f\x7f-\x9f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2060-\u2064\ufeff\u202a-\u202e\u2066-\u206f\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value);
 const hash = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value);
 const uint = value => Number.isSafeInteger(value) && value >= 0;
