@@ -333,7 +333,7 @@ function removeGitCopy(sql,ref) {
  * even when capture is in flight. Expiry needs neither a live session nor the repo. */
 export function purgeResearchGitSnapshots(sql,workspace,now,revocation) {
   workspace.assertSqlAuthority(sql);
-  need(nat(now));
+  need(nat(now)&&now>0);
   const {owner_id,project_id} = workspace.principal;
   return workspace.atomic(() => {
     if (revocation) {
