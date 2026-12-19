@@ -661,12 +661,14 @@ test("rejects Stripe-style and AWS access keys like backrooms/check.mjs", () => 
     `rk_test_${"b".repeat(24)}`,
     `${"AKIA"}${"ABCDEFGH23456789"}`,
     `${"ASIA"}${"ABCDEFGH23456789"}`,
+    `secret_live_${"aB1c2D3e"}.${"xY9z".repeat(8)}`,
+    `secret_sandbox_${"aB1c2D3e"}.${"xY9z".repeat(8)}`,
   ]) {
     const manifest = structuredClone(validStyle);
     manifest.description = `Use ${secret}`;
     assert.ok(checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"), secret);
   }
-  for (const prose of ["Desk_live captions for AKIAN tours", "sk_test of patience"]) {
+  for (const prose of ["Desk_live captions for AKIAN tours", "sk_test of patience", `public_live_${"aB1c2D3e"}.${"xY9z".repeat(8)}`, "secret_live_short"]) {
     const manifest = structuredClone(validStyle);
     manifest.description = prose;
     assert.deepEqual(checkManifest(manifest), [], prose);
