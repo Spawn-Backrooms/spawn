@@ -64,7 +64,10 @@ export const providerDisplaySchema = z
     // projection (underscores become spaces, no visible content
     // falls back to the unavailable label), stripping only
     // blank-rendering code points and edge padding: internal
-    // visible whitespace still distinguishes dimensions.
+    // visible whitespace still distinguishes dimensions. Canonically
+    // equivalent spellings (composed vs decomposed accents, Hangul
+    // jamo vs syllable) render as the same label too, so the key is
+    // NFC-normalized after stripping.
     const renderedDimensions = display.additional_price_dimensions.map(
       (dimension) => {
         const label = dimension.replaceAll("_", " ");
@@ -74,7 +77,8 @@ export const providerDisplaySchema = z
             /[\p{Default_Ignorable_Code_Point}\u2800\u115F\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
             "",
           )
-          .replace(/^[\p{White_Space}\p{Cc}]+|[\p{White_Space}\p{Cc}]+$/gu, "");
+          .replace(/^[\p{White_Space}\p{Cc}]+|[\p{White_Space}\p{Cc}]+$/gu, "")
+          .normalize("NFC");
       },
     );
     if (
