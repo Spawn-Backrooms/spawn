@@ -138,7 +138,7 @@ export function resolveNativeExchangeTarget(
   id: string,
   visibleDirectory: ReadonlyMap<string, string>,
 ): string | undefined {
-  return visibleDirectory.get(id);
+  return visibleDirectory.get(id.trim());
 }
 
 const definitions: readonly DiscoveryDefinition[] = [
