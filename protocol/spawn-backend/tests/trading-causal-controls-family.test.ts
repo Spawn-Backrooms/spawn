@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  controlsRegistrationSchema, FIXED_REGISTER,
+  controlsRegistrationSchema, FIXED_REGISTER, trainingFitInput,
 } from "../src/trading/causal/controls-domain";
 import { digest } from "../src/trading/causal/domain";
 
@@ -69,5 +69,28 @@ describe("causal controls family", () => {
     wrongRegister.fixed_register_hash = `sha256:${"0".repeat(64)}`;
     expect(controlsRegistrationSchema.safeParse(wrongRegister).success)
       .toBe(false);
+  });
+
+  it("does not alias the dataset or registration through the training fit input", () => {
+    const dataset = {
+      assets: [asset("mint-base"), asset("mint-quote")],
+      source_version: "fixture-v1",
+      permissions: { fixture: true },
+      conditions: [{ id: "condition-1" }],
+      records: [{ id: "record-1", available_at_ms: 1, event_at_ms: 1 }],
+      execution_tape: [{ id: "tape-1", decision_at_ms: 1, available_at_ms: 1 }],
+    };
+    const reg = registration();
+    const input = trainingFitInput(dataset as never, reg as never);
+    input.assets[0]!.chain = "mutated-chain";
+    (input.records[0] as unknown as { id: string }).id = "mutated-record";
+    (input.execution_tape[0] as unknown as { id: string }).id = "mutated-tape";
+    input.parameters.train.decisions.push(99999);
+    input.parameters.offsets.push(3000);
+    expect(dataset.assets[0]!.chain).toBe("fixture-chain");
+    expect(dataset.records[0]!.id).toBe("record-1");
+    expect(dataset.execution_tape[0]!.id).toBe("tape-1");
+    expect(reg.splits[0]!.decisions).toEqual([10000]);
+    expect(reg.trailing_offsets_ms).toEqual([1000, 2000]);
   });
 });
