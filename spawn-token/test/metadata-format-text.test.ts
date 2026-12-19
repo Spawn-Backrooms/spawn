@@ -52,3 +52,37 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Tai Viet characters mixed into new text', () => {
+  it.each([
+    ['Tai Viet character in Latin word', 'Neon\u{AA84} Karaoke'],
+    ['Tai Viet character before word', '\u{AA84}on Karaoke'],
+    ['first Tai Viet character in word', 'Neo\u{AA80} Karaoke'],
+    ['Tai Viet character in Han word', '東京\u{AA84} Neon'],
+    ['last Tai Viet character in word', 'Neon\u{AADD} Karaoke'],
+    ['extra Tai Viet character in word', 'Neon\u{AAB1} Karaoke'],
+    ['Tai Viet character fused with accent', '\u{AA84}é Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'Neon\u{AA84}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly Tai Viet words, print words and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{AA80}\u{AA81}\u{AA82} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{AA84}\u{AA85}\u{AA86} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u{AA84} Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u{AA84} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u{AA84} Karaoke', 32, 'INVALID_NAME', { taiVietLetter: 'stored' })).not.toThrow();
+    expect(() => validateText('Neon\u{AA84} Karaoke\u200b', 32, 'INVALID_NAME', { taiVietLetter: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u{AA84} Karaoke\u2028Live', 32, 'INVALID_NAME', { taiVietLetter: 'stored' })).toThrow();
+  });
+});
