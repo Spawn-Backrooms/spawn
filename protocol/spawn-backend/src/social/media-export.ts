@@ -1179,6 +1179,25 @@ class Mp4Inspection {
     if (AAC_SAMPLE_RATES[rateIndex] !== timescale) return undefined;
     return configByte & 0x04 ? 960 : 1024; // GASpecificConfig.frameLengthFlag
   }
+  /** A sample entry may carry one `btrt` bit-rate box (ISO/IEC 14496-12):
+   * bufferSizeDB, the maximum rate in any one-second window, and the
+   * average rate over the whole presentation. ffmpeg writes it in both
+   * the video and audio entries, with a zero average where it does not
+   * know one. A box that does not tile its three fields, a second one
+   * beside it, or an average above the stated maximum is a record no
+   * reader can trust, however well the sample tables tile. */
+  private bitrate(boxes: Box[]) {
+    const rates = boxes.filter((box) => box.type === "btrt");
+    requireValue(rates.length <= 1);
+    if (rates.length === 1) {
+      const rate = rates[0];
+      requireValue(
+        rate.end - rate.data === 12 &&
+          (this.u32(rate.data + 4) === 0 ||
+            this.u32(rate.data + 8) <= this.u32(rate.data + 4)),
+      );
+    }
+  }
   private samples(
     stbl: Box[],
     mdhdTicks: number,
@@ -1524,6 +1543,7 @@ class Mp4Inspection {
         };
         requireValue(Object.hasOwn(configs, entry.type));
         const details = this.boxes(entry.data + 78, entry.end);
+        this.bitrate(details);
         const config = this.one(details, configs[entry.type]);
         requireValue(
           config.end - config.data >=
@@ -1563,6 +1583,21 @@ class Mp4Inspection {
             this.u32(at + 4) === dimensions.height * 65536,
         );
         video = dimensions;
+      } else if (entry.end - entry.data >= 28) {
+        // Every audio entry can carry child boxes, the `btrt` among them,
+        // after its record: 28 bytes for version 0, and the QuickTime
+        // version 1/2 records run 44/64 bytes before the children start.
+        // A version whose record length is not known here cannot be
+        // located past, so it is unsupported rather than misread.
+        const record = { 0: 28, 1: 44, 2: 64 }[
+          this.view.getUint16(entry.data + 8)
+        ];
+        requireValue(
+          record !== undefined,
+          "SOCIAL_MEDIA_MP4_MEASUREMENT_UNSUPPORTED",
+          415,
+        );
+        this.bitrate(this.boxes(entry.data + record, entry.end));
       }
       // The audio trim is bounded as AAC-LC priming, and samples() refuses
       // any nonzero ctts offset on it; the presentation tiling check is for
