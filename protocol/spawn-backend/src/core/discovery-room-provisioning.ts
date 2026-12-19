@@ -128,7 +128,17 @@ export function discoveryRoute(store: WorkspaceStore) {
       // skip to a later priced route instead of provisioning onto this one.
       Boolean(value.pricing_version) &&
       value.input_micro_usd_per_token !== null &&
-      value.output_micro_usd_per_token !== null,
+      value.output_micro_usd_per_token !== null &&
+      // A route with no token budget, or a negative/NaN price, cannot meter
+      // or run the residents either: it is not a priced usable route.
+      Number.isSafeInteger(value.input_token_limit) &&
+      value.input_token_limit > 0 &&
+      Number.isSafeInteger(value.output_token_limit) &&
+      value.output_token_limit > 0 &&
+      Number.isFinite(value.input_micro_usd_per_token) &&
+      value.input_micro_usd_per_token >= 0 &&
+      Number.isFinite(value.output_micro_usd_per_token) &&
+      value.output_micro_usd_per_token >= 0,
   );
 }
 
