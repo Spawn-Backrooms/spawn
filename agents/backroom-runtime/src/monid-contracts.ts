@@ -242,7 +242,10 @@ export function isValidMonidEndpointPath(value: unknown): value is string {
   if (value.includes('?') || value.includes('#') || value.includes('\\')) return false;
   const segments = value.slice(1).split('/');
   if (segments.some((segment) => segment.length === 0 || segment === '.' || segment === '..')) return false;
-  return segments.every((segment) => /^[A-Za-z0-9._~{}-]+$/.test(segment));
+  // Braces are placeholder syntax, not literal segment text: a brace may
+  // appear only as a complete {name} placeholder whose name matches the
+  // extractor grammar, or the path can never be templated as written.
+  return segments.every((segment) => /^(?:[A-Za-z0-9._~-]|\{[A-Za-z0-9_]+\})+$/.test(segment));
 }
 const endpointPath = v.pipe(
   v.string(),

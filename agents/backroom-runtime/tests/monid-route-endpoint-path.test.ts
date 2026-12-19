@@ -62,7 +62,7 @@ test('adapter revision is recomputed for this change and documented', async () =
   const digest = createHash('sha256').update(normalized, 'utf8').update(Buffer.from([0]))
     .update(contracts).update(Buffer.from([0])).update(fixtures).digest('hex');
   assert.equal(MONID_ADAPTER_REVISION, `sha256:${digest}`);
-  assert.notEqual(MONID_ADAPTER_REVISION, 'sha256:e4d9975d99203b6805480fc8c51b1e748667e5d1f43a585d939c34078254b7e5');
+  assert.notEqual(MONID_ADAPTER_REVISION, 'sha256:6c2991c9a42955f168c2c8c95ec495fcef9fed018a0ab1342df7d0a0da927ab5');
   const docs = readFileSync(fileURLToPath(new NodeURL('../../../docs/monid-http-adapter.md', import.meta.url)), 'utf8');
   assert.ok(docs.includes(`| Adapter revision | \`${MONID_ADAPTER_REVISION}\` |`));
 });
