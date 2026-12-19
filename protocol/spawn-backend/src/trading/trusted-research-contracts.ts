@@ -35,6 +35,14 @@ export const researchRatioSchema = z.object({
   numerator: z.string().regex(/^(0|-?[1-9][0-9]{0,29})$/),
   denominator: z.string().regex(/^[1-9][0-9]{0,29}$/),
 }).strict();
+// Prices and multipliers are read only through the kernel's positive()
+// facts (mark, multiplier, execution and cost prices), so a zero or
+// negative price is a record the evaluation can never use; the schema
+// alone must not accept it in serialized form.
+const positiveResearchRatioSchema = z.object({
+  numerator: z.string().regex(/^[1-9][0-9]{0,29}$/),
+  denominator: z.string().regex(/^[1-9][0-9]{0,29}$/),
+}).strict();
 export const researchClocksSchema = z.object({
   event_at_ms: researchClock, asserted_first_seen_at_ms: researchClock.nullable(),
   historical_first_available_at_ms: researchClock.nullable(),
@@ -76,8 +84,8 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("session"), asset_id: researchId,
     market: z.enum(["issuer_primary", "secondary", "underlying"]),
     state: z.enum(["open", "closed", "halted", "unavailable", "ordinary_inapplicable"]) }).strict(),
-  z.object({ kind: z.literal("multiplier"), asset_id: researchId, ratio: researchRatioSchema }).strict(),
-  z.object({ kind: z.literal("mark"), asset_id: researchId, price: researchRatioSchema,
+  z.object({ kind: z.literal("multiplier"), asset_id: researchId, ratio: positiveResearchRatioSchema }).strict(),
+  z.object({ kind: z.literal("mark"), asset_id: researchId, price: positiveResearchRatioSchema,
     currency: researchId, price_basis: z.literal("currency_per_scaled_unit") }).strict(),
   z.object({ kind: z.literal("flow"), asset_id: researchId, flow_bps: z.number().int().min(-10000).max(10000),
     liquidity_bps: z.number().int().min(0).max(10000) }).strict(),
@@ -85,15 +93,19 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
     cluster_id: researchId, origin_id: researchId, independence_group: researchId, text: visibleText(2048) }).strict(),
   z.object({ kind: z.literal("execution"), decision_at_ms: researchClock, fill_at_ms: researchClock,
     price_basis: z.literal("currency_per_scaled_unit"), currency: researchId,
-    base_price: researchRatioSchema, quote_price: researchRatioSchema,
+    base_price: positiveResearchRatioSchema, quote_price: positiveResearchRatioSchema,
     maximum_base_raw: z.string().regex(/^[0-9]{1,30}$/), trading_fee_bps: z.number().int().min(0).max(10000),
     native_fee_raw: z.string().regex(/^[0-9]{1,30}$/), native_asset_id: researchId,
     native_decimals: z.number().int().min(0).max(18), native_price_basis: z.literal("currency_per_raw_unit"),
-    native_price: researchRatioSchema, spread_bps: z.number().int().min(0).max(10000),
+    native_price: positiveResearchRatioSchema, spread_bps: z.number().int().min(0).max(10000),
     impact_bps: z.number().int().min(0).max(10000), execution_available: z.boolean(),
+    // The kernel charges exactly one cost per kind and refuses any
+    // other set; a missing or repeated kind is unusable in serialized
+    // form, however the record is later read.
     costs: z.array(z.object({ kind: z.enum(["data", "model", "operating", "failed_attempt"]),
       asset_id: researchId, amount_raw: z.string().regex(/^[0-9]{1,30}$/),
-      price_per_raw_unit: researchRatioSchema, currency: researchId }).strict()).max(4),
+      price_per_raw_unit: positiveResearchRatioSchema, currency: researchId }).strict()).length(4)
+      .refine(costs => new Set(costs.map(cost => cost.kind)).size === 4),
   }).strict(),
   z.object({ kind: z.literal("gap"), interval: researchIntervalSchema, reason: researchId }).strict(),
 ]);
