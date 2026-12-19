@@ -14,7 +14,68 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
-export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+// The Telugu letters -- the script of
+// Telugu, 58 letters (U+0C05-U+0C0C,
+// U+0C0E-U+0C10, U+0C12-U+0C28,
+// U+0C2A-U+0C39, U+0C3D, U+0C58-U+0C5A,
+// U+0C5C-U+0C5D and U+0C60-U+0C61),
+// all Lo -- while no letter in the
+// family NFKC-folds onto the Latin
+// spelling. A word written wholly in
+// Telugu letters keeps its use
+// (\u{C15}\u{C16}\u{C17}), as does a
+// standalone letter, a Telugu word
+// beside a print word, and a letter
+// after a digit (Room 4\u{C15}). Fusing
+// one into a word of another alphabet
+// (Neon\u{C15}, \u{C15}on,
+// \u{6771}\u{4eac}\u{C15}) respells
+// that word while comparing as a
+// different identity wherever names are
+// compared exactly, and the backrooms
+// room-name key does not fold it back
+// either. The test is word-level: a
+// sequence of letters, combining marks,
+// joiners and bidi marks holding both a
+// Telugu letter and a letter of any
+// other alphabet is stray, so a
+// combining mark, joiner or bidi mark
+// glued between them does not break the
+// word, while whitespace, punctuation
+// and digits separate words. The range
+// table is exactly the assigned letters
+// (Script=Telugu and \p{L}); the Telugu
+// vowel signs, marks and digits are not
+// letters and stay under their own
+// rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedTeluguLetter(value: string): boolean {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0) as number;
+    let g = 0;
+    if ((cp >= 0xC05 && cp <= 0xC0C) || (cp >= 0xC0E && cp <= 0xC10) || (cp >= 0xC12 && cp <= 0xC28) || (cp >= 0xC2A && cp <= 0xC39) || cp === 0xC3D || (cp >= 0xC58 && cp <= 0xC5A) || (cp >= 0xC5C && cp <= 0xC5D) || (cp >= 0xC60 && cp <= 0xC61)) g = 1;
+    else if (/[\u200c\u200d\u200e\u200f\u061c\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
+export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false, teluguLetter = 'refuse' }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean; teluguLetter?: 'refuse' | 'stored' } = {}): asserts value is string {
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -50,7 +111,20 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
     ));
   const lineSeparatorOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || !/[\u2028\u2029]/u.test(value));
-  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
+  // A Telugu character fused into a print
+  // name (Neon\u{C15}) respells it in wallets while
+  // remaining a distinct token identity; a wholly
+  // Telugu word keeps passing. New
+  // single-line text only, like the line separators:
+  // stored and visible free text keep the old rule,
+  // and teluguLetter:'stored' waives only this rule for
+  // historical reconstruction, exact receipt replay,
+  // and re-reading a stored economy association or
+  // audited proposal_id, where every other check
+  // still applies as before.
+  const teluguOk = typeof value === 'string' && (
+    zeroWidth !== 'refuse' || teluguLetter === 'stored' || !hasMixedTeluguLetter(value));
+  requireCondition(typeof value === 'string' && value.length > 0 && value === value.trim() && !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value) && zeroWidthOk && formatOk && lineSeparatorOk && teluguOk && (allowLoneSurrogate === true || !LONE_SURROGATE.test(value)) && new TextEncoder().encode(value).length <= maxBytes, code);
 }
 // U+200C/U+200D and the other default-ignorable format characters render as
 // nothing on their own, as do the blank fillers outside that property

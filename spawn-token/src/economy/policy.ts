@@ -51,7 +51,14 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  requireCondition(input!==null&&typeof input==='object'&&!Array.isArray(input),'UNKNOWN_ASSOCIATION_FIELD');
  const inputSnapshot=cloneStructured(input,'UNKNOWN_ASSOCIATION_FIELD');
  onlyFields(inputSnapshot,['economy_id','agent_id','owner_id','launch_intent_id'],'UNKNOWN_ASSOCIATION_FIELD');
- for(const field of ['economy_id','agent_id','owner_id','launch_intent_id'] as const)validateText(inputSnapshot[field],160,'INVALID_ECONOMY_ID');
+ // An exact retry of a stored association re-reads its ids with only the
+ // mixed-Telugu rule waived: a binding written before that rule may carry
+ // such an id, and the conflict check below still requires the whole
+ // binding to match before anything is returned. A new association (no
+ // stored entry with all four ids) is checked strictly, as are zero-width,
+ // format and line-separator characters on every path.
+ const storedAssociation=existingSnapshot.some(item=>item.economy_id===inputSnapshot.economy_id&&item.agent_id===inputSnapshot.agent_id&&item.owner_id===inputSnapshot.owner_id&&item.launch_intent_id===inputSnapshot.launch_intent_id);
+ for(const field of ['economy_id','agent_id','owner_id','launch_intent_id'] as const)validateText(inputSnapshot[field],160,'INVALID_ECONOMY_ID',storedAssociation?{teluguLetter:'stored'}:undefined);
  requireCondition(launch!==null&&typeof launch==='object'&&!Array.isArray(launch),'INVALID_LAUNCH_RECEIPT');
  const launchSnapshot=cloneStructured(launch,'INVALID_LAUNCH_RECEIPT');
  requireCondition(launchSnapshot.status==='finalized','UNFINALIZED_LAUNCH');requireCondition(inputSnapshot.launch_intent_id===launchSnapshot.intent_id,'LAUNCH_INTENT_MISMATCH');
@@ -212,7 +219,14 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
  requireCondition(proposal!==null&&typeof proposal==='object'&&!Array.isArray(proposal),'UNKNOWN_PROPOSAL_FIELD');
  const proposalSnapshot=cloneStructured(proposal,'UNKNOWN_PROPOSAL_FIELD');
  onlyFields(proposalSnapshot,['proposal_id','agent_id','owner_id','economy_id','policy_version','action','requested_lamports','reason'],'UNKNOWN_PROPOSAL_FIELD');
- validateText(proposalSnapshot.proposal_id,160,'INVALID_PROPOSAL_ID');validateText(proposalSnapshot.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(proposalSnapshot.requested_lamports);
+ // A proposal_id already in the validated audit re-reads with only the
+ // mixed-Telugu rule waived, so an unchanged historical proposal
+ // re-evaluates under the normal policy and budget checks below and a
+ // changed proposal under that id still blocks as PROPOSAL_CONFLICT. An
+ // unseen proposal_id is a new proposal and stays strict, as do
+ // zero-width, format and line-separator characters on every path.
+ const storedProposalId=auditSnapshot.some(item=>item.proposal.proposal_id===proposalSnapshot.proposal_id);
+ validateText(proposalSnapshot.proposal_id,160,'INVALID_PROPOSAL_ID',storedProposalId?{teluguLetter:'stored'}:undefined);validateText(proposalSnapshot.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(proposalSnapshot.requested_lamports);
  let reason=policyBlockReason(bindingSnapshot,normalizedPolicy);
  if(!reason&&(proposalSnapshot.economy_id!==bindingSnapshot.economy_id||proposalSnapshot.agent_id!==bindingSnapshot.agent_id||proposalSnapshot.owner_id!==bindingSnapshot.owner_id))reason='PROPOSAL_IDENTITY_MISMATCH';
  if(!reason&&proposalSnapshot.policy_version!==normalizedPolicy.version)reason='POLICY_VERSION_MISMATCH';

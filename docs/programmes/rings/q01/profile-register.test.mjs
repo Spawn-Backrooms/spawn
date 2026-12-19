@@ -144,6 +144,26 @@ function cases(register,schema,validate){
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
  }, false);
+ // A Telugu character fused into a print
+ // name disguises the reviewer identity; a wholly
+ // Telugu word stays valid.
+ for (const form of ["Neon\u{C15} Karaoke", "\u{C15}on Karaoke", "Neo\u{C15} Karaoke", "Neon\u{C05} Karaoke", "Neon\u{C61} Karaoke", "Café\u{C15} Neon", "Neon\u0301\u{C15} Karaoke", "Neon\u200d\u{C06} Karaoke", "東京\u{C15} Neon", "Москва\u{C15} Neon", "αβ\u{C15} Neon", "ねおん\u{C15} Neon", "Neon \u{C15}araoke", "\u{C05}Neon Karaoke", "Karaoke\u{C61}", "\u{C06}Neon Karaoke", "Neon\u{C06} Karaoke", "Neon \u{C06}araoke", "Neon\u{C58} Karaoke", "Neon\u{C3D} Karaoke", "Neon\u{C15}\u{C06} Karaoke", "Neon\u200e\u{C15} Karaoke", "Neon\u200f\u{C15} Karaoke", "Neon\u061c\u{C15} Karaoke"]) {
+  test("a Telugu character cannot disguise the reviewer " + [...form].map(c => c.codePointAt(0).toString(16)).join("-"), x => {
+   ready(x);
+   x.profiles[0].reviewer = form;
+   for (const e of x.evidence) e.reviewer = form;
+  }, false);
+ }
+ test("a wholly Telugu-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{C15}\u{C16}\u{C17}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{C15}\u{C16}\u{C17}";
+ }, true);
+ test("a wholly Telugu-word reviewer keeps the register valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "reviewer \u{C2A}\u{C2C}\u{C2E}";
+  for (const e of x.evidence) e.reviewer = "reviewer \u{C2A}\u{C2C}\u{C2E}";
+ }, true);
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);

@@ -106,6 +106,67 @@ function exact(errors, at, value, keys) {
 }
 const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 const num = (v, min, max) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+// The Telugu letters -- the script of
+// Telugu, 58 letters (U+0C05-U+0C0C,
+// U+0C0E-U+0C10, U+0C12-U+0C28,
+// U+0C2A-U+0C39, U+0C3D, U+0C58-U+0C5A,
+// U+0C5C-U+0C5D and U+0C60-U+0C61),
+// all Lo -- while no letter in the
+// family NFKC-folds onto the Latin
+// spelling. A word written wholly in
+// Telugu letters keeps its use
+// (\u{C15}\u{C16}\u{C17}), as does a
+// standalone letter, a Telugu word
+// beside a print word, and a letter
+// after a digit (Room 4\u{C15}). Fusing
+// one into a word of another alphabet
+// (Neon\u{C15}, \u{C15}on,
+// \u{6771}\u{4eac}\u{C15}) respells
+// that word while comparing as a
+// different identity wherever names are
+// compared exactly, and the backrooms
+// room-name key does not fold it back
+// either. The test is word-level: a
+// sequence of letters, combining marks,
+// joiners and bidi marks holding both a
+// Telugu letter and a letter of any
+// other alphabet is stray, so a
+// combining mark, joiner or bidi mark
+// glued between them does not break the
+// word, while whitespace, punctuation
+// and digits separate words. The range
+// table is exactly the assigned letters
+// (Script=Telugu and \p{L}); the Telugu
+// vowel signs, marks and digits are not
+// letters and stay under their own
+// rules.
+// Duplicated verbatim in the standalone checkers
+// (mods/check.mjs, backrooms/check.mjs,
+// connectors/check-connector.mjs,
+// connectors/check-catalog.mjs,
+// docs/programmes/rings/q01/profile-register.validate.mjs,
+// examples/bull-commission/pilot-package.mjs,
+// spawn-token/src/metadata.ts); keep every copy
+// in sync.
+function hasMixedTeluguLetter(value) {
+  let group = 0;
+  for (const ch of value) {
+    const cp = ch.codePointAt(0);
+    let g = 0;
+    if ((cp >= 0xC05 && cp <= 0xC0C) || (cp >= 0xC0E && cp <= 0xC10) || (cp >= 0xC12 && cp <= 0xC28) || (cp >= 0xC2A && cp <= 0xC39) || cp === 0xC3D || (cp >= 0xC58 && cp <= 0xC5A) || (cp >= 0xC5C && cp <= 0xC5D) || (cp >= 0xC60 && cp <= 0xC61)) g = 1;
+    else if (/[\u200c\u200d\u200e\u200f\u061c\p{L}\p{M}]/u.test(ch)) {
+      if (/\p{L}/u.test(ch)) g = 2;
+    } else {
+      group = 0;
+      continue;
+    }
+    if (g !== 0) {
+      if (group !== 0 && group !== g) return true;
+      group = g;
+    }
+  }
+  return false;
+}
 function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   if (typeof value !== "string" || !value.trim()) return errors.push(`${at}: must be non-empty text`);
   // A limit in characters counts code points, like backrooms/check.mjs and the
@@ -272,6 +333,12 @@ export function checkManifest(m, at = "mod.json") {
   // one display. U+FFF9-U+FFFB are refused just above.
   if (typeof m.name === "string" && /[\ufff0-\ufff8\ufffc-\uffff]/u.test(m.name))
     errors.push(`${at}.name: no Specials characters`);
+  // A Telugu character fused into a print
+  // name (Neon\u{C15}) respells it while cataloguing as a
+  // different name; a wholly Telugu word
+  // and the prose description keep working.
+  if (typeof m.name === "string" && hasMixedTeluguLetter(m.name))
+    errors.push(`${at}.name: no Telugu character mixed into a print name`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.description === "string") {
     // Emoji tag sequences are meaningful flags, not invisible padding.

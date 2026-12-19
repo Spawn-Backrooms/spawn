@@ -52,3 +52,37 @@ describe('complete subdivision flag emoji remain valid names', () => {
     expect(() => validateText('SPWN\u{e0067}', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
   });
 });
+
+describe('validateText refuses Telugu characters mixed into new text', () => {
+  it.each([
+    ['Telugu character in Latin word', 'Neon\u{C15} Karaoke'],
+    ['Telugu character before word', '\u{C15}on Karaoke'],
+    ['first Telugu character in word', 'Neo\u{C05} Karaoke'],
+    ['Telugu character in Han word', '東京\u{C15} Neon'],
+    ['last Telugu character in word', 'Neon\u{C61} Karaoke'],
+    ['extra Telugu character in word', 'Neon\u{C58} Karaoke'],
+    ['Telugu character fused with accent', '\u{C15}é Neon'],
+  ])('refuses %s in a token name or symbol', (_label, form) => {
+    expect(() => validatePublicMetadata({ ...metadata, name: form })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_NAME' }),
+    );
+    expect(() => validatePublicMetadata({ ...metadata, symbol: 'Neon\u{C15}' })).toThrow(
+      expect.objectContaining({ name: 'LaunchError', code: 'INVALID_SYMBOL' }),
+    );
+  });
+
+  it('keeps wholly Telugu words, print words and notation', () => {
+    expect(() => validateText('Neon Karaoke', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{C15}\u{C16}\u{C17} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('\u{C2A}\u{C2C}\u{C2E} Neon', 32, 'INVALID_NAME')).not.toThrow();
+    expect(() => validateText('H\u2082O Neon', 32, 'INVALID_NAME')).not.toThrow();
+  });
+
+  it('keeps stored/visible text readable, and the historical waiver waives only this rule', () => {
+    expect(() => validateText('Neon\u{C15} Karaoke', 32, 'INVALID_NAME', { zeroWidth: 'stored' })).not.toThrow();
+    expect(() => validateText('Renew Neon\u{C15} hosting', 2000, 'INVALID_PROPOSAL_REASON', { zeroWidth: 'visible' })).not.toThrow();
+    expect(() => validateText('Neon\u{C15} Karaoke', 32, 'INVALID_NAME', { teluguLetter: 'stored' })).not.toThrow();
+    expect(() => validateText('Neon\u{C15} Karaoke\u200b', 32, 'INVALID_NAME', { teluguLetter: 'stored' })).toThrow();
+    expect(() => validateText('Neon\u{C15} Karaoke\u2028Live', 32, 'INVALID_NAME', { teluguLetter: 'stored' })).toThrow();
+  });
+});
