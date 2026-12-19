@@ -120,8 +120,9 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
   // single-line text only, like the line separators:
   // stored and visible free text keep the old rule,
   // and devanagariLetter:'stored' waives only this rule for
-  // historical reconstruction and exact receipt
-  // replay, where every other check still applies
+  // historical reconstruction, exact receipt replay and
+  // exact retries of stored economy registrations and
+  // proposals, where every other check still applies
   // as before.
   const devanagariOk = typeof value === 'string' && (
     zeroWidth !== 'refuse' || devanagariLetter === 'stored' || !hasMixedDevanagariLetter(value));
