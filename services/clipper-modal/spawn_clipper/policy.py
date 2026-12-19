@@ -583,7 +583,23 @@ def windows_from_transcript(
             clips.append(clip)
             covered_until = clip["out_ms"]
 
-    for segment in _split_long_segments(segments, duration_ms):
+    # Segments can arrive out of time order (a later burst listed before an
+    # earlier overlapping one): grouping in listing order started the
+    # window at the later segment, so the earlier segment's speech before
+    # that start was captioned into a clip that does not contain it and
+    # never suggested itself. Group in time order; malformed entries keep
+    # their relative order at the end and are skipped by the loop below.
+    def segment_order(segment):
+        if isinstance(segment, dict):
+            try:
+                return (0, int(segment.get("start_ms")), int(segment.get("end_ms")))
+            except (TypeError, ValueError, OverflowError):
+                pass
+        return (1, 0, 0)
+
+    ordered = sorted(_split_long_segments(segments, duration_ms),
+                     key=segment_order)
+    for segment in ordered:
         # A transcript can carry a null/string entry among valid segments.
         # Skip it instead of aborting planning with AttributeError.
         if not isinstance(segment, dict):
