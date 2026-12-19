@@ -21,13 +21,27 @@ class EvidenceSourceUrlTest(unittest.TestCase):
             module._evidence_source_url(
                 "https://media.example/trailer.mp4?token=abc#fragment"
             ),
-            "https://media.example/trailer.mp4",
+            "https://media.example",
         )
 
-    def test_port_url_unchanged(self):
+    def test_port_preserved_path_dropped(self):
         module = _load_script()
-        url = "https://media.example:8443/trailer.mp4"
-        self.assertEqual(module._evidence_source_url(url), url)
+        self.assertEqual(
+            module._evidence_source_url("https://media.example:8443/trailer.mp4"),
+            "https://media.example:8443",
+        )
+
+    def test_path_credentials_never_recorded(self):
+        module = _load_script()
+        for url in (
+            "https://media.example/token=SECRET/trailer.mp4",
+            "https://media.example/SECRET/trailer.mp4",
+            "https://media.example/trailer.mp4;token=SECRET",
+            "https://media.example/SECRET.mp4",
+        ):
+            recorded = module._evidence_source_url(url)
+            self.assertNotIn("SECRET", recorded)
+            self.assertEqual(recorded, "https://media.example")
 
 
 if __name__ == "__main__":
