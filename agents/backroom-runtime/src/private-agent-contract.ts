@@ -63,9 +63,26 @@ export interface PrivateAgentRuntimePort {
   read(selector: PrivateAgentSelector): Promise<unknown>;
   abort(selector: PrivateAgentSelector): Promise<void>;
 }
+const SELECTOR_COMPONENT = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/;
+
 export function privateAgentConversation(
   selector: PrivateAgentSelector,
 ): string {
+  // The conversation id is the routing key for this run, and '~' is its
+  // separator: a component containing '~' (owner "a~b" in project "c"
+  // versus owner "a" in project "b~c") would mint the same id for two
+  // different selectors, and an epoch the parser cannot read back would
+  // mint an id no selector resolves to. Validate the same shape
+  // privateAgentConversationSelector accepts, as the research
+  // conversation builder does for its selector.
+  if (
+    !selector ||
+    ![selector.owner_id, selector.project_id, selector.room_id, selector.run_id]
+      .every((part) => typeof part === 'string' && SELECTOR_COMPONENT.test(part)) ||
+    !Number.isSafeInteger(selector.run_epoch) ||
+    selector.run_epoch < 1
+  )
+    throw new Error('PRIVATE_ROOM_RUNTIME_SCOPE_INVALID');
   return [
     'spawn-private-v1',
     selector.owner_id,
@@ -90,7 +107,7 @@ export function privateAgentConversationSelector(
     extra !== undefined ||
     !Number.isSafeInteger(run_epoch) ||
     ![owner_id, project_id, room_id, run_id].every((part) =>
-      /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(part ?? ''),
+      SELECTOR_COMPONENT.test(part ?? ''),
     )
   )
     throw new Error('PRIVATE_ROOM_RUNTIME_SCOPE_INVALID');
