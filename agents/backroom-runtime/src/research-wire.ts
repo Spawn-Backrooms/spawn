@@ -193,6 +193,13 @@ export async function selectResearchOriginal(binding: NativeResearchBinding, cal
   // Snapshot the tool lists the way every other caller-supplied
   // surface here is read — dense own-data arrays and own-data fields,
   // keyed by the snapshotted roles — and replay plain copies.
+  // The replay below accepts exactly one current tool, so cap the
+  // total snapshotted entries far above any roster that could replay
+  // to it: each list is charged against the cap before its per-item
+  // loop runs, and an over-cap list is refused without reading a
+  // single item.
+  const MAX_SNAPSHOTTED_TOOLS = 512;
+  let toolBudget = MAX_SNAPSHOTTED_TOOLS;
   const toolMessages: TranscriptContext['messages'] = [];
   try {
     for (let i = 0; i < snapshotMessages.length; i++) {
@@ -204,8 +211,11 @@ export async function selectResearchOriginal(binding: NativeResearchBinding, cal
         if (desc === undefined) continue;
         requireCondition('value' in desc && desc.enumerable, 'NATIVE_RESEARCH_TOOL_NOT_QUALIFIED');
         requireCondition(Array.isArray(desc.value), 'NATIVE_RESEARCH_TOOL_NOT_QUALIFIED');
+        const count = desc.value.length;
+        requireCondition(count <= toolBudget, 'NATIVE_RESEARCH_TOOL_NOT_QUALIFIED');
+        toolBudget -= count;
         const items: unknown[] = [];
-        for (let j = 0; j < desc.value.length; j++) {
+        for (let j = 0; j < count; j++) {
           const itemDesc = Object.getOwnPropertyDescriptor(desc.value, String(j));
           requireCondition(itemDesc !== undefined && 'value' in itemDesc && itemDesc.enumerable,
             'NATIVE_RESEARCH_TOOL_NOT_QUALIFIED');

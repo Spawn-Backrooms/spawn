@@ -95,6 +95,21 @@ test('selectResearchOriginal refuses an accessor tool name instead of reading th
   assert.equal(reads, 0);
 });
 
+test('selectResearchOriginal refuses an over-cap toolsAdded list before reading any item', async () => {
+  const binding = await makeBinding();
+  let reads = 0;
+  const many = Array.from({ length: 513 }, () => structuredClone(task));
+  Object.defineProperty(many[0], 'name', {
+    enumerable: true,
+    get() { reads++; return task.name; },
+  });
+  await assert.rejects(
+    selectResearchOriginal(binding, 'root', model, contextWithTools(binding, many)),
+    /NATIVE_RESEARCH_TOOL_NOT_QUALIFIED/,
+  );
+  assert.equal(reads, 0);
+});
+
 test('selectResearchOriginal still qualifies the ordinary framework tool', async () => {
   const binding = await makeBinding();
   const selected = await selectResearchOriginal(
