@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runCapacityHarness } from './capacity-harness.mjs';
+import { maxRssBytes, runCapacityHarness } from './capacity-harness.mjs';
 
 test('runCapacityHarness rejects sparse arrays in histories and researchRows', () => {
   // eslint-disable-next-line no-sparse-arrays
@@ -63,4 +63,11 @@ test('runCapacityHarness rejects histories whose cumulative admission probes exc
     () => runCapacityHarness({ samples: 100, histories: [1900, 1948], researchRows: [0] }),
     /HARNESS_MANIFEST/,
   );
+});
+
+test('maxRssBytes scales kilobytes on Linux but not bytes on macOS', () => {
+  // Node: maxRSS is kilobytes on Linux, bytes on macOS. A 64 MiB peak must
+  // report the same byte count from either platform's raw value.
+  assert.equal(maxRssBytes(64 * 1024, 'linux'), 64 * 1024 * 1024);
+  assert.equal(maxRssBytes(64 * 1024 * 1024, 'darwin'), 64 * 1024 * 1024);
 });

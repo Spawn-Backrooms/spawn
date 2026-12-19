@@ -70,6 +70,12 @@ function pageBytes(db) {
 }
 const memory = () => { const m = process.memoryUsage(); return { rss: m.rss, heap_used: m.heapUsed }; };
 const memoryDelta = (before, after) => ({ rss_bytes: after.rss - before.rss, heap_used_bytes: after.heap_used - before.heap_used });
+// process.resourceUsage().maxRSS is kilobytes on Linux but already bytes on
+// macOS (Node documents the split), so scaling unconditionally reported a
+// macOS peak RSS 1024x too large in max_rss_bytes and the perf summary.
+export function maxRssBytes(maxRSS, platform = process.platform) {
+  return platform === 'darwin' ? maxRSS : maxRSS * 1024;
+}
 function codeOf(fn) { try { fn(); return 'ACCEPTED'; } catch (error) { return error?.message ?? String(error); } }
 
 /** Generic, host-neutral conditions. No hostname, user, path or CPU model. */
@@ -499,6 +505,6 @@ export function runCapacityHarness(rawManifest) {
     checks: checks(workloads, manifest),
     functional_sha256: createHash('sha256').update(canonical(functional)).digest('hex'),
     workloads,
-    process: { max_rss_bytes: process.resourceUsage().maxRSS * 1024, rss_delta_bytes: memory().rss - started.rss },
+    process: { max_rss_bytes: maxRssBytes(process.resourceUsage().maxRSS), rss_delta_bytes: memory().rss - started.rss },
   };
 }
