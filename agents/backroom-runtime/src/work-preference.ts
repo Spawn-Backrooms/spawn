@@ -13,9 +13,13 @@ import { canonicalJson, requireCondition, type AcceptedWorkPreference } from './
 // Default_Ignorable -- the same lone-mark rule the conversation-negotiation
 // visible-text check applies. Visible text containing such characters (ZWJ
 // emoji, newlines, marks on a base) still passes; only an all-invisible
-// string is refused.
+// string is refused. Glyph-less noncharacters and the object-replacement
+// character U+FFFC are stripped too, the same blank-rendering set the
+// binding work-command check counts: they are neither Default_Ignorable
+// nor marks, so a task or preference of only noncharacters survived the
+// strip and was accepted as visible text.
 const visibleText = (value: string) =>
-  value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, '').length > 0;
+  value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}\p{Noncharacter_Code_Point}\uFFFC]/gu, '').length > 0;
 
 /** Validate the known task before any authority side-effect records intent. */
 export function assertPreferenceTask(task: string): void {
