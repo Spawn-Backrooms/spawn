@@ -73,3 +73,13 @@ test('close attempts every workspace and the control store even when one close t
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('the exported fixture scopes cannot be rewritten into one another', () => {
+  // A/B/C are the scopes openFixtureWorkbench keys its identity and
+  // workspace maps by: mutating A into B's refs before open would collapse
+  // two participants into one identity and one workspace.
+  for (const scope of [A, B, C]) assert.equal(Object.isFrozen(scope), true);
+  assert.throws(() => { A.project_ref = B.project_ref; }, TypeError);
+  assert.throws(() => { A.room_ref = B.room_ref; }, TypeError);
+  assert.deepEqual({ ...A }, { project_ref: 'project-a', room_ref: 'room-a' });
+});

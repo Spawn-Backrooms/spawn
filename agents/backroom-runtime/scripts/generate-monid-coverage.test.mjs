@@ -89,3 +89,8 @@ test('an argument such as --help refuses instead of regenerating the coverage do
     assert.throws(() => readFileSync(output, 'utf8'), /ENOENT/);
   }
 });
+
+test('an atlas with no rooms fails with a named error, not a TypeError', () => {
+  assert.throws(() => renderCoverageMarkdown({ version: 1, rooms: [] }), /atlas has no rooms/);
+  assert.throws(() => renderCoverageMarkdown({ version: 1 }), /atlas has no rooms/);
+});

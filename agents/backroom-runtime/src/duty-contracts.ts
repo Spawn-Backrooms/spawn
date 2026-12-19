@@ -4,7 +4,19 @@ export const DUTY_RECEIPT_VERSION = 'spawn.backroom-duty-receipt.v1' as const;
 export const DUTY_MANIFEST_VERSION = 'spawn.public-backroom-manifest.v1' as const;
 export const DUTY_CATALOGUE_VERSION = 'spawn.public-backroom-manifests.v1' as const;
 
-const nonEmptyText = v.pipe(v.string(), v.minLength(1), v.regex(/\S/));
+// /\S/ alone accepts text made only of blank-rendering characters
+// (zero-width space/joiner, variation selectors, Hangul fillers, the
+// Braille blank): none of them is JavaScript \s, yet they render as
+// nothing, so invisible human evidence would pass as a checked receipt.
+// Mirror the blank-rendering set in protocol/src/api/visibleText.ts;
+// this inspects a copy and never rewrites the stored text.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\u2800]/gu;
+export function hasVisibleDutyText(value: string): boolean {
+  return value.replace(BLANK_RENDERING, '').length > 0;
+}
+
+const nonEmptyText = v.pipe(v.string(), v.minLength(1), v.check(hasVisibleDutyText));
 const sha256Hex = v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/));
 const identifier = v.pipe(v.string(), v.regex(/^[a-z0-9][a-z0-9._-]*$/));
 
@@ -116,7 +128,15 @@ export const backroomManifestSchema = v.strictObject({
     v.check(services => new Set(services.map(service => service.service_id)).size === services.length,
       'DUPLICATE_BACKROOM_SERVICE_ID')),
   skills: v.pipe(v.array(backroomSkillSchema), v.minLength(1)),
-  native_stages: v.array(dutyStageSchema),
+  // Stage ids key receipts, journal work and required-stage checks, so a
+  // repeated id would let one stage's receipt stand in for another's.
+  native_stages: v.pipe(
+    v.array(dutyStageSchema),
+    v.check(
+      (stages) => new Set(stages.map((stage) => stage.id)).size === stages.length,
+      'Native stage ids must be unique',
+    ),
+  ),
   declared_capabilities: v.pipe(v.array(capabilitySchema), v.minLength(1)),
   manifest_sha256: sha256Hex,
   source_manifest_sha256: sha256Hex,

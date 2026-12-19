@@ -87,7 +87,12 @@ export function renderCoverageMarkdown(atlas) {
       contributionForStage(stage);
     }
   const summary = coverageSummary(atlas);
-  const sample = atlas.rooms.find((room) => room.id === 'FIELDNOTE-26') ?? atlas.rooms[0];
+  // coverageSummary tolerates a missing rooms list (counts of zero), but the
+  // sample row below needs an actual room: an atlas with no rooms used to
+  // crash here with a TypeError on undefined instead of naming the problem.
+  const rooms = atlas.rooms ?? [];
+  if (!rooms.length) throw new Error('atlas has no rooms; cannot render monid coverage');
+  const sample = rooms.find((room) => room.id === 'FIELDNOTE-26') ?? rooms[0];
   const rows = roomStageRows(sample);
   const lines = [
     '# Monid room-stage coverage (generated)',
