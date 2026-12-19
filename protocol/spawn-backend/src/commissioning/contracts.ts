@@ -284,6 +284,18 @@ const termsObject = (
         path: ["acceptance_tests"],
         message: "Duplicate acceptance test",
       });
+    // New writes only (the boundedText side of the boundary above): the
+    // brief and at least one model route are required, and max_turns and
+    // max_output_tokens must already be positive, so a zero input-token
+    // budget names a work order whose model can never read its brief.
+    // Retained terms keep the prior rule so lifecycle re-reads preserve
+    // their exact text and digest.
+    if (text === boundedText && v.limits.max_input_tokens === 0)
+      ctx.addIssue({
+        code: "custom",
+        path: ["limits", "max_input_tokens"],
+        message: "A model route requires a positive max_input_tokens",
+      });
   });
 
 export const termsSchema = termsObject(boundedText, acceptanceTestKey).superRefine((v, ctx) => {
