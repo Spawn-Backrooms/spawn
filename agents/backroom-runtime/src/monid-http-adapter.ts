@@ -657,13 +657,24 @@ export class MonidHttpAdapter {
       throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', 'Monid discover response has more items than the requested limit.');
     }
     const cards: MonidDiscoveredEndpoint[] = [];
+    const seen = new Set<string>();
     for (const [index, rawCard] of json['items'].entries()) {
+      let card: MonidDiscoveredEndpoint;
       try {
-        cards.push(this.normalizeCard(rawCard, observedAt, `discover[${index}]`));
+        card = this.normalizeCard(rawCard, observedAt, `discover[${index}]`);
       } catch (error) {
         if (error instanceof MonidAdapterError) throw error;
         throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid discover card ${index} is malformed.`);
       }
+      // One endpoint, one card: a page naming the same provider/endpoint
+      // twice (at two prices or scores) leaves ranking and qualification
+      // to whichever copy the caller happens to read first.
+      const identity = `${card.providerId}\u0000${card.endpointId}`;
+      if (seen.has(identity)) {
+        throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', 'Monid discover response repeats an endpoint card.');
+      }
+      seen.add(identity);
+      cards.push(card);
     }
     return { cards, total: json['total'], observedAt };
   }
