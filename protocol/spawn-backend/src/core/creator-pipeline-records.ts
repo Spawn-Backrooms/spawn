@@ -136,15 +136,12 @@ function validateRunRecord(
   // continuation writer stores blocked_authority, blocked_review and
   // outcome_unknown with next_attempt_at null and deletes the schedule
   // row, and "finished" is the settled default; put() below schedules
-  // purely from the timestamp, so admitting any non-ready state with a
-  // timestamp would schedule due work the automation state says must not
-  // run. Retained bodies stay readable.
+  // purely from the timestamp, so admitting any non-ready state -- or
+  // no state at all, which the schema defaults to finished -- with a
+  // timestamp would schedule due work no automation state authorised.
+  // Retained bodies stay readable.
   assert(
-    !(
-      typeof next === "number" &&
-      run.automation?.state !== undefined &&
-      run.automation.state !== "ready"
-    ),
+    !(typeof next === "number" && run.automation?.state !== "ready"),
     "CREATOR_RECORD_INVALID",
     422,
   );
