@@ -151,6 +151,28 @@ function validateStageGraph(stages: readonly DutyStage[]): void {
   }
 }
 
+// Verification passes only when every required stage has a passing receipt,
+// so a predicate requiring no stage, a stage the manifest does not declare,
+// or one stage twice can never verify: the duty would run every provider
+// stage and still report failed. Refuse that predicate with the stage graph,
+// before the lifecycle fence or any provider effect. A manifest with no
+// native stages is exempt: its predicate carries no required ids and
+// verification falls back to the custodian stage instead.
+function validateRequiredStages(
+  manifest: BackroomManifest,
+  requiredStageIds: readonly string[],
+): void {
+  if (manifest.native_stages.length === 0) return;
+  const stageIds = new Set(manifest.native_stages.map((stage) => stage.id));
+  if (
+    requiredStageIds.length === 0 ||
+    new Set(requiredStageIds).size !== requiredStageIds.length ||
+    requiredStageIds.some((stageId) => !stageIds.has(stageId))
+  ) {
+    throw new DutyRuntimeError('DUTY_STAGE_GRAPH_INVALID', 422);
+  }
+}
+
 function validateNonEmptyInput(value: string): string {
   // \S alone admits a brief, materials note or request id made only of
   // blank-rendering characters (zero-width/format controls, the braille
@@ -404,6 +426,7 @@ export async function executeBackroomDuty(
   await verifyManifestDigest(manifest);
   const stages = resolveEffectiveStages(manifest);
   validateStageGraph(stages);
+  validateRequiredStages(manifest, service.verification_predicate.required_stage_ids);
   const initialLease = await options.lifecycleFence.assertRunning(runtimeRoomId, expectedLease);
 
   const stageReceipts: DutyStageReceipt[] = [];
