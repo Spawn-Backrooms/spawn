@@ -1067,7 +1067,10 @@ export const researchExperimentRecord = z.object({
     // not_applicable money beside recorded usage, or, beside
     // recorded coverage, in experiment scope while inherited
     // knowledge-production cost alone carries generation money --
-    // the same scope exclusion for production serving evidence. A
+    // the same scope exclusion for production serving evidence, and
+    // recorded generation coverage beside a started provider, serving
+    // or native attempt whose generation no experiment entry bound to
+    // that attempt or shared accounts. A
     // record parsed through the schema alone must not
     // accept any of those either; each issue is tagged with the domain
     // code so the parse boundary keeps the typed refusal.
@@ -1240,6 +1243,79 @@ export const researchExperimentRecord = z.object({
           "Production serving evidence requires generation cost coverage",
         params: { researchCode: "RESEARCH_SERVING_COST_UNACCOUNTED" },
       });
+    const experimentGenerationEntries = value.resources.entries.filter(
+      (item) => item.category === "generation" && item.scope === "experiment",
+    );
+    const generationMoneyAccounted = experimentGenerationEntries.some(
+      (item) => item.money.kind === "external_cost" || item.money.kind === "unknown",
+    );
+    const generationNativeAccounted = experimentGenerationEntries.some(
+      (item) =>
+        item.money.kind !== "internal_transfer" &&
+        item.money.kind !== "subsidy" &&
+        (item.usage.length > 0 ||
+          item.money.kind === "external_cost" ||
+          item.money.kind === "unknown"),
+    );
+    if (
+      generationIndex !== -1 &&
+      value.resources.coverage[generationIndex]!.status === "recorded"
+    ) {
+      for (let i = 0; i < value.attempts.length; i++) {
+        const attempt = value.attempts[i]!;
+        if (attempt.started_at === null) continue;
+        const moneyCovered = experimentGenerationEntries.some(
+          (item) =>
+            (item.attempt_id === null || item.attempt_id === attempt.attempt_id) &&
+            (item.money.kind === "external_cost" || item.money.kind === "unknown"),
+        );
+        const nativeCovered = experimentGenerationEntries.some(
+          (item) =>
+            (item.attempt_id === null || item.attempt_id === attempt.attempt_id) &&
+            item.money.kind !== "internal_transfer" &&
+            item.money.kind !== "subsidy" &&
+            (item.usage.length > 0 ||
+              item.money.kind === "external_cost" ||
+              item.money.kind === "unknown"),
+        );
+        if (
+          generationMoneyAccounted &&
+          !moneyCovered &&
+          attempt.evidence_classes.includes("real_provider")
+        )
+          ctx.addIssue({
+            code: "custom",
+            path: ["attempts", i, "evidence_classes"],
+            message:
+              "Real provider evidence requires generation cost bound to the attempt or shared",
+            params: { researchCode: "RESEARCH_PROVIDER_COST_UNACCOUNTED" },
+          });
+        if (
+          generationMoneyAccounted &&
+          !moneyCovered &&
+          attempt.evidence_classes.includes("production_serving")
+        )
+          ctx.addIssue({
+            code: "custom",
+            path: ["attempts", i, "evidence_classes"],
+            message:
+              "Production serving evidence requires generation cost bound to the attempt or shared",
+            params: { researchCode: "RESEARCH_SERVING_COST_UNACCOUNTED" },
+          });
+        if (
+          generationNativeAccounted &&
+          !nativeCovered &&
+          attempt.evidence_classes.includes("native_execution")
+        )
+          ctx.addIssue({
+            code: "custom",
+            path: ["attempts", i, "evidence_classes"],
+            message:
+              "Native execution evidence requires generation bound to the attempt or shared",
+            params: { researchCode: "RESEARCH_NATIVE_GENERATION_UNACCOUNTED" },
+          });
+      }
+    }
     // An analysis is judged against the preregistration and the attempt
     // ledger: the domain validator refuses a closed record whose
     // analyses do not cover every endpoint, an analysis naming an
