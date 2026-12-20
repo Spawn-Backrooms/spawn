@@ -26,8 +26,29 @@ def load_json(path):
             require(key not in result, 'duplicate JSON field')
             result[key] = value
         return result
-    return json.loads(read_bounded(path, 1024*1024, 'input export exceeds 1 MiB').decode('utf-8'), object_pairs_hook=pairs,
-                      parse_constant=lambda _: (_ for _ in ()).throw(ValueError('invalid JSON number')))
+    text = read_bounded(path, 1024*1024, 'input export exceeds 1 MiB').decode('utf-8')
+    # Refuse excessive nesting explicitly instead of relying on the JSON
+    # decoder's recursion: whether a deeply nested export (well under the
+    # 1 MiB cap) raises RecursionError depends on the Python version --
+    # 3.14 parses it -- so scan bracket depth outside strings and report
+    # it through the same ValueError channel main() already handles. A
+    # valid art/receipt export nests only a few levels.
+    depth = 0; in_string = False; escaped = False
+    for char in text:
+        if in_string:
+            if escaped: escaped = False
+            elif char == '\\': escaped = True
+            elif char == '"': in_string = False
+        elif char == '"': in_string = True
+        elif char in '[{':
+            depth += 1
+            require(depth <= 100, 'input export is nested too deeply')
+        elif char in ']}': depth -= 1
+    try:
+        return json.loads(text, object_pairs_hook=pairs,
+                          parse_constant=lambda _: (_ for _ in ()).throw(ValueError('invalid JSON number')))
+    except RecursionError:
+        raise ValueError('input export is nested too deeply') from None
 def load_art(path):
     data = load_json(path); source = read_bounded(path, 1024*1024, 'input export exceeds 1 MiB').decode('utf-8')
     require(len(json.dumps(source, ensure_ascii=False).encode()) <= 65536, 'art exceeds contract byte bound')
