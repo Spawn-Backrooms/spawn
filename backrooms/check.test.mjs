@@ -1308,6 +1308,23 @@ test("the checker runs through a symlinked script", () => {
   }
 });
 
+// A hard link is the same file under a second name with a distinct real
+// path, so the real-path-only entry fallback (Node 24.0/24.1, no
+// import.meta.main) silently skipped main() and exited 0 unchecked.
+test("the checker runs through a hard-linked script", () => {
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-hardlink-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    const link = join(dir, "hardlinked-check.mjs");
+    linkSync(join(dir, "check.mjs"), link);
+    const result = spawnSync(process.execPath, [link], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /6 rooms/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("a missing proposals or examples directory is reported instead of passing unchecked", () => {
   for (const folder of ["proposals", "examples"]) {
     const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
