@@ -704,6 +704,10 @@ def _non_overlapping_captions(captions: list[dict]) -> list[dict]:
     transcript text is dropped. When the joined text would exceed the
     admission cap, the union interval is instead partitioned between
     the voices in start order, keeping each text whole and untruncated.
+    Each voice's slice is proportional to how long it speaks: equal
+    slices would show a short voice that starts near the end of the
+    union seconds before it speaks, and cut a long voice off halfway
+    through its own interval.
     Non-overlapping rows keep their exact intervals and text.
     """
     ordered = sorted(
@@ -731,11 +735,27 @@ def _non_overlapping_captions(captions: list[dict]) -> list[dict]:
                 {"start_ms": start, "end_ms": end, "text": truncate_caption_text(joined)}
             )
             continue
+        durations = [
+            max(1, row["end_ms"] - row["start_ms"]) for row in group
+        ]
+        total_duration = sum(durations)
+        boundaries = [start]
+        elapsed = 0
+        for index, duration in enumerate(durations[:-1], start=1):
+            elapsed += duration
+            boundary = start + (end - start) * elapsed // total_duration
+            boundaries.append(
+                min(
+                    max(boundary, boundaries[-1] + 1),
+                    end - (len(group) - index),
+                )
+            )
+        boundaries.append(end)
         for index, row in enumerate(group):
             result.append(
                 {
-                    "start_ms": start + (end - start) * index // len(group),
-                    "end_ms": start + (end - start) * (index + 1) // len(group),
+                    "start_ms": boundaries[index],
+                    "end_ms": boundaries[index + 1],
                     "text": row["text"],
                 }
             )
