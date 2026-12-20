@@ -117,6 +117,11 @@ def smooth_scene_camera(
                 for j in range(max(0, i - radius), min(len(xs), i + radius + 1)))
         if not math.isfinite(x):
             return list(xs)
+        # The integer crop position must stay inside every bound the
+        # clamps below enforce: rounding the clamped float on its own
+        # can cross a fractional bound (a left bound of 465.9 rounded
+        # to 466, clipping the padded face edge the clamp preserved).
+        lo_bound, hi_bound = 0.0, max_x
         box = composed[i]
         if box is not None:
             fx, _fy, fw, fh = box
@@ -125,6 +130,8 @@ def smooth_scene_camera(
                 left, right = fx - pad, fx + fw + pad
                 if right - left <= crop_val:
                     x = min(max(x, right - crop_val), left)
+                    lo_bound = max(lo_bound, right - crop_val)
+                    hi_bound = min(hi_bound, left)
                 else:
                     # A face larger than the available crop cannot be kept
                     # whole by horizontal motion; retain the existing centre.
@@ -139,9 +146,19 @@ def smooth_scene_camera(
             left, right = fx-pad, fx+fw+pad
             if right-left <= crop_val:
                 x = min(max(x, right-crop_val), left)
+                lo_bound = max(lo_bound, right - crop_val)
+                hi_bound = min(hi_bound, left)
             else:
                 x = fx+fw/2-crop_val/2
-        result.append(round(min(max(0, x), max_x)))
+        bounded = min(max(0, x), max_x)
+        lo_int, hi_int = math.ceil(lo_bound), math.floor(hi_bound)
+        # Only a position the clamps actually left inside the interval
+        # is pinned to it; a centre-retained oversized face stays centred.
+        result.append(
+            min(max(round(bounded), lo_int), hi_int)
+            if lo_int <= hi_int and lo_bound <= bounded <= hi_bound
+            else round(bounded)
+        )
     return result
 
 
