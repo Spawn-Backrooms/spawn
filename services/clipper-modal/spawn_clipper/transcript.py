@@ -40,6 +40,7 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
     seen_segments = set()
     empty_segments = 0
     text_bytes = 0
+    word_text_bytes = 0
     for segment in source_segments:
         if not isinstance(segment, dict) or not isinstance(segment.get("text"), str):
             raise PolicyError("TRANSCRIPT_INVALID")
@@ -87,6 +88,14 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
         if words and all(_text_units(word["text"]) <= MAX_CAPTION_WORD_TEXT
                          and has_visible_text(word["text"])
                          and not _forbidden_text_characters(word["text"]) for word in words):
+            # Retained word text is evidence text too: the per-word and
+            # per-segment caps alone allow MAX_SEGMENTS segments of
+            # MAX_CAPTION_WORDS maximum-length words, orders of magnitude
+            # past the aggregate bound segment text is held to. Bound the
+            # retained word text in aggregate the same way.
+            word_text_bytes += sum(len(word["text"].encode("utf-8")) for word in words)
+            if word_text_bytes > MAX_TEXT_BYTES:
+                raise PolicyError("TRANSCRIPT_TEXT_LIMIT")
             normalized["words"] = words
         # An exact repeat of a retained segment (same timing, text and word
         # timings) is the same speech reported twice, not a second voice:
