@@ -1,4 +1,4 @@
-import { assert, DomainError, rows, type SqlLike } from "../common";
+import { assert, DomainError, hash, rows, type SqlLike } from "../common";
 import { countBaseBullX402Slots, requireBaseBullOrderLockIndex } from "./bull-cross-rail-lock";
 import { idSchema } from "./contracts";
 
@@ -16,16 +16,17 @@ const openOrder = `CASE WHEN json_extract(body,'$.settlement_check')='confirmed'
       AND json_extract(body,'$.terminal.kind')='release'
       AND json_extract(body,'$.observed_settlement.receipt.kind')='release'
       AND json_extract(body,'$.observed_settlement.review_chronology')='unproven'
-      AND json_extract(body,'$.observed_settlement.receipt.agreement_id')=json_extract(body,'$.terminal.agreement_id'))
+      AND json_extract(body,'$.observed_settlement.receipt.agreement_id')=json_extract(body,'$.terminal.agreement_id')
+      AND json_extract(body,'$.observed_settlement.receipt.transaction_hash')=json_extract(body,'$.terminal.transaction_hash'))
   ) THEN 0 ELSE 1 END=1`;
 const sellerKey = "json_extract(body,'$.terms.seller_installation')";
 const closedOrder = "NOT (" + openOrder + ")";
 const terminalPageSize = 64;
 const terminalCheckLimit = 1024;
-const indexedColumns = "order_id,chain,funding_tx,agreement_id,body";
+const indexedColumns = "order_id,chain,funding_tx,agreement_id,terminal_tx,body";
 const terminalIndex = "bull_terminal_order_slots_by_seller";
 type IndexedOriginal = {
-  order_id: string; chain: string; funding_tx: string | null; agreement_id: string | null; body: string;
+  order_id: string; chain: string; funding_tx: string | null; agreement_id: string | null; terminal_tx: string | null; body: string;
 };
 
 function hasTable(sql: SqlLike, name: string) {
@@ -64,14 +65,16 @@ function guardedTerminalHeld(sql: SqlLike, row: IndexedOriginal, expectedSeller?
   if (order.settlement_check !== "confirmed" || typeof order.terminal.transaction_hash !== "string" ||
       !/^0x[0-9a-f]{64}$/.test(order.terminal.transaction_hash) || typeof order.funding_tx !== "string" || !order.funding_tx ||
       order.lock.transaction_hash !== order.funding_tx || typeof order.lock.agreement_id !== "string" ||
-      !order.lock.agreement_id || order.terminal.agreement_id !== order.lock.agreement_id) return true;
+      !order.lock.agreement_id || order.terminal.agreement_id !== order.lock.agreement_id ||
+      row.terminal_tx !== order.terminal.transaction_hash) return true;
   const terminalKind = order.terminal.kind;
   if (order.status === "refunded" && terminalKind === "refund") return false;
   if (order.status === "released" && terminalKind === "release") return false;
   const observed = order.observed_settlement;
   return !(order.status === "released_unreviewed" && terminalKind === "release" &&
     record(observed) && observed.review_chronology === "unproven" && record(observed.receipt) &&
-    observed.receipt.kind === "release" && observed.receipt.agreement_id === order.terminal.agreement_id);
+    observed.receipt.kind === "release" && observed.receipt.agreement_id === order.terminal.agreement_id &&
+    hash(observed.receipt) === hash(order.terminal));
 }
 
 // An explicit bounded exact history check, not a lifetime order limit or a
