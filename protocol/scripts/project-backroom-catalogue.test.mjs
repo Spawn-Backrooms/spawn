@@ -72,6 +72,25 @@ test("rejects a manifest listing one service, skill, stage or capability twice",
   }
 });
 
+test("rejects stage inputs naming no earlier stage in the same manifest", () => {
+  // Each case is repinned with a recomputed manifest digest, so only the
+  // input reference can refuse it: inputStepIds are the earlier stages a
+  // stage consumes, so an unknown, self, later or repeated input is a
+  // dependency no run of the published workflow can satisfy.
+  for (const inputs of [["missing-stage"], null, "later", "repeated"]) {
+    const source = nativeFixture();
+    const manifest = source.manifests.find((m) => m.native_stages.length >= 2);
+    const [first, second] = manifest.native_stages;
+    if (inputs === null) first.inputStepIds = [first.id];
+    else if (inputs === "later") first.inputStepIds = [second.id];
+    else if (inputs === "repeated") second.inputStepIds = [first.id, first.id];
+    else first.inputStepIds = inputs;
+    const { manifest_sha256, ...payload } = manifest;
+    manifest.manifest_sha256 = catalogueDigest(payload);
+    assert.throws(() => projectBackroomCatalogue(source), /Stage inputs must name earlier stages/);
+  }
+});
+
 test("CLI check fails when native source changed and never rewrites the retained public file", () => {
   const directory = mkdtempSync(join(tmpdir(), "spawn-catalogue-projection-"));
   try {
