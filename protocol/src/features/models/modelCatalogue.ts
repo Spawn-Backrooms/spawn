@@ -260,7 +260,9 @@ export function friendlyModelName(value: unknown): string {
   // Only a leading OpenRouter prefix is provider branding; the word inside
   // a model name ("Claude via OpenRouter", "my-openrouter-model") is part
   // of the name and stays.
-  const shown = value.trim().replace(/^openrouter\b\s*[:/|-]?\s*/i, "").trim();
+  // A possessive or comma/period separator is part of the prefix too:
+  // "OpenRouter's Claude" and "OpenRouter, GPT-5" must not leave "'s"/"," behind.
+  const shown = value.trim().replace(/^openrouter\b\s*(?:['’]s\b)?\s*[:/|\-,.;]?\s*/i, "").trim();
   // A name of only joiners, zero-widths or blank/filler chars renders as
   // nothing wherever the model is listed, so it reads as the fallback.
   // The check runs on the shown copy only, so visible Persian shaping
