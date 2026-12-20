@@ -140,7 +140,7 @@ export function verifyAutomaticCandidate(text,t,source){
       typeof t.repository==='string'&&git(t.commit)&&id(source.assignment_id)&&raw(source.assignment_hash)&&
       typeof t.review_verification?.entry_point==='string'&&typeof t.review_verification?.node_version==='string'&&
       keys(e,evidenceKeys)&&text===JSON.stringify(e,evidenceKeys)&&e.schema===ENGINEERING_AUTOMATIC_CANDIDATE_SCHEMA&&e.schema===t.review_automation?.candidate_schema&&e.repository===t.repository&&e.base_commit===t.commit&&
-      git(e.candidate_commit)&&git(e.candidate_tree)&&e.assignment_id===source.assignment_id&&e.assignment_sha256==='sha256:'+source.assignment_hash&&
+      git(e.candidate_commit)&&e.candidate_commit!==e.base_commit&&git(e.candidate_tree)&&e.assignment_id===source.assignment_id&&e.assignment_sha256==='sha256:'+source.assignment_hash&&
       e.entry_point===t.review_verification.entry_point&&e.node_version===t.review_verification.node_version,'EVIDENCE');
   }catch{
     throw Error('ENGINEERING_REVIEW_AUTOMATION_EVIDENCE');
