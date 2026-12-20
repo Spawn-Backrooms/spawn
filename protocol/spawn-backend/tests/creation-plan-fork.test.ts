@@ -67,4 +67,45 @@ describe("forkCreationDraft", () => {
       symbol: "MKT",
     });
   });
+
+  it("names the lineage cap when a valid source draft is already at it", () => {
+    const lineageEntry = (index: number) => ({
+      source_id: `ancestor-${index}`,
+      source_version: 1,
+      source_digest: "a".repeat(64),
+      license: "Apache-2.0",
+      attribution: "fixture",
+    });
+    const draftWithLineage = (count: number) => ({
+      schema_version: "spawn.creation-draft.v1" as const,
+      draft_id: "source-draft",
+      revision: 1,
+      agents: [agent("researcher-1")],
+      rooms: [],
+      lineage: Array.from({ length: count }, (_, index) =>
+        lineageEntry(index + 1),
+      ),
+    });
+    const fork = (draft: ReturnType<typeof draftWithLineage>) =>
+      forkCreationDraft(
+        draft,
+        {
+          source_id: "source-draft",
+          source_version: 1,
+          source_digest: creationDraftDigest(draft),
+          license: "Apache-2.0",
+          attribution: "fixture",
+          destination_scope: "destination-scope",
+        },
+        { draft_id: "forked-draft", scope: "destination-scope" },
+        { agent_keys: ["researcher-1"], room_keys: [] },
+      );
+    // One below the cap the appended entry lands exactly at it.
+    expect(fork(draftWithLineage(31)).lineage).toHaveLength(32);
+    // At the cap the source is still a valid draft; the fork failure is
+    // the cap, not INVALID_CREATION_DRAFT.
+    expect(() => fork(draftWithLineage(32))).toThrowError(
+      "FORK_LINEAGE_LIMIT_REACHED",
+    );
+  });
 });

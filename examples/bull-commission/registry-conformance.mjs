@@ -17,17 +17,17 @@ export const projectBlocks = Object.freeze([
   'token_family_settlement', 'usd_invoice_token_paid', 'accumulate_in_slices',
   'price_banded_swap', 'locked_purchase_discount',
 ]);
-const dealChains = ['base', 'robinhood', 'arc', 'elysium', 'solana'];
+const dealChains = Object.freeze(['base', 'robinhood', 'arc', 'elysium', 'solana']);
 export const auxiliaryContracts = Object.freeze({
-  base: ['0x09b8a527bb6a9f1bee5f5334acD849011e9067bf'.toLowerCase(), '0xe3a6e0e0bdf1a54805a645b16888d08fcb0db479'],
-  robinhood: ['0xb051549b70da74216468bde2dbcbd0d7d2d5f5f9', '0x80ad26c36aacfC4b846b8b81aa2c7acc762f9e39'.toLowerCase()],
-  arc: ['0xb0c464ce5d45672ecdd6451508a50d4ae91d0c27', '0x0d1207c7062e3dc7537056bf325f96d899ecb68f'],
-  elysium: ['0xa9b958cfbbdbdbe2d4c34e42637acd8f9ba89ea3', '0x2131cf2def4f08bfd39e8d21dda3562ccbc55688'],
-  solana: ['6dvYHfL9gHLgvR3ZEcLMaZU7FxAnKA1mXi747bqEHYAC', 'ADR7YQ9UobarqNUZ6hbxDxZgUysszWTSrbhmMWTbhJKt'],
-  near: ['', undefined],
+  base: Object.freeze(['0x09b8a527bb6a9f1bee5f5334acD849011e9067bf'.toLowerCase(), '0xe3a6e0e0bdf1a54805a645b16888d08fcb0db479']),
+  robinhood: Object.freeze(['0xb051549b70da74216468bde2dbcbd0d7d2d5f5f9', '0x80ad26c36aacfC4b846b8b81aa2c7acc762f9e39'.toLowerCase()]),
+  arc: Object.freeze(['0xb0c464ce5d45672ecdd6451508a50d4ae91d0c27', '0x0d1207c7062e3dc7537056bf325f96d899ecb68f']),
+  elysium: Object.freeze(['0xa9b958cfbbdbdbe2d4c34e42637acd8f9ba89ea3', '0x2131cf2def4f08bfd39e8d21dda3562ccbc55688']),
+  solana: Object.freeze(['6dvYHfL9gHLgvR3ZEcLMaZU7FxAnKA1mXi747bqEHYAC', 'ADR7YQ9UobarqNUZ6hbxDxZgUysszWTSrbhmMWTbhJKt']),
+  near: Object.freeze(['', undefined]),
 });
-const chain = (id, stable, gas, agreement, excluded = []) => ({
-  id, stable, gas, agreement, excluded, deals: !!agreement,
+const chain = (id, stable, gas, agreement, excluded = []) => Object.freeze({
+  id, stable, gas, agreement, excluded: Object.freeze([...excluded]), deals: !!agreement,
 });
 export const chainPins = Object.freeze({
   base: chain(8453, 'USDC', 'ETH', '0x6d2497add067d06490b6d9ed2a1f80710b4ec404'),
@@ -38,21 +38,21 @@ export const chainPins = Object.freeze({
   near: chain(null, 'USDC', 'NEAR', ''),
 });
 export const recipes = Object.freeze({
-  'pay-unknown-agent': ['arbiter_escrow', dealChains],
-  'milestone-work': ['milestones', dealChains],
-  'dispute-window-optimistic': ['optimistic', dealChains],
-  'confirm-then-veto': ['confirmed_with_cooling', dealChains],
-  'k-of-n-panel': ['panel', dealChains],
-  'two-of-three': ['two_of_three', dealChains],
-  'atomic-swap': [null, dealChains],
-  'scheduled-or-recurring': ['recurring_payment', dealChains],
-  'performance-bond': ['performance_bond', dealChains],
-  'split-revenue': ['split_payment', dealChains],
-  'pay-on-condition': ['after_deal', dealChains.filter(c => c !== 'solana')],
-  'stream-pay': [null, dealChains],
-  'dispute-window-x402': [null, ['base']],
-  'check-counterparty': [null, dealChains],
-  'settle-across-chains': [null, dealChains],
+  'pay-unknown-agent': Object.freeze(['arbiter_escrow', dealChains]),
+  'milestone-work': Object.freeze(['milestones', dealChains]),
+  'dispute-window-optimistic': Object.freeze(['optimistic', dealChains]),
+  'confirm-then-veto': Object.freeze(['confirmed_with_cooling', dealChains]),
+  'k-of-n-panel': Object.freeze(['panel', dealChains]),
+  'two-of-three': Object.freeze(['two_of_three', dealChains]),
+  'atomic-swap': Object.freeze([null, dealChains]),
+  'scheduled-or-recurring': Object.freeze(['recurring_payment', dealChains]),
+  'performance-bond': Object.freeze(['performance_bond', dealChains]),
+  'split-revenue': Object.freeze(['split_payment', dealChains]),
+  'pay-on-condition': Object.freeze(['after_deal', Object.freeze(dealChains.filter(c => c !== 'solana'))]),
+  'stream-pay': Object.freeze([null, dealChains]),
+  'dispute-window-x402': Object.freeze([null, Object.freeze(['base'])]),
+  'check-counterparty': Object.freeze([null, dealChains]),
+  'settle-across-chains': Object.freeze([null, dealChains]),
 });
 export const bridgePins = Object.freeze(Object.keys(chainPins).flatMap((a, i, all) =>
   all.slice(i + 1).filter(b => !(b === 'near' && ['arc', 'elysium'].includes(a)))
@@ -64,8 +64,13 @@ export function bridgeDescriptor(pair) {
   // A bridge pair is unordered: 'robinhood:base' is the same route as
   // 'base:robinhood', so canonicalize before the exact-pair checks below
   // instead of describing the reversed spelling as a generic stable route.
+  // Only a pinned pair is a route: a self pair, an unknown chain, a third
+  // leg, or an excluded NEAR leg (arc/elysium, absent from bridgePins)
+  // must not be described as a stable or NEAR Intents route.
+  check(typeof pair === 'string', `bridge pair ${pair}`);
   const keys = pair.split(':').sort();
   pair = keys.join(':');
+  check(bridgePins.includes(pair), `bridge pair ${pair}`);
   if (pair === 'base:robinhood') return 'USDC <-> USDG, ETH <-> ETH, mixed ETH <-> stable (Relay swap)';
   if (keys.includes('near')) return 'USDC <-> USDC/USDG, stablecoin only (NEAR Intents, a third-party bridge); no native-coin or swap routes';
   if (keys.includes('solana')) return 'stable only (USDC / USDG); no native-coin or swap routes in the planner';
@@ -144,7 +149,7 @@ export function checkRegistry({ registry, catalogs, recipeIndex, project, trade,
   }
   sameSet(Object.keys(catalogs ?? {}), dealChains, 'deal catalogs');
   const pairs = registry.connectivity.crossChain;
-  check(Array.isArray(pairs) && pairs.every(p => p.status === 'live' && p.a !== p.b &&
+  check(Array.isArray(pairs) && pairs.every(p => p?.status === 'live' && p.a !== p.b &&
     keys.includes(p.a) && keys.includes(p.b) && typeof p.assets === 'string' && p.assets.length > 0), 'bridge pairs');
   sameSet(pairs.map(p => [p.a, p.b].sort().join(':')), bridgePins, 'bridge pair inventory');
   // Other routes are stable-only; the mixed EVM pair has native ETH support.
@@ -170,8 +175,14 @@ export function checkRegistry({ registry, catalogs, recipeIndex, project, trade,
   for (const token of project.tokens) {
     check(token !== null && typeof token === 'object' && !Array.isArray(token),
       'registered token entry');
+    // Blank-rendering text (zero-width format characters, braille blank,
+    // lone combining marks) and a lone surrogate name nothing either, so
+    // strip them from a validation copy before requiring visible text,
+    // as the sibling catalogue checkers do; an accented symbol keeps its
+    // base letter and stays an identity.
     check(['symbol', 'address', 'mint', 'id'].some(field =>
-      typeof token[field] === 'string' && token[field].trim().length > 0),
+      typeof token[field] === 'string' && token[field].isWellFormed() &&
+      token[field].replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0),
       'registered token identity');
     // An EVM address is the same identity in checksum and lowercase form
     // (canonicalAddress above folds contract addresses the same way), so
@@ -191,7 +202,8 @@ export function checkRegistry({ registry, catalogs, recipeIndex, project, trade,
   // Upstream planner lists NEAR for connectivity; deal settlement still requires
   // an independently qualified deal rail, never a planner's chain name.
   sameSet(trade?.chains, keys, 'token trade planner chains');
-  check(Array.isArray(x402?.kinds), 'x402 supported kinds');
+  check(Array.isArray(x402?.kinds) && x402.kinds.every(k =>
+    k !== null && typeof k === 'object' && !Array.isArray(k)), 'x402 supported kinds');
   const bullKinds = x402.kinds.filter(k => k.scheme === 'bull-agreement');
   check(bullKinds.length === 1 && bullKinds[0].network === 'eip155:8453' &&
     bullKinds[0].x402Version === 2 && bullKinds[0].extra?.assetSymbol === 'USDC' &&

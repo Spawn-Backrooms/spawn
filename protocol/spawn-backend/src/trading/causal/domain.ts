@@ -3,7 +3,7 @@ import { hash, canonical } from "../../common";
 export { canonical };
 
 export const VERSION = "causal-research.v1";
-export const LIMITS = {
+export const LIMITS = Object.freeze({
   bytes: 16 * 1024 * 1024,
   records: 4096,
   lineage: 32,
@@ -13,15 +13,17 @@ export const LIMITS = {
   ratioDigits: 30,
   ratioBits: 2048,
   derivationWork: 20000000,
-} as const;
+} as const);
 const time = z.number().int().nonnegative().max(8e15);
 // Identifiers and evidence text must contain visible characters: a value
 // of only blank rendering (zero-width, Braille blank, NEL, control, format
 // controls or lone combining marks) passes min(1) while naming no chain,
 // mint, record or claim, and distinct blank values render as the same
 // empty label.
+// Private-use (Co) and noncharacter code points have no assigned glyph,
+// so an identifier or evidence text made only of them names nothing either.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\p{Co}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 export const hasVisibleText = (value: string) =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
 const id = z

@@ -53,9 +53,9 @@ const BLANK_RENDERING =
   /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Noncharacter_Code_Point}\uFFFC\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 export const hasVisibleText = (value: string) =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
-/** Required labels need a base beyond nonspacing/enclosing marks; Mc stays. */
+/** Required labels need a base beyond nonspacing/enclosing marks and emoji modifiers; Mc stays. */
 export const hasVisibleLabel = (value: string) =>
-  hasVisibleText(value.replace(/[\p{Mn}\p{Me}]/gu, ""));
+  hasVisibleText(value.replace(/[\p{Mn}\p{Me}\p{Emoji_Modifier}]/gu, ""));
 // White_Space stays out of the code strip: an internal space is a visible
 // separator, not an invisible disguise, and trim() already handles padding.
 const INVISIBLE_IN_CODE =
@@ -126,6 +126,16 @@ function unwrapJsonValue(v: unknown, key: string): unknown {
 // fail closed before materializing the expansion. The depth cap keeps a
 // deeply nested value from overflowing the stack first.
 const bigintValueOf = BigInt.prototype.valueOf;
+// Realm-independent Map/Set brand checks: `instanceof` fails for a
+// collection created in another realm (e.g. a node:vm context), which
+// then fell through to the plain-object branch and collapsed to {}.
+// The intrinsic methods require the [[MapData]]/[[SetData]] internal
+// slot, so an impostor carrying only Symbol.toStringTag "Map"/"Set"
+// still throws and keeps the old fall-through, while a genuine
+// cross-realm collection returns a fresh iterator over its contents
+// without consuming or mutating it.
+const mapEntries = Map.prototype.entries;
+const setValues = Set.prototype.values;
 const CANONICAL_BUDGET = 2_097_152;
 const CANONICAL_MAX_DEPTH = 512;
 interface CanonicalBudget {
@@ -195,6 +205,28 @@ function canonicalValue(
       seen.add(v);
     }
     try {
+      let mapIterator: Iterable<[unknown, unknown]> | undefined;
+      try {
+        mapIterator = mapEntries.call(v as Map<unknown, unknown>);
+      } catch { /* No [[MapData]] slot: not a Map in any realm. */ }
+      if (mapIterator !== undefined) {
+        chargeCanonical(budget, 5);
+        const entries = [...mapIterator]
+          .map(([k, val]) => `[${canonicalValue(k, "", seen, budget, depth + 1) ?? "undefined"},${canonicalValue(val, "", seen, budget, depth + 1) ?? "undefined"}]`)
+          .sort();
+        return `Map[${entries.join(",")}]`;
+      }
+      let setIterator: Iterable<unknown> | undefined;
+      try {
+        setIterator = setValues.call(v as Set<unknown>);
+      } catch { /* No [[SetData]] slot: not a Set in any realm. */ }
+      if (setIterator !== undefined) {
+        chargeCanonical(budget, 5);
+        const values = [...setIterator]
+          .map(val => canonicalValue(val, "", seen, budget, depth + 1) ?? "undefined")
+          .sort();
+        return `Set[${values.join(",")}]`;
+      }
       if (Array.isArray(v)) {
         const len = v.length;
         const items: string[] = [];
@@ -274,7 +306,10 @@ function hasCredentialUserinfo(value: string): boolean {
     const rawPassword = userinfo.slice(colon + 1);
     let password = rawPassword;
     try { password = decodeURIComponent(password); } catch { /* Keep malformed escapes literal. */ }
-    if (rawPassword.length >= 8 && !/^(?:redacted|placeholder|changeme|example)$/i.test(password)) return true;
+    // Measure the decoded password, like the placeholder check: the same
+    // short password must not become a credential only because its
+    // percent-encoding is longer than the threshold.
+    if (password.length >= 8 && !/^(?:redacted|placeholder|changeme|example)$/i.test(password)) return true;
   }
   return false;
 }
@@ -401,6 +436,10 @@ export function noSecrets(s: string): boolean {
 // replay closure. commissioning/raw-json re-exports it for its callers.
 const MAX_JSON_BYTES = 131072;
 const MAX_DEPTH = 64;
+
+/** Read JSON this backend stored. A row naming one member twice is corrupt, not last-wins. */
+export const parseStoredJson = (source: string): unknown =>
+  parseCommissioningJson(source, Number.MAX_SAFE_INTEGER);
 
 /** Validate raw JSON before JSON.parse can discard duplicate object members. */
 export function parseCommissioningJson(

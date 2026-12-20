@@ -10,6 +10,14 @@ const s = z.string(),
   id = s.min(1),
   n = z.number().int().nonnegative(),
   pos = z.number().int().positive();
+// A record cannot be updated before it exists. Only refuse the pair when
+// both stamps parse as dates, so retained non-date text keeps its current
+// visible-text-only rule (the same rule creatorDraft/creatorRun apply).
+const timestampPrecedes = (later: string, earlier: string) => {
+  const a = Date.parse(later);
+  const b = Date.parse(earlier);
+  return Number.isFinite(a) && Number.isFinite(b) && a < b;
+};
 // Blank-rendering text (Default_Ignorable, U+2800, Hangul fillers,
 // White_Space, Cc, annotation U+FFF9..U+FFFB and Egyptian format
 // U+13430..U+1343F) displays as nothing, so it cannot name a file or
@@ -267,11 +275,10 @@ export const content = z.discriminatedUnion("type", [
     findings: z.array(
       z.object({
         claim: s,
-        citation_context_ids: z
-          .array(id)
-          .refine((ids) => new Set(ids).size === ids.length, {
-            message: "Duplicate context_id in citation_context_ids",
-          }),
+        // The backend can store a finding that cites one context twice.
+        // This schema reads stored rooms, so refusing the repeat here
+        // would make the whole room unreadable (#955, #768).
+        citation_context_ids: z.array(id),
       }),
     ),
   }),
@@ -316,6 +323,13 @@ export const artifact = z.object({
   created_at: s,
   updated_at: s,
 }).superRefine((value, ctx) => {
+  if (timestampPrecedes(value.updated_at, value.created_at)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["updated_at"],
+      message: "updated_at must not precede created_at",
+    });
+  }
   const validContent =
     value.kind === "image"
       ? value.content.type === "media" &&
@@ -590,6 +604,23 @@ export const room = z
     updated_at: s,
   })
   .superRefine((value, ctx) => {
+    if (timestampPrecedes(value.updated_at, value.created_at)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["updated_at"],
+        message: "updated_at must not precede created_at",
+      });
+    }
+    if (
+      value.session &&
+      timestampPrecedes(value.session.updated_at, value.session.created_at)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["session", "updated_at"],
+        message: "updated_at must not precede created_at",
+      });
+    }
     if (value.config.kind !== value.kind) {
       ctx.addIssue({
         code: "custom",
@@ -763,6 +794,13 @@ export const workflow = z.object({
   created_at: s,
   updated_at: s,
 }).superRefine((value, ctx) => {
+  if (timestampPrecedes(value.updated_at, value.created_at)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["updated_at"],
+      message: "updated_at must not precede created_at",
+    });
+  }
   if (
     value.state === "blocked" &&
     (value.reason === null || !hasVisibleReasonText(value.reason))
@@ -907,6 +945,41 @@ export const workflow = z.object({
         path: ["steps", i, "state"],
         message:
           "succeeded workflow steps must not still be pending, queued or blocked",
+      });
+    }
+    // The same claim rules out a step that ended badly: a failed or
+    // cancelled step is not finished work, so a workflow containing one
+    // cannot already have succeeded either.
+    if (
+      value.state === "succeeded" &&
+      (step.state === "failed" || step.state === "cancelled")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["steps", i, "state"],
+        message: "succeeded workflow steps must not have failed or been cancelled",
+      });
+    }
+    // A draft workflow has not started executing: its steps are planned
+    // work, still pending or blocked on a dependency (a step cancelled
+    // before the start stays readable). A queued, running,
+    // awaiting-input, succeeded or failed step has already been
+    // dispatched, so the workflow cannot still read as a draft; the
+    // two states would leave a reader unable to tell whether the plan
+    // ran. The mirror of the succeeded-workflow rule above.
+    if (
+      value.state === "draft" &&
+      (step.state === "queued" ||
+        step.state === "running" ||
+        step.state === "awaiting_input" ||
+        step.state === "succeeded" ||
+        step.state === "failed")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["steps", i, "state"],
+        message:
+          "draft workflow steps must not already be queued, running, awaiting input, succeeded or failed",
       });
     }
     // execution.max_budget_micro_usd is the consented ceiling for the

@@ -10,7 +10,7 @@ import {
 } from "../common";
 import { idSchema, moneySchema } from "./contracts";
 
-export const PUBLIC_CONVERSATION_BACKROOMS = [
+export const PUBLIC_CONVERSATION_BACKROOMS = Object.freeze([
   {
     alias: "vesper-04",
     name: "VESPER-04",
@@ -53,7 +53,8 @@ export const PUBLIC_CONVERSATION_BACKROOMS = [
     kind: "public_character" as const,
     room_id: null,
   },
-] as const;
+] as const);
+for (const room of PUBLIC_CONVERSATION_BACKROOMS) Object.freeze(room);
 
 const aliases = PUBLIC_CONVERSATION_BACKROOMS.map((room) => room.alias) as [
   (typeof PUBLIC_CONVERSATION_BACKROOMS)[number]["alias"],
@@ -109,11 +110,16 @@ function assertVisibleText(value: string) {
 // while the stored criteria stay verbatim. Case stays distinct, and
 // there is no compatibility folding beyond fullwidth ASCII: notation
 // like x\u00b2 vs x2 or H\u2082O vs H2O, and meaningful internal
-// joiners (U+200C/U+200D), remain distinct criteria.
+// joiners (U+200C/U+200D), remain distinct criteria. Canonical
+// equivalence is not compatibility folding, though: "Café" precomposed
+// and "Cafe" plus a combining acute are the same text (likewise a
+// Hangul syllable and its jamo sequence, or the ohm sign and Greek
+// capital omega), so the fold NFC-normalizes before comparing.
 function foldCriterion(criterion: string) {
   return criterion
     .replace(/[\uFF01-\uFF5E]/gu, (char) =>
       String.fromCharCode(char.charCodeAt(0) - 0xfee0))
+    .normalize("NFC")
     .replace(/[\u2800\u115f\u1160\u3164\uffa0\u200b]/gu, " ")
     .replace(/[\p{White_Space}\p{Cc}]+/gu, " ")
     .trim();
@@ -424,6 +430,15 @@ export class AgentConversationStore {
       let conversation = existing
         ? this.must(existing.id)
         : this.create(actor, target, pairKey);
+      // A fresh-key re-open of an existing thread binds another permanent
+      // idempotency-key row below, so it spends from the same hourly open
+      // quota create() charges. Exact replays returned above stay free.
+      if (existing)
+        this.hit(
+          actor.installation_id,
+          "open",
+          CONVERSATION_LIMITS.opens_per_hour,
+        );
       if (existing) this.bindBackroomRoom(conversation, target);
       // A fresh opening must not adopt an existing ordinary message (or
       // an unrelated opening) just because its derived key and body match.

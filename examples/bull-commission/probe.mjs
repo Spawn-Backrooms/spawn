@@ -40,6 +40,9 @@ export function summarizeFixtureQuote(plan, quote, now = Date.now()) {
       Math.abs(agreementExpiry - Math.floor(now / 1_000) - plan.request.body.expiryHours * 3600) > 60) {
     throw new Error('Bull quote agreement expiry does not match the requested expiryHours');
   }
+  if (quoteExpiry > agreementExpiry) {
+    throw new Error('Bull quote expiry extends past the agreement expiry');
+  }
   const step = quote.steps?.[0];
   if (quote.steps?.length !== 1 || step?.name !== 'createAgreement' ||
       step.transaction?.feePayer !== payer ||
@@ -63,6 +66,12 @@ export function summarizeFixtureQuote(plan, quote, now = Date.now()) {
 // 256 KiB read bound: response.json() would buffer an arbitrarily large body
 // from the network before summarizeFixtureQuote ever sees it.
 export async function readQuoteJson(response, maxBytes = 256 * 1024) {
+  // A NaN or infinite bound compares false against every size, so the loop
+  // below would buffer an arbitrarily large body (and spin on endless empty
+  // chunks) instead of refusing it: the bound must be a real byte count.
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
+    throw new Error('Bull template planner response bound must be a non-negative integer byte count');
+  }
   if (!response.body) throw new Error('Bull template planner returned no body');
   const reader = response.body.getReader();
   const chunks = [];

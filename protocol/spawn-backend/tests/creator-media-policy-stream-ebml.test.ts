@@ -57,6 +57,63 @@ describe("creator-media-policy stream snapshot, EBML header, and source reader g
     ).toThrow(DomainError);
   });
 
+  it("rejects WebM EBML headers demanding a newer reader than supported", () => {
+    // Valid control: EBMLReadVersion (0x42F7) = 1, DocTypeReadVersion
+    // (0x4285) = 2, the versions ffmpeg writes for WebM.
+    const validWebm = makeEbmlHeader([
+      0x42, 0xf7, 0x81, 0x01,
+      ...docTypeElement("webm"),
+      0x42, 0x85, 0x81, 0x02,
+    ]);
+    expect(() => assertCreatorVideoHeader(validWebm, "video/webm")).not.toThrow();
+
+    for (const body of [
+      // EBMLReadVersion 99: no EBML version 1 reader may interpret this.
+      [...docTypeElement("webm"), 0x42, 0xf7, 0x81, 99],
+      // DocTypeReadVersion 3 and 99: beyond WebM's read version 2.
+      [...docTypeElement("webm"), 0x42, 0x85, 0x81, 0x03],
+      [...docTypeElement("webm"), 0x42, 0x85, 0x81, 99],
+      // An empty uint is version 0, and a 9-octet uint exceeds EBML's
+      // 8-octet unsigned-integer bound even when it encodes 1.
+      [...docTypeElement("webm"), 0x42, 0x85, 0x80],
+      [...docTypeElement("webm"), 0x42, 0xf7, 0x89, 0, 0, 0, 0, 0, 0, 0, 0, 0x01],
+    ]) {
+      expect(() =>
+        assertCreatorVideoHeader(makeEbmlHeader(body), "video/webm"),
+      ).toThrow(DomainError);
+    }
+  });
+
+  it("rejects the EBML unknown-size marker in the header and its children", () => {
+    // An all-ones VINT data value (0xFF at width 1) is the reserved
+    // unknown-size marker (RFC 8794), not a length of 127: no element
+    // inside the EBML header may use it, so a conforming reader consumes
+    // a different extent than a literal-length reading verifies.
+    const docType = docTypeElement("webm");
+    // Header size 0xFF, with a 127-byte body a literal reading accepts:
+    // DocType plus a Void element filling the rest.
+    const unknownHeaderSize = new Uint8Array([
+      0x1a, 0x45, 0xdf, 0xa3, 0xff,
+      ...docType,
+      0xec, 0x80 | 118, ...new Array(118).fill(0),
+    ]);
+    expect(unknownHeaderSize.length).toBe(4 + 1 + 127);
+    expect(() =>
+      assertCreatorVideoHeader(unknownHeaderSize, "video/webm"),
+    ).toThrow(DomainError);
+
+    // Child Void size 0xFF inside an otherwise well-formed header whose
+    // 136-byte body a literal reading accepts exactly.
+    const unknownChildSize = new Uint8Array([
+      0x1a, 0x45, 0xdf, 0xa3, 0x40, 136,
+      ...docType,
+      0xec, 0xff, ...new Array(127).fill(0),
+    ]);
+    expect(() =>
+      assertCreatorVideoHeader(unknownChildSize, "video/webm"),
+    ).toThrow(DomainError);
+  });
+
   it("snapshots expected bytes and sha256 once in boundedCreatorStream so post-construction mutation cannot bypass integrity", async () => {
     const honest = new Uint8Array([1, 2, 3, 4]);
     const forged = new Uint8Array([9, 8, 7, 6, 5, 4, 3, 2]);

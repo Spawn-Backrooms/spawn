@@ -16,6 +16,8 @@ const visibleCatalogueString = z
       hasVisibleLabel(value),
     "Must contain visible text",
   );
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const modelSchema = z
   .object({
     display: providerDisplaySchema,
@@ -33,6 +35,22 @@ const modelSchema = z
     supported_parameters: z.array(visibleCatalogueString),
   })
   .superRefine((model, context) => {
+    // One modality or supported parameter listed twice is not two: input
+    // modalities compare under the same normalization executionRoute uses
+    // (blank-rendering stripped, trimmed, lowercased), so "text" and
+    // "Text\u200b" are the same entry respelled.
+    const inputModalities = model.architecture.input_modalities.map(
+      (value) => value.replace(BLANK_RENDERING, "").trim().toLowerCase(),
+    );
+    if (
+      new Set(inputModalities).size !== inputModalities.length ||
+      new Set(model.supported_parameters).size !==
+        model.supported_parameters.length
+    )
+      context.addIssue({
+        code: "custom",
+        message: "Duplicate input modality or supported parameter",
+      });
     if (
       model.display.name !== projectedOfficialName(model.name) ||
       model.display.model_selection_id !== model.id ||
@@ -71,8 +89,6 @@ export type ModelCatalogue = z.infer<typeof catalogueSchema>;
 // recommendations key) of only blank rendering names no model, and
 // trim() alone lets it through.
 // \p{White_Space} covers U+0085 (NEXT LINE), which trim() does not remove.
-const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const nonBlankVisible = z
   .string()
   .trim()
@@ -260,7 +276,9 @@ export function friendlyModelName(value: unknown): string {
   // Only a leading OpenRouter prefix is provider branding; the word inside
   // a model name ("Claude via OpenRouter", "my-openrouter-model") is part
   // of the name and stays.
-  const shown = value.trim().replace(/^openrouter\b\s*[:/|-]?\s*/i, "").trim();
+  // A possessive or comma/period separator is part of the prefix too:
+  // "OpenRouter's Claude" and "OpenRouter, GPT-5" must not leave "'s"/"," behind.
+  const shown = value.trim().replace(/^openrouter\b\s*(?:['’]s\b)?\s*[:/|\-,.;]?\s*/i, "").trim();
   // A name of only joiners, zero-widths or blank/filler chars renders as
   // nothing wherever the model is listed, so it reads as the fallback.
   // The check runs on the shown copy only, so visible Persian shaping
@@ -276,9 +294,19 @@ export function friendlyRouteName(
   );
   if (matched) return friendlyModelName(matched.display.name);
   // A variant suffix is meaningful; never reduce :free/:batch to the suffix alone.
-  const shown = (model.model.split("/").at(-1) || model.model)
+  // An empty final segment ("openai/", "/") names no model: falling back to
+  // the whole id would render the provider and slash as the model name,
+  // unlike a blank-rendering final segment, which already falls back.
+  // Trimming after separator expansion also keeps a padded or
+  // separator-led segment (" gpt-4o", "-gpt-4o") from rendering with a
+  // leading space and missing the GPT casing.
+  const shown = (model.model.split("/").at(-1) ?? "")
     .replace(/[-_]/g, " ")
-    .replace(/^gpt\b/i, "GPT");
+    .trim()
+    // A digit can follow the brand directly in a slug ("gpt4o", "gpt5"):
+    // \b does not fire between "gpt" and a digit, so those kept the
+    // lowercase slug spelling while "gpt-4o" was shown as "GPT 4o".
+    .replace(/^gpt(?=\b|\d)/i, "GPT");
   return hasVisibleContent(shown) ? shown : "Model name unavailable";
 }
 /** Exact decimal display; no floating-point conversion or billing mutation. */
@@ -348,6 +376,14 @@ export function executionRoute(
         route.authorized !== false &&
         route.configured === true &&
         route.available === true &&
+        // A route that admits no input or can emit no output cannot run,
+        // however priced/configured it claims to be: the route schema
+        // admits a zero token limit, so eligibility must exclude it here
+        // too instead of reporting the model as configured.
+        Number.isSafeInteger(route.input_token_limit) &&
+        route.input_token_limit > 0 &&
+        Number.isSafeInteger(route.output_token_limit) &&
+        route.output_token_limit > 0 &&
         route.pricing_version !== null &&
         hasVisibleContent(route.pricing_version) &&
         route.input_micro_usd_per_token !== null &&
@@ -361,7 +397,11 @@ export function executionRoute(
 export function priceDetails(model: CatalogueModel) {
   return model.display.additional_prices.map((price) => ({
     key: price.dimension,
-    label: hasVisibleContent(price.dimension.replaceAll("_", " "))
+    // A private-use-only dimension has no glyph without an agreed font
+    // mapping, so it takes the unavailable label like a blank dimension.
+    label: hasVisibleContent(
+      price.dimension.replaceAll("_", " ").replace(/\p{Co}/gu, ""),
+    )
       ? price.dimension.replaceAll("_", " ")
       : "Price dimension unavailable",
     price:
@@ -415,7 +455,7 @@ export function outputPriceSummary(model: CatalogueModel) {
         (price) => price.key === value + "_output",
       );
       return {
-        label: value[0].toUpperCase() + value.slice(1) + " output",
+        label: value.replaceAll("_", " ")[0].toUpperCase() + value.replaceAll("_", " ").slice(1) + " output",
         price: price?.unit ? price.price : "Price not verified",
         unit: price?.unit ?? null,
       };

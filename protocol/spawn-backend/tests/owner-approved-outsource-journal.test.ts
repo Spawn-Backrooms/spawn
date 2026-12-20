@@ -7,6 +7,7 @@ import {
   type OutsourceActor,
   type OutsourceJournalHost,
 } from "../src/core/owner-approved-outsource-journal";
+import { outsourceStatus } from "../src/core/owner-approved-outsource-contracts";
 import { current, request } from "./owner-approved-outsource-fixture";
 
 const stores: TestSql[] = [];
@@ -276,4 +277,66 @@ it("confirms the exact persisted decision instead of relying on a connection's p
         s.startsWith("SELECT") && s.includes("decision_key=? AND body_hash=?"),
     ),
   ).toBe(true);
+});
+
+it("refuses a corrupt or twice-spelled retained journal body as a typed mismatch", async () => {
+  const malformed = await queued();
+  malformed.sql.exec(
+    "UPDATE owner_outsource_v1 SET body=? WHERE id=?",
+    "{not json",
+    malformed.receipt.proposal_id,
+  );
+  await expect(malformed.open().run(malformed.status)).rejects.toThrow(
+    "OUTSOURCE_JOURNAL_MISMATCH",
+  );
+
+  const duplicated = await queued();
+  const [stored] = rows<{ body: string }>(
+    duplicated.sql,
+    "SELECT body FROM owner_outsource_v1 WHERE id=?",
+    duplicated.receipt.proposal_id,
+  );
+  // The last-wins reading is the original approval_required record, so its
+  // hash still matches body_hash; only the duplicate member is corrupt.
+  duplicated.sql.exec(
+    "UPDATE owner_outsource_v1 SET body=? WHERE id=?",
+    '{"status":"cancelled",' + stored.body.slice(1),
+    duplicated.receipt.proposal_id,
+  );
+  await expect(duplicated.open().run(duplicated.status)).rejects.toThrow(
+    "OUTSOURCE_JOURNAL_MISMATCH",
+  );
+
+  const shapeless = await queued();
+  shapeless.sql.exec(
+    "UPDATE owner_outsource_v1 SET body=?,body_hash=? WHERE id=?",
+    "null",
+    hash(null),
+    shapeless.receipt.proposal_id,
+  );
+  await expect(shapeless.open().run(shapeless.status)).rejects.toThrow(
+    "OUTSOURCE_JOURNAL_MISMATCH",
+  );
+});
+
+it("reports revision 1 only before the owner decides, and revision 2 after", async () => {
+  const pending = await queued();
+  const seen = [pending.receipt];
+  pending.tick(4000);
+  seen.push(await pending.open().run(pending.status));
+  const cancelled = await queued();
+  seen.push(await cancelled.open().run(cancelled.cancel));
+  const approved = await queued();
+  approved.who(owner);
+  seen.push(await approved.open().run(approved.approve));
+  expect(seen.map((s) => [s.revision, s.status])).toEqual([
+    [1, "approval_required"], [1, "expired"], [2, "cancelled"], [2, "accepted"],
+  ]);
+  for (const status of seen) expect(outsourceStatus.safeParse(status).success).toBe(true);
+  const [receipt] = seen;
+  for (const [revision, status] of [
+    [2, "approval_required"], [1, "cancelled"], [1, "issued"], [1, "accepted"],
+    [1, "delivered"], [1, "failed"], [3, "accepted"],
+  ] as const)
+    expect(outsourceStatus.safeParse({ ...receipt, revision, status }).success).toBe(false);
 });

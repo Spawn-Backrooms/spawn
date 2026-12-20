@@ -21,6 +21,11 @@ class S16leSampleTest(unittest.TestCase):
         self.assertEqual(list(samples), [0x0102, -2, 0x7FFF])
         self.assertEqual(preview._encode_s16le(samples), raw)
 
+    def test_truncated_final_sample_is_named(self):
+        preview = _load_preview()
+        with self.assertRaisesRegex(RuntimeError, "truncated"):
+            preview._decode_s16le(bytes([0x02, 0x01, 0x7F]))
+
 
 if __name__ == "__main__":
     unittest.main()

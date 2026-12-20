@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Keypair } from '@solana/web3.js';
+import { Keypair, PublicKey } from '@solana/web3.js';
 import { bondingCurvePda, PUMP_PROGRAM_ID } from '@pump-fun/pump-sdk';
 import { TOKEN_2022_PROGRAM_ID } from '@solana/spl-token';
 import bs58 from 'bs58';
@@ -35,6 +35,31 @@ describe('receiptLinkDecision producer shapes', () => {
     expect(receiptLinkDecision(receipt, { ...receipt })).toBe('duplicate');
   });
 
+  it('rejects a forged receipt naming the wallet as its own mint', () => {
+    // Launch validation refuses mint == wallet, so verifyLaunchReceipt can
+    // never produce this shape even with the matching bonding-curve PDA.
+    const forged = {
+      ...receipt,
+      mint_address: wallet,
+      bonding_curve_address: bondingCurvePda(new PublicKey(wallet)).toBase58(),
+    };
+    expect(() => receiptLinkDecision(forged)).toThrow('UNVERIFIED_RECEIPT');
+    expect(() => receiptLinkDecision({ ...forged }, forged)).toThrow('UNVERIFIED_RECEIPT');
+    expect(() => receiptLinkDecision(receipt, forged)).toThrow('UNVERIFIED_RECEIPT');
+  });
+
+  it('accepts a genesis hash at the 128-byte launch cap', () => {
+    // verifyLaunchReceipt records the RPC genesis only after checking
+    // it equals the launch's expected_genesis_hash, which launch
+    // validation caps at 128 bytes, so 128 bytes is the longest
+    // genesis_hash a produced receipt can carry.
+    for (const genesis_hash of ['a'.repeat(128), 'é'.repeat(64)]) {
+      const atCap = { ...receipt, genesis_hash };
+      expect(receiptLinkDecision(atCap)).toBe('new');
+      expect(receiptLinkDecision(atCap, { ...atCap })).toBe('duplicate');
+    }
+  });
+
   it('rejects forged hash, timestamp and metadata URI shapes', () => {
     for (const patch of [
       { parameters_hash: 'not-a-hash' },
@@ -45,6 +70,9 @@ describe('receiptLinkDecision producer shapes', () => {
       { metadata_uri: 'http://localhost/admin' },
       { metadata_uri: 'https://assets.example.org/' + 'a'.repeat(200) },
       { intent_id: 'a'.repeat(129) },
+      { genesis_hash: 'a'.repeat(129) },
+      { genesis_hash: 'a'.repeat(256) },
+      { genesis_hash: 'é'.repeat(65) },
     ]) {
       const forged = { ...receipt, ...patch } as VerifiedReceipt;
       expect(() => receiptLinkDecision(forged)).toThrow('UNVERIFIED_RECEIPT');

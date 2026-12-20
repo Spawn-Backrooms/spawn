@@ -266,8 +266,13 @@ Do not charge these figures. The funded operation is unpriced and disabled.
 Policy tests do not need a GPU, Modal, or OpenShorts (the two importer helper tests run when `httpx` is installed):
 
 ```bash
+python3 -m pip install -r services/clipper-modal/requirements-test.txt
 PYTHONPATH=services/clipper-modal python3 -m unittest discover -s services/clipper-modal/tests -v
 python3 -m py_compile services/clipper-modal/spawn_clipper/*.py
 ```
+
+`requirements-test.txt` pins the test-only `httpx` and `pillow` packages CI
+installs before the same discovery run (Python 3.11, with FFmpeg/ffprobe and
+the DejaVu fonts available).
 
 Running the pinned OpenShorts generator on a fixture needs the GPU image (torch, Whisper, YOLO, MediaPipe). That was not executed in CI.

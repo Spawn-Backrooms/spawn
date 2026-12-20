@@ -32,14 +32,37 @@ const amount = z.string().regex(AMOUNT_PATTERN);
 // Same set the clipper caption guard and backrooms/check.mjs refuse in
 // display text; the blank-rendering check above only catches values made
 // entirely of such characters, not ones embedded in visible text.
+// A Unicode noncharacter (U+FDD0-U+FDEF and U+xFFFE/U+xFFFF on every
+// plane) is permanently not a character: it has no glyph, so a
+// disclosure of only U+FDD0 renders as nothing yet counted as visible
+// content above (category Cn is in no blank-rendering set), and an
+// embedded one makes two stored disclosures display identically while
+// fingerprinting differently.
+// The invisible format controls (TAG characters, interlinear annotation
+// anchors, Egyptian format controls) render as nothing when embedded in
+// visible text, so a disclosure carrying them displays differently from
+// the reviewed bytes and two visually identical disclosures can carry
+// different invisible payloads; they have no prose use, so refuse them
+// anywhere too, like the clipper caption guard refuses TAG characters.
 const DISPLAY_SPOOF =
-  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u;
+  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\uFFF9-\uFFFB\u{13430}-\u{1343F}\u{E0000}-\u{E007F}]/u;
 // String.prototype.isWellFormed is ES2024, outside this package's ES2022
 // lib (tsc TS2550), so refuse lone surrogates with the same regex the
 // commissioning contracts and knowledge-release preview guards use: a high
 // surrogate not followed by a low one, or a low one not preceded by a high.
 const LONE_SURROGATE =
   /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u;
+const hasNoncharacter = (value: string): boolean => {
+  for (const character of value) {
+    const codePoint = character.codePointAt(0) ?? 0;
+    if (
+      (codePoint >= 0xfdd0 && codePoint <= 0xfdef) ||
+      (codePoint & 0xffff) >= 0xfffe
+    )
+      return true;
+  }
+  return false;
+};
 const text = (max: number) =>
   z
     .string()
@@ -51,8 +74,11 @@ const text = (max: number) =>
       "Must contain visible text",
     )
     .refine(
-      (v) => !DISPLAY_SPOOF.test(v) && !LONE_SURROGATE.test(v),
-      "Must not contain bidi or control characters",
+      (v) =>
+        !DISPLAY_SPOOF.test(v) &&
+        !LONE_SURROGATE.test(v) &&
+        !hasNoncharacter(v),
+      "Must not contain bidi, control or noncharacter characters",
     );
 
 export const affiliateCreativeCommand = z
@@ -151,12 +177,23 @@ export function affiliateCreativeFingerprint(
   const parsedRoom = externalId.parse(room);
   const parsedCampaign = id.parse(campaign);
   const parsedInput = affiliateCreativeCommand.parse(input);
+  // claim_ids is a set of the claims the creative may use (duplicates are
+  // already refused): listing the same claims in another order is the same
+  // creative, so the fingerprint must not depend on the listing order or a
+  // resubmission that only reorders them mints a second creative.
+  const canonicalInput = {
+    ...parsedInput,
+    creative: {
+      ...parsedInput.creative,
+      claim_ids: [...parsedInput.creative.claim_ids].sort(),
+    },
+  };
   return (
     "sha256:" +
     bytesToHex(
       sha256(
         new TextEncoder().encode(
-          JSON.stringify([parsedRoom, parsedCampaign, parsedInput]),
+          JSON.stringify([parsedRoom, parsedCampaign, canonicalInput]),
         ),
       ),
     )

@@ -265,6 +265,37 @@ describe("conversation HTTP mutation authority", () => {
       routeAgentConversations(new Request(url), f.ports),
     ).rejects.toMatchObject({ code: "INVALID_EXTERNAL_REQUEST", status: 422 });
   });
+  it("rejects a URL fragment instead of silently dropping it", async () => {
+    const f = fixture();
+    const before = f.snapshot();
+    for (const url of [
+      "https://spawn.test/api/v1/external-work/conversations#fragment",
+      "https://spawn.test/api/v1/external-work/conversations#",
+      "https://spawn.test/api/v1/external-work/conversations/targets#fragment",
+      "https://spawn.test/api/v1/external-work/conversations/bull-services/room_1#fragment",
+    ]) {
+      await expect(
+        routeAgentConversations(new Request(url), f.ports),
+      ).rejects.toMatchObject({ code: "INVALID_EXTERNAL_REQUEST", status: 422 });
+    }
+    await expect(
+      routeAgentConversations(
+        req("#fragment", {
+          idempotency_key: "open",
+          message: "Hello",
+          target: { kind: "backroom", alias: "al1c3" },
+        }),
+        f.ports,
+      ),
+    ).rejects.toMatchObject({ code: "INVALID_EXTERNAL_REQUEST", status: 422 });
+    expect(f.snapshot()).toBe(before);
+    // Control: the same list route without a fragment still succeeds.
+    const ok = await routeAgentConversations(
+      new Request("https://spawn.test/api/v1/external-work/conversations"),
+      f.ports,
+    );
+    expect(ok?.status).toBe(200);
+  });
   it("recovers a legacy message-less open even after an ordinary send uses its suffix", () => {
     const f = fixture();
     const target = { kind: "backroom", alias: "al1c3" };

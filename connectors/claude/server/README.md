@@ -57,8 +57,10 @@ export default {
 ## Checks
 
 ```sh
-node --test connectors/claude/server/claude-oauth.test.mjs
+node --test connectors/claude/server/claude-oauth.test.mjs connectors/claude/server/claude-oauth-redirect-fragment.test.mjs
 ```
+
+The redirect-fragment cases live in their own file and are not part of the `connectors` CI job's file list, so run both files locally when touching redirect matching.
 
 After deploying, from any machine:
 

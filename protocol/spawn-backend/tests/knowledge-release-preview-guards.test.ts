@@ -239,3 +239,47 @@ describe("knowledgeReleasePreview label line separators", () => {
     expect(() => readReleaseCatalog(makeCatalog(), SOURCE, 1_000)).not.toThrow();
   });
 });
+
+describe("knowledgeReleasePreview private-use labels", () => {
+  it("rejects private-use characters in item and recipient labels", () => {
+    // Private-use characters have no agreed glyph without a font mapping
+    // the review display does not carry: a label made only of them
+    // renders as boxes or nothing, and one embedded in visible text
+    // makes a distinct label render as the plain one.
+    for (const label of ["\uE000", "Accepted\uE000note", "\u{F0000}", "\u{100000}"]) {
+      expect(() =>
+        readReleaseCatalog(
+          {
+            ...makeCatalog(),
+            offers: [
+              {
+                ...makeCatalog().offers[0],
+                items: [
+                  { ...makeCatalog().offers[0].items[0], label },
+                ],
+              },
+            ],
+          },
+          SOURCE,
+          1_000,
+        ),
+      ).toThrow();
+    }
+    expect(() =>
+      readReleaseCatalog(
+        {
+          ...makeCatalog(),
+          offers: [
+            {
+              ...makeCatalog().offers[0],
+              recipient: { ownerId: "owner-2", projectId: "project-2", label: "Team\uE001B" },
+            },
+          ],
+        },
+        SOURCE,
+        1_000,
+      ),
+    ).toThrow();
+    expect(() => readReleaseCatalog(makeCatalog(), SOURCE, 1_000)).not.toThrow();
+  });
+});

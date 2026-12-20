@@ -1,5 +1,5 @@
 import { hasVisibleContent } from "../../../src/features/models/providerDisplaySchema";
-import { rows, type SqlLike } from "../common";
+import { hash, rows, type SqlLike } from "../common";
 import type { SocialJournal, SocialReview } from "./journal";
 import type {
   PublisherClient,
@@ -280,6 +280,13 @@ export class SocialExportLedger {
     );
   }
   async backfill(scope: SocialScope, origin: string): Promise<boolean> {
+    // An origin the exporter itself refuses derives no key for any row:
+    // that is a configuration failure, not malformed stored data, so it
+    // must not consume the one-pass cursor below. Advancing past every
+    // legacy review would leak those exports permanently, because fixing
+    // the origin afterwards could never re-register them.
+    if (!canonicalHttpsOrigin(origin))
+      throw new Error("SOCIAL_EXPORT_ORIGIN_INVALID");
     const cursor =
       rows<{ after_rowid: number }>(
         this.sql,
@@ -356,6 +363,13 @@ function validReview(review: SocialReview, scope: SocialScope): boolean {
   const previewSha = review?.preview?.content_sha256;
   const previewExpires = review?.preview?.expires_at;
   return (
+    // The request body is what the publisher acts on, and finished() judges
+    // the post against the top-level targets copy. A body naming targets
+    // the copy does not (the journal's qualifiedPost already refuses that
+    // disagreement) may still fetch the export for the unlisted target, so
+    // it confers no deletion authority.
+    Array.isArray(review?.targets) &&
+    hash(review.body?.targets) === hash(review.targets) &&
     (previewSha === undefined ||
       (HASH.test(hex(previewSha)) &&
         hex(previewSha) === hex(review.artifact?.content_sha256))) &&

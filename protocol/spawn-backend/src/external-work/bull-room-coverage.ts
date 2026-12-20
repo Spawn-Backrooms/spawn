@@ -51,6 +51,11 @@ export const bullCoverageCatalogue = z
     );
     unique(ids);
     unique(value.native_targets.map((item) => item.room_id));
+    if (value.native_targets.some((item) => ids.includes(item.room_id)))
+      ctx.addIssue({
+        code: "custom",
+        message: "Native target room is a catalogue identity",
+      });
     const known = new Set(ids);
     for (const item of value.rooms) {
       unique(item.stages.map((s) => s.id));
@@ -217,7 +222,6 @@ async function collectPages<T extends Offer | InstalledOffer>(
     if (!budget.take("maxPages")) return { offers, complete: false };
     const page = await pageFor(after);
     for (const offer of page.offers) {
-      if (!budget.take("maxOffers")) return { offers, complete: false };
       const slots = offer.available_slots;
       if (!belongs(offer))
         throw new Error("Invalid Bull discovery response");
@@ -226,7 +230,10 @@ async function collectPages<T extends Offer | InstalledOffer>(
       // instead of failing the whole census for it. Any other value is a
       // corrupt discovery response, like the belongs/slots/currency/chain
       // checks around it.
-      if (offer.card.availability === "unavailable") continue;
+      if (offer.card.availability === "unavailable") {
+        if (!budget.take("maxOffers")) return { offers, complete: false };
+        continue;
+      }
       if (offer.card.availability !== "available")
         throw new Error("Invalid Bull discovery response");
       if (
@@ -237,13 +244,20 @@ async function collectPages<T extends Offer | InstalledOffer>(
         throw new Error("Invalid Bull discovery response");
       // A full provider is not a candidate; unknown capacity must not be
       // reported as proof that no available provider exists.
-      if (slots === null) {
-        complete = false;
-        budget.incomplete = true;
-      } else if (slots > 0) {
+      if (slots === null || slots === 0) {
+        if (!budget.take("maxOffers")) return { offers, complete: false };
+        if (slots === null) {
+          complete = false;
+          budget.incomplete = true;
+        }
+      } else {
         // An installed discovery spans different rooms, so a service id is
         // scoped to its actual installation. Exact repeated snapshots are
         // harmless page overlap; conflicting snapshots are not one candidate.
+        // Dedupe before charging the offer budget, like the repeated
+        // bindings below: an exact repeat is not a new candidate, so it
+        // must not spend the last offer slot and mark a census that saw
+        // every distinct offer as incomplete.
         const identity = JSON.stringify(["room_id" in offer ? offer.room_id : offer.card.room_id, offer.card.service_id]);
         const observed = hash(offer);
         const prior = seen.get(identity);
@@ -251,6 +265,7 @@ async function collectPages<T extends Offer | InstalledOffer>(
           if (prior !== observed) throw new Error("Invalid Bull discovery response");
           continue;
         }
+        if (!budget.take("maxOffers")) return { offers, complete: false };
         seen.set(identity, observed);
         // A host may reuse a mutable directory object between reads. Retain
         // this observation, not a reference to a later publication.
@@ -357,7 +372,20 @@ export async function assessBullRoomCoverage(
     }[] = [];
     let hasVisibleBinding: boolean | undefined;
     let complete = true;
-    if (reader && "discover" in reader) {
+    // An explicit withdrawal known before the census suppresses every
+    // candidate for this room, so scanning it first only burns the
+    // aggregate budget (and can fail on directory reads whose results
+    // would be discarded), starving later rooms into census_incomplete.
+    // The withdrawal is checked again after the scan below, because it
+    // can also arrive while a sample is being reviewed.
+    const withheldBefore = reader?.operatorWithheld
+      ? await reader.operatorWithheld(blueprint.id, blueprint.definition_hash)
+      : false;
+    if (withheldBefore) {
+      // The room was deliberately not scanned; the aggregate census
+      // must not claim completeness for it.
+      budget.incomplete = true;
+    } else if (reader && "discover" in reader) {
       const scan = await installedOffers(blueprint.id, reader);
       complete = scan.complete;
       for (const offer of scan.offers) {
@@ -455,9 +483,11 @@ export async function assessBullRoomCoverage(
           stages: sample.stages,
         });
     }
-    const withheld = reader?.operatorWithheld
-      ? await reader.operatorWithheld(blueprint.id, blueprint.definition_hash)
-      : false;
+    const withheld =
+      withheldBefore ||
+      (reader?.operatorWithheld
+        ? await reader.operatorWithheld(blueprint.id, blueprint.definition_hash)
+        : false);
     const status: Availability = !reader
       ? "directory_not_checked"
       : withheld

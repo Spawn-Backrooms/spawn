@@ -5,6 +5,8 @@ import { LaunchError } from '../src/metadata.js';
 
 function baseTransaction(overrides: {
   slot?: number;
+  fee?: unknown;
+  signatures?: unknown;
   preBalances?: unknown;
   postBalances?: unknown;
   innerInstructions?: unknown;
@@ -14,7 +16,7 @@ function baseTransaction(overrides: {
   return {
     slot: overrides.slot ?? 42,
     transaction: {
-      signatures: ['sig1'],
+      signatures: 'signatures' in overrides ? overrides.signatures : ['sig1'],
       message: {
         getAccountKeys: () => ({
           length: 2,
@@ -29,7 +31,7 @@ function baseTransaction(overrides: {
     },
     meta: {
       err: null,
-      fee: 5000,
+      fee: 'fee' in overrides ? overrides.fee : 5000,
       loadedAddresses: undefined,
       preBalances: 'preBalances' in overrides ? overrides.preBalances : [100_000, 1],
       postBalances: 'postBalances' in overrides ? overrides.postBalances : [95_000, 1],
@@ -142,6 +144,26 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
         getSignatureStatuses: async () => ({ value: [{ confirmationStatus, err: null, slot: 42 }] }),
       } as unknown as Connection);
       await expect(adapter.getSignatureStatus('sig')).resolves.toEqual({ confirmation_status: confirmationStatus ?? null, err: null, slot: 42 });
+    }
+  });
+
+  it('refuses a network fee below the 5,000-lamport-per-signature base fee a landed transaction always pays', async () => {
+    for (const fee of [0, 1, 4999]) {
+      const adapter = createEconomyRpcAdapter({
+        getTransaction: async () => baseTransaction({ fee }),
+      } as unknown as Connection);
+      await expect(adapter.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'INVALID_TRANSACTION_FEE' });
+    }
+    const twoSignatures = createEconomyRpcAdapter({
+      getTransaction: async () => baseTransaction({ fee: 9999, signatures: ['sig1', 'sig2'] }),
+    } as unknown as Connection);
+    await expect(twoSignatures.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'INVALID_TRANSACTION_FEE' });
+
+    for (const [fee, signatures] of [[5000, ['sig1']], [12345, ['sig1']], [10000, ['sig1', 'sig2']]] as const) {
+      const adapter = createEconomyRpcAdapter({
+        getTransaction: async () => baseTransaction({ fee, signatures }),
+      } as unknown as Connection);
+      await expect(adapter.getFeeTransaction('sig')).resolves.toMatchObject({ network_fee_lamports: String(fee) });
     }
   });
 

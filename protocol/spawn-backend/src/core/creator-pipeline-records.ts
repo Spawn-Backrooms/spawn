@@ -1,14 +1,14 @@
 import { assert, bytes, DomainError, hash, hasVisibleLabel, rows, type SqlLike } from "../common";
 import { assertNoDuplicateObjectKeys } from "./creator-media-capacity";
 
-export const CREATOR_RETENTION = {
+export const CREATOR_RETENTION = Object.freeze({
   activeRuns: 100,
   activeReviews: 100,
   activeProposals: 50,
   archiveBytes: 128 * 1024 * 1024,
   historyPage: 25,
   historyPageMax: 50,
-} as const;
+} as const);
 
 const hasVisibleContent = hasVisibleLabel;
 
@@ -117,7 +117,13 @@ function validateRunRecord(
     next === undefined ||
       next === null ||
       // The schema requires a positive integer (.positive()): 0 is not a valid next attempt.
-      (typeof next === "number" && Number.isSafeInteger(next) && next > 0),
+      // Past the ECMAScript Date range (8.64e15) a timestamp can never be
+      // reached by the continuation clock, which caps now at that bound, so
+      // scheduling it would park the run on a due time that never arrives.
+      (typeof next === "number" &&
+        Number.isSafeInteger(next) &&
+        next > 0 &&
+        next <= 8.64e15),
     "CREATOR_RECORD_INVALID",
     422,
   );

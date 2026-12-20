@@ -169,7 +169,7 @@ const draftSchema = z
     lineage: z.array(lineage).max(32),
   })
   .strict();
-const rolesByKind: Record<string, RoomRoleName[]> = {
+export const rolesByKind: Record<string, RoomRoleName[]> = {
   trading: ["researcher", "reviewer"],
   coding: ["builder", "reviewer"],
   research: ["researcher", "synthesizer"],
@@ -237,6 +237,14 @@ export function parseCreationDraft(value: unknown): CreationDraft {
     agents.size === draft.agents.length &&
       new Set(draft.rooms.map((room) => room.key)).size === draft.rooms.length,
     "DUPLICATE_CREATION_KEY",
+  );
+  // Lineage is the ancestry chain forkCreationDraft appends to: one source
+  // named twice (even with a different digest or license) is a cycle in
+  // that chain and leaves which provenance applies ambiguous.
+  check(
+    new Set(draft.lineage.map((entry) => entry.source_id)).size ===
+      draft.lineage.length,
+    "DUPLICATE_CREATION_LINEAGE",
   );
   for (const room of draft.rooms) {
     const assigned = new Set<string>();
@@ -343,6 +351,13 @@ export function forkCreationDraft(
       [...roomKeys].every((id) => draft.rooms.some((room) => room.key === id)),
     "UNKNOWN_SELECTION",
   );
+  // The fork appends one lineage entry, and the draft schema caps lineage
+  // at 32. A source already at the cap is a valid draft, so letting the
+  // appended entry reach the re-parse below reports it as
+  // INVALID_CREATION_DRAFT, blaming the source for a fork that simply has
+  // no room to record its provenance. Name the cap like every other fork
+  // failure above instead of dropping an attribution entry to make room.
+  check(draft.lineage.length < 32, "FORK_LINEAGE_LIMIT_REACHED", ["lineage"]);
   const mapping = new Map<string, string>();
   const agents = draft.agents
     .filter((agent) => agentKeys.has(agent.key))
@@ -415,17 +430,19 @@ export function inspectCreationDraft(
   const draft = parseCreationDraft(value),
     issues: CreationIssue[] = [];
   for (const agent of draft.agents) {
-    const model = catalogue.models.find(
-      (candidate) => candidate.route_id === agent.input.model_route_id,
+    // Match on usability as well as identity, like validateAgent: a stale
+    // duplicate route entry ahead of the usable one must not report the
+    // route unavailable when a later entry satisfies every requirement.
+    const usable = catalogue.models.some(
+      (candidate) =>
+        candidate.route_id === agent.input.model_route_id &&
+        modelUsable(candidate) &&
+        candidate.authorized === true &&
+        !!candidate.pricing_version &&
+        candidate.configured === true &&
+        candidate.available === true,
     );
-    if (
-      !model ||
-      !modelUsable(model) ||
-      model.authorized !== true ||
-      !model.pricing_version ||
-      model.configured !== true ||
-      model.available !== true
-    )
+    if (!usable)
       issues.push({
         path: `agents.${agent.key}.model_route_id`,
         code: "MODEL_UNAVAILABLE",
@@ -485,9 +502,19 @@ export function creationPlanDigest(
 
 /** Fresh reference requests add writer rules; retained packages and digests do not. */
 export function freshCreationStepInputValid(step: CreationStep): boolean {
-  return step.kind !== "room" ||
-    step.input.config?.kind !== "research" ||
-    researchConfigForWrite.safeParse(step.input.config).success;
+  // A plan is retained data, not proof the builder emitted it: its digest
+  // can be recomputed over any steps. The builder only ever emits the
+  // draft schema's agent/room inputs (private visibility, bounded text,
+  // no known secrets, a config matching the room kind), so a fresh step
+  // whose input that schema refuses was never builder-emitted and must
+  // not be offered for dispatch. Already-attempted steps keep their
+  // exact intent for recovery; nextCreationStep applies this only to a
+  // never-attempted (pending) step.
+  if (step.kind === "agent") return agentInput.safeParse(step.input).success;
+  if (step.kind !== "room") return true;
+  return roomInput.safeParse(step.input).success &&
+    (step.input.config?.kind !== "research" ||
+      researchConfigForWrite.safeParse(step.input.config).success);
 }
 
 export function buildCreationPlan(value: unknown, scope: string): CreationPlan {

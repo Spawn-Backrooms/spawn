@@ -118,9 +118,19 @@ export function verifiedSkillsHash(room: RoomWorkspace) {
   )
     return undefined;
   assert(
-    skills &&
+    Array.isArray(skills) &&
       stage_instructions &&
-      local_capability_tags &&
+      typeof stage_instructions === "object" &&
+      !Array.isArray(stage_instructions) &&
+      Array.isArray(local_capability_tags) &&
+      skills.every(
+        (skill) =>
+          skill &&
+          typeof skill.skill_id === "string" &&
+          skill.skill_id.length > 0,
+      ) &&
+      new Set(skills.map((skill) => skill.skill_id)).size === skills.length &&
+      new Set(local_capability_tags).size === local_capability_tags.length &&
       skills_manifest_sha256 === sha256Hex({ skills, stage_instructions, local_capability_tags }) &&
       new Set(skills.map((skill) => skill?.skill_id)).size === skills.length,
     "ROOM_SKILLS_CORRUPT",
@@ -150,13 +160,12 @@ export function editSkills(room: RoomWorkspace, input: z.infer<typeof roomSkills
       dependency_digests: old?.dependency_digests ?? [],
     });
   }
-  const stages = room.skill_dependencies?.native_stages ?? room.discovery?.steps;
-  if (stages?.length)
-    assert(
-      Object.keys(input.stage_instructions ?? {}).every((id) => stages.some((step) => step.id === id)),
-      "ROOM_STAGE_NOT_FOUND",
-      422,
-    );
+  const stages = room.skill_dependencies?.native_stages ?? room.discovery?.steps ?? [];
+  assert(
+    Object.keys(input.stage_instructions ?? {}).every((id) => stages.some((step) => step.id === id)),
+    "ROOM_STAGE_NOT_FOUND",
+    422,
+  );
   const tags = input.local_capability_tags ?? room.local_capability_tags ?? [];
   assert(new Set(tags).size === tags.length, "INVALID_BODY", 422);
   return manifest(

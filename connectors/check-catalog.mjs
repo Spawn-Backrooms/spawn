@@ -341,21 +341,32 @@ export async function readRegularFileBoundedWithIdentity(filePath, maxBytes) {
   const info = await lstat(filePath);
   requireCondition(info.isFile(), 'file_not_regular');
   requireCondition(info.size <= maxBytes, 'capture_too_large');
-  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW || 0);
+  // O_NONBLOCK: the lstat above cannot stop the path being swapped for a
+  // FIFO or device before this open, and a blocking O_RDONLY open of a
+  // FIFO with no writer would hang the CLI instead of reaching the
+  // isFile refusal below. Regular files ignore O_NONBLOCK.
+  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0);
   const handle = await open(filePath, flags);
   try {
     const fdInfo = await handle.stat();
     requireCondition(fdInfo.isFile(), 'file_not_regular');
     requireCondition(fdInfo.size <= maxBytes, 'capture_too_large');
-    const buf = Buffer.allocUnsafe(maxBytes + 1);
+    // Read in chunks sized by what is actually there, not by the bound:
+    // allocating maxBytes + 1 up front made a small file fail (or reserve
+    // gigabytes) whenever a caller passed a generous cap, even though the
+    // cap is only a refusal threshold. Reading one byte past the cap
+    // still catches a file that grows between the stat above and the read.
+    const chunks = [];
     let offset = 0;
-    while (offset < buf.length) {
-      const { bytesRead } = await handle.read(buf, offset, buf.length - offset, null);
+    while (offset <= maxBytes) {
+      const buf = Buffer.allocUnsafe(Math.min(65_536, maxBytes + 1 - offset));
+      const { bytesRead } = await handle.read(buf, 0, buf.length, null);
       if (bytesRead === 0) break;
+      chunks.push(buf.subarray(0, bytesRead));
       offset += bytesRead;
     }
     requireCondition(offset <= maxBytes, 'capture_too_large');
-    return { bytes: buf.subarray(0, offset), identity: fdInfo.dev + ':' + fdInfo.ino };
+    return { bytes: Buffer.concat(chunks, offset), identity: fdInfo.dev + ':' + fdInfo.ino };
   } finally {
     await handle.close();
   }

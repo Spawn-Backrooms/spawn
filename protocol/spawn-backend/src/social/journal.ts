@@ -1,6 +1,6 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { hasVisibleContent } from "../../../src/features/models/providerDisplaySchema";
-import { hash, rows, type SqlLike } from "../common";
+import { hash, rows, type SqlLike, parseStoredJson } from "../common";
 import type { PublisherPost, SocialScope } from "./publisher-client";
 import { SocialExportLedger } from "./export-cleanup";
 export interface SocialReview {
@@ -241,7 +241,7 @@ export class SocialJournalError extends Error {
 function storedReview(body: string): SocialReview {
   let value: unknown;
   try {
-    value = JSON.parse(body);
+    value = parseStoredJson(body);
   } catch {
     throw new SocialJournalError("SOCIAL_REVIEW_INTEGRITY_FAILED", 503);
   }
@@ -290,6 +290,13 @@ export class SocialJournal implements SocialJournalPort {
     );
   }
   create(review: SocialReview): void {
+    // approved/post_id are the stored shape after approve()/link(), whose
+    // hash, expiry and one-review-per-post checks are the only gates: a
+    // review created already approved or linked skips both, and its body
+    // would claim a post_id the post_id column never recorded, so post()
+    // could not find it and a second review could link the same post.
+    if (review.approved !== false || review.post_id !== undefined)
+      throw new SocialJournalError("SOCIAL_REVIEW_CONFLICT", 409);
     this.transaction(() => {
       // A create that committed but whose response was lost is retried
       // identically, as approve/link replays already allow: the stored
@@ -435,7 +442,7 @@ export class SocialJournal implements SocialJournalPort {
     if (!found.length) return null;
     let value: PostObservation;
     try {
-      value = JSON.parse(found[0].body) as PostObservation;
+      value = parseStoredJson(found[0].body) as PostObservation;
     } catch {
       throw new SocialJournalError("SOCIAL_OBSERVATION_INTEGRITY_FAILED", 503);
     }
@@ -586,7 +593,7 @@ export class SocialJournal implements SocialJournalPort {
       if (found.length > 256) return "unknown";
       let state: SocialExportReferenceState = "inactive";
       for (const row of found) {
-        const review = JSON.parse(row.body) as SocialReview;
+        const review = parseStoredJson(row.body) as SocialReview;
         if (
           !review ||
           typeof review !== "object" ||

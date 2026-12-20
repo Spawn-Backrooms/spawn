@@ -27,6 +27,12 @@ describe("offline markets authority boundary", () => {
       "globalThis['eval']('1');",'globalThis[`fetch`]("https://example.invalid");',
       'globalThis["f\\u0065tch"]("https://example.invalid");','process["env"].LIVE_KEY;',
       'process?.["env"].LIVE_KEY;',
+      // A hex escape in the bracket string decodes to the same property
+      // name as the unicode escape: "\x66etch" is "fetch".
+      'globalThis["\\x66etch"]("https://example.invalid");',
+      "globalThis['\\x66\\x65\\x74\\x63\\x68']('https://example.invalid');",
+      'globalThis[`\\x65val`]("1");','process["\\x65nv"].LIVE_KEY;',
+      'navigator["send\\x42eacon"]("https://example.invalid",data);',
       '(0,eval)("1");','(fetch)("https://example.invalid");',
       'fetch.call(null,"https://example.invalid");','eval.apply(null,["1"]);',
       'sendTransaction.call(null,{});',"process['env'].LIVE_KEY;",
@@ -37,13 +43,17 @@ describe("offline markets authority boundary", () => {
       'new EventSource("https://example.invalid");','new Worker("https://example.invalid/x.js");',
       'new SharedWorker("https://example.invalid/x.js");','new/*c*/EventSource/*c*/("https://example.invalid");',
       'navigator.sendBeacon("https://example.invalid",data);','globalThis["EventSource"]("https://example.invalid");',
-      'navigator["sendBeacon"]("https://example.invalid",data);']) {
+      'navigator["sendBeacon"]("https://example.invalid",data);',
+      // A tagged template calls the tag with the template-strings array,
+      // which coerces to the URL/body string for fetch and Function.
+      'fetch`https://example.invalid`;','Function`return 1`;',
+      'globalThis["fetch"]`https://example.invalid`;','eval`1`;']) {
       expect(() => checkMarketsBoundary({...sources,"trading/paper.ts":sources["trading/paper.ts"]+"\n"+injected})).toThrow();
     }
   });
   it("allows longer identifiers that merely contain a banned name", () => {
     for (const injected of ['myfetch("x");','fetch2("x");','fetch\\u0032("x");',
-      'obj["fetchCount"]();','process.environment.LIVE_KEY;','const x = ["fetch"];',
+      'obj["fetchCount"]();','obj["\\x66etchCount"]();','process.environment.LIVE_KEY;','const x = ["fetch"];',
       'new EventSourceFactory("x");','const worker = makeWorker("x");','obj.sendBeaconCount("x");']) {
       expect(() => checkMarketsBoundary({...sources,"trading/paper.ts":sources["trading/paper.ts"]+"\n"+injected})).not.toThrow();
     }

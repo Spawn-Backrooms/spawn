@@ -24,8 +24,12 @@ export function publicKey(value:string):string {requireCondition(typeof value===
 // frozen verdict (for example a cyclic proposal agent_id, which evaluates
 // to a blocked identity mismatch) must not recurse until the stack
 // overflows, and a doubling shared-object DAG must not be re-walked per
-// reference.
-export function frozen<T>(value:T,seen=new Set<object>()):T {if(value!==null&&typeof value==='object'&&!seen.has(value)){seen.add(value);for(const item of Object.values(value))frozen(item,seen);Object.freeze(value);}return value;}
+// reference. A cloneable typed-array identity value (agent_id holding a
+// Uint8Array) reaches the same freeze, and Object.freeze throws a raw
+// TypeError on array-buffer views with elements, so views are left as
+// they are: the verdict container still freezes, and no validated value
+// this helper is applied to holds a view.
+export function frozen<T>(value:T,seen=new Set<object>()):T {if(value!==null&&typeof value==='object'&&!ArrayBuffer.isView(value)&&!seen.has(value)){seen.add(value);for(const item of Object.values(value))frozen(item,seen);Object.freeze(value);}return value;}
 function isDeeplyFrozen(value:unknown,seen=new Set<object>()):boolean{
  try{
   if(value===null||typeof value!=='object')return true;
@@ -46,7 +50,7 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  for(let i=0;i<existingSnapshot.length;i++){
   requireCondition(i in existingSnapshot,'INVALID_ECONOMY_LIST');
   const item=existingSnapshot[i];
-  requireCondition(item!==null&&typeof item==='object'&&!Array.isArray(item)&&typeof item.economy_id==='string'&&typeof item.agent_id==='string'&&typeof item.network==='string'&&typeof item.mint_address==='string','INVALID_ECONOMY_LIST');
+  requireCondition(item!==null&&typeof item==='object'&&!Array.isArray(item)&&typeof item.economy_id==='string'&&typeof item.agent_id==='string'&&typeof item.network==='string'&&typeof item.mint_address==='string'&&typeof item.launch_intent_id==='string'&&typeof item.launch_signature==='string','INVALID_ECONOMY_LIST');
  }
  requireCondition(input!==null&&typeof input==='object'&&!Array.isArray(input),'UNKNOWN_ASSOCIATION_FIELD');
  const inputSnapshot=cloneStructured(input,'UNKNOWN_ASSOCIATION_FIELD');
@@ -55,7 +59,10 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  requireCondition(launch!==null&&typeof launch==='object'&&!Array.isArray(launch),'INVALID_LAUNCH_RECEIPT');
  const launchSnapshot=cloneStructured(launch,'INVALID_LAUNCH_RECEIPT');
  requireCondition(launchSnapshot.status==='finalized','UNFINALIZED_LAUNCH');requireCondition(inputSnapshot.launch_intent_id===launchSnapshot.intent_id,'LAUNCH_INTENT_MISMATCH');
- requireCondition(Number.isSafeInteger(launchSnapshot.slot)&&launchSnapshot.slot>=0,'INVALID_LAUNCH_SLOT');publicKey(launchSnapshot.mint_address);publicKey(launchSnapshot.creator_public_key);
+ // Slot 0 is the genesis slot and carries no transactions, so a finalized
+ // launch receipt can never name it: verifyLaunchReceipt records the slot of
+ // the finalized signature status, which must carry the create_v2 transaction.
+ requireCondition(Number.isSafeInteger(launchSnapshot.slot)&&launchSnapshot.slot>=1,'INVALID_LAUNCH_SLOT');publicKey(launchSnapshot.mint_address);publicKey(launchSnapshot.creator_public_key);
  requireCondition(['mainnet-beta','devnet'].includes(launchSnapshot.network),'INVALID_LAUNCH_RECEIPT');
  validateText(launchSnapshot.genesis_hash,160,'INVALID_LAUNCH_RECEIPT');
  validateText(launchSnapshot.transaction_signature,160,'INVALID_LAUNCH_RECEIPT');
@@ -63,7 +70,11 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  const conflictIndices:number[]=[];
  for(let i=0;i<existingSnapshot.length;i++){
   const item=existingSnapshot[i]!;
-  if(item.economy_id===inputSnapshot.economy_id||item.agent_id===inputSnapshot.agent_id||(item.network===launchSnapshot.network&&item.mint_address===launchSnapshot.mint_address))conflictIndices.push(i);
+  // One launch is one association: its intent and its creation signature
+  // are unique launch identities (receiptLinkDecision requires a unique
+  // intent, and one signature is one creation transaction), so either one
+  // already bound conflicts even when economy, agent and mint all differ.
+  if(item.economy_id===inputSnapshot.economy_id||item.agent_id===inputSnapshot.agent_id||item.launch_intent_id===inputSnapshot.launch_intent_id||(item.network===launchSnapshot.network&&(item.mint_address===launchSnapshot.mint_address||item.launch_signature===launchSnapshot.transaction_signature)))conflictIndices.push(i);
  }
  if(conflictIndices.length){
   const idx=conflictIndices[0]!;
@@ -222,6 +233,18 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
  const proposalSnapshot=cloneStructured(proposal,'UNKNOWN_PROPOSAL_FIELD');
  onlyFields(proposalSnapshot,['proposal_id','agent_id','owner_id','economy_id','policy_version','action','requested_lamports','reason'],'UNKNOWN_PROPOSAL_FIELD');
  validateText(proposalSnapshot.proposal_id,160,'INVALID_PROPOSAL_ID');validateText(proposalSnapshot.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(proposalSnapshot.requested_lamports);
+ // A verdict is meant to be recorded, and recordEconomyProposal validates
+ // action (strict text) and policy_version (safe integer above zero)
+ // before appending. Nothing here validated either field, so an action
+ // holding a control or zero-width character, over 160 bytes, or not a
+ // string at all evaluated as blocked ACTION_NOT_PERMITTED, and a
+ // policy_version of 0, '1' or 1.5 as blocked POLICY_VERSION_MISMATCH,
+ // and recording then refused both verdicts with
+ // INVALID_EVALUATED_PROPOSAL. Fail closed with the recording error
+ // instead. A well-formed unknown action and a mismatched policy_version
+ // stay blocked and recordable, and an identity mismatch stays a blocked
+ // verdict as pinned, so the identity fields are not validated here.
+ validateText(proposalSnapshot.action,160,'INVALID_EVALUATED_PROPOSAL');requireCondition(Number.isSafeInteger(proposalSnapshot.policy_version)&&proposalSnapshot.policy_version>0,'INVALID_EVALUATED_PROPOSAL');
  let reason=policyBlockReason(bindingSnapshot,normalizedPolicy);
  if(!reason&&(proposalSnapshot.economy_id!==bindingSnapshot.economy_id||proposalSnapshot.agent_id!==bindingSnapshot.agent_id||proposalSnapshot.owner_id!==bindingSnapshot.owner_id))reason='PROPOSAL_IDENTITY_MISMATCH';
  if(!reason&&proposalSnapshot.policy_version!==normalizedPolicy.version)reason='POLICY_VERSION_MISMATCH';

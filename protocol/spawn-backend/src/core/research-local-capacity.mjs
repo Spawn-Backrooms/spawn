@@ -2,12 +2,18 @@
  * replay. This secondary index records when their admission slot can retire.
  * An unmatched original keeps its slot indefinitely. */
 const NEVER = '9223372036854775807';
+// json_extract reads the first spelling of a field while JSON.parse readers
+// keep the last, so a stored body carrying two values for one field (decoded
+// names, any depth) must never prove retirement: it stays charged.
+const noDuplicate = col => `(CASE WHEN json_valid(${col})=1 THEN NOT EXISTS(SELECT 1 FROM json_tree(${col}) GROUP BY parent,key HAVING count(*)>1) ELSE 0 END)`;
 const expiry = "json_extract(o.packet,'$.envelope.expires_at_ms')";
-const proved = `json_type(o.packet,'$.envelope.expires_at_ms')='integer'
+const proved = `${noDuplicate('o.packet')}
+  AND json_type(o.packet,'$.envelope.expires_at_ms')='integer'
   AND json_extract(o.packet,'$.delivery_id')=o.id
   AND json_extract(o.packet,'$.envelope.thread_id')=o.thread
   AND ((o.state='delivered' AND o.attempts>0) OR (o.state='stopped_local' AND o.attempts=0))
   AND EXISTS (SELECT 1 FROM research_thread_v1 t WHERE t.ns=o.ns AND t.thread=o.thread
+    AND ${noDuplicate('t.body')}
     AND json_extract(t.body,'$.state') IN ('decline','cancel','withdraw'))`;
 const sources = {
   outbox: { table:'research_outbox_v1', key:'id', alias:'o', until:`CASE WHEN ${proved} THEN ${expiry} END` },
@@ -22,7 +28,7 @@ const sources = {
       AND json_extract(o.packet,'$.envelope_sha256')=json_extract(c.body,'$.envelope_sha256')
       AND json_type(c.body,'$.grant.expires_at_ms')='integer' AND json_type(c.body,'$.disclosure.expires_at_ms')='integer'
       AND json_extract(c.body,'$.grant.expires_at_ms')=${expiry} AND json_extract(c.body,'$.disclosure.expires_at_ms')=${expiry}
-      AND ${proved})` },
+      AND ${noDuplicate('c.body')} AND ${proved})` },
 };
 const BACKFILL = 64;
 const MAX_COUNT = 2048; // Includes the workspace stop reserve.
@@ -30,7 +36,10 @@ const one = (sql,query,...args) => Array.from(sql.exec(query,...args))[0];
 const hasTable = (sql,name) => Boolean(one(sql,"SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name=?",name));
 const nonEmpty = value => typeof value==='string' && value.length>0;
 function validateScope(kind,ns) {
-  if(!Object.hasOwn(sources,kind)||!nonEmpty(ns))throw Error('RESEARCH_CAPACITY_SCOPE');
+  // Object.hasOwn coerces its key: an array, String object, or toString
+  // object naming a real kind would pass here and crash raw when bound as
+  // a SQL parameter, so the kind itself must be the string.
+  if(typeof kind!=='string'||!Object.hasOwn(sources,kind)||!nonEmpty(ns))throw Error('RESEARCH_CAPACITY_SCOPE');
 }
 const progress = (sql,kind,ns) => hasTable(sql,'research_capacity_cursor_v1')&&hasTable(sql,'research_capacity_generation_v1')
   ? one(sql,`SELECT cursor,complete FROM research_capacity_cursor_v1
@@ -132,14 +141,28 @@ export function indexLocalResearchDelivery(sql,workspace,coordinator,packet,term
     FROM research_outbox_v1 WHERE ns=? AND thread=? LIMIT 66`,coordinator,threadId)):
     [{id:deliveryId,target:JSON.stringify([targetProjectRef,targetRoomRef]),valid_json:1,ref:grantRef}];
   if(rows.length>65)throw Error('RESEARCH_WORKSPACE_THREAD_CORRUPT');
+  const indexedConsents=new Set();
   for(const row of rows){
     if(terminal&&(!row.valid_json||!nonEmpty(row.id)||!nonEmpty(row.target)))
       throw Error('RESEARCH_WORKSPACE_THREAD_CORRUPT');
     indexRows(sql,'outbox',coordinator,'id=?',row.id);
     indexRows(sql,'inbox',row.target,'id=?',row.id);
-    if(nonEmpty(row.ref))indexRows(sql,'consent',workspace,'ref=?',row.ref);
+    if(nonEmpty(row.ref)){indexRows(sql,'consent',workspace,'ref=?',row.ref);indexedConsents.add(row.ref);}
   }
-  sql.exec(`UPDATE research_capacity_generation_v1 SET watermark=(${latestConsent}) WHERE id=1`);
+  // The watermark is prepare's only signal that an earlier binary wrote while
+  // rolled back. Advancing it past consents this call did not index would hide
+  // those writes from the generation bump, leaving their slots uncharged once
+  // backfill is complete. Advance only when no consent is new, or the single
+  // new consent is exactly one indexed above; otherwise leave the watermark
+  // so the next prepare rechecks every scope.
+  if(hasTable(sql,'research_capacity_generation_v1')&&hasTable(sql,'research_workspace_consents_v1')){
+    const generation=one(sql,'SELECT watermark FROM research_capacity_generation_v1 WHERE id=1');
+    const latest=one(sql,'SELECT rowid,ns,ref FROM research_workspace_consents_v1 ORDER BY rowid DESC LIMIT 1');
+    const latestRowid=latest?.rowid??0;
+    if(generation&&(latestRowid===generation.watermark||
+      (latestRowid===generation.watermark+1&&latest.ns===workspace&&indexedConsents.has(latest.ref))))
+      sql.exec('UPDATE research_capacity_generation_v1 SET watermark=? WHERE id=1',latestRowid);
+  }
 }
 
 /** Admission only needs counts through the largest reserve. During backfill,

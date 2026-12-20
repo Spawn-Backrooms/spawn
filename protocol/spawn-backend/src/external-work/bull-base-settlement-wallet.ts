@@ -1,5 +1,5 @@
 import { Transaction } from "ethers/transaction";
-import { assert, DomainError, hash, rows, type SqlLike } from "../common";
+import { assert, DomainError, hash, rows, type SqlLike, parseStoredJson } from "../common";
 import { BullFundedOrderStore, type BullOrder, type BullSettlementKind } from "./bull-funded-order";
 import { BullBaseBuyerWalletJournal, requireUnusedBullWalletNonce } from "./bull-base-buyer-wallet";
 import type { BullBaseRpc } from "./bull-base-funding";
@@ -49,7 +49,7 @@ function ownObservedHash(seen: unknown): string {
 const SETTLEMENT_REQUEST_FIELDS = ["schema", "order_id", "order_digest", "agreement_id", "kind", "sender", "review_receipt_id", "review_digest", "approval_transaction_hash", "funding_transaction_hash", "unsigned_transaction", "additional_fee_bound_wei", "prior_gas_bound_wei", "settlement_gas_bound_wei", "aggregate_gas_bound_wei", "max_gas_cost_wei", "request_id"];
 function decoded(row: Row): BullBaseSettlementRequest {
   try {
-    const request = JSON.parse(row.body) as BullBaseSettlementRequest;
+    const request = parseStoredJson(row.body) as BullBaseSettlementRequest;
     const fields = new Set(SETTLEMENT_REQUEST_FIELDS);
     if (request.kind === "release") {
       fields.add("attestation_request_id");

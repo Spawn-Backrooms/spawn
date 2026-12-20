@@ -65,7 +65,20 @@ export const MONID_QUALIFICATION_VERSION = 'spawn.monid-qualification.v1' as con
 const identifier = v.pipe(v.string(), v.regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/));
 const digest = v.pipe(v.string(), v.regex(/^sha256:[a-f0-9]{64}$/));
 const moneyMinor = v.pipe(v.string(), v.regex(/^(0|[1-9][0-9]{0,15})$/));
-const shortText = (max: number) => v.pipe(v.string(), v.minLength(1), v.maxLength(max));
+const shortText = (max: number) =>
+  v.pipe(
+    v.string(),
+    v.minLength(1),
+    v.maxLength(max),
+    v.check(
+      (value: string) =>
+        value.replace(
+          /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu,
+          '',
+        ).length > 0,
+      'INVALID_MONID_TEXT',
+    ),
+  );
 const longText = (max: number) => v.pipe(v.string(), v.maxLength(max));
 
 function isRealCalendarTimestamp(value: string): boolean {
@@ -773,11 +786,22 @@ export class MonidEndpointRegistry {
       // Metadata-only refresh: the latest observation moves, but the
       // reviewed evidence does not — `reviewedMetadataDigest` is left
       // untouched, so the record still restores against the original
-      // receipt without rewriting the evidence.
+      // receipt without rewriting the evidence. Deprecation is part of
+      // that observation (it feeds the metadata digest), so a sunset
+      // declared after qualification is stored too; otherwise the
+      // admission-time retirement check would never see it and the
+      // endpoint would keep admitting past its sunset.
       updated = {
         ...stored,
         inspectedAt: fresh.inspectedAt,
         inspectedMetadataDigest: fresh.metadataDigest,
+        deprecation:
+          fresh.deprecation === undefined
+            ? undefined
+            : {
+                message: fresh.deprecation.message,
+                sunsetAt: fresh.deprecation.sunsetAt,
+              },
       };
     } else {
       updated = stored;
@@ -1025,6 +1049,17 @@ export class MonidEndpointRegistry {
       reviewedMetadataDigest: validated.reviewedMetadataDigest,
       maxCostMinor: validated.billingBounds.maxCostMinor,
     });
+    // qualify() refuses a fixed price above the billing bound, but the
+    // receipt binds only the bound, not the price: without this check a
+    // serialized record with a raised fixed price would restore as
+    // qualified and admit. A metered amount is a rate, not a per-call
+    // total, so it stays exempt, as in qualify().
+    if (
+      validated.priceInterpretation.pricing === 'fixed' &&
+      BigInt(validated.priceInterpretation.amountMinor) > BigInt(validated.billingBounds.maxCostMinor)
+    ) {
+      throw new MonidAdapterError('MONID_REGISTRY_PRICE_EXCEEDS_BOUND', 'Monid fixed price exceeds the billing bound.');
+    }
     this.records.set(validated.recordId, validated);
   }
 }
