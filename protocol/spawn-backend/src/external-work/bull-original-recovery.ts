@@ -47,6 +47,8 @@ export class BullOriginalRecoverySource {
         hasVisibleText(order.terminal.transaction_hash) &&
         hasVisibleText(order.terminal.agreement_id) &&
         order.terminal.agreement_id === order.lock.agreement_id && order.lock.transaction_hash === order.funding_tx &&
+        order.terminal.amount_micro === order.terms.amount_micro &&
+        order.terminal.token === order.terms.token && order.terminal.contract === order.terms.contract &&
         ((order.terminal.kind === "refund" && order.status === "refunded") ||
          (order.terminal.kind === "release" && (order.status === "released" ||
           (order.status === "released_unreviewed" && order.observed_settlement?.review_chronology === "unproven" &&
