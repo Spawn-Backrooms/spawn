@@ -1,4 +1,5 @@
 import {
+  componentTextKey,
   RESEARCH_CONTROLS,
   RESEARCH_EXPERIMENT_LIMITS,
   RESEARCH_MATCHING_DIMENSIONS,
@@ -98,6 +99,7 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
       "RESEARCH_PHASE_SAMPLING_MISMATCH",
       "RESEARCH_SAMPLE_SIZE_NOT_FROZEN",
       "RESEARCH_HOLDOUT_REQUIRED",
+      "RESEARCH_DUPLICATE_CONDITION",
     ];
     const taggedOnly =
       issues.length > 0 &&
@@ -160,6 +162,59 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
     "RESEARCH_CONTROL_COVERAGE", 422);
   assert(sameMembers(plan.matching.map((item) => item.dimension), RESEARCH_MATCHING_DIMENSIONS),
     "RESEARCH_MATCHING_COVERAGE", 422);
+  // A condition is one arm of the comparison, and a copied arm is
+  // still one arm when its models and tools are copies of the
+  // original components under respelled provider, name or revision
+  // labels, or when the same component is listed twice under two
+  // ids: an endpoint comparing the pair compares an arm against
+  // itself, so its decisive finding would rest on a
+  // self-comparison the endpoint check cannot see (the ids differ).
+  // Intervention identity is its pinned content digest, as holdout
+  // overlap already treats artifact identity; components resolve to
+  // their recorded provider, name, revision and configuration
+  // digest under the component text fold, compared as sets, so a
+  // respelled copy or a duplicated listing does not separate the
+  // arms either. The description is a label for the pinned
+  // intervention, not a second intervention, so it does not
+  // separate the entries. An exact repeat under the same labels
+  // keeps its own refusal: this covers the remainder whose folded
+  // definition repeats while its trimmed definition differs.
+  // Placed after the coverage asserts so existing coverage
+  // refusals keep priority.
+  const trimmedComponentKey = (item: (typeof plan.models)[number]) => JSON.stringify([
+    item.provider.trim(), item.name.trim(),
+    item.revision.status === "pinned"
+      ? ["pinned", item.revision.value.trim()]
+      : ["undisclosed", item.revision.reason.trim()],
+    item.configuration_sha256,
+  ]);
+  const foldedComponentKey = (item: (typeof plan.models)[number]) => JSON.stringify([
+    componentTextKey(item.provider), componentTextKey(item.name),
+    item.revision.status === "pinned"
+      ? ["pinned", componentTextKey(item.revision.value)]
+      : ["undisclosed", componentTextKey(item.revision.reason)],
+    item.configuration_sha256,
+  ]);
+  const trimmedModelKeys = new Map(plan.models.map((item) => [item.id, trimmedComponentKey(item)]));
+  const trimmedToolKeys = new Map(plan.tools.map((item) => [item.id, trimmedComponentKey(item)]));
+  const foldedModelKeys = new Map(plan.models.map((item) => [item.id, foldedComponentKey(item)]));
+  const foldedToolKeys = new Map(plan.tools.map((item) => [item.id, foldedComponentKey(item)]));
+  const conditionDefinitions = new Map<string, string>();
+  for (const condition of plan.conditions) {
+    const folded = JSON.stringify([
+      condition.intervention.sha256,
+      [...new Set(condition.model_ids.map((id) => foldedModelKeys.get(id) ?? `id:${id}`))].sort(),
+      [...new Set(condition.tool_ids.map((id) => foldedToolKeys.get(id) ?? `id:${id}`))].sort(),
+    ]);
+    const trimmed = JSON.stringify([
+      condition.intervention.sha256,
+      condition.model_ids.map((id) => trimmedModelKeys.get(id) ?? `id:${id}`).sort(),
+      condition.tool_ids.map((id) => trimmedToolKeys.get(id) ?? `id:${id}`).sort(),
+    ]);
+    const earlier = conditionDefinitions.get(folded);
+    assert(earlier === undefined || earlier === trimmed, "RESEARCH_DUPLICATE_CONDITION", 422);
+    if (earlier === undefined) conditionDefinitions.set(folded, trimmed);
+  }
   const conditions = new Set(plan.conditions.map((item) => item.condition_id));
   const models = new Set(plan.models.map((item) => item.id));
   const tools = new Set(plan.tools.map((item) => item.id));
@@ -353,6 +408,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_PHASE_SAMPLING_MISMATCH: [0, 1],
       RESEARCH_SAMPLE_SIZE_NOT_FROZEN: [0, 1],
       RESEARCH_HOLDOUT_REQUIRED: [0, 1],
+      RESEARCH_DUPLICATE_CONDITION: [0, 1],
       RESEARCH_ATTEMPT_LEDGER_INCOMPLETE: [1, 0],
       RESEARCH_ASSIGNMENT_CONDITION: [2, 0],
       RESEARCH_ATTEMPT_ASSIGNMENT: [3, 0],

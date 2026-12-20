@@ -91,6 +91,17 @@ const endpoint = z.object({
   uncertainty_method: researchArtifactReference,
 }).strict();
 
+// Component provider, name and revision are display labels for a
+// pinned model or tool, so two spellings the shared workflowTagKey
+// fold renders as one entry (an internal whitespace run, a tab, an
+// invisible format character, a compatibility spelling) name the
+// same component. The fold preserves case and marks
+// superscript/subscript position, so a differently cased or
+// differently quantified label stays a different entry.
+// Single-sourced here so the schema and domain condition-identity
+// checks cannot drift apart.
+export const componentTextKey = workflowTagKey;
+
 export const researchPreregistration = z.object({
   schema_version: z.literal("spawn.research-preregistration.v1"),
   experiment_id: id,
@@ -220,6 +231,82 @@ export const researchPreregistration = z.object({
         ["controls", i, "condition_ids"],
         null,
       );
+    }
+    // A condition whose models and tools are copies of another
+    // condition's components under respelled provider, name or
+    // revision labels, or the same component listed twice under two
+    // ids, is still the same arm: the domain validator refuses the
+    // repeated definition (RESEARCH_DUPLICATE_CONDITION), so the
+    // schema alone must not accept a preregistration whose copied
+    // arm an endpoint could compare against itself. Intervention
+    // identity is its pinned content digest; components resolve to
+    // their recorded provider, name, revision and configuration
+    // digest under the component text fold, compared as sets, so a
+    // respelled copy or a duplicated listing does not separate the
+    // arms. An exact repeat under the same labels keeps its own
+    // refusal; tag the issue with the domain code so the parse
+    // boundary keeps that specific refusal.
+    const trimmedComponentKey = (item: (typeof value.models)[number]) =>
+      JSON.stringify([
+        item.provider.trim(),
+        item.name.trim(),
+        item.revision.status === "pinned"
+          ? ["pinned", item.revision.value.trim()]
+          : ["undisclosed", item.revision.reason.trim()],
+        item.configuration_sha256,
+      ]);
+    const foldedComponentKey = (item: (typeof value.models)[number]) =>
+      JSON.stringify([
+        componentTextKey(item.provider),
+        componentTextKey(item.name),
+        item.revision.status === "pinned"
+          ? ["pinned", componentTextKey(item.revision.value)]
+          : ["undisclosed", componentTextKey(item.revision.reason)],
+        item.configuration_sha256,
+      ]);
+    const trimmedModelKeys = new Map(
+      value.models.map((item) => [item.id, trimmedComponentKey(item)]),
+    );
+    const trimmedToolKeys = new Map(
+      value.tools.map((item) => [item.id, trimmedComponentKey(item)]),
+    );
+    const foldedModelKeys = new Map(
+      value.models.map((item) => [item.id, foldedComponentKey(item)]),
+    );
+    const foldedToolKeys = new Map(
+      value.tools.map((item) => [item.id, foldedComponentKey(item)]),
+    );
+    const conditionDefinitions = new Map<string, string>();
+    for (let i = 0; i < value.conditions.length; i++) {
+      const condition = value.conditions[i]!;
+      const folded = JSON.stringify([
+        condition.intervention.sha256,
+        [...new Set(condition.model_ids.map(
+          (id) => foldedModelKeys.get(id) ?? `id:${id}`,
+        ))].sort(),
+        [...new Set(condition.tool_ids.map(
+          (id) => foldedToolKeys.get(id) ?? `id:${id}`,
+        ))].sort(),
+      ]);
+      const trimmed = JSON.stringify([
+        condition.intervention.sha256,
+        condition.model_ids
+          .map((id) => trimmedModelKeys.get(id) ?? `id:${id}`)
+          .sort(),
+        condition.tool_ids
+          .map((id) => trimmedToolKeys.get(id) ?? `id:${id}`)
+          .sort(),
+      ]);
+      const earlier = conditionDefinitions.get(folded);
+      if (earlier !== undefined && earlier !== trimmed) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["conditions", i, "condition_id"],
+          message: "condition duplicates an earlier condition under respelled or duplicated components",
+          params: { researchCode: "RESEARCH_DUPLICATE_CONDITION" },
+        });
+      }
+      if (earlier === undefined) conditionDefinitions.set(folded, trimmed);
     }
     // An endpoint is a comparison between two roster conditions: the domain
     // validator rejects a control/treatment pair that names a condition

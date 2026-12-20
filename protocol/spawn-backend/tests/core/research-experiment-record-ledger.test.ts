@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   researchExperimentRecord,
+  researchPreregistration,
   type ResearchExperimentRecord,
 } from "../../../src/api/researchExperimentSchemas";
 import {
@@ -9,6 +10,7 @@ import {
   hashResearchPreregistration,
   summarizeResearchExperiment,
   validateResearchExperimentRecord,
+  validateResearchPreregistration,
 } from "../../src/core/research-experiment-record";
 
 // Each case changes one fact of the released negative fixture (closed, synthetic,
@@ -612,5 +614,106 @@ describe("research experiment decisive finding refusals", () => {
     record.analyses[0].estimate = -0.5;
     record.analyses[0].uncertainty = { kind: "interval", lower: -1, upper: 0, level: 0.95 };
     expect(refusal(record)).toBe("accepted");
+  });
+});
+
+describe("research experiment respelled condition definition refusals", () => {
+  /** List the control arm a second time and compare it against itself. */
+  function selfComparison(record: ResearchExperimentRecord): ResearchExperimentRecord {
+    const copy = structuredClone(record.preregistration.conditions[0]);
+    copy.condition_id = "retrieval-copy";
+    copy.description = "Retrieval arm run a second time under a fresh label.";
+    record.preregistration.conditions.push(copy);
+    record.preregistration.endpoints[0].treatment_condition_id = copy.condition_id;
+    record.assignments[1].condition_id = copy.condition_id;
+    record.analyses[0].finding = "positive";
+    record.analyses[0].estimate = 0.5;
+    record.analyses[0].uncertainty = { kind: "interval", lower: 0, upper: 1, level: 0.95 };
+    return record;
+  }
+
+  /** Copy the fixture model under a second id and point the copied arm at it. */
+  function copiedModel(record: ResearchExperimentRecord, mutate: (model: ResearchExperimentRecord["preregistration"]["models"][number]) => void): ResearchExperimentRecord {
+    const model = structuredClone(record.preregistration.models[0]);
+    model.id = "fixture-model-copy";
+    mutate(model);
+    record.preregistration.models.push(model);
+    record.preregistration.conditions[2].model_ids = [model.id];
+    record.preregistration.matching.find((item) => item.dimension === "model_versions")!.status = "unmatched";
+    return record;
+  }
+
+  it("refuses one arm listed twice beneath a decisive self-comparison when its model provider is respelled", () => {
+    const record = copiedModel(selfComparison(fixture()), (model) => {
+      model.provider = "synthe\u200btic";
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_CONDITION");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(researchPreregistration.safeParse(record.preregistration).success).toBe(false);
+    expect(() => validateResearchPreregistration(record.preregistration)).toThrow("RESEARCH_DUPLICATE_CONDITION");
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_CONDITION");
+  });
+
+  it("refuses the copied arm when its model name uses a compatibility spelling", () => {
+    const record = copiedModel(selfComparison(fixture()), (model) => {
+      model.name = "\uff46ixture-model";
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_CONDITION");
+  });
+
+  it("refuses the copied arm when its tool revision uses a compatibility spelling", () => {
+    const record = selfComparison(fixture());
+    const tool = structuredClone(record.preregistration.tools[0]);
+    tool.id = "fixture-checker-copy";
+    tool.revision = { status: "pinned", value: "fixture-v\uff11" };
+    record.preregistration.tools.push(tool);
+    record.preregistration.conditions[2].tool_ids = [tool.id];
+    record.preregistration.matching.find((item) => item.dimension === "tool_versions")!.status = "unmatched";
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_CONDITION");
+  });
+
+  it("refuses the copied arm when the same model is listed twice under two ids", () => {
+    const record = copiedModel(selfComparison(fixture()), () => {});
+    record.preregistration.conditions[2].model_ids = ["fixture-model", "fixture-model-copy"];
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_CONDITION");
+  });
+
+  it("keeps the endpoint comparison refusal ahead of the respelled arm", () => {
+    const record = copiedModel(selfComparison(fixture()), (model) => {
+      model.provider = "synthe\u200btic";
+    });
+    record.preregistration.endpoints[0].treatment_condition_id =
+      record.preregistration.endpoints[0].control_condition_id;
+    expect(refusal(record)).toBe("RESEARCH_ENDPOINT_COMPARISON");
+  });
+
+  it("keeps the control coverage refusal ahead of the respelled arm", () => {
+    const record = copiedModel(selfComparison(fixture()), (model) => {
+      model.provider = "synthe\u200btic";
+    });
+    record.preregistration.controls[1].control = record.preregistration.controls[0].control;
+    expect(refusal(record)).toBe("RESEARCH_CONTROL_COVERAGE");
+  });
+
+  it("accepts a genuine third arm with its own intervention", () => {
+    const record = copiedModel(selfComparison(fixture()), (model) => {
+      model.provider = "synthe\u200btic";
+    });
+    record.preregistration.conditions[2].intervention.sha256 = `sha256:${"b".repeat(64)}`;
+    expect(refusal(register(record))).toBe("accepted");
+  });
+
+  it("accepts a copied arm running a different pinned model revision", () => {
+    const record = copiedModel(selfComparison(fixture()), (model) => {
+      model.revision = { status: "pinned", value: "fixture-v2" };
+    });
+    expect(refusal(register(record))).toBe("accepted");
+  });
+
+  it("accepts a copied arm whose model provider differs in case", () => {
+    const record = copiedModel(selfComparison(fixture()), (model) => {
+      model.provider = "Synthetic";
+    });
+    expect(refusal(register(record))).toBe("accepted");
   });
 });
