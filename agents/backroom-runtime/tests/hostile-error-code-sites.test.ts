@@ -27,20 +27,29 @@ function throwingMessageError(): Error {
 // escapes the catch. The remaining catch sites must settle the same way.
 test('existingAdmission rethrows the original hostile rejection instead of a fresh inspection error', async () => {
   for (const hostile of [revokedProxy(), throwingMessageError()]) {
-    await assert.rejects(
-      existingAdmission(async () => { throw hostile; }, 'NATIVE_ADMISSION_NOT_RECORDED'),
-      (error: unknown) => error === hostile,
-    );
+    // Capture the rejection directly: assert.rejects inspects the rejected
+    // value before its validator runs, and inspecting a revoked proxy
+    // throws, which would mask the preserved original rejection.
+    let thrown: unknown;
+    try {
+      await existingAdmission(async () => { throw hostile; }, 'NATIVE_ADMISSION_NOT_RECORDED');
+    } catch (error) {
+      thrown = error;
+    }
+    assert.ok(thrown === hostile);
   }
   assert.equal(
     await existingAdmission(async () => { throw new Error('NATIVE_ADMISSION_NOT_RECORDED'); }, 'NATIVE_ADMISSION_NOT_RECORDED'),
     null,
   );
   const foreign = new Error('boom');
-  await assert.rejects(
-    existingAdmission(async () => { throw foreign; }, 'NATIVE_ADMISSION_NOT_RECORDED'),
-    (error: unknown) => error === foreign,
-  );
+  let thrownForeign: unknown;
+  try {
+    await existingAdmission(async () => { throw foreign; }, 'NATIVE_ADMISSION_NOT_RECORDED');
+  } catch (error) {
+    thrownForeign = error;
+  }
+  assert.ok(thrownForeign === foreign);
 });
 
 test('parseBinding refuses a binding whose prototype inspection throws a hostile value with the typed code', () => {
@@ -50,7 +59,9 @@ test('parseBinding refuses a binding whose prototype inspection throws a hostile
     },
   });
   assert.throws(() => parseBinding(hostile), /^Error: NATIVE_BINDING_INVALID$/);
-  assert.throws(() => parseBinding({}), /^Error: NATIVE_BINDING_INVALID$/);
+  // Control: null exercises the snapshot rejection itself. An empty object
+  // passes snapshotting and fails later in schema validation instead.
+  assert.throws(() => parseBinding(null), /^Error: NATIVE_BINDING_INVALID$/);
 });
 
 test('research selector canonicalization settles a hostile thrown value as the typed selector code', async () => {
