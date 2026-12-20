@@ -335,9 +335,12 @@ export function projectContentFormat(content: unknown): DiagnosticUpdate {
       // Test the fence on the untrimmed content: trim() would erase the
       // opening fence's indent, so a four-space opening (an indented code
       // block, not a fence) with a flush closing fence read as fenced_json.
-      // Blank lines around the fence are still allowed.
+      // Blank lines around the fence are still allowed. A fence is three
+      // or more backticks or tildes, and the closing fence uses the same
+      // character at least as many times; an empty fenced block is still
+      // fenced_json, not other.
       : typeof content === "string"
-        && /^(?:[ \t]*\r?\n)* {0,3}```json[ \t]*\r?\n[\s\S]*\r?\n {0,3}```[ \t]*(?:\r?\n[ \t]*)*$/i.test(content)
+        && /^(?:[ \t]*\r?\n)* {0,3}(`{3,}|~{3,})json[ \t]*\r?\n(?:[\s\S]*\r?\n)? {0,3}\1(?:`+|~+)?[ \t]*(?:\r?\n[ \t]*)*$/i.test(content)
         ? "fenced_json"
         : text.startsWith("{") || text.startsWith("[") ? "json_like" : "other",
   };
