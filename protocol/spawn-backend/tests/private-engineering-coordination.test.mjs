@@ -108,7 +108,7 @@ test('only a package-relative reviewer entry can become part of the signed root'
 });
 
 test('a brief that renders as nothing cannot dispatch, even when its hash matches the terms', t => {
-  for (const blank of ['\u200b\u200d', '\u2800', '\u0301', '\ufe0f', '\u00ad\u2060', '\u{13430}']) {
+  for (const blank of ['\u200b\u200d', '\u2800', '\u0301', '\ufe0f', '\u00ad\u2060', '\u{13430}', '\uE000', '\uF8FF', '\uFDD0', '\uFFFE', '\u{1FFFE}']) {
     const f = fixture(t);
     const { grant_id } = f.offer({...terms, brief_sha256: H(blank)});
     f.s.accept('dot-owner-session', grant_id);
