@@ -574,6 +574,14 @@ test('--all pins a shipped mcp.json host config to its connector manifest', () =
   );
   assert.equal(driftedScopes.status, 1, driftedScopes.stdout);
   assert.match(driftedScopes.stderr, /mcp_config_scopes_mismatch/);
+
+  const duplicatedScope = scanTree((connectors) =>
+    writeConfig(connectors, (server) => {
+      server.auth.scopes = ['rooms:read_selected', 'rooms:read_selected'];
+    }),
+  );
+  assert.equal(duplicatedScope.status, 1, duplicatedScope.stdout);
+  assert.match(duplicatedScope.stderr, /mcp_config_scopes_mismatch/);
 });
 
 test('rejects non-canonical loopback http redirect URIs and accepts canonical ones', () => {

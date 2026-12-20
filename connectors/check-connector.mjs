@@ -954,7 +954,9 @@ async function validateSiblingMcpConfig(manifestPath, manifest, result) {
   if (
     !Array.isArray(scopes) ||
     scopes.length !== declared.length ||
-    scopes.some((scope) => typeof scope !== 'string' || !declared.includes(scope))
+    new Set(scopes).size !== scopes.length ||
+    scopes.some((scope) => typeof scope !== 'string' || !declared.includes(scope)) ||
+    declared.some((scope) => !scopes.includes(scope))
   ) {
     throw new Error('mcp_config_scopes_mismatch');
   }
