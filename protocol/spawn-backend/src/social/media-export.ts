@@ -1578,7 +1578,34 @@ class Mp4Inspection {
       );
       const mdia = this.one(children, "mdia");
       const media = this.boxes(mdia.data, mdia.end);
-      const mediaTime = this.time(this.one(media, "mdhd"), false);
+      const mdhd = this.one(media, "mdhd");
+      // The mdhd record (ISO/IEC 14496-12), checked on its own before
+      // anything reads inside it: exactly 24 bytes in version 0 or 36
+      // in version 1 — no other version is defined — the flags are 0,
+      // the language is a zero pad bit and three 5-bit values each
+      // naming a lowercase letter (its ASCII value less 0x60, so 1 to
+      // 26), and pre_defined is 0. The creation and modification times
+      // are the record's own. The size is settled first, so a
+      // truncated record is refused here rather than read past.
+      const mdhdSize = mdhd.end - mdhd.data;
+      requireValue(mdhdSize === 24 || mdhdSize === 36);
+      const mdhdVersion = this.bytes[mdhd.data];
+      requireValue(
+        (mdhdVersion === 0 && mdhdSize === 24) ||
+          (mdhdVersion === 1 && mdhdSize === 36),
+      );
+      const languageAt = mdhd.data + (mdhdVersion === 1 ? 32 : 20);
+      const language = this.view.getUint16(languageAt);
+      requireValue(
+        (this.u32(mdhd.data) & 0xffffff) === 0 &&
+          language >> 15 === 0 &&
+          [10, 5, 0].every((shift) => {
+            const letter = (language >> shift) & 0x1f;
+            return letter >= 1 && letter <= 26;
+          }) &&
+          this.view.getUint16(languageAt + 2) === 0,
+      );
+      const mediaTime = this.time(mdhd, false);
       const handler = this.one(media, "hdlr");
       this.full(handler, 24);
       // The handler record (ISO/IEC 14496-12) is version/flags 0, a
