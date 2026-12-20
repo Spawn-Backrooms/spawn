@@ -227,6 +227,15 @@ export async function inspectPilotPackage(manifestPath, { now = Date.now() } = {
     }));
     const operators = ROLES.map(role => participants[role].operator_ref).filter(value => value !== null);
     if (new Set(operators).size !== operators.length) gaps.add('participant_operators_overlap');
+    // Distinct operator refs are not distinct operators when one identity
+    // (or installation) artifact is named for every role: the same digest
+    // cannot evidence three independent participants, however the refs are
+    // spelled. The duplicate-path guard stops one file under two refs;
+    // this stops one ref serving every role.
+    for (const field of ['identity_evidence', 'installation_evidence']) {
+      const digests = ROLES.map(role => participants[role][field]).filter(value => value !== null);
+      if (new Set(digests).size !== digests.length) gaps.add('participant_' + field + '_reused');
+    }
     const independence = digest(journey.independence_evidence, 'independence');
     if (independence === null) gaps.add('independence_record_missing');
     const terms = digest(journey.terms_evidence, 'terms');

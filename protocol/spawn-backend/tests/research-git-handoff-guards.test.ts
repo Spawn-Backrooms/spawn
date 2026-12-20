@@ -87,6 +87,38 @@ describe("research-git-handoff clock, sparse-array, and null-input guards", () =
     }
   });
 
+  it("refuses a zero clock in purgeResearchGitSnapshots instead of keeping expired snapshots", () => {
+    const db = new DatabaseSync(":memory:");
+    const sql = { exec: (q: string, ...p: unknown[]) => db.prepare(q).all(...(p as never[])) };
+    const workspace = {
+      principal: { owner_id: "owner-b", project_id: "proj-b" },
+      assertSqlAuthority: () => {},
+      atomic: <T>(fn: () => T) => fn(),
+    };
+    try {
+      db.exec(`CREATE TABLE research_git_snapshots_v1(
+        ref TEXT PRIMARY KEY, owner TEXT NOT NULL, project TEXT NOT NULL, expires INTEGER NOT NULL,
+        revoked INTEGER NOT NULL, snapshot TEXT, manifest TEXT);
+        CREATE TABLE research_git_chunks_v1(
+        ref TEXT NOT NULL, path TEXT NOT NULL, position INTEGER NOT NULL, bytes BLOB NOT NULL,
+        PRIMARY KEY(ref, path, position));`);
+      const expiredRef = sha256Hex("expired-snap");
+      db.prepare("INSERT INTO research_git_snapshots_v1 VALUES(?,?,?,?,0,?,?)").run(
+        expiredRef,
+        "owner-b",
+        "proj-b",
+        1_000,
+        sha256Hex("snap-1"),
+        "{}",
+      );
+      // A zeroed clock would report the expired copy as not yet due and keep it.
+      expect(() => purgeResearchGitSnapshots(sql, workspace, 0, undefined)).toThrow("RESEARCH_GIT_DENIED");
+      expect(purgeResearchGitSnapshots(sql, workspace, 2_000, undefined)).toEqual({ purged: 1, next_at_ms: null });
+    } finally {
+      db.close();
+    }
+  });
+
   it("rejects sparse commit parents and null tree entries in artifactsRepo capture with typed errors", async () => {
     const sel = makeSelection(50_000);
     const seenCommits: unknown[] = [];

@@ -1,9 +1,12 @@
 import {describe,expect,it} from 'vitest';
+import bs58 from 'bs58';
 import {PublicKey} from '@solana/web3.js';
 import {createEconomyLedger,createEconomyPolicy,economyTreasuryReport,reconcileEconomyFee} from '../src/economy-policy.js';
 import type {EconomyBinding,EconomyLedger,FinalizedFeeReceipt} from '../src/economy/types.js';
 import {MINT,WALLET} from './fixtures.js';
 
+const SIG1=bs58.encode(new Uint8Array(64).fill(21));
+const SIG2=bs58.encode(new Uint8Array(64).fill(22));
 const PLATFORM=new PublicKey(new Uint8Array(32).fill(13)).toBase58();
 const binding:EconomyBinding={
  economy_id:'economy_01',agent_id:'agent_01',owner_id:'owner_01',launch_intent_id:'launch_01',
@@ -19,14 +22,14 @@ const policy=createEconomyPolicy({
 function fee(overrides:Partial<FinalizedFeeReceipt>={}):FinalizedFeeReceipt{
  return {
   receipt_id:'r1',economy_id:binding.economy_id,network:binding.network,genesis_hash:binding.genesis_hash,
-  mint_address:binding.mint_address,transaction_signature:'sig-r1',slot:50,event_index:0,status:'finalized',
+  mint_address:binding.mint_address,transaction_signature:SIG1,slot:50,event_index:0,status:'finalized',
   source:'pump_shared_creator_distribution',fee_basis:'creator_fees_received',
   eligible_received_lamports:'100',platform_received_lamports:'20',source_distributed_lamports:'100',
   source_dust_lamports:'0',policy_version:1,...overrides,
  };
 }
 const stored=(storedPolicy:unknown):EconomyLedger=>({...JSON.parse(JSON.stringify(reconcileEconomyFee(createEconomyLedger(binding,policy),fee()))),policy:storedPolicy});
-const next=fee({receipt_id:'r2',transaction_signature:'sig-r2',event_index:1});
+const next=fee({receipt_id:'r2',transaction_signature:SIG2,event_index:1});
 
 describe('a reloaded ledger reads its stored policy the way createEconomyLedger read it',()=>{
  it.each([

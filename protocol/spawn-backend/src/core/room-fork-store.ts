@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assert, bytes, noSecrets } from "../common";
+import { assert, bytes, hasVisibleLabel, noSecrets } from "../common";
 import type { Principal } from "../contracts";
 import type { RoomCreateRequest, RoomWorkspace } from "../room-contracts";
 import type { BackroomManifest } from "./platform-room-seed-manifest";
@@ -10,7 +10,8 @@ import type { RoomLifecycleWorkspacePort } from "./room-lifecycle-ports";
 /** The native RoomStore name bound, including UTF-8 and secret checks. */
 export const roomCreateNameSchema = z.string()
   .refine((value) => bytes(value) <= 400).refine(noSecrets)
-  .trim().min(1).refine((value) => Array.from(value).length <= 100);
+  .trim().min(1).refine((value) => Array.from(value).length <= 100)
+  .refine(hasVisibleLabel, "Must contain visible text");
 
 /** Same-SQL room storage adapter. create() must create a fresh private room;
  * stored() returns its undecorated row. enrollPrivate() may retain private setup
@@ -89,6 +90,9 @@ export function saveRoomSkills(
   assert(room.visibility === "private" &&
     (room.owner_id === undefined || room.owner_id === host.principal.owner_id), "ROOM_NOT_OWNER", 403);
   room.owner_id = host.principal.owner_id;
-  Object.assign(room, skills);
+  // The retained room must not alias the caller's manifest: mutating the
+  // input after save would otherwise rewrite the saved skills (and break
+  // their verified hash) without a revision or event.
+  Object.assign(room, structuredClone(skills));
   return host.changed(room, "room.skills_updated", { skills_manifest_sha256: skills.skills_manifest_sha256 });
 }

@@ -117,6 +117,18 @@ async function readInvocationDetails(account: string, signature: string, rpc: Bu
   const addresses = tx.meta.loadedAddresses;
   const writable = tableLookups.reduce((n, entry) => n + entry.writableIndexes.length, 0);
   const readonly = tableLookups.reduce((n, entry) => n + entry.readonlyIndexes.length, 0);
+  // One table index names one stored address: it cannot resolve to two
+  // loaded addresses, nor load both writable and readonly, even when the
+  // same table is split across lookup entries.
+  const lookupIndexes = new Map<string, Set<number>>();
+  for (const entry of tableLookups) {
+    const seen = lookupIndexes.get(entry.accountKey) ?? new Set<number>();
+    for (const i of [...entry.writableIndexes, ...entry.readonlyIndexes]) {
+      check(!seen.has(i));
+      seen.add(i);
+    }
+    lookupIndexes.set(entry.accountKey, seen);
+  }
   check(tx.version === 0 || tableLookups.length === 0);
   // Resolve v0 lookup addresses using historical transaction metadata, not the
   // current contents of lookup tables (which can change or be closed).

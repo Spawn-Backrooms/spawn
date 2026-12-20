@@ -90,22 +90,34 @@ export function assertPaperAttemptBoundary(value) {
 
 // A single ordering for all hosts, independent of locale/ICU collation.
 function compareId(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
-export function selectPaperAdmissionQuote(input, decision) {
+export function selectPaperAdmissionQuote(input, decision, maxAgeMs) {
   // A quote that has already expired by the decision time can never be
   // admitted (quoteFailure refuses valid_until_ms < decision time), so it
   // must not shadow an earlier quote that is still valid: selection takes
-  // the latest available quote that is still live at the decision.
+  // the latest available quote that is still live at the decision. The
+  // same holds for a quote delivered last but observed long before the
+  // decision: quoteFailure refuses an observation older than the
+  // strategy's quote_max_age_ms, so when the caller supplies that bound a
+  // stale-observed quote must not shadow an earlier-delivered quote whose
+  // observation is still fresh at the decision.
   return input.quote_observations.filter(q =>
     q.available_at_ms <= input.decision_at_ms && q.observed_at_ms <= input.decision_at_ms &&
     !(q.valid_until_ms < input.decision_at_ms) &&
+    !(maxAgeMs !== undefined && input.decision_at_ms - q.observed_at_ms > maxAgeMs) &&
     q.snapshot_id === input.snapshot.snapshot_id && q.side === decision.action &&
     q.stock_raw_units === decision.stock_raw_units
   ).sort((a,b) => b.available_at_ms - a.available_at_ms || compareId(a.quote_id,b.quote_id))[0] ?? null;
 }
 export function selectPaperFillObservation(input, accepted, latency) {
+  // A quote already expired at its own availability can never fill
+  // (quoteFailure refuses valid_until_ms < settledAt, where settledAt is
+  // available_at_ms), so it must not shadow a later live observation --
+  // the same rule selectPaperAdmissionQuote applies at decision time.
+  // Absent expiry is preserved, as admission selection preserves it.
   return input.quote_observations.filter(q =>
     q.available_at_ms >= input.decision_at_ms + latency &&
-    q.observed_at_ms >= input.decision_at_ms + latency && q.side === accepted.side &&
+    q.observed_at_ms >= input.decision_at_ms + latency &&
+    !(q.valid_until_ms < q.available_at_ms) && q.side === accepted.side &&
     q.stock_raw_units === accepted.stock_raw_units && q.snapshot_id === input.snapshot.snapshot_id
   ).sort((a,b) => a.available_at_ms - b.available_at_ms || compareId(a.quote_id,b.quote_id))[0] ?? null;
 }

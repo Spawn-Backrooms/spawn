@@ -35,12 +35,23 @@ export function referenceConversationMcpProfile(): ReferenceConversationMcpProfi
     fundedOrders: true,
     scopes,
   });
+  // The scope table is the profile's tool inventory: a registrar that stops
+  // registering one of its tools (a funded-order tool included) must fail
+  // here, not publish a profile whose scopes name tools it does not carry.
+  for (const name of Object.keys(CONVERSATION_MCP_TOOL_SCOPES)) {
+    if (!tools.has(name))
+      throw new Error("MISSING_REFERENCE_CONVERSATION_TOOL:" + name);
+  }
   return {
     schema_version: "spawn.mcp-reference-profile.v1",
     profile_id: "public-conversation.v1",
     component: "registerConversationTools",
     host_options: { fundedOrders: true },
     scopes,
-    tools: [...tools.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    // Ordinal name order, like the published catalogue: localeCompare would
+    // make the profile bytes depend on the host locale that regenerated them.
+    tools: [...tools.values()].sort((a, b) =>
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+    ),
   };
 }

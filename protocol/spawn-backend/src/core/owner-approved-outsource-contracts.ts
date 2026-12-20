@@ -32,11 +32,25 @@ export const approvalSchema = z.strictObject({
 
 const room_id = z.string().regex(/^room_[A-Za-z0-9_-]{1,155}(?![\s\S])/);
 export const outsourceAgentCommand = z.discriminatedUnion("action", [
-  z.strictObject({
-    action: z.literal("propose"),
-    room_id,
-    request: requestSchema,
-  }),
+  z
+    .strictObject({
+      action: z.literal("propose"),
+      room_id,
+      request: requestSchema,
+    })
+    // room_id is the source room and request.room_id the receiving room:
+    // outsourcing to the source itself is the self-exchange
+    // createOutsourceProposal already refuses, so the command contract
+    // must not admit it for the journal, access or MCP paths either.
+    .superRefine((command, ctx) => {
+      if (command.room_id === command.request.room_id) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["request", "room_id"],
+          message: "Outsource receiving room must differ from the source room",
+        });
+      }
+    }),
   z.strictObject({
     action: z.literal("status"),
     room_id,
@@ -74,7 +88,15 @@ export const outsourceStatus = z.strictObject({
   service_id: key,
   service_hash: digest,
   capability: roomRoutingCapability,
-});
+}).refine(
+  // The journal reports revision 1 until the owner decides and 2 after:
+  // an undecided proposal is awaiting approval or expired, a decided one
+  // is never awaiting approval again.
+  (value) =>
+    value.revision === 1
+      ? value.status === "approval_required" || value.status === "expired"
+      : value.revision === 2 && value.status !== "approval_required",
+);
 export type OutsourceRequest = z.infer<typeof requestSchema>;
 export type OutsourceAgentCommand = z.infer<typeof outsourceAgentCommand>;
 export type OutsourceOwnerCommand = z.infer<typeof outsourceOwnerCommand>;

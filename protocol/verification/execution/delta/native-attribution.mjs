@@ -85,7 +85,16 @@ export function extractCertificate(bytes, change) {
   // The selected change may carry CRLF line endings (its hash above is over
   // those exact bytes); the carriage return is line ending, not part of the
   // hex annotation, so split on either spelling.
-  const lines = new TextDecoder('utf-8', { fatal: true }).decode(snapshot).split(/\r?\n/).filter(line => line.startsWith(prefix));
+  // The hash-bound bytes can still be a non-UTF-8 blob committed as .lean;
+  // a fatal decode there threw a raw TypeError instead of the typed
+  // attribution error every other refusal in this function uses.
+  let text;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(snapshot);
+  } catch {
+    requireValue(false, 'changed Lean source is not valid UTF-8');
+  }
+  const lines = text.split(/\r?\n/).filter(line => line.startsWith(prefix));
   requireValue(lines.length === 1, 'expected one certificate annotation');
   const encoded = lines[0].slice(prefix.length);
   requireValue(/^(?:[0-9a-f]{2}){1,105}$/.test(encoded), 'invalid certificate annotation');

@@ -1,4 +1,10 @@
-import { assert, hash, rows, type SqlLike } from "../common";
+import {
+  assert,
+  hash,
+  parseCommissioningJson,
+  rows,
+  type SqlLike,
+} from "../common";
 import {
   authorizeOutsourceHandoff,
   createOutsourceProposal,
@@ -84,9 +90,32 @@ function read(
     scopeOf(actor),
   );
   if (!row) return;
-  const body: RecordBody = JSON.parse(row.body);
+  // A retained body that no longer parses as one unambiguous record is
+  // corruption, not a raw parser error: JSON.parse alone throws a
+  // SyntaxError for a malformed body and reads a duplicated member
+  // last-wins, so a body spelling "status" cancelled first and
+  // approval_required second (with the hash of the last-wins reading)
+  // would resurrect a cancelled proposal here. Parse through the
+  // duplicate-member guard and refuse anything that is not the record
+  // shape as the same typed mismatch as a hash disagreement.
+  let parsed: unknown;
+  try {
+    parsed = parseCommissioningJson(row.body);
+  } catch {
+    parsed = undefined;
+  }
+  assert(
+    parsed !== null && typeof parsed === "object" && !Array.isArray(parsed),
+    "OUTSOURCE_JOURNAL_MISMATCH",
+    500,
+  );
+  const body = parsed as RecordBody;
   assert(
     hash(body) === row.body_hash &&
+      body.proposal !== null &&
+      typeof body.proposal === "object" &&
+      body.proposal.source !== null &&
+      typeof body.proposal.source === "object" &&
       body.proposal.proposal_id === id &&
       scopeOf(body.proposal.source) === scopeOf(actor),
     "OUTSOURCE_JOURNAL_MISMATCH",
@@ -149,10 +178,16 @@ function decide(
   decision: Decision,
   issued: OutsourceAcceptance | null,
 ) {
+  // A decision key is scoped to its proposal, like the proposal id is
+  // scoped to its request key: the same key reused to decide a second
+  // proposal is a new decision, not a replay of the first one. Without
+  // the proposal in the token, the unique decision_key column refused
+  // that second, unrelated decision as an idempotency conflict.
   const token = hash([
     scopeOf(actor),
     actor.grant,
     decision.action,
+    decision.proposal_id,
     decision.idempotency_key,
   ]);
   assert(

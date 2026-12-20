@@ -1,6 +1,6 @@
 import { Signature } from "ethers";
 import { z } from "zod";
-import { assert, DomainError, hash, rows, type SqlLike } from "../common";
+import { assert, DomainError, hash, rows, type SqlLike, parseStoredJson } from "../common";
 import { idSchema } from "./contracts";
 import { BullFundedOrderStore, type BullOrder } from "./bull-funded-order";
 import { BullBaseBuyerWalletJournal } from "./bull-base-buyer-wallet";
@@ -130,7 +130,7 @@ export class BaseBullValidityJournal<Subject> {
     const row=rows<Row>(this.sql,"SELECT * FROM bull_base_validity_journal_v1 WHERE order_id=? AND slot=?",key.orderId,key.slot)[0];
     if(!row)return null;
     try {
-      const pin=JSON.parse(row.pin) as Pin;
+      const pin=parseStoredJson(row.pin) as Pin;
       const scope=scopeSchema.parse(pin.scope);
       const reconstructed=this.reconstruct(orderId,slot,pin.window,pin.pool);
       const c=reconstructed.candidate;

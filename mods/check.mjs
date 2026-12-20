@@ -6,7 +6,7 @@
 //
 // v1 mods are data only. These rules mirror the schemas SPAWN enforces when a
 // room installs a mod, so a mod that passes here can be accepted unchanged.
-import { realpathSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { lstat, open, readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,11 +21,66 @@ const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COLOR = /^#[0-9A-Fa-f]{6}$/;
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const SECRET = [
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/,
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
+  /\bwhsec_[A-Za-z0-9]{16,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  /\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/,
+  /\bhooks\.slack(?:-gov)?\.com\/services\/T[A-Z0-9]{8,}\/B[A-Z0-9]{8,}\/[A-Za-z0-9]{20,}\b/i,
+  /\b(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/[0-9]{17,20}\/[A-Za-z0-9_-]{50,}\b/i,
+  /\bAIza[0-9A-Za-z_-]{35}/,
+  /\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43,}\b/,
+  /\b\d{8,10}:[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])/,
+  /\bhf_[A-Za-z0-9]{34,}/,
+  /\bgsk_[A-Za-z0-9]{52,}/,
+  /\bglpat-[A-Za-z0-9_-]{20,}/,
+  /\bshpat_[0-9a-fA-F]{32,}/,
+  /\bpypi-[A-Za-z0-9_-]{50,}/,
+  /\bdo[opr]_v1_[0-9a-f]{64,}/,
+  /\bdckr_(?:pat|oat)_[A-Za-z0-9_-]{20,}/,
+  /\bnpm_[A-Za-z0-9]{36}(?![A-Za-z0-9])/,
+  /\blin_api_[A-Za-z0-9]{20,}/,
+  /\bpat[A-Za-z0-9]{14}\.[0-9a-f]{64}/,
+  /\bpscale_(?:tkn|oauth|pw)_[A-Za-z0-9][A-Za-z0-9_=-]{31,}/,
+  /\bPMAK-[0-9a-fA-F]{24}-[0-9a-fA-F]{34}\b/,
+  /\bsbp_[a-z0-9_-]{40}\b/,
+  /\bglsa_[A-Za-z0-9]{32}_[0-9a-fA-F]{8}\b/,
+  /\brzp_(?:live|test)_[A-Za-z0-9]{14}\b/,
+  /\bsntry[su]_[A-Za-z0-9_=-]{40,}/,
+  /\bsq0(?:atp|csp)-[A-Za-z0-9_-]{22,}/,
+  /\bdp\.(?:pt|st(?:\.[a-z0-9_-]{2,35})?|ct|scim|audit|sa|sc)\.[A-Za-z0-9]{40,44}\b/,
+  /\br8_[A-Za-z0-9_-]{37}(?![A-Za-z0-9_-])/,
+  /\bpplx-[A-Za-z0-9]{48}\b/,
+  /\bre_[A-Za-z0-9]{32}\b/,
+  /\bhv[sbr]\.[A-Za-z0-9_-]{24,}/,
+  /\bxai-[A-Za-z0-9]{48,}\b/,
+  /\bHRKU-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/,
+  /\bpul-[0-9a-f]{40}(?![0-9a-f])/,
+  /\bCCIP(?:AT|RJ)_[A-Za-z0-9]{22}_[0-9a-f]{40}(?![0-9a-f])/i,
+  /\bcsk-[A-Za-z0-9]{40,}\b/,
+  /\bpcsk_[A-Za-z0-9_-]{40,}\b/,
+  /\bops_eyJ(?=[A-Za-z0-9_+\/.=-]{100,})[A-Za-z0-9_+\/=-]+(?:\.[A-Za-z0-9_+\/=-]+)*/,
+  /\bfigd_[A-Za-z0-9_-]{40,}\b/,
+  /\bntn_[A-Za-z0-9]{40,}\b/,
+  /\blsv2_(?:pt|sk)_[A-Za-z0-9_]{32,}\b/,
+  /(?<![A-Za-z0-9])rnd_[A-Za-z0-9]{20,}/,
+  /(?<![A-Za-z0-9])tvly-[A-Za-z0-9][A-Za-z0-9_-]{19,}/,
+  /(?<![A-Za-z0-9])NRAK-[A-Za-z0-9]{27,}/,
+  /\bnfp_[A-Za-z0-9]{32,}\b/,
+  /\bgb_pat_[A-Za-z0-9]{20,}/,
+  /\bduffel_(?:live|test)_[A-Za-z0-9_-]{20,}/,
+  /\bshippo_(?:live|test)_[A-Za-z0-9_-]{20,}/,
+  /\bpersona_(?:sandbox|production)_[A-Za-z0-9_-]{20,}/,
+  /\bcreem_(?:test_|live_)?[A-Za-z0-9]{20,}/,
+  /\bloops_ak_[A-Za-z0-9]{48}_[A-Za-z0-9]{6}\b/,
+  /\bory_(?:pat|apikey|wak)_[A-Za-z0-9_-]{20,}/,
+  /\bunkey_[A-Za-z0-9_-]{20,}/,
+  /\bnyk_v[01]_[A-Za-z0-9_-]{20,}/,
+  /\bAPP_USR-\d{9,}-\d{6}-[A-Za-z0-9]{16,}-\d+\b/,
+  /\bIST\.eyJ[A-Za-z0-9_-]{20,}/,
+  /\bmlsn\.[A-Za-z0-9_-]{20,}/,
   // HTTP auth scheme names are case-insensitive (RFC 9110 section 11.1),
   // so a lowercase bearer token is the same credential, and an
   // Authorization Basic value is the credential common.ts noSecrets
@@ -34,6 +89,7 @@ const SECRET = [
   /\bAuthorization["']?\s*:\s*["']?Basic\s+(?!(?:redacted|placeholder|changeme|example)(?![A-Za-z0-9+/=_-]))[A-Za-z0-9+/=_-]{8,}/i,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
+  /\b(?:[A-Za-z0-9]+[_-])?(?:password|passwd|client[_ -]?secret)["']?\s*[:=]\s*(?:["](?!(?:redacted|placeholder|changeme|example)(?:["](?:\s|$|[,}\]])|$))(?:[^"\\]|\\.){8,}["]?|['](?!(?:redacted|placeholder|changeme|example)(?:['](?:\s|$|[,}\]])|$))(?:[^'\\]|\\.){8,}[']?|(?!(?:\[?redacted\]?|<redacted>|placeholder|changeme|example)(?:\s|$|[,}\]]))[^\s"']\S{7,})/i,
   // A bare JWT is the same session credential the Bearer clause above
   // refuses, minus the label (the shape common.ts noSecrets refuses):
   // the header segment of a JSON JOSE header always opens "eyJ" ({"), so
@@ -59,6 +115,16 @@ function text(errors, at, value, max, { allowWordBreak = false } = {}) {
   // Private-use characters need a separately agreed font mapping, which
   // the portable catalogue does not carry.
   if (/\p{Co}/u.test(value)) errors.push(`${at}: no private-use characters`);
+  // Unassigned code points (\p{Cn}) have no glyph of their own in any
+  // block: the reserved holes in Tamil (U+0B80), Cherokee (U+13F6) and
+  // every other block render as the same box or nothing, so names or
+  // descriptions differing only by one collapse to one displayed listing.
+  // One category check covers every block instead of a range list per
+  // block, and follows the runtime's Unicode version as blocks fill in.
+  // Assigned characters keep their existing treatment below: a description
+  // still keeps soft hyphens and mathematical operators, which are not Cn.
+  // Noncharacters are Cn too; they keep their specific error below.
+  if (/\p{Cn}/u.test(value)) errors.push(`${at}: no unassigned code points`);
   // Name and description are catalogue display text, not prose: a control
   // character (NUL, BEL, a newline) has no place in them and can corrupt
   // or spoof the listing they are rendered into. The bidi embedding,
@@ -375,7 +441,18 @@ async function pngImageDataOk(readAt, size, header) {
     return { rows: w ? rows : 0, bytes: Math.ceil(w * channels * header[24] / 8) };
   }).filter((p) => p.rows);
   const expected = passes.reduce((sum, p) => sum + p.rows * (p.bytes + 1), 0);
-  if (!Number.isSafeInteger(expected)) return false;
+  const pixelBytes = passes.reduce((sum, p) => sum + p.rows * p.bytes, 0);
+  // The IHDR dimensions alone set `expected`, and a 1-bit preview of zero
+  // scanlines compresses about a thousandfold, so without a bound a tiny
+  // contributor preview makes this checker (and CI) inflate gigabytes
+  // before it can refuse anything. 64 MiB of pixel bytes is already a
+  // 4096x4096 RGBA preview, far past a catalogue image; refuse larger
+  // before inflating, like the manifest size bound above. Compare pixel
+  // bytes, not scanlines: each row also carries a filter byte, and
+  // counting those would refuse the 4096x4096 preview itself. Filter
+  // bytes add at most one byte per row against at least one pixel byte
+  // per row, so inflation stays under twice the bound.
+  if (!Number.isSafeInteger(expected) || pixelBytes > 64 * 1024 * 1024) return false;
   let pass = 0, row = 0, left = 0, total = 0;
   async function* input() {
     for (let at = 33; at + 12 <= size;) {
@@ -410,6 +487,61 @@ async function pngImageDataOk(readAt, size, header) {
   } catch { return false; }
 }
 
+// Inflate a compressed PNG text body (zTXt, or iTXt with the compression
+// flag set) without retaining it. The stream must be a complete zlib
+// stream whose text carries no NUL -- and is valid UTF-8 for iTXt, the
+// same checks the uncompressed iTXt branch already makes. Decoded text
+// is capped so a tiny chunk cannot expand without bound in the checker.
+async function pngCompressedTextOk(readAt, offset, length, utf8) {
+  if (length <= 0) return false;
+  const decoder = utf8 ? new TextDecoder("utf-8", { fatal: true }) : null;
+  let total = 0;
+  async function* input() {
+    for (let p = 0; p < length; p += 65_536)
+      yield await readAt(offset + p, Math.min(65_536, length - p));
+  }
+  try {
+    await pipeline(Readable.from(input()), createInflate(), new Writable({
+      write(bytes, _encoding, done) {
+        total += bytes.length;
+        if (total > 16 * 1024 * 1024) return done(new Error("compressed PNG text too large"));
+        if (bytes.includes(0)) return done(new Error("NUL in compressed PNG text"));
+        try { decoder?.decode(bytes, { stream: true }); } catch (error) { return done(error); }
+        done();
+      },
+    }));
+    decoder?.decode();
+    return true;
+  } catch { return false; }
+}
+
+// An iCCP profile is zlib-compressed ICC data: inflate it (bounded, never
+// retaining more than the 40 header bytes checked) and require a readable
+// ICC header -- at least the 128-byte header, its size word naming the
+// decompressed length, and the "acsp" signature at offset 36. A truncated
+// or garbage stream behind a well-formed profile name is not a profile a
+// colour reader can apply.
+async function pngIccpProfileOk(readAt, start, length) {
+  let total = 0;
+  const head = [];
+  async function* input() {
+    for (let at = 0; at < length; at += 65_536)
+      yield await readAt(start + at, Math.min(65_536, length - at));
+  }
+  try {
+    await pipeline(Readable.from(input()), createInflate(), new Writable({
+      write(bytes, _encoding, done) {
+        if (total < 40) head.push(bytes.subarray(0, 40 - total));
+        total += bytes.length;
+        done(total > 134_217_728 ? new Error("ICC profile too large") : undefined);
+      },
+    }));
+  } catch { return false; }
+  const header = Buffer.concat(head);
+  return total >= 128 && header.readUInt32BE(0) === total &&
+    header.toString("ascii", 36, 40) === "acsp";
+}
+
 function webpDimensions(type, bytes) {
   if (type === "VP8L") {
     const packed = bytes.readUInt32LE(1);
@@ -421,14 +553,23 @@ async function webpContainerOk(readAt, size, header) {
   if (header.length < 20 || header.toString("latin1", 0, 4) !== "RIFF" ||
       header.toString("latin1", 8, 12) !== "WEBP" || header.readUInt32LE(4) !== size - 8) return false;
   const first = header.toString("latin1", 12, 16), extended = first === "VP8X";
+  // RFC 9649 section 2.3: an odd-sized chunk is followed by a single
+  // padding byte, which MUST be 0. The walk below stepped over that byte
+  // without reading it, so a preview whose chunks carry nonzero padding
+  // passed here while the social media validator (which refuses a nonzero
+  // pad byte on every chunk) rejects the same file.
+  const padOk = async (end, length) => !(length & 1) || (await readAt(end, 1))[0] === 0;
   if (!extended) {
-    if (!webpImageChunkOk(first, header.subarray(20), header.readUInt32LE(16))) return false;
-    let at = 20 + header.readUInt32LE(16) + (header.readUInt32LE(16) & 1);
+    const firstLength = header.readUInt32LE(16);
+    if (!webpImageChunkOk(first, header.subarray(20), firstLength) ||
+        !await padOk(20 + firstLength, firstLength)) return false;
+    let at = 20 + firstLength + (firstLength & 1);
     // Unknown extension chunks are ignorable, but partial chunk headers,
     // truncated payloads and a second image are not additional image data.
     while (at < size) {
       const h = await readAt(at, Math.min(8, size - at));
       if (h.length !== 8 || ["VP8 ","VP8L","VP8X","ALPH","ICCP","EXIF","XMP ","ANIM","ANMF"].includes(h.toString("latin1",0,4))) return false;
+      if (!await padOk(at + 8 + h.readUInt32LE(4), h.readUInt32LE(4))) return false;
       at += 8 + h.readUInt32LE(4) + (h.readUInt32LE(4) & 1);
     }
     return at === size;
@@ -436,7 +577,7 @@ async function webpContainerOk(readAt, size, header) {
   if (header.length < 30 || header.readUInt32LE(16) !== 10) return false;
   const flags = header[20], animated = !!(flags & 2);
   const canvas = [header.readUIntLE(24,3) + 1, header.readUIntLE(27,3) + 1];
-  let at = 30, imageCount = 0, frameCount = 0, animCount = 0, alpha = false;
+  let at = 30, imageCount = 0, frameCount = 0, animCount = 0, alpha = false, lossless = false;
   const counts = { ICCP: 0, EXIF: 0, "XMP ": 0 };
   const alphaOk = async (offset, length, width, height) => {
     if (length < 2) return false;
@@ -449,7 +590,7 @@ async function webpContainerOk(readAt, size, header) {
     const h = await readAt(at, Math.min(8, size - at));
     if (h.length !== 8) return false;
     const type = h.toString("latin1",0,4), length = h.readUInt32LE(4), end = at + 8 + length;
-    if (end + (length & 1) > size) return false;
+    if (end + (length & 1) > size || !await padOk(end, length)) return false;
     if (type === "VP8X") return false;
     if (Object.hasOwn(counts, type)) {
       // RFC 9649 permits readers to use the first ICCP/EXIF/XMP chunk
@@ -464,6 +605,7 @@ async function webpContainerOk(readAt, size, header) {
     } else if (type === "VP8 " || type === "VP8L") {
       const bytes = await readAt(at + 8, Math.min(10, length));
       if (animated || ++imageCount > 1 || !webpImageChunkOk(type, bytes, length) || type === "VP8L" && alpha) return false;
+      if (type === "VP8L") lossless = true;
       const dims = webpDimensions(type, bytes);
       if (dims[0] !== canvas[0] || dims[1] !== canvas[1]) return false;
     } else if (type === "ANIM") {
@@ -481,13 +623,14 @@ async function webpContainerOk(readAt, size, header) {
         const sh = await readAt(sub, Math.min(8, end - sub));
         if (sh.length !== 8) return false;
         const st = sh.toString("latin1",0,4), sl = sh.readUInt32LE(4);
-        if (sub + 8 + sl + (sl & 1) > end) return false;
+        if (sub + 8 + sl + (sl & 1) > end || !await padOk(sub + 8 + sl, sl)) return false;
         if (st === "ALPH") {
           if (frameAlpha || images || !await alphaOk(sub + 8, sl, width, height)) return false;
           frameAlpha = true;
         } else if (st === "VP8 " || st === "VP8L") {
           const bytes = await readAt(sub + 8, Math.min(10, sl));
           if (++images > 1 || !webpImageChunkOk(st, bytes, sl) || st === "VP8L" && frameAlpha) return false;
+          if (st === "VP8L") lossless = true;
           const dims = webpDimensions(st, bytes);
           if (dims[0] !== width || dims[1] !== height) return false;
         } else if (!images || ["VP8X","ANIM","ANMF","ICCP","EXIF","XMP "].includes(st)) return false;
@@ -501,8 +644,17 @@ async function webpContainerOk(readAt, size, header) {
   }
   // The VP8L alpha hint is not a reliable transparency test; readers must
   // not use it in place of decoding. ALPH and metadata chunks are explicit.
+  // The VP8X Alpha flag is the file's own index entry for that alpha, like
+  // the ICC/EXIF/XMP flags checked both ways below: an ALPH chunk the flag
+  // does not name was already refused, and a set flag with no alpha source
+  // at all (a lossy VP8 image or animation frames with no ALPH chunk) is
+  // the same mismatch from the other side -- metadata readers report a
+  // transparent preview the bitstream cannot render. A VP8L bitstream
+  // counts as the source, since its alpha is in-band and the hint cannot
+  // prove it absent.
   return at === size && (animated ? frameCount > 0 && animCount === 1 : imageCount === 1) &&
-    (!alpha || !!(flags & 16)) && !!counts.ICCP === !!(flags & 32) &&
+    (!alpha || !!(flags & 16)) && (!(flags & 16) || alpha || lossless) &&
+    !!counts.ICCP === !!(flags & 32) &&
     !!counts.EXIF === !!(flags & 8) && !!counts["XMP "] === !!(flags & 4);
 }
 
@@ -889,6 +1041,9 @@ async function main() {
                       (b, i, a) =>
                         (b >= 32 && b <= 126 || b >= 161) &&
                         !(b === 32 && (i === 0 || i === a.length - 1 || a[i - 1] === 32)),
+                    ) &&
+                    await pngIccpProfileOk(
+                      readAt, offset + 8 + iccpNameEnd + 2, chunkLength - iccpNameEnd - 2,
                     ));
                 const sbitOk =
                   chunkType !== "sBIT" ||
@@ -917,13 +1072,32 @@ async function main() {
                 const data = await readAt(offset + 8, Math.min(chunkLength, 24));
                 let shapeOk;
                 if (chunkType === "cICP")
-                  shapeOk = chunkLength === 4 && data.length >= 4 && data[2] === 0 && data[3] <= 1;
+                  // Colour primaries and transfer characteristics are H.273
+                  // code points: values outside the defined sets (1, 2, 4-12
+                  // and 22 for primaries; 1, 2 and 4-18 for transfer) are
+                  // reserved, so a preview naming one has no defined colour
+                  // interpretation, like an sRGB intent above 3.
+                  shapeOk = chunkLength === 4 && data.length >= 4 &&
+                    [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 22].includes(data[0]) &&
+                    (data[1] === 1 || data[1] === 2 || (data[1] >= 4 && data[1] <= 18)) &&
+                    data[2] === 0 && data[3] <= 1;
                 else if (chunkType === "cLLI")
-                  shapeOk = chunkLength === 8;
+                  // MaxCLL is the brightest pixel and MaxFALL the brightest
+                  // frame average, in the same unit: an average above the
+                  // maximum names no content a reader can tone-map. Zero
+                  // MaxCLL means the maximum is not indicated, so it does
+                  // not bound MaxFALL.
+                  shapeOk = chunkLength === 8 && data.length >= 8 &&
+                    (data.readUInt32BE(0) === 0 ||
+                      data.readUInt32BE(4) <= data.readUInt32BE(0));
                 else if (chunkType === "mDCV")
+                  // After the chromaticities come the mastering display's
+                  // maximum and minimum luminance: a minimum above the
+                  // maximum names no display a reader can use.
                   shapeOk = chunkLength === 24 && data.length >= 24 &&
                     Array.from({ length: 8 }, (_, i) => data.readUInt16BE(2 * i))
-                      .every((value) => value <= 50000);
+                      .every((value) => value <= 50000) &&
+                    data.readUInt32BE(20) <= data.readUInt32BE(16);
                 else {
                   const little = data[0] === 0x49 && data[1] === 0x49;
                   const big = data[0] === 0x4d && data[1] === 0x4d;
@@ -935,6 +1109,17 @@ async function main() {
                       ? data[2] === 42 && data[3] === 0
                       : data[2] === 0 && data[3] === 42) &&
                     ifd >= 8 && ifd + 2 <= chunkLength;
+                  // The entry count at the IFD offset is not the whole IFD:
+                  // its declared entries (12 bytes each) and the next-IFD
+                  // offset must also fit before the chunk ends, or no
+                  // metadata reader can parse the packet.
+                  if (shapeOk) {
+                    const countBytes = await readAt(offset + 8 + ifd, 2);
+                    const entries = countBytes.length === 2
+                      ? (little ? countBytes.readUInt16LE(0) : countBytes.readUInt16BE(0))
+                      : Infinity;
+                    shapeOk = ifd + 2 + entries * 12 + 4 <= chunkLength;
+                  }
                 }
                 if (
                   pngHdrExifChunkCounts[chunkType] > 1 ||
@@ -969,8 +1154,9 @@ async function main() {
                 const body = separator + 1;
                 if (textOk && chunkType === "zTXt") {
                   // One compression-method byte (0 = deflate) and
-                  // compressed text.
-                  textOk = body + 1 < chunkLength && head[body] === 0;
+                  // compressed text, which must actually inflate.
+                  textOk = body + 1 < chunkLength && head[body] === 0 &&
+                    await pngCompressedTextOk(readAt, offset + 8 + body + 1, chunkLength - body - 1, false);
                 } else if (textOk && chunkType === "sPLT") {
                   // A suggested palette precedes IDAT, its name is unique
                   // among sPLT chunks, and the entries after the 8/16
@@ -988,8 +1174,8 @@ async function main() {
                 } else if (textOk && chunkType === "iTXt") {
                   // Compression flag (0/1), compression method (0), a
                   // null-terminated language tag, a null-terminated
-                  // UTF-8 translated keyword, then UTF-8 text (only
-                  // uncompressed text can be UTF-8-validated directly).
+                  // UTF-8 translated keyword, then UTF-8 text, inflated
+                  // first when the compression flag is set.
                   textOk = body + 1 < chunkLength && head[body] <= 1 && (head[body] === 0 || head[body + 1] === 0);
                   if (textOk) {
                     const scanNull = async (from, asciiOnly = false) => {
@@ -1022,6 +1208,9 @@ async function main() {
                             decoder.decode(slice, { stream: true });
                           }
                           decoder.decode();
+                        } else if (!await pngCompressedTextOk(
+                          readAt, offset + 8 + translatedEnd + 1, chunkLength - translatedEnd - 1, true)) {
+                          throw new Error("compressed iTXt text does not inflate as UTF-8");
                         }
                       } catch {
                         textOk = false;
@@ -1135,14 +1324,33 @@ function isCliEntry(entryArg = process.argv[1]) {
   if (typeof import.meta.main === "boolean" && import.meta.main) return true;
   if (!entryArg || process.execArgv.some((arg) => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
   // A --entry-url entry arrives as a file: URL, not a filesystem path.
-  let entryPath = entryArg;
-  if (entryPath.startsWith("file:")) {
-    try { entryPath = fileURLToPath(entryPath); } catch { return false; }
+  // fileURLToPath drops its query/hash, but a suffixed instance (check.mjs?v=2)
+  // is a different module from the plain one, so the suffixes must match too or
+  // both instances run the checker and print the report twice. Node drops empty
+  // delimiters, so a bare "?" or "#" still matches the plain module.
+  const moduleUrl = new URL(import.meta.url);
+  let entryPath = entryArg, entrySuffix = "";
+  if (/^file:/i.test(entryPath)) {
+    try {
+      const url = new URL(entryPath);
+      entrySuffix = url.search + url.hash;
+      entryPath = fileURLToPath(url);
+    } catch { return false; }
   }
-  const self = fileURLToPath(import.meta.url);
+  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
+  const self = fileURLToPath(moduleUrl);
   const entry = resolve(entryPath);
   try {
-    return realpathSync(self) === realpathSync(entry);
+    if (realpathSync(self) === realpathSync(entry)) return true;
+    // A hard link is the same file under a second name, and a case-variant
+    // path names the same file on a case-insensitive filesystem; both keep
+    // distinct real paths, so compare file identity as well as the path,
+    // like examples/bull-commission/cli-entry.mjs. Without this, starting
+    // the checker through a hard link on a Node without import.meta.main
+    // (or preloaded, where main stays false) silently exited 0 without
+    // checking anything -- a pass no mod was ever validated for.
+    const a = statSync(self, { bigint: true }), b = statSync(entry, { bigint: true });
+    return a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
   } catch {
     return self === entry;
   }

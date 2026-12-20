@@ -24,6 +24,33 @@ describe("run usage mirror", () => {
     ).toBe(true);
   });
 
+  it("fills each spelling from the other, so either one alone completes both", () => {
+    const usageOnly = run.parse({
+      run_id: "run-1",
+      revision: 1,
+      state: "running" as const,
+      usage: { spent_micro_usd: "100", held_micro_usd: "50" },
+    });
+    expect(usageOnly.spent_micro_usd).toBe("100");
+    expect(usageOnly.held_micro_usd).toBe("50");
+    expect(usageOnly.usage).toEqual({ spent_micro_usd: "100", held_micro_usd: "50" });
+
+    const topLevelOnly = run.parse(base);
+    expect(topLevelOnly.usage).toEqual({ spent_micro_usd: "100", held_micro_usd: "50" });
+
+    // A partial spelling on each side completes the other field, and a
+    // stated spelling is kept as stated.
+    const split = run.parse({
+      run_id: "run-1",
+      revision: 1,
+      state: "running" as const,
+      spent_micro_usd: "100",
+      usage: { held_micro_usd: "50.0" },
+    });
+    expect(split.held_micro_usd).toBe("50.0");
+    expect(split.usage).toEqual({ spent_micro_usd: "100", held_micro_usd: "50.0" });
+  });
+
   it("rejects a usage object that disagrees with the top-level amounts", () => {
     const spent = run.safeParse({
       ...base,

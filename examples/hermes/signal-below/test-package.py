@@ -24,6 +24,11 @@ with tempfile.TemporaryDirectory() as tmp:
     tmp=Path(tmp);package=tmp/'game.zip';exported=tmp/'source.html'
     subprocess.run(['python3',str(root/'build.py'),'--mode','fixture','--output',str(package)],check=True,capture_output=True)
     subprocess.run(['python3',str(root/'build.py'),'--mode','export-source','--output',str(exported)],check=True,capture_output=True)
+    # A truncated flag is not the flag: --mod/--out must be a usage
+    # error, not a fixture build to a destination never spelled.
+    truncated=tmp/'truncated.zip'
+    refused=subprocess.run(['python3',str(root/'build.py'),'--mod','fixture','--out',str(truncated)],capture_output=True,text=True)
+    assert refused.returncode==2 and not truncated.exists(),refused.stderr
     with zipfile.ZipFile(package) as z:
         assert all(x.compress_type==zipfile.ZIP_STORED for x in z.infolist())
         report=json.loads(z.read('TEST-REPORT.json'));assert report['mode']=='fixture'

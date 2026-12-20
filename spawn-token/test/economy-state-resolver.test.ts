@@ -47,6 +47,15 @@ describe('trusted finalized economy state, offline SDK account fixtures',()=>{
   expect(Object.keys(createEconomyStateResolver(f.connection,genesis))).toEqual(['getEconomyChainState']);
   expect(Object.isFrozen(result)).toBe(true);
  });
+ it('refuses a binding naming the genesis slot without any RPC read',async()=>{
+  const f=await fixture();
+  expect(await f.resolve({...b(),launch_slot:0})).toBeNull();
+  expect(f.getGenesisHash).not.toHaveBeenCalled();
+  expect(f.getMultipleAccountsInfoAndContext).not.toHaveBeenCalled();
+  const slotOne=await f.resolve({...b(),launch_slot:1});
+  expect(slotOne?.slot).toBe(50);
+  expect(f.getMultipleAccountsInfoAndContext).toHaveBeenCalledWith([mint,curveAddress,poolAddress,sharingAddress],{commitment:'finalized',minContextSlot:1});
+ });
  it('requires the actual canonical AMM pool before reporting graduation',async()=>{
   const f=await fixture({graduated:true}),result=await f.resolve(b());expect(result?.phase).toBe('graduated');
   f.values[2]=null;expect(await f.resolve(b())).toBeNull();

@@ -9,19 +9,15 @@ export const FIXTURE_SOURCE = "fixture:spyx-v1" as const;
 export const USDC_DECIMALS = 6;
 const raw = z.string().regex(/^(0|[1-9][0-9]{0,77})$/);
 const positiveRaw = raw.refine((v) => /^[1-9][0-9]{0,77}$/.test(v));
-// A mint, issuer, instrument, snapshot or quote identifier of only
-// blank rendering names nothing, and trim() alone lets it through.
-const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const identifier = z
   .string()
   .min(1)
   .max(160)
   .refine(
-    (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+    hasVisibleLabel,
     "Must contain visible text",
   );
-const visibleIdentifier = identifier.refine(hasVisibleLabel, "Must contain visible text");
+const visibleIdentifier = identifier;
 const timestamp = z.number().int().nonnegative().max(8_640_000_000_000_000);
 const bps = z.number().int().min(0).max(10000);
 const ratio = z
@@ -45,7 +41,7 @@ export const paperStrategyDefinition = z
     instrument: paperInstrument,
     prompt: z.string().max(8192).refine(noSecrets).nullable(),
     target_weight_bps: bps,
-    lower_weight_bps: bps,
+    lower_weight_bps: bps.refine((v) => v > 0),
     upper_weight_bps: bps,
     decision_interval_ms: z.number().int().min(1_800_000).max(86_400_000),
     max_order_bps: bps,
@@ -64,7 +60,7 @@ export const paperStrategyDefinition = z
       .object({
         source_id: z.literal(FIXTURE_SOURCE),
         endpoint: z.literal("local/replay"),
-        max_calls: z.number().int().min(0).max(10000),
+        max_calls: z.number().int().min(1).max(10000),
         max_cost_usdc_micros: raw,
         min_refresh_ms: z.number().int().min(0).max(86_400_000),
         max_retries: z.number().int().min(0).max(3),
@@ -79,7 +75,12 @@ export const paperStrategyDefinition = z
       s.upper_weight_bps <= s.max_position_bps &&
       s.max_position_bps < 10000 &&
       s.max_order_bps > 0 &&
-      s.daily_turnover_bps > 0,
+      s.daily_turnover_bps > 0 &&
+      // settle() re-checks the decision snapshot's mark at the fill
+      // observation time (at least decision + latency), while the mark
+      // was observed no later than the decision: latency beyond the
+      // mark age makes every fill fail the freshness check.
+      s.simulation_latency_ms <= s.mark_max_age_ms,
   );
 export type PaperStrategyDefinition = z.infer<typeof paperStrategyDefinition>;
 export interface PaperStrategy {
@@ -183,12 +184,25 @@ export const paperSnapshot = makePaperSnapshotSchema(
   // attempt still settles. No mark with no reason stays accepted.
   (s) =>
     s.unavailable_reason === null ||
-    (s.mark === null &&
-      s.unavailable_reason.replace(BLANK_RENDERING, "").trim().length > 0),
+    (s.mark === null && hasVisibleLabel(s.unavailable_reason)),
   {
     path: ["unavailable_reason"],
     message:
       "unavailable_reason must be null when a mark is present and must contain visible text otherwise",
+  },
+).refine(
+  // A snapshot cannot carry a mark observed after the snapshot itself:
+  // the fixture producer stamps both at the same instant (the stale-mark
+  // scenario stamps the mark earlier), so a later mark is data from after
+  // the snapshot's own observation time riding under its earlier stamp.
+  // decide()/prepareDecision() only compare the mark against the decision
+  // time, so such a snapshot would still set last_mark, initialize the
+  // benchmark and trade. Historical re-reads keep the old rule below, so
+  // a retained attempt still settles.
+  (s) => s.mark === null || s.mark.observed_at_ms <= s.observed_at_ms,
+  {
+    path: ["mark", "observed_at_ms"],
+    message: "mark observed_at_ms must not follow snapshot observed_at_ms",
   },
 );
 const historicalPaperSnapshot = makePaperSnapshotSchema(paperSessionBase);

@@ -12,7 +12,10 @@ const INPUT_KEYS = ['intent_id','agent_id','agent_version','wallet_public_key','
 const PREPARED_KEYS = [...INPUT_KEYS,'mode','parameters_hash','message_hash','unsigned_message_base64','unsigned_transaction_base64','required_signer_public_keys','blockhash','last_valid_block_height','quote','review'] as const;
 const QUOTE_KEYS = ['platform_fee_lamports','initial_buy_lamports','tip_lamports','account_rent_lamports','network_fee_lamports','estimated_total_lamports','max_user_spend_lamports','wallet_balance_lamports','quoted_at','expires_at','fee_includes_priority','rent_source'] as const;
 function parsePublicKey(value: unknown, code: string): PublicKey {
-  requireCondition(typeof value === 'string', code);
+  // A 32-byte public key or blockhash is at most 44 base58 characters;
+  // refuse overlong input by length before PublicKey base58-decodes it
+  // quadratically.
+  requireCondition(typeof value === 'string' && value.length <= 44, code);
   try {
     const key = new PublicKey(value);
     requireCondition(key.toBase58() === value && !key.equals(PublicKey.default), code);
@@ -71,6 +74,11 @@ function validateInput(input:LaunchInput,mode:'new'|'receipt'):void {
   const wallet = parsePublicKey(safe.wallet_public_key, 'INVALID_MINT_OR_WALLET');
   const mint = parsePublicKey(safe.mint_address, 'INVALID_MINT_OR_WALLET');
   requireCondition(!mint.equals(wallet),'INVALID_MINT_OR_WALLET');
+  // Neither party can be one of the programs the launch itself invokes: the
+  // wallet must sign and pay, and the mint is a fresh account creation
+  // allocates. A program address in either slot can never do that, so refuse
+  // it here instead of letting a prepared launch carry it to simulation.
+  requireCondition(safe.wallet_public_key !== OFFICIAL_PUMP_PROGRAM && safe.wallet_public_key !== TOKEN_PROGRAM && safe.mint_address !== OFFICIAL_PUMP_PROGRAM && safe.mint_address !== TOKEN_PROGRAM,'INVALID_MINT_OR_WALLET');
   validateText(safe.name,32,'INVALID_NAME'); validateText(safe.symbol,13,'INVALID_SYMBOL');
   if(mode==='receipt')validateStoredLaunchUri(safe.metadata_uri);
   else validatePublicHttps(safe.metadata_uri,200);
@@ -169,6 +177,12 @@ async function validatePreparedLaunchQuote(launch:PreparedLaunch,mode:'new'|'rec
   launch=cloneStructured(launch,'INVALID_LAUNCH_STATE');
   requireCondition(isRecord(launch) && Object.keys(launch).every(key=>PREPARED_KEYS.includes(key as typeof PREPARED_KEYS[number])), 'UNKNOWN_LAUNCH_FIELD');
   const input=launchInput(launch); validateInput(input,mode);
+  // This gate is what the wallet and frontend sign from, so a new launch
+  // must meet the visible name/symbol rule prepareLaunch applies: a crafted
+  // prepared launch must not reach signing with a blank-rendering name or
+  // symbol the review would show as nothing. Historical receipt reads keep
+  // the old rule, like the stored-URI and zero-fee relaxations below.
+  if(mode==='new'){requireVisibleText(input.name,'INVALID_NAME');requireVisibleText(input.symbol,'INVALID_SYMBOL');}
   parsePublicKey(launch.blockhash, 'INVALID_BLOCKHASH');
   const expected=await buildUnsigned(input,launch.blockhash); const expectedMessage=expected.serializeMessage();
   requireCondition(launch.mode === 'creation_only' && await hashLaunchParameters(input) === launch.parameters_hash,'PARAMETERS_MISMATCH');

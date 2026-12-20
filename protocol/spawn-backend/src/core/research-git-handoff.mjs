@@ -27,17 +27,26 @@ const scope=x=>shape(x,['owner_id','project_id','room_id'])&&Object.values(x).ev
 const assignment=x=>shape(x,['agenda_id','question_id','assignment_id'])&&Object.values(x).every(id);
 const retainedPath=x=>typeof x==='string'&&!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(x)&&new TextEncoder().encode(x).byteLength<=512&&!x.startsWith('/')&&!/[\\:\x00-\x1f\x7f]/.test(x)&&x.split('/').every(p=>p&&!/[. ]$/.test(p)&&p!=='.'&&p!=='..'&&p.toLowerCase()!=='.git');
 // Windows also reserves COM¹-³/LPT¹-³ and CONIN$/CONOUT$ (see research-exchange).
-const path=x=>retainedPath(x)&&!/["<>|?*]/.test(x)&&x.split('/').every(p=>new TextEncoder().encode(p).byteLength<=255&&!/^(?:con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])$/i.test(p.split('.')[0]));
+// The reserved ranges run COM0-9/LPT0-9, and trailing stem spaces are stripped
+// before the device check, so "COM1 .txt" names the device too.
+const path=x=>retainedPath(x)&&!/["<>|?*]/.test(x)&&x.split('/').every(p=>new TextEncoder().encode(p).byteLength<=255&&!/^(?:con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³])$/i.test(p.split('.')[0].replace(/ +$/,''))&&!/^(?:\.g[i\u0131]t|g[i\u0131]t~1)$/i.test(p)&&p.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g,'').toLowerCase()!=='.git');
 // Same portable duplicate key as research-exchange: case-colliding and
 // canonically equivalent (NFC vs NFD) spellings are one file on case- or
 // normalization-insensitive filesystems, so fresh capture refuses both.
-// Retained reads keep the exact-spelling key below.
-const portablePaths={validate:path,key:x=>x.normalize("NFC").toLowerCase().normalize("NFC")};
+// The key folds through uppercase as well as lowercase, since lowercasing
+// alone leaves spellings that share only an uppercase form (final sigma,
+// micro sign, long s, dotless i) with distinct keys. Retained reads keep
+// the exact-spelling key below.
+const portablePaths={validate:path,key:x=>x.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g,"").normalize("NFC").toLowerCase().toUpperCase().toLowerCase().normalize("NFC")};
 const retainedPaths={validate:retainedPath,key:x=>x};
 function source(s,paths=portablePaths){
   need(shape(s,['kind','repo_ref','base','commit','tree','files'])&&s.kind==='git'&&id(s.repo_ref)&&[s.base,s.commit,s.tree].every(oid)&&s.base.length===s.commit.length&&s.commit.length===s.tree.length&&Array.isArray(s.files)&&s.files.length>0&&s.files.length<=MAX_FILES,'RESEARCH_GIT_SOURCE');
   let total=0;const seen=new Set();
   for(const f of s.files){need(shape(f,['path','sha256','size_bytes'])&&paths.validate(f.path)&&dig(f.sha256)&&nat(f.size_bytes)&&f.size_bytes>0&&!seen.has(paths.key(f.path)),'RESEARCH_GIT_SOURCE');seen.add(paths.key(f.path));total+=f.size_bytes;need(total<=MAX_BYTES,'RESEARCH_GIT_SIZE');}
+  // Same fresh-only ancestor refusal as research-exchange: a selected
+  // file cannot also be the directory of another selected file under
+  // the portable key. Retained reads keep the exact-spelling grammar.
+  if(paths===portablePaths){const keys=[...seen],dirs=new Set();for(const k of keys){const p=k.split('/');for(let i=1;i<p.length;i++)dirs.add(p.slice(0,i).join('/'));}need(!keys.some(k=>dirs.has(k)),'RESEARCH_GIT_SOURCE');}
   return s;
 }
 const retainedSource=s=>source(s,retainedPaths);
@@ -324,7 +333,7 @@ function removeGitCopy(sql,ref) {
  * even when capture is in flight. Expiry needs neither a live session nor the repo. */
 export function purgeResearchGitSnapshots(sql,workspace,now,revocation) {
   workspace.assertSqlAuthority(sql);
-  need(nat(now));
+  need(nat(now)&&now>0);
   const {owner_id,project_id} = workspace.principal;
   return workspace.atomic(() => {
     if (revocation) {

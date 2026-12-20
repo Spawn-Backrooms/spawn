@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { realpathSync } from 'node:fs';
+import { realpathSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { boundedFile, prepare, PROFILE, readDelivery, RULE } from './handoff.mjs';
@@ -90,7 +90,7 @@ function isCliEntry(entryArg) {
   // Node drops empty URL delimiters when resolving module identity.
   const moduleUrl = new URL(import.meta.url);
   let entryPath = entryArg, entrySuffix = '';
-  if (entryArg.startsWith('file:')) {
+  if (/^file:/i.test(entryArg)) {
     try {
       const url = new URL(entryArg);
       entrySuffix = url.search + url.hash;
@@ -99,7 +99,13 @@ function isCliEntry(entryArg) {
   }
   if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
   const self = fileURLToPath(moduleUrl), entry = resolve(entryPath);
-  try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
+  try {
+    if (realpathSync(self) === realpathSync(entry)) return true;
+    // A hard link (or case-variant path on a case-insensitive filesystem)
+    // names the same file under a second path, so compare file identity too.
+    const a = statSync(self, { bigint: true }), b = statSync(entry, { bigint: true });
+    return a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
+  } catch { return self === entry; }
 }
 
 if (isCliEntry(process.argv[1])) {

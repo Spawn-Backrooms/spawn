@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assert, bytes, hash } from "../common";
+import { assert, bytes, hash, hasVisibleLabel } from "../common";
 export const childResultContractSchema = z.enum(["text_v1","pixel_grid_v1"]);
 
 /** A text generation result, not an image-provider claim. New services must
@@ -28,6 +28,8 @@ export const pixelGridResultSchema = z.object({
     pixels: z.array(z.number().int().min(0).max(15)).min(1).max(4096),
   }).strict()).min(1).max(32),
 }).strict().superRefine((value, context) => {
+  if (new Set(value.palette.map(color => color.toLowerCase())).size !== value.palette.length)
+    context.addIssue({code:"custom", path:["palette"], message:"Palette colors must be unique"});
   if (new Set(value.frames.map(frame => frame.id)).size !== value.frames.length)
     context.addIssue({code:"custom", path:["frames"], message:"Frame IDs must be unique"});
   if (value.frames.reduce((total, frame) => total + frame.pixels.length, 0) > 16384)
@@ -62,7 +64,7 @@ export function parsePixelGridResult(source: string, maximumSerializedBytes = 65
 /** Prompt text is part of a newly pinned service contract; never appended to an
  * already accepted quote. The existing OpenRouter funding boundary executes it. */
 export function pixelGridProductionBrief(brief: string, maximumSerializedBytes: number) {
-  assert(typeof brief === "string" && brief.trim().length > 0 && bytes(brief) <= 16384,
+  assert(typeof brief === "string" && hasVisibleLabel(brief) && bytes(brief) <= 16384,
     "PIXEL_GRID_BRIEF_INVALID",422);
   assert(Number.isSafeInteger(maximumSerializedBytes) && maximumSerializedBytes >= 2 && maximumSerializedBytes <= 65536,
     "PIXEL_GRID_BOUND_INVALID",422);

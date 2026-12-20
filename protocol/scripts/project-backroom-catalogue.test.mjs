@@ -43,6 +43,87 @@ test("rejects new private fields and corrupt source hashes before projection", (
   assert.throws(() => projectBackroomCatalogue(nested), /fields changed/);
   const corrupt = nativeFixture(); corrupt.manifests[0].custodian.persona += " changed";
   assert.throws(() => projectBackroomCatalogue(corrupt), /digest mismatch/);
+  const duplicate = nativeFixture();
+  duplicate.manifests[1] = structuredClone(duplicate.manifests[0]);
+  assert.throws(() => projectBackroomCatalogue(duplicate), /Duplicate room or site/);
+  const duplicateSite = nativeFixture();
+  duplicateSite.manifests[1].site = duplicateSite.manifests[0].site;
+  const { manifest_sha256: _stale, ...sitePayload } = duplicateSite.manifests[1];
+  duplicateSite.manifests[1].manifest_sha256 = catalogueDigest(sitePayload);
+  assert.throws(() => projectBackroomCatalogue(duplicateSite), /Duplicate room or site/);
+});
+
+test("rejects stage inputs naming no earlier stage in the same manifest", () => {
+  // Each case is repinned with a recomputed manifest digest, so only the
+  // input reference can refuse it: inputStepIds are the earlier stages a
+  // stage consumes, so an unknown, self, later or repeated input is a
+  // dependency no run of the published workflow can satisfy.
+  for (const inputs of [["missing-stage"], null, "later", "repeated"]) {
+    const source = nativeFixture();
+    const manifest = source.manifests.find((m) => m.native_stages.length >= 2);
+    const [first, second] = manifest.native_stages;
+    if (inputs === null) first.inputStepIds = [first.id];
+    else if (inputs === "later") first.inputStepIds = [second.id];
+    else if (inputs === "repeated") second.inputStepIds = [first.id, first.id];
+    else first.inputStepIds = inputs;
+    const { manifest_sha256, ...payload } = manifest;
+    manifest.manifest_sha256 = catalogueDigest(payload);
+    assert.throws(() => projectBackroomCatalogue(source), /Stage inputs must name earlier stages/);
+  }
+});
+
+test("rejects a manifest listing one service, skill, stage or capability twice", () => {
+  // Each duplicate is repinned with a recomputed manifest digest, so only
+  // the repeated identity can refuse it: services, skills and stages are
+  // keyed by id inside a manifest, and declared_capabilities is a set.
+  for (const mutate of [
+    (m) => m.services.push(structuredClone(m.services[0])),
+    (m) => m.skills.push(structuredClone(m.skills[0])),
+    (m) => m.native_stages.push(structuredClone(m.native_stages[0])),
+    (m) => m.declared_capabilities.push(m.declared_capabilities[0]),
+  ]) {
+    const source = nativeFixture();
+    const manifest = source.manifests.find((m) => m.native_stages.length > 0);
+    mutate(manifest);
+    const { manifest_sha256, ...payload } = manifest;
+    manifest.manifest_sha256 = catalogueDigest(payload);
+    assert.throws(() => projectBackroomCatalogue(source), /Duplicate identity/);
+  }
+});
+
+test("rejects skill dependency digests that bind no exact dependency bytes", () => {
+  // Each case is repinned with a recomputed manifest digest, so only the
+  // dependency list can refuse it.
+  for (const mutate of [
+    (skill) => { skill.dependency_digests = ["not-a-digest"]; },
+    (skill) => { skill.dependency_digests = [skill.dependency_digests[0], skill.dependency_digests[0]]; },
+    (skill) => { skill.dependency_digests = skill.dependency_digests[0]; },
+  ]) {
+    const source = nativeFixture();
+    const manifest = source.manifests[0];
+    mutate(manifest.skills[0]);
+    const { manifest_sha256, ...payload } = manifest;
+    manifest.manifest_sha256 = catalogueDigest(payload);
+    assert.throws(() => projectBackroomCatalogue(source), /dependency digests must be distinct/);
+  }
+  const automatic = nativeFixture(); automatic.manifests[0].automatic_runs = true;
+  const { manifest_sha256: stale, ...automaticBody } = automatic.manifests[0];
+  automatic.manifests[0].manifest_sha256 = catalogueDigest(automaticBody);
+  assert.throws(() => projectBackroomCatalogue(automatic), /Invalid source manifest profile/);
+  // A recomputed manifest digest does not make an off-profile manifest
+  // publishable: visibility and the definition/registry bindings are
+  // checked against the published profile, not just carried through.
+  for (const mutate of [
+    (m) => { m.visibility_default = "public"; },
+    (m) => { m.definition_sha256 = "not-a-digest"; },
+    (m) => { m.registry_room_sha256 = 123; },
+  ]) {
+    const offProfile = nativeFixture();
+    mutate(offProfile.manifests[0]);
+    const { manifest_sha256: _old, ...payload } = offProfile.manifests[0];
+    offProfile.manifests[0].manifest_sha256 = catalogueDigest(payload);
+    assert.throws(() => projectBackroomCatalogue(offProfile), /Invalid source manifest profile/);
+  }
 });
 
 test("CLI check fails when native source changed and never rewrites the retained public file", () => {
@@ -75,5 +156,24 @@ test("CLI refuses an output that is the source through a symlink or hard link", 
       assert.match(run.stderr, /different files/, name);
       assert.equal(readFileSync(input, "utf8"), original, name);
     }
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test("CLI check still runs when invoked through a symlinked script path", () => {
+  const directory = mkdtempSync(join(tmpdir(), "spawn-catalogue-projection-link-"));
+  try {
+    const source = nativeFixture(), input = join(directory, "source.json"), output = join(directory, "public.json");
+    const encoded = encodePublicBackroomCatalogue(source);
+    writeFileSync(input, JSON.stringify(source)); writeFileSync(output, encoded);
+    const command = fileURLToPath(new URL("./project-backroom-catalogue.mjs", import.meta.url));
+    const link = join(directory, "project-backroom-catalogue-link.mjs");
+    symlinkSync(command, link);
+    const run = () => spawnSync(process.execPath, [link, input, output, "--check"], { encoding: "utf8" });
+    const fresh = run();
+    assert.equal(fresh.status, 0);
+    assert.match(fresh.stdout, /Verified 111 public descriptors/);
+    source.registry_sha256 = "b".repeat(64); writeFileSync(input, JSON.stringify(source));
+    const stale = run(); assert.equal(stale.status, 1); assert.match(stale.stderr, /stale/);
+    assert.equal(readFileSync(output, "utf8"), encoded);
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });

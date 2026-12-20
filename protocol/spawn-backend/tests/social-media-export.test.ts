@@ -74,6 +74,7 @@ interface Fixture {
   movieTimescale?: number;
   /** Video tkhd track_ID; defaults to 1. */
   trackId?: number;
+  stss?: number[];
 }
 interface Audio {
   /** elst media_time in audio ticks: the encoder delay the edit skips. */
@@ -100,9 +101,10 @@ interface Audio {
   entry?: { type: string; description?: Buffer };
   /** Audio tkhd track_ID; defaults to 2. */
   trackId?: number;
+  flags?: number;
 }
 
-function mp4({ edit, ctts, audio, audioCtts, movieTimescale = TIMESCALE, trackId = 1 }: Fixture = {}): Uint8Array {
+function mp4({ edit, ctts, audio, audioCtts, movieTimescale = TIMESCALE, trackId = 1, stss }: Fixture = {}): Uint8Array {
   const duration = SAMPLES * SAMPLE_TICKS;
   // The video track's duration in movie ticks: 2 seconds.
   const videoDuration = (duration * movieTimescale) / TIMESCALE;
@@ -171,6 +173,7 @@ function mp4({ edit, ctts, audio, audioCtts, movieTimescale = TIMESCALE, trackId
     box("stts", u32(0, 1, SAMPLES, SAMPLE_TICKS)),
     box("stsz", u32(0, 0, SAMPLES), u32(...sizes)),
     ...composition,
+    ...(stss ? [box("stss", u32(0, stss.length), u32(...stss))] : []),
     box("stsc", u32(0, 1, 1, CHUNK_SAMPLES, 1)),
     box("stco", u32(0, chunks.length), u32(...chunks)),
   );
@@ -195,7 +198,7 @@ function mp4({ edit, ctts, audio, audioCtts, movieTimescale = TIMESCALE, trackId
         "trak",
         box(
           "tkhd",
-          u32(3 /* enabled, in movie */, 0, 0, audio.trackId ?? 2, 0, audio.trackDuration ?? segment),
+          u32(audio.flags ?? 3 /* enabled, in movie */, 0, 0, audio.trackId ?? 2, 0, audio.trackDuration ?? segment),
           u32(0, 0, 0, 0),
           u32(...MATRIX),
           u32(0, 0),
@@ -267,6 +270,12 @@ function refusal(bytes: Uint8Array, code: string, status: number): void {
 describe("MP4 edit-list measurement", () => {
   it("measures a track without an edit list", () => {
     expect(inspectGeneratedMediaBytes(mp4())).toEqual(MEASURED);
+  });
+
+  it("refuses a sync sample table naming no sample of the track", () => {
+    expect(inspectGeneratedMediaBytes(mp4({ stss: [1, SAMPLES] }))).toEqual(MEASURED);
+    for (const stss of [[], [0], [SAMPLES + 1], [2, 2], [3, 2]])
+      refusal(mp4({ stss }), "SOCIAL_MEDIA_INVALID", 422);
   });
 
   it("measures the unit-rate edit that starts at media time 0 and has no ctts box", () => {
@@ -688,6 +697,20 @@ describe("MP4 track identity", () => {
     );
     expect(
       inspectGeneratedMediaBytes(mp4({ edit: { mediaTime: 0 }, audio: { delay: AUDIO_PRIMING, trackId: 7 } })),
+    ).toEqual(MEASURED);
+  });
+
+  it("refuses a disabled audio track", () => {
+    for (const flags of [0, 2])
+      refusal(
+        mp4({ edit: { mediaTime: 0 }, audio: { delay: AUDIO_PRIMING, flags } }),
+        "SOCIAL_MEDIA_INVALID",
+        422,
+      );
+    expect(
+      inspectGeneratedMediaBytes(
+        mp4({ edit: { mediaTime: 0 }, audio: { delay: AUDIO_PRIMING, flags: 1 } }),
+      ),
     ).toEqual(MEASURED);
   });
 });

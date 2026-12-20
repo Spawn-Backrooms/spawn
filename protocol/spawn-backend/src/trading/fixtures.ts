@@ -11,7 +11,12 @@ import { copy } from "./paper";
 import { ceilRatio, decide, markedValue, openRiskDay } from "./policy";
 
 export const INDEX_FIXTURE_INSTRUMENT = SPYX_CANDIDATE.identity;
-export const FIXTURE_SCENARIOS = [
+// The scenario vocabulary is fixed fixture data: `as const` is compile-time
+// only, so freeze the array or one caller pushing/splicing through the
+// export rewrites the scenarios every later consumer iterates (a pushed
+// name has no entry in the scenario table below and crashes the fixture
+// builder; a spliced one silently drops a scenario).
+export const FIXTURE_SCENARIOS = Object.freeze([
   "buy",
   "allocate",
   "hold",
@@ -19,7 +24,7 @@ export const FIXTURE_SCENARIOS = [
   "unavailable",
   "stale-mark",
   "no-route",
-] as const;
+] as const);
 export type FixtureScenario = (typeof FIXTURE_SCENARIOS)[number];
 // Fixed historical local data. These are deliberately not current market observations or live admission evidence.
 const FRIDAY_OPEN = Date.parse("2026-10-30T13:30:00.000Z");
@@ -133,11 +138,21 @@ export function indexFixtureInput(
       quote,
       {
         ...quote,
+        // Its own amount context, not the first quote's: the spread alone
+        // shared the nested object, so writing through one quote's context
+        // silently rewrote the other quote's units too.
+        amount_context: copy(quote.amount_context),
         quote_id: quote.quote_id + "_observed",
         observed_at_ms:
           spec.at + state.strategy.definition.simulation_latency_ms,
         available_at_ms:
           spec.at + state.strategy.definition.simulation_latency_ms,
+        // Simulation latency may run to 60s, past the 10-second validity
+        // above: the observed copy must still be valid when it is
+        // observed, or the fixture command fails its own quote schema
+        // (available_at_ms <= valid_until_ms).
+        valid_until_ms:
+          spec.at + state.strategy.definition.simulation_latency_ms + 10_000,
       },
     ];
   }

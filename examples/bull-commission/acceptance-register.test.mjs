@@ -73,6 +73,13 @@ if(existsSync(location)){
   assert.equal(leg('base','robinhood','native_to_native').provider,'advertised');
   assert.equal(leg('robinhood','base','stable_to_native').provider,'advertised');
   assert.equal(leg('solana','base','native_to_stable').provider,'excluded');
+  // An excluded leg has no provider route: the absent arc/elysium NEAR pairs
+  // and non-stable NEAR asset paths must not still name NEAR Intents.
+  assert.equal(leg('near','arc','stable_to_stable').provider_route,'not_applicable');
+  assert.equal(leg('arc','near','stable_to_stable').provider_route,'not_applicable');
+  assert.equal(leg('base','near','native_to_native').provider_route,'not_applicable');
+  assert.equal(leg('near','base','stable_to_stable').provider_route,'near_intents');
+  assert.equal(leg('base','robinhood','native_to_native').provider_route,'relay');
   assert.ok(bridges.every(c=>c.disposition!=='accepted'&&c.reason));
  });
  test('filters retain exact stage contributor and peer target separately from commercial role',()=>{
@@ -143,6 +150,21 @@ assert.match(result.stderr,/duplicate filter/);
    const o=structuredClone(observation);
    assert.throws(()=>build(o,repin(o,blank)),/peer direction/,JSON.stringify(request));
   }
+ });
+ test('refuses an atlas room with no stages even when the stage total still matches',async ()=>{
+  const {createHash}=await import('node:crypto');
+  // The coverage schema requires stages.min(1) per room, and the atlas
+  // projection refuses an empty workflow, but the register only compared
+  // the stage total: moving one room's stages into another kept every
+  // count and still built contexts for a room with no workflow at all.
+  const repin=(o,a)=>{const b=bytes(a);
+   o.atlas.blob=createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');return b;};
+  const stageless=structuredClone(atlas);
+  const donor=stageless.rooms[0],host=stageless.rooms[1];
+  host.stages.push(...donor.stages.map((s,i)=>({...s,id:'moved-stage-'+i})));
+  donor.stages=[];
+  const o=structuredClone(observation);
+  assert.throws(()=>build(o,repin(o,stageless)),/room definition/);
  });
 test('does not attribute same-count altered role or peer contexts to the pinned atlas',()=>{
   const changedRole=structuredClone(atlas);changedRole.rooms[0].stages[0].contributor='human';

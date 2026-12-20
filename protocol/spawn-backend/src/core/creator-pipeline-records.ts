@@ -1,21 +1,16 @@
-import { assert, bytes, DomainError, hash, rows, type SqlLike } from "../common";
+import { assert, bytes, DomainError, hash, hasVisibleLabel, rows, type SqlLike } from "../common";
+import { assertNoDuplicateObjectKeys } from "./creator-media-capacity";
 
-export const CREATOR_RETENTION = {
+export const CREATOR_RETENTION = Object.freeze({
   activeRuns: 100,
   activeReviews: 100,
   activeProposals: 50,
   archiveBytes: 128 * 1024 * 1024,
   historyPage: 25,
   historyPageMax: 50,
-} as const;
+} as const);
 
-// Same blank-rendering set as providerDisplaySchema's hasVisibleContent:
-// trim() removes none of U+2800/U+200B/U+115F/U+0085, so a pipeline_id of
-// only those characters names no pipeline a reader can see.
-const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
-const hasVisibleContent = (value: string): boolean =>
-  value.replace(BLANK_RENDERING, "").trim().length > 0;
+const hasVisibleContent = hasVisibleLabel;
 
 type Scope = { owner_id: string; project_id: string };
 type RecordRow = { body: string; body_hash: string };
@@ -76,6 +71,10 @@ function validateRunRecord(
   snapshot: Record<string, unknown>,
   id: string,
   room: string,
+  // The scheduling asserts below are fresh-write admission for put().
+  // archive() moves a retained body and deletes its continuation row, so it
+  // checks shape only and a legacy settled body stays archivable verbatim.
+  freshWrite = true,
 ): { pipeline_id: string; automation?: { next_attempt_at?: number | null } } {
   const candidate = snapshot.run;
   assert(
@@ -118,7 +117,13 @@ function validateRunRecord(
     next === undefined ||
       next === null ||
       // The schema requires a positive integer (.positive()): 0 is not a valid next attempt.
-      (typeof next === "number" && Number.isSafeInteger(next) && next > 0),
+      // Past the ECMAScript Date range (8.64e15) a timestamp can never be
+      // reached by the continuation clock, which caps now at that bound, so
+      // scheduling it would park the run on a due time that never arrives.
+      (typeof next === "number" &&
+        Number.isSafeInteger(next) &&
+        next > 0 &&
+        next <= 8.64e15),
     "CREATOR_RECORD_INVALID",
     422,
   );
@@ -127,31 +132,32 @@ function validateRunRecord(
   // here -- read() and the continuation repair preserve them while
   // removing the due row. A pending cancellation's retry stays schedulable.
   assert(
-    !(
-      (run.state === "completed" ||
-        run.state === "failed" ||
-        run.state === "cancelled") &&
-      run.cancellation_pending !== true &&
-      typeof next === "number"
-    ),
+    !freshWrite ||
+      !(
+        (run.state === "completed" ||
+          run.state === "failed" ||
+          run.state === "cancelled") &&
+        run.cancellation_pending !== true &&
+        typeof next === "number"
+      ),
     "CREATOR_RECORD_INVALID",
     422,
   );
-// Fresh write admission: only "ready" automation carries a next
-  // attempt. The continuation writer stores blocked_authority,
-  // blocked_review and outcome_unknown with next_attempt_at null and
-  // deletes the schedule row, and "finished" is the settled default;
-  // put() below schedules purely from the timestamp, so admitting one
-  // of those states with a timestamp would resurrect due work the
-  // automation state says must not run. Retained bodies stay readable.
+  // Fresh write admission: only "ready" automation carries a next
+  // attempt. waiting_browser waits on the user's browser, the
+  // continuation writer stores blocked_authority, blocked_review and
+  // outcome_unknown with next_attempt_at null and deletes the schedule
+  // row, and "finished" is the settled default; put() below schedules
+  // purely from the timestamp, so admitting any non-ready state with a
+  // timestamp would schedule due work the automation state says must not
+  // run. Retained bodies stay readable.
   assert(
-    !(
-      typeof next === "number" &&
-      (run.automation?.state === "blocked_authority" ||
-        run.automation?.state === "blocked_review" ||
-        run.automation?.state === "outcome_unknown" ||
-        run.automation?.state === "finished")
-    ),
+    !freshWrite ||
+      !(
+        typeof next === "number" &&
+        run.automation?.state !== undefined &&
+        run.automation.state !== "ready"
+      ),
     "CREATOR_RECORD_INVALID",
     422,
   );
@@ -159,6 +165,26 @@ function validateRunRecord(
     pipeline_id: string;
     automation?: { next_attempt_at?: number | null };
   };
+}
+
+// A review body is the creatorReview itself, so review_id/room_id sit at
+// the top level (pruneReviews already reads $.expires_at from there). When
+// present they must name the storage slot: otherwise two slots can carry
+// one review_id, and a review for another room is read and pruned as this
+// room's. Absent fields stay accepted, as with a legacy run_id.
+function validateReviewIdentity(
+  snapshot: Record<string, unknown>,
+  room: string,
+  id: string,
+  code: string,
+  status: number,
+) {
+  assert(
+    (snapshot.review_id === undefined || snapshot.review_id === id) &&
+      (snapshot.room_id === undefined || snapshot.room_id === room),
+    code,
+    status,
+  );
 }
 
 export class CreatorPipelineRecords {
@@ -292,6 +318,14 @@ export class CreatorPipelineRecords {
       throw new DomainError("CREATOR_RECORD_CORRUPT", 500);
     }
     assert(hash(value) === row.body_hash, "CREATOR_RECORD_CORRUPT", 500);
+    if (kind === "review")
+      validateReviewIdentity(
+        value as Record<string, unknown>,
+        room,
+        id,
+        "CREATOR_RECORD_CORRUPT",
+        500,
+      );
     return value;
   }
 
@@ -316,6 +350,8 @@ export class CreatorPipelineRecords {
     // the continuation reader already fails closed on those.
     const { body, snapshot, bodyHash } = serializeRecord(value, kind === "run");
     const runRecord = kind === "run" ? validateRunRecord(snapshot, id, room) : undefined;
+    if (kind === "review")
+      validateReviewIdentity(snapshot, room, id, "CREATOR_RECORD_INVALID", 422);
     this.assertSlot(kind, room, id);
     if (runRecord) {
       const indexed = rows<{ owner: string; project: string; room: string; pipeline: string }>(
@@ -488,24 +524,63 @@ export class CreatorPipelineRecords {
       "CREATOR_RETENTION_INVALID",
       422,
     );
-    assert(
-      !rows(
-        this.sql,
-        "SELECT 1 FROM creator_records WHERE kind='review' AND owner=? AND project=? AND room=? AND NOT json_valid(body) LIMIT 1",
-        this.scope.owner_id,
-        this.scope.project_id,
-        room,
-      ).length,
-      "CREATOR_RECORD_CORRUPT",
-      500,
-    );
-    this.sql.exec(
-      "DELETE FROM creator_records WHERE kind='review' AND owner=? AND project=? AND room=? AND json_valid(body) AND json_extract(body,'$.expires_at')<=?",
+    // Deletion is the one path that must not trust a stored body blindly:
+    // read() refuses a body that is not a JSON object hashing to its
+    // body_hash, so a valid-JSON body edited after storage (or one whose
+    // expires_at is not the positive integer the review schema requires)
+    // must fail closed here too, instead of being silently deleted when
+    // the edited expiry has passed or silently retained forever when
+    // json_extract compares a text/missing expiry against now.
+    const expired: string[] = [];
+    for (const row of rows<RecordRow & { id: string }>(
+      this.sql,
+      "SELECT id,body,body_hash FROM creator_records WHERE kind='review' AND owner=? AND project=? AND room=?",
       this.scope.owner_id,
       this.scope.project_id,
       room,
-      now,
-    );
+    )) {
+      let value: unknown;
+      try {
+        value = JSON.parse(row.body);
+      } catch {
+        throw new DomainError("CREATOR_RECORD_CORRUPT", 500);
+      }
+      assert(
+        value !== null && typeof value === "object" && !Array.isArray(value),
+        "CREATOR_RECORD_CORRUPT",
+        500,
+      );
+      assert(hash(value) === row.body_hash, "CREATOR_RECORD_CORRUPT", 500);
+      assertNoDuplicateObjectKeys(row.body, "CREATOR_RECORD_CORRUPT");
+      validateReviewIdentity(
+        value as Record<string, unknown>,
+        room,
+        row.id,
+        "CREATOR_RECORD_CORRUPT",
+        500,
+      );
+      const expires = (value as { expires_at?: unknown }).expires_at;
+      assert(
+        typeof expires === "number" && Number.isInteger(expires) && expires > 0,
+        "CREATOR_RECORD_CORRUPT",
+        500,
+      );
+      if (expires <= now) expired.push(row.id);
+    }
+    // Delete by the verified ids, never by re-parsing the body in SQL:
+    // JSON.parse keeps the last duplicate key while SQLite json_extract
+    // returns the first, so a body edited to prepend a past expires_at
+    // (same parsed value, same body_hash) would otherwise be deleted
+    // even though the verified expiry is still in the future.
+    for (const id of expired) {
+      this.sql.exec(
+        "DELETE FROM creator_records WHERE kind='review' AND id=? AND owner=? AND project=? AND room=?",
+        id,
+        this.scope.owner_id,
+        this.scope.project_id,
+        room,
+      );
+    }
   }
 
   archive(
@@ -541,9 +616,9 @@ export class CreatorPipelineRecords {
     // archive row that read() would later return as if it had been stored.
     // Runs already prove existence through the run-index check above; this
     // covers proposal and planning_goal, which have no index.
-    const live = rows<{ id: string }>(
+    const live = rows<{ id: string; body_hash: string }>(
       this.sql,
-      "SELECT id FROM creator_records WHERE kind=? AND id=? AND owner=? AND project=? AND room=?",
+      "SELECT id,body_hash FROM creator_records WHERE kind=? AND id=? AND owner=? AND project=? AND room=?",
       kind,
       id,
       this.scope.owner_id,
@@ -552,16 +627,30 @@ export class CreatorPipelineRecords {
     )[0];
     assert(live, "NOT_FOUND", 404);
     const { body, snapshot, bodyHash } = serializeRecord(value, kind === "run");
-    // Same guard as put(): an archived run body must remain a valid run record
-    // matching both its storage id and its indexed pipeline.
+    // Shape guard as in put(), minus fresh-write scheduling admission: an
+    // archived run body must remain a valid run record matching both its
+    // storage id and its indexed pipeline, but a retained legacy body is
+    // archived verbatim and its continuation row is deleted below.
     if (kind === "run") {
-      const runRecord = validateRunRecord(snapshot, id, room);
+      const runRecord = validateRunRecord(snapshot, id, room, false);
       assert(
         runRecord.pipeline_id === indexedPipeline,
         "CREATOR_RECORD_SCOPE_CONFLICT",
         409,
       );
     }
+    // Archive moves the stored record, so the body it writes must be that
+    // record's body: a different one (a stale snapshot taken before a newer
+    // put(), or a body never stored under this slot) would delete the live
+    // row and leave read() returning a history that was never stored,
+    // destroying the newer stored body with it. The canonical hash makes
+    // the comparison semantic, so key order and number spelling in the
+    // caller's copy do not matter.
+    assert(
+      bodyHash === live.body_hash,
+      "CREATOR_RECORD_CHANGED",
+      409,
+    );
     assert(
       Number.isSafeInteger(retainedEvidenceBytes) && retainedEvidenceBytes >= 0,
       "CREATOR_ARCHIVE_CAPACITY",

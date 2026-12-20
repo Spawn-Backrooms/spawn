@@ -88,4 +88,17 @@ describe("SocialJournal stored review rows", () => {
       "SOCIAL_REVIEW_NOT_FOUND",
     );
   });
+
+  it("refuses a twice-spelled approved flag instead of collapsing last-wins", () => {
+    const { sql, journal: j } = journal();
+    j.create(review);
+    const body = JSON.stringify(review).replace(
+      '"approved":false',
+      '"approved":false,"appr\\u006fved":true',
+    );
+    sql.exec("UPDATE social_publish_reviews SET body=? WHERE id=?", body, review.id);
+    integrityFailure(() => j.get(SCOPE, review.id));
+    integrityFailure(() => j.approve(SCOPE, review.id, review.request_hash));
+    integrityFailure(() => j.link(SCOPE, review.id, "post-1"));
+  });
 });

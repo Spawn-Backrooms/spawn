@@ -95,25 +95,58 @@ async function digest(bytes: Uint8Array): Promise<string> {
 // visible base stays accepted and stored unchanged either way. Spacing
 // marks (Mc) are not stripped.
 const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Cf}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
-const BLANK_RENDERING_FRESH = /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\p{White_Space}\p{Cc}\p{Cf}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+// Private-use (Co) and noncharacter code points have no assigned glyph,
+// so a fresh key_ref/version/etag made only of them names nothing either;
+// like lone marks they are refused at the fresh-write boundary only, and
+// retained v1 locators keep the legacy strip set above.
+const BLANK_RENDERING_FRESH = /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\p{White_Space}\p{Cc}\p{Cf}\p{Co}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 function visibleText(x: unknown, fresh: boolean): x is string {
   return typeof x === 'string' && x.replace(fresh ? BLANK_RENDERING_FRESH : BLANK_RENDERING, '').length > 0;
+}
+function hasHostileObjectLocator(retained: unknown): boolean {
+  try {
+    if (!isPlainObject(retained)) return false;
+    const objDesc = Object.getOwnPropertyDescriptor(retained, 'object');
+    if (!objDesc) return false;
+    if (!objDesc.enumerable || !('value' in objDesc)) return true;
+    const loc = objDesc.value;
+    if (!isPlainObject(loc)) return false;
+    const own = Reflect.ownKeys(loc);
+    if (own.length !== Object.keys(loc).length) return true;
+    for (const k of own) {
+      const d = Object.getOwnPropertyDescriptor(loc, k);
+      if (!d?.enumerable || !('value' in d)) return true;
+    }
+    return false;
+  } catch {
+    return true;
+  }
 }
 function validKeyRef(x: unknown, fresh: boolean): x is string {
   return visibleText(x, fresh) && x.length <= 512;
 }
 function validObjectLocator(x: unknown, expectedKey: string, fresh: boolean): x is EncryptedMemoryRecord['object'] {
-  if (!isPlainObject(x)) return false;
-  const own = Object.keys(x);
-  return (
-    own.length === 3 &&
-    Object.hasOwn(x, 'key') &&
-    Object.hasOwn(x, 'version') &&
-    Object.hasOwn(x, 'etag') &&
-    x.key === expectedKey &&
-    visibleText(x.version, fresh) &&
-    visibleText(x.etag, fresh)
-  );
+  try {
+    if (!isPlainObject(x)) return false;
+    if (Reflect.ownKeys(x).length !== 3) return false;
+    const keyDesc = Object.getOwnPropertyDescriptor(x, 'key');
+    const verDesc = Object.getOwnPropertyDescriptor(x, 'version');
+    const etagDesc = Object.getOwnPropertyDescriptor(x, 'etag');
+    if (
+      !keyDesc?.enumerable || !('value' in keyDesc) ||
+      !verDesc?.enumerable || !('value' in verDesc) ||
+      !etagDesc?.enumerable || !('value' in etagDesc)
+    ) {
+      return false;
+    }
+    return (
+      keyDesc.value === expectedKey &&
+      visibleText(verDesc.value, fresh) &&
+      visibleText(etagDesc.value, fresh)
+    );
+  } catch {
+    return false;
+  }
 }
 function requireAesKey(key: unknown, usage: 'encrypt' | 'decrypt'): asserts key is CryptoKey {
   requireCondition(
@@ -183,6 +216,7 @@ export class EncryptedRoomMemory<T> {
   }
 
   async read(actorId: string, input: MemoryScope, retained: EncryptedMemoryRecord): Promise<T> {
+    requireCondition(!hasHostileObjectLocator(retained), 'PRIVATE_ROOM_MEMORY_OBJECT_CHANGED');
     let expected: MemoryScope, record: EncryptedMemoryRecord;
     try { expected = structuredClone(input); record = structuredClone(retained); } catch { throw new Error('PRIVATE_ROOM_MEMORY_SCOPE_CHANGED'); }
     requireCondition(

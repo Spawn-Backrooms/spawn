@@ -66,7 +66,10 @@ function parsePortableAgentDefinition(value: unknown, fresh: boolean): PortableA
   requireImport(fields(value,['schemaVersion','name','systemInstructions','backstory']) && value.schemaVersion === AGENT_DEFINITION_VERSION);
   requireImport(boundedText(value.name,400,false) && value.name === value.name.trim() && Array.from(value.name).length <= 100 && boundedText(value.systemInstructions,8192,false) && boundedText(value.backstory,8192,true));
   if (fresh) requireImport([value.name, value.systemInstructions].every(text =>
-    text.replace(BLANK_RENDERING, '').replace(/[\p{Mn}\p{Me}]/gu, '').length > 0));
+    // Private-use (Co) and noncharacter code points have no assigned
+    // glyph, so fresh text made only of them names nothing either;
+    // retained decoding keeps the prior rule for old signed bytes.
+    text.replace(BLANK_RENDERING, '').replace(/[\p{Mn}\p{Me}\p{Co}\p{Noncharacter_Code_Point}]/gu, '').length > 0));
   return { schemaVersion: AGENT_DEFINITION_VERSION,name:value.name,systemInstructions:value.systemInstructions,backstory:value.backstory };
 }
 /** Fresh portable input; retained decoding below preserves old signed bytes. */

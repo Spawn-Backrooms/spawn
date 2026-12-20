@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { verifyMessage } from "ethers/hash";
-import { assert, DomainError, hash, rows, type SqlLike } from "../common";
+import { assert, DomainError, hash, hasVisibleLabel, rows, type SqlLike, parseStoredJson } from "../common";
 import { idSchema } from "./contracts";
 import { bullHireChains } from "./bull-hire";
 import type { BullFundedTerms } from "./bull-funded-order";
@@ -45,8 +45,6 @@ const previewSchema = z.object({
 // human would sign a blank message for a blank deliverable. Enforced only
 // when a new pin is claimed in create(), so an exact replay of a pin stored
 // before this rule still returns its original summary instead of stranding.
-const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
-const hasVisibleText = (value: string) => value.replace(BLANK_RENDERING, "").trim().length > 0;
 const nativeSchema = z.object({
   ownerId: idSchema, projectId: idSchema, epoch: z.number().int().nonnegative().safe(), approval: previewSchema,
 }).strict();
@@ -168,7 +166,7 @@ export class CircleHumanBullOrderConsent<Subject> {
     const raw = rows<Row>(this.sql, "SELECT * FROM bull_circle_order_consents_v1 WHERE operation_key=?", key)[0];
     if (!raw) return null;
     try {
-      const row = rowSchema.parse(raw), pin = pinSchema.parse(JSON.parse(row.pin));
+      const row = rowSchema.parse(raw), pin = pinSchema.parse(parseStoredJson(row.pin));
       if (row.operation_key !== key || operationKey(pin.ownerId, pin.projectId, pin.input) !== key || hash(pin) !== row.request_id) throw Error();
       binding(pin, pin.input, pin.enrollment);
       const hasChallenge = !["reserved", "awaiting_provider"].includes(row.state);
@@ -176,7 +174,7 @@ export class CircleHumanBullOrderConsent<Subject> {
       if ((row.challenge_id !== null) !== hasChallenge || (row.signature !== null) !== hasSignature ||
         (row.receipt !== null) !== (row.state === "approved")) throw Error();
       if (row.signature !== null) verifySignature(pin, row.signature);
-      const receipt = row.receipt === null ? null : verifiedReceipt(pin, JSON.parse(row.receipt));
+      const receipt = row.receipt === null ? null : verifiedReceipt(pin, parseStoredJson(row.receipt));
       return { row, pin, receipt };
     } catch { throw new DomainError(prefix + "CORRUPT", 500); }
   }
@@ -287,7 +285,7 @@ export class CircleHumanBullOrderConsent<Subject> {
         if (!saved) {
           check(
             [initial.approval.message, initial.approval.deliverable, ...initial.approval.acceptance_criteria]
-              .every(hasVisibleText),
+              .every(hasVisibleLabel),
             "NATIVE_BINDING_MISMATCH",
           );
           const pin: Pin = { ...initial, schema: "spawn.bull-circle-order-consent.v1", input, enrollment: e, traceId: crypto.randomUUID() };

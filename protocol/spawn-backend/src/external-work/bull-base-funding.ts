@@ -177,6 +177,10 @@ async function finalizedReceiptAt(tx: string, rpc: BullBaseRpc, target: string) 
     ]),
   );
   if (block.hash !== receipt.blockHash) return null;
+  // A receipt at the finalized height in a different block is not in the
+  // finalized canonical chain, however consistent the fork receipt looks.
+  if (block.number === finalized.number && block.hash !== finalized.hash)
+    return null;
   requireMatch(
     block.number === receipt.blockNumber &&
       receipt.blockNumber <= BigInt(Number.MAX_SAFE_INTEGER) &&
@@ -324,6 +328,9 @@ async function verifyFunding(
     requireMatch(
       head.number >= finalized.number &&
         head.timestamp >= finalized.timestamp &&
+        (head.number !== finalized.number ||
+          (head.hash === finalized.hash &&
+            head.timestamp === finalized.timestamp)) &&
         head.timestamp < BigInt(terms.expires_at_seconds) &&
         Date.now() < terms.expires_at_seconds * 1000,
     );

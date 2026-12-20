@@ -1,19 +1,9 @@
 import { z } from "zod";
+import { hasVisibleLabel as hasVisibleText } from "./visibleText";
 import { context, role } from "./roomSchemas";
 import { modelRecommendationSchema } from "../features/models/modelCatalogue";
 
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/);
-// Default-ignorable format characters (U+200B, U+2060, U+FEFF, joiners on
-// their own, variation selectors) and the blank fillers outside that
-// property (U+2800, U+115F/U+1160/U+3164/U+FFA0) survive trim(), so text
-// made only of them passes a trim-based blank check while displaying as
-// nothing. Strip them from a validation copy only, so joiners inside
-// visible text keep working. Same rule affiliateExecutionSchemas and
-// memeLookSchemas apply.
-const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
-const hasVisibleText = (value: string) =>
-  value.replace(BLANK_RENDERING, "").trim().length > 0;
 const revision = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 export const characterAmount = z.string().regex(/^(0|[1-9][0-9]{0,17})$/);
 const POSITIVE_AMOUNT_PATTERN = /^[1-9][0-9]{0,17}$/;
@@ -705,7 +695,22 @@ export const characterWorkflow = z
     created_at: z.string().refine(hasVisibleText, "Text must contain visible characters"),
     updated_at: z.string().refine(hasVisibleText, "Text must contain visible characters"),
   })
-  .strict();
+  .strict()
+  .refine(
+    (value) => {
+      const created = Date.parse(value.created_at);
+      const updated = Date.parse(value.updated_at);
+      return (
+        !Number.isFinite(created) ||
+        !Number.isFinite(updated) ||
+        updated >= created
+      );
+    },
+    {
+      message: "updated_at must not precede created_at",
+      path: ["updated_at"],
+    },
+  );
 export const characterJob = z
   .object({
     job_id: id,
@@ -830,6 +835,17 @@ export const characterStatus = z
     {
       path: ["job", "state"],
       message: "character workflow and job must not end opposite ways",
+    },
+  )
+  // A succeeded workflow is only readable beside a completed job; an
+  // unfinished job next to it is a torn status, not a finished character.
+  .refine(
+    (value) =>
+      value.workflow.state !== "succeeded" ||
+      value.job?.state === "completed",
+    {
+      path: ["job", "state"],
+      message: "succeeded character workflow requires a completed job",
     },
   );
 export const characterReview = z

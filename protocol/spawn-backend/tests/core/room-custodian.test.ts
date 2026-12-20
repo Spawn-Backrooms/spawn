@@ -257,6 +257,19 @@ describe("Custodian grounding", () => {
       }),
     ).toThrow();
   });
+  it("cites each receipt once when a snapshot repeats a portfolio entry", () => {
+    publish();
+    const [item] = read();
+    const view = custodianView(
+      id,
+      { ...snapshot, portfolio: [item, item] },
+      { question: "What is the cost?" },
+    );
+    const hashes = view.draft_estimate?.receipt_hashes ?? [];
+    expect(hashes).toHaveLength(5);
+    expect(new Set(hashes).size).toBe(hashes.length);
+    expect(view.citations.receipt_hashes).toEqual(hashes);
+  });
   it("rejects substituted room, proof, authority and private output fields", async () => {
     for (const changes of [
       { room_id: "room_other" },
@@ -282,6 +295,30 @@ describe("Custodian grounding", () => {
       await expect(custodianQuestion(request)).rejects.toThrow("INVALID_BODY");
     }
   });
+it("refuses duplicate members, a BOM and lone surrogates in the question body", async () => {
+  for (const body of [
+    '{"question":"first","question":"second"}',
+    '{"question":"first","questio\\u006e":"second"}',
+    '\ufeff{"question":"price"}',
+    '{"question":"\\ud800"}',
+  ]) {
+    const request = new Request("https://localhost/", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+    });
+    await expect(custodianQuestion(request)).rejects.toMatchObject({
+      code: "INVALID_JSON",
+      status: 422,
+    });
+  }
+  const request = new Request("https://localhost/", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: '{"question":"price"}',
+  });
+  await expect(custodianQuestion(request)).resolves.toEqual({ question: "price" });
+});
   it("discards a valid portfolio when room publication is withdrawn during the Workspace read", async () => {
     publish();
     const principal = { ...seller, wallet_public_key: "1".repeat(32) };

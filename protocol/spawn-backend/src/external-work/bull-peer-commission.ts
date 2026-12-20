@@ -1,7 +1,7 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { z } from "zod";
-import { assert, DomainError, hash, rows, type SqlLike } from "../common";
+import { assert, DomainError, hash, rows, type SqlLike, parseStoredJson } from "../common";
 import { inspectGeneratedMediaBytes } from "../social/media-export";
 import { inputReferenceSchema } from "../commissioning/contracts";
 import type { BullFundedTerms, BullOrder } from "./bull-funded-order";
@@ -45,7 +45,11 @@ function copyChunk(target: Uint8Array, offset: number, value: unknown): number {
   try {
     if (typedArrayTag.call(value) !== "Uint8Array") throw TypeError();
     const length = typedArrayLength.call(value) as number;
-    if (length <= 0 || length > target.byteLength - offset) throw RangeError();
+    // An empty chunk is delivery chunking, not different bytes: the exact
+    // total length, chunk-count cap, deadline and hash/media checks below
+    // still bound the stream, so an occasional empty chunk around the
+    // exact approved bytes must not refuse the artifact.
+    if (length < 0 || length > target.byteLength - offset) throw RangeError();
     typedArraySet.call(target, value as Uint8Array, offset);
     return length;
   } catch {
@@ -356,7 +360,7 @@ export class BullPeerCommissions {
 
   private decodeRequest(body: string): PeerCommissionRequest {
     try {
-      return peerCommissionRequest.parse(JSON.parse(body));
+      return peerCommissionRequest.parse(parseStoredJson(body));
     } catch {
       throw new DomainError("BULL_PEER_REQUEST_CORRUPT", 500);
     }
@@ -365,7 +369,7 @@ export class BullPeerCommissions {
   private decodeReceipt(body: string, link: Pick<Link, "child" | "digest">): PeerOutcome {
     let parsed: unknown;
     try {
-      parsed = JSON.parse(body);
+      parsed = parseStoredJson(body);
     } catch {
       throw new DomainError("BULL_PEER_RECEIPT_CORRUPT", 500);
     }

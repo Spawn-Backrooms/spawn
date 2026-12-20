@@ -259,10 +259,24 @@ export async function prepareModelRequest(binding: NativeWorkBinding, bindingHas
   try {
     for (const message of snapshotMessages) {
       if (message.role !== 'system') continue;
-      for (const removed of message.toolsRemoved ?? []) currentTools.delete(removed.name);
+      // A malformed removal must not silently keep the tool it meant to
+      // take off the wire: a non-array list, or an entry without a valid
+      // tool name, deleted nothing and the tool stayed offered.
+      const rawRemoved = readOptionalOwnData(message, 'toolsRemoved', 'NATIVE_TOOL_PARAMETERS_INVALID');
+      if (rawRemoved !== undefined) {
+        for (const removed of readDenseParts(rawRemoved, 'NATIVE_TOOL_PARAMETERS_INVALID')) {
+          requireCondition(removed !== null && typeof removed === 'object' && !Array.isArray(removed),
+            'NATIVE_TOOL_PARAMETERS_INVALID');
+          const name = readOwnData(removed, 'name', 'NATIVE_TOOL_NAME_INVALID');
+          requireCondition(typeof name === 'string' && TOOL_NAME_PATTERN.test(name),
+            'NATIVE_TOOL_NAME_INVALID');
+          currentTools.delete(name);
+        }
+      }
       for (const tool of message.toolsAdded ?? []) currentTools.set(tool.name, tool);
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && /^NATIVE_[A-Z_]+$/.test(error.message)) throw error;
     throw new Error('NATIVE_TOOL_PARAMETERS_INVALID');
   }
   // Only the sections that survive replay reach the prompt (a later message
@@ -421,14 +435,45 @@ export async function prepareModelRequest(binding: NativeWorkBinding, bindingHas
   requireCondition(messages.some(message =>
     (message as { role?: unknown }).role !== 'system'), 'NATIVE_MESSAGE_ROLE_NOT_QUALIFIED');
   const tools = Array.from(currentTools, ([name, tool]) => {
-    requireCondition(tool !== null && typeof tool === 'object' && !Array.isArray(tool), 'NATIVE_TOOL_PARAMETERS_INVALID');
     requireCondition(typeof name === 'string' && TOOL_NAME_PATTERN.test(name), 'NATIVE_TOOL_NAME_INVALID');
-    const { description, parameters } = tool;
-    requireCondition(typeof description === 'string' &&
-      parameters !== null && typeof parameters === 'object' && !Array.isArray(parameters),
-    'NATIVE_TOOL_PARAMETERS_INVALID');
-    budget.charge(name.length + description.length + 64);
-    return { type: 'function', function: { name, description, parameters } };
+    // The retained declaration is caller-supplied like the model and options
+    // above: a throwing description/parameters getter (or a revoked Proxy)
+    // must fail as invalid parameters, not escape raw for the provider to
+    // reclassify as NATIVE_PROVIDER_FAILED. Canonicalize the parameters
+    // here, once, and charge the encoded schema against the wire budget as
+    // each tool is read: charging only name and description let every
+    // retained schema expand into the wire text before the byte check saw
+    // any of them.
+    let description: string;
+    let canonicalParameters: string;
+    try {
+      requireCondition(tool !== null && typeof tool === 'object' && !Array.isArray(tool),
+        'NATIVE_TOOL_PARAMETERS_INVALID');
+      const declared = tool as { description?: unknown; parameters?: unknown };
+      const declaredDescription = declared.description;
+      const declaredParameters = declared.parameters;
+      requireCondition(typeof declaredDescription === 'string' &&
+        declaredParameters !== null && typeof declaredParameters === 'object' &&
+        !Array.isArray(declaredParameters),
+      'NATIVE_TOOL_PARAMETERS_INVALID');
+      description = declaredDescription;
+      canonicalParameters = canonicalJson(declaredParameters);
+    } catch (error) {
+      // canonicalJson's own NATIVE_JSON_* refusals (NaN, an accessor, a
+      // cycle in the schema) keep their pinned codes; only a hostile read
+      // of the declaration itself maps to invalid parameters.
+      if (error instanceof Error && /^NATIVE_JSON_[A-Z_]+$/.test(error.message)) throw error;
+      throw new Error('NATIVE_TOOL_PARAMETERS_INVALID');
+    }
+    // Charge UTF-8 wire bytes, not UTF-16 units: canonicalJson keeps
+    // multibyte characters unescaped, so a schema padded with "é" costs
+    // twice its .length on the wire and charging units would let later
+    // declarations be read before the budget trips.
+    const encoder = new TextEncoder();
+    budget.charge(encoder.encode(name).byteLength + encoder.encode(description).byteLength +
+      encoder.encode(canonicalParameters).byteLength + 64);
+    return { type: 'function',
+      function: { name, description, parameters: JSON.parse(canonicalParameters) as unknown } };
   });
   const wireText = canonicalJson({ model: modelId, messages,
     max_tokens: Math.min(binding.max_output_tokens, (maxTokens as number | undefined) ?? binding.max_output_tokens),
@@ -515,6 +560,11 @@ export function assistantFromResponse(rawText: string, model: Model<Api>, httpSt
     ['prompt_tokens', 'completion_tokens'].every(key =>
       Number.isSafeInteger(raw.usage[key]) && raw.usage[key] >= 0) &&
     Number.isSafeInteger(raw.usage.prompt_tokens + raw.usage.completion_tokens) &&
+    // Every funded call prompts with a non-system turn (prepareModelRequest
+    // refuses a system-only context), so a usage claiming the prompt cost
+    // zero tokens is false accounting evidence, the mirror of the
+    // zero-completion-token refusal below.
+    raw.usage.prompt_tokens > 0 &&
     // The recorded usage is accounting evidence: a total the provider states
     // must be the sum it claims to total, not a second, disagreeing figure
     // silently dropped in favour of the computed one.

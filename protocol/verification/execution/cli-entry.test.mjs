@@ -118,3 +118,24 @@ test('preloading a CLI module itself does not suppress its intended invocation',
     }
   }
 });
+
+// URL schemes are case-insensitive and Node accepts --entry-url with an
+// uppercase FILE: scheme, keeping argv[1] as typed. A preloaded module
+// (import.meta.main === false) whose entry check only recognised lowercase
+// file: compared the FILE: URL as a relative path, matched nothing, and
+// exited 0 without a verdict, guest input or usage error.
+test('preloading a CLI module does not suppress an uppercase FILE: entry URL', () => {
+  for (const [script, args] of cases) {
+    const direct = run(script, args);
+    const url = pathToFileURL(join(here, script)).href;
+    const upper = 'FILE://' + url.slice('file://'.length);
+    const result = spawnSync(process.execPath,
+      ['--import', join(here, script), '--entry-url', upper, ...args], { cwd: here });
+    assert.equal(result.status, direct.status, `${script} via FILE: entry: ${result.stderr}`);
+    assert.deepEqual(result.stdout, direct.stdout, `${script} via FILE: entry`);
+    if (direct.stderr.length) {
+      assert.equal(result.stderr.toString().split(direct.stderr.toString()).length - 1, 1,
+        `${script} via FILE: entry: ${result.stderr}`);
+    }
+  }
+});

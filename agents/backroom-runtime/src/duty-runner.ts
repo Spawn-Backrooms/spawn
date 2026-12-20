@@ -4,6 +4,7 @@ import {
   DUTY_RECEIPT_VERSION,
   dutyHumanSubmissionSchema,
   DutyRuntimeError,
+  hasVisibleDutyText,
   type BackroomArchetype,
   type BackroomDutyReceipt,
   type BackroomManifest,
@@ -34,31 +35,80 @@ function isWellFormedUtf16(text: string): boolean {
   return true;
 }
 
-function canonicalJson(value: unknown, depth = 0): string {
-  if (depth > 32) {
-    throw new DutyRuntimeError('DUTY_JSON_DEPTH_EXCEEDED', 422);
+// The budget bounds the encoded output, so charge a string at its JSON
+// escaped length, not its raw length: a control character encodes as six
+// characters (\u0000), so charging raw length let an escaped payload
+// materialize roughly six times the budget. Count without materializing
+// the escaped form first. Same accounting as contracts.ts canonicalJson.
+function jsonStringLength(value: string): number {
+  let length = 2; // the surrounding quotes
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code === 0x22 || code === 0x5c || code === 0x08 || code === 0x09 ||
+        code === 0x0a || code === 0x0c || code === 0x0d) length += 2;
+    else if (code < 0x20) length += 6;
+    else if (code >= 0xd800 && code <= 0xdbff) {
+      const next = value.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) { length += 2; i++; }
+      else length += 6; // a lone surrogate encodes as \udXXX
+    } else if (code >= 0xdc00 && code <= 0xdfff) length += 6;
+    else length += 1;
   }
-  if (value === null || typeof value === 'string' || typeof value === 'boolean') {
-    return JSON.stringify(value);
-  }
-  if (typeof value === 'number') {
-    if (!Number.isFinite(value)) {
-      throw new DutyRuntimeError('DUTY_JSON_NUMBER_INVALID', 422);
+  return length;
+}
+
+function canonicalJson(value: unknown): string {
+  // Depth alone does not bound expansion: a shared-object DAG (the same
+  // child referenced from both keys, ~17 levels deep) or an array
+  // repeating one long string expands to millions of output characters
+  // from a tiny in-memory graph, and the receipt digest then encodes the
+  // whole expansion. Charge every visited node plus every string/key
+  // character against one budget well above the largest legitimate input
+  // (a published manifest canonicalizes to under 4k characters) and fail
+  // closed before materializing the expansion, like the sibling
+  // canonical encoders in contracts.ts and monid-http-adapter.ts.
+  let budget = 1_000_000;
+  const charge = (units: number): void => {
+    budget -= units;
+    if (budget < 0) {
+      throw new DutyRuntimeError('DUTY_JSON_TOO_LARGE', 422);
     }
-    return JSON.stringify(value);
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map((item) => canonicalJson(item, depth + 1)).join(',')}]`;
-  }
-  if (typeof value === 'object') {
-    const entries = Object.entries(value as Record<string, unknown>)
-      .filter(([, entryValue]) => entryValue !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return `{${entries
-      .map(([key, entryValue]) => `${JSON.stringify(key)}:${canonicalJson(entryValue, depth + 1)}`)
-      .join(',')}}`;
-  }
-  throw new DutyRuntimeError('DUTY_JSON_TYPE_INVALID', 422);
+  };
+  const encode = (input: unknown, depth: number): string => {
+    if (depth > 32) {
+      throw new DutyRuntimeError('DUTY_JSON_DEPTH_EXCEEDED', 422);
+    }
+    charge(1);
+    if (typeof input === 'string') charge(jsonStringLength(input));
+    else if (input === null || typeof input === 'boolean' || typeof input === 'number') {
+      charge(JSON.stringify(input).length);
+    }
+    if (input === null || typeof input === 'string' || typeof input === 'boolean') {
+      return JSON.stringify(input);
+    }
+    if (typeof input === 'number') {
+      if (!Number.isFinite(input)) {
+        throw new DutyRuntimeError('DUTY_JSON_NUMBER_INVALID', 422);
+      }
+      return JSON.stringify(input);
+    }
+    if (Array.isArray(input)) {
+      return `[${input.map((item) => encode(item, depth + 1)).join(',')}]`;
+    }
+    if (typeof input === 'object') {
+      const entries = Object.entries(input as Record<string, unknown>)
+        .filter(([, entryValue]) => entryValue !== undefined)
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+      return `{${entries
+        .map(([key, entryValue]) => {
+          charge(jsonStringLength(key) + 1);
+          return `${JSON.stringify(key)}:${encode(entryValue, depth + 1)}`;
+        })
+        .join(',')}}`;
+    }
+    throw new DutyRuntimeError('DUTY_JSON_TYPE_INVALID', 422);
+  };
+  return encode(value, 0);
 }
 
 function defaultEvidenceForArchetype(archetype: BackroomArchetype): DutyEvidenceKind {
@@ -151,6 +201,28 @@ function validateStageGraph(stages: readonly DutyStage[]): void {
   }
 }
 
+// Verification passes only when every required stage has a passing receipt,
+// so a predicate requiring no stage, a stage the manifest does not declare,
+// or one stage twice can never verify: the duty would run every provider
+// stage and still report failed. Refuse that predicate with the stage graph,
+// before the lifecycle fence or any provider effect. A manifest with no
+// native stages is exempt: its predicate carries no required ids and
+// verification falls back to the custodian stage instead.
+function validateRequiredStages(
+  manifest: BackroomManifest,
+  requiredStageIds: readonly string[],
+): void {
+  if (manifest.native_stages.length === 0) return;
+  const stageIds = new Set(manifest.native_stages.map((stage) => stage.id));
+  if (
+    requiredStageIds.length === 0 ||
+    new Set(requiredStageIds).size !== requiredStageIds.length ||
+    requiredStageIds.some((stageId) => !stageIds.has(stageId))
+  ) {
+    throw new DutyRuntimeError('DUTY_STAGE_GRAPH_INVALID', 422);
+  }
+}
+
 function validateNonEmptyInput(value: string): string {
   // \S alone admits a brief, materials note or request id made only of
   // blank-rendering characters (zero-width/format controls, the braille
@@ -158,10 +230,7 @@ function validateNonEmptyInput(value: string): string {
   // execute a duty whose brief displays as nothing. Require visible text,
   // the same blank-rendering set work-preference.ts applies; visible text
   // containing such characters (ZWJ emoji, marks on a base) still passes.
-  if (
-    typeof value !== 'string' ||
-    value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, '').length === 0
-  ) {
+  if (typeof value !== 'string' || !hasVisibleDutyText(value)) {
     throw new DutyRuntimeError('DUTY_INPUT_INVALID', 422);
   }
   return value.trim();
@@ -243,7 +312,7 @@ async function agentReceipt(
     typeof result.checks_passed !== 'boolean' ||
     result.evidence_kind !== stage.evidence ||
     typeof result.summary !== 'string' ||
-    !result.summary.trim() ||
+    !hasVisibleDutyText(result.summary) ||
     !result.output ||
     typeof result.output !== 'object' ||
     Array.isArray(result.output)
@@ -404,6 +473,7 @@ export async function executeBackroomDuty(
   await verifyManifestDigest(manifest);
   const stages = resolveEffectiveStages(manifest);
   validateStageGraph(stages);
+  validateRequiredStages(manifest, service.verification_predicate.required_stage_ids);
   const initialLease = await options.lifecycleFence.assertRunning(runtimeRoomId, expectedLease);
 
   const stageReceipts: DutyStageReceipt[] = [];

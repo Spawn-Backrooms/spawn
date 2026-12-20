@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assert, hash, rows, type SqlLike } from "./common";
+import { assert, hash, parseCommissioningJson, rows, type SqlLike } from "./common";
 
 /** Internal Core component. No public route mounts this lifecycle. Valid JSON,
  * hashes and these declarations do not authenticate a sender or grant authority. */
@@ -130,13 +130,21 @@ export const enrollmentIntent = (v: unknown) => parse(enrollmentSchema, v);
 export const enrollmentAck = (v: unknown) => parse(enrollmentAckSchema, v);
 export const revocationIntent = (v: unknown) => parse(revocationSchema, v);
 export const revocationAck = (v: unknown) => parse(revocationAckSchema, v);
+// The ack is a separate record from the intent it confirms: sharing the
+// binding object would let a caller editing the ack (or the intent) rewrite
+// the other, so the two could silently disagree about epoch, scope or
+// expiry after the hash checks that compared them.
+const copyBinding = (binding: CoreSessionBinding): CoreSessionBinding => ({
+  ...binding,
+  scope: { ...binding.scope },
+});
 export function expectedEnrollmentAck(
   intent: SessionEnrollmentIntent,
 ): SessionEnrollmentAck {
   return {
     ack_version: "spawn.session-enrollment-ack.v1",
     activation_id: intent.activation_id,
-    binding: intent.binding,
+    binding: copyBinding(intent.binding),
     state: "active",
   };
 }
@@ -146,7 +154,7 @@ export function expectedRevocationAck(
   return {
     ack_version: "spawn.session-revocation-ack.v1",
     revocation_id: intent.revocation_id,
-    binding: intent.binding,
+    binding: copyBinding(intent.binding),
     successor_epoch: intent.successor_epoch,
     state: "revoked",
   };
@@ -219,7 +227,10 @@ export class WorkspaceSessionFence {
     );
     let parsedAck: unknown;
     try {
-      parsedAck = JSON.parse(prior[0].ack);
+      // Duplicate members are corruption too: JSON.parse would read the
+      // last spelling of a duplicated "state" and hash-match an ack whose
+      // first spelling said the opposite.
+      parsedAck = parseCommissioningJson(prior[0].ack);
     } catch {
       assert(false, "SESSION_FENCE_CORRUPT", 500);
     }
@@ -249,12 +260,21 @@ export class WorkspaceSessionFence {
     if (!found.length) return null;
     let parsed: unknown;
     try {
-      parsed = JSON.parse(found[0].body);
+      // A duplicated member is corruption, not a second chance to spell
+      // the row: JSON.parse reads "state" last-wins, so a body spelling
+      // revoked first and active second would resurrect a revoked fence.
+      parsed = parseCommissioningJson(found[0].body);
     } catch {
       assert(false, "SESSION_FENCE_CORRUPT", 500);
     }
     assert(
-      parsed !== null && typeof parsed === "object" && !Array.isArray(parsed),
+      parsed !== null &&
+        typeof parsed === "object" &&
+        !Array.isArray(parsed) &&
+        // The writer stores exactly these fields; an extra field is a row
+        // this component did not write, like a binding with an extra field.
+        Object.keys(parsed).sort().join(",") ===
+          "activation_id,binding,epoch,revocation,state",
       "SESSION_FENCE_CORRUPT",
       500,
     );

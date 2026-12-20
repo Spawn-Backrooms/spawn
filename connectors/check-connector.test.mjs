@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
+  linkSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -53,6 +54,30 @@ test('all published connector manifests and template validate against the live M
   const ids = new Set(report.connectors.map((c) => c.host_id));
   for (const expected of ['claude', 'codex', 'cursor', 'grok-bot', 'hermes', 'openai', 'example-agent']) {
     assert.ok(ids.has(expected), `missing manifest for ${expected}`);
+  }
+});
+
+test('the checker runs through a hard-linked script', () => {
+  // A hard link is the same file under a second name with a distinct real
+  // path, so the real-path-only entry fallback (Node 24.0/24.1, no
+  // import.meta.main) silently skipped main() and exited 0 unvalidated.
+  // The link sits beside the script so its relative contract and manifest
+  // discovery resolve exactly as the direct run's do.
+  const link = fileURLToPath(new URL('./hardlinked-check-connector.mjs', import.meta.url));
+  let entry = link;
+  try {
+    linkSync(CLI_PATH, link);
+  } catch (error) {
+    if (error?.code !== 'EXDEV') throw error;
+    entry = CLI_PATH; // a hard link cannot cross filesystems
+  }
+  try {
+    const stdout = execFileSync(process.execPath, [entry, '--all'], { encoding: 'utf8' });
+    const report = JSON.parse(stdout);
+    assert.equal(report.status, 'ok');
+    assert.ok(report.count >= 6);
+  } finally {
+    if (entry === link) rmSync(link, { force: true });
   }
 });
 
@@ -305,6 +330,10 @@ test('rejects unknown scopes, wildcards, non-loopback HTTP, query/hash/userinfo,
     // metadata, CGNAT or documentation embedding a public host. The
     // embedded public 8.8.8.8 control stays accepted (pinned below).
     'https://[2001:4860::5efe:7f00:1]/callback',
+    // The u-bit form (0200:5efe, RFC 5214) embeds the same address; the
+    // canonical serialisation keeps the single 0 hextet before 200.
+    'https://[2001:4860:4860:0:200:5efe:7f00:1]/callback',
+    'https://[2001:4860:4860:0:200:5efe:c0a8:101]/callback',
     'https://[2001:4860::5efe:c0a8:101]/callback',
     'https://[2001:4860::5efe:a9fe:a9fe]/callback',
     'https://[2001:4860:1:2:0:5efe:6440:1]/callback',
@@ -710,6 +739,76 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
       `example-agent mcp add --callback-port 27950junk spawn ${SPAWN_MCP_ENDPOINT}`,
       /setup_command_callback_port_mismatch/,
     ],
+    // Only an unquoted ASCII space separates shell words (the first-token
+    // check below already relies on this): a non-breaking space, a quoted
+    // space, or an escaped space stays inside the one argument the host
+    // receives, so a value that merely starts with the declared endpoint,
+    // client id, or callback port before such a character is a different
+    // value, not the declared one followed by another argument.
+    [
+      `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT}\u00a0evil`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT}" evil"`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT}\\ evil`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn --url "${SPAWN_MCP_ENDPOINT}'evil"`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    // Trailing punctuation is part of the shell word too: the host
+    // receives ".../mcp." (path /api/v1/external-work/mcp.), not the
+    // declared endpoint, and a quoted ";" or ")" is argument text, not
+    // shell syntax. None of these spellings names the manifest endpoint.
+    [
+      `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT}.`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT},`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn --url "${SPAWN_MCP_ENDPOINT};"`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn --url "${SPAWN_MCP_ENDPOINT})"`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add --client-id example-agent\u00a0evil spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_client_id_mismatch/,
+    ],
+    [
+      `example-agent mcp add --oauth-client-id=example-agent" evil" spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_client_id_mismatch/,
+    ],
+    [
+      `example-agent mcp add --callback-port 27950\u2003evil spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_callback_port_mismatch/,
+    ],
+    [
+      `example-agent mcp add --callback-port=27950\\ evil spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_callback_port_mismatch/,
+    ],
+    [
+      `example-agent mcp add --client-id=example-agent\u2028evil spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_invalid/,
+    ],
+    [
+      `example-agent mcp add --client-id= spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_client_id_mismatch/,
+    ],
+    [
+      `example-agent mcp add --callback-port= spawn ${SPAWN_MCP_ENDPOINT}`,
+      /setup_command_callback_port_mismatch/,
+    ],
     [
       `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT}; id`,
       /setup_command_shell_operator_forbidden/,
@@ -806,6 +905,13 @@ test('rejects unquoted expansion and comment spellings in setup_command', () => 
     `example-agent mcp add spawn --config ~/spawn.json ${SPAWN_MCP_ENDPOINT}`,
     `example-agent mcp add spawn # ${SPAWN_MCP_ENDPOINT}`,
     `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} # --client-id attacker`,
+    // History expansion rewrites the line in an interactive shell -- the
+    // copy-paste context setup_command is for -- and runs inside double
+    // quotes too, so a pasted !! splices the user's previous command
+    // (operators included) into this one.
+    `example-agent mcp add spawn --label !! ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --label "!echo" ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --label !-1 ${SPAWN_MCP_ENDPOINT}`,
   ]) {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES),
@@ -821,6 +927,14 @@ test('rejects unquoted expansion and comment spellings in setup_command', () => 
     `example-agent mcp add spawn --label '{one,two}' ${SPAWN_MCP_ENDPOINT}`,
     `example-agent mcp add spawn --label a#b~c ${SPAWN_MCP_ENDPOINT}`,
     'example-agent mcp add spawn --label \\* ' + SPAWN_MCP_ENDPOINT,
+    // A ! that starts no history expansion stays literal: single-quoted,
+    // escaped, before the closing double quote, before =, or before a
+    // space.
+    `example-agent mcp add spawn --label '!!' ${SPAWN_MCP_ENDPOINT}`,
+    'example-agent mcp add spawn --label \\!! ' + SPAWN_MCP_ENDPOINT,
+    `example-agent mcp add spawn --label "hello!" ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --label a!=b ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --label hello! ${SPAWN_MCP_ENDPOINT}`,
   ]) {
     assert.equal(
       validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES).host_id,
@@ -1237,6 +1351,8 @@ test('rejects loopback, reserved and non-canonical docs_url values', () => {
     // ISATAP interface identifier embedding the same loopback address
     // under a global prefix.
     'https://[2001:4860::5efe:7f00:1]/docs',
+    // The u-bit ISATAP form of the same loopback embedding.
+    'https://[2001:4860:4860:0:200:5efe:7f00:1]/docs',
     'https://[::ffff:7f00:2]/docs',
     'https://[::ffff:7fff:ffff]/docs',
     'https://[::ffff:0:0]/docs',
@@ -1471,6 +1587,8 @@ test('accepts globally-reachable IPv6 special-purpose assignments and public con
     // An embedded public address stays valid in the ISATAP form too,
     // like the mapped, compatible and NAT64 forms.
     'https://[2001:4860::5efe:808:808]/callback',
+    // The u-bit ISATAP form with a public embedded address stays valid too.
+    'https://[2001:4860:4860:0:200:5efe:808:808]/callback',
     'https://[2620:4f:8000::1]/callback',
     // Accepted neighbours pin the new rules exact: 2001:4860 is just
     // outside the IETF 2001::/23 block and 3fff:f000 is just above the
@@ -1497,6 +1615,7 @@ test('accepts globally-reachable IPv6 special-purpose assignments and public con
     'https://[64:ff9b::808:808]/docs',
     'https://[::ffff:0:808:808]/docs',
     'https://[2001:4860::5efe:808:808]/docs',
+    'https://[2001:4860:4860:0:200:5efe:808:808]/docs',
     'https://[2620:4f:8000::1]/docs',
     'https://[2001:4860:4860::8888]/docs',
     'https://[3fff:efff::1]/docs',
@@ -1664,5 +1783,22 @@ test('host_id refuses trailing or doubled hyphens like the other id validators',
     const manifest = makeManifest({ host_id });
     delete manifest.setup_command;
     assert.equal(validateConnectorManifest(manifest, ALLOWED_SCOPES).host_id, host_id);
+  }
+});
+
+test('consolidated secret patterns block bare provider tokens in setup_command', () => {
+  for (const tok of [
+    `whsec_${'a1B2'.repeat(5)}`,
+    `hf_${'aB1c'.repeat(9)}`,
+    `gsk_${'aB1c'.repeat(13)}`,
+    `glpat-${'aB1c-'.repeat(4)}z9`,
+    `npm_${'aB1c'.repeat(9)}`,
+    `AIza${'a1-_'.repeat(8)}abc`,
+  ]) {
+    const setup_command = `example-agent mcp add spawn --header ${tok}`;
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+    );
   }
 });

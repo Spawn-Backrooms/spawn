@@ -59,6 +59,12 @@ test('a bridge pair names the same descriptor in either order', () => {
   }
   assert.match(bridgeDescriptor('robinhood:base'), /mixed ETH/);
   assert.match(bridgeDescriptor('elysium:arc'), /USDC and HYPE/);
+  // Only a pinned pair is a route: a self pair, an unknown chain, a third
+  // leg, and the excluded arc/elysium NEAR legs name no descriptor.
+  for (const pair of ['base:base', 'near:near', 'foo:bar', 'arc:near',
+    'elysium:near', 'base:robinhood:arc', 'base', '']) {
+    assert.throws(() => bridgeDescriptor(pair), /bridge pair/, pair);
+  }
 });
 
 test('a new registered token is not an executable token-family payment', () => {
@@ -73,6 +79,21 @@ test('junk or duplicated registered-token entries do not inflate the count', () 
   }
   const f = fixture();
   f.project.tokens = [{ symbol: 'A' }, { symbol: 'B' }];
+  assert.equal(checkRegistry(f).registered_project_tokens, 2);
+});
+
+test('a blank-rendering registered-token identity names no token', () => {
+  // A zero-width, braille-blank, lone combining-mark or lone-surrogate
+  // symbol renders as nothing, so it is no more an identity than the
+  // empty and whitespace-only symbols refused above.
+  for (const symbol of ['\u200b', '\u2800', '\u0301', '\ud800']) {
+    const f = fixture(); f.project.tokens = [{ symbol }];
+    assert.throws(() => checkRegistry(f), /registered token identity/,
+      JSON.stringify(symbol));
+  }
+  // An accented symbol and a blank symbol beside a real address stay valid.
+  const f = fixture();
+  f.project.tokens = [{ symbol: 'Cafe\u0301' }, { symbol: '\u200b', address: '0x' + 'ab'.repeat(20) }];
   assert.equal(checkRegistry(f).registered_project_tokens, 2);
 });
 
@@ -115,6 +136,10 @@ for (const [label, mutate] of [
   ['wrong chain catalog', f => { f.catalogs.base.chain = 'arc'; }],
   ['NEAR deal catalog', f => { f.catalogs.near = { chain: 'near', templates: [] }; }],
   ['bridge duplicate', f => { f.registry.connectivity.crossChain.push(f.registry.connectivity.crossChain[0]); }],
+  // A null row is registry drift like any other malformed row, not a
+  // TypeError from dereferencing it before the drift check can refuse it.
+  ['null bridge pair', f => { f.registry.connectivity.crossChain.push(null); }],
+  ['null x402 kind', f => { f.x402.kinds.push(null); }],
   ['native gas bridge on Arc', f => { f.registry.connectivity.crossChain.find(p => p.a === 'arc').assets = 'ETH only'; }],
   ['unsupported recipe chain', f => { f.recipeIndex.recipes.find(r => r.id === 'dispute-window-x402').chains.push('solana'); }],
   ['missing project-token block', f => { f.project.blocks.pop(); }],
@@ -172,6 +197,14 @@ test('oversized responses are refused', async () => {
   await assert.rejects(auditLiveRegistry(async () => new Response('x'.repeat(256 * 1024 + 1))), /too large/);
 });
 
+test('a failing body cancel does not mask the oversized-response refusal', async () => {
+  const oversized = () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new Uint8Array(256 * 1024 + 1)); },
+    cancel() { throw new Error('cancel failed'); },
+  }));
+  await assert.rejects(auditLiveRegistry(oversized), /too large/);
+});
+
 test('a body of unbounded empty chunks is refused, not buffered forever', async () => {
   const empty = () => new Response(new ReadableStream({
     start(controller) {
@@ -192,6 +225,21 @@ test('a registry response with duplicate object keys is refused', async () => {
   );
 });
 
+
+test('the reviewed registry pins cannot be rewritten through their exports', () => {
+  for (const pin of [chainPins, chainPins.base, chainPins.base.excluded,
+    auxiliaryContracts, auxiliaryContracts.base, recipes,
+    recipes['pay-unknown-agent'], recipes['pay-unknown-agent'][1],
+    recipes['pay-on-condition'][1], recipes['dispute-window-x402'][1]]) {
+    assert.equal(Object.isFrozen(pin), true);
+  }
+  assert.throws(() => chainPins.base.excluded.push('arbiter_escrow'), TypeError);
+  assert.throws(() => { auxiliaryContracts.base[0] = '0x0000000000000000000000000000000000000001'; }, TypeError);
+  assert.throws(() => recipes['pay-unknown-agent'][1].push('near'), TypeError);
+  assert.throws(() => { chainPins.base.agreement = '0x0000000000000000000000000000000000000002'; }, TypeError);
+  assert.deepEqual(chainPins.base.excluded, []);
+  assert.deepEqual(recipes['pay-unknown-agent'][1], ['base', 'robinhood', 'arc', 'elysium', 'solana']);
+});
 
 test('direct and self-preloaded registry commands run once; inline imports remain imports', () => {
   const target = new URL('./registry-conformance.mjs', import.meta.url);

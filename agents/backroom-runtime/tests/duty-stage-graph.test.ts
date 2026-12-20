@@ -103,6 +103,31 @@ test('a duplicated stage id is refused before any provider effect', async () => 
   const f = fixture((manifest) => {
     manifest.native_stages.push(structuredClone(manifest.native_stages[0]));
   });
+  await assert.rejects(() => f.run(), /Native stage ids must be unique/);
+  assert.deepEqual(f.counts(), { issued: 0, fenceChecks: 0 });
+});
+
+test('a verification predicate requiring no stage is refused before any provider effect', async () => {
+  const f = fixture((manifest) => {
+    manifest.services[0].verification_predicate.required_stage_ids = [];
+  });
+  await assert.rejects(() => f.run(), /DUTY_STAGE_GRAPH_INVALID/);
+  assert.deepEqual(f.counts(), { issued: 0, fenceChecks: 0 });
+});
+
+test('a verification predicate requiring a missing stage is refused before any provider effect', async () => {
+  const f = fixture((manifest) => {
+    manifest.services[0].verification_predicate.required_stage_ids = ['missing-stage'];
+  });
+  await assert.rejects(() => f.run(), /DUTY_STAGE_GRAPH_INVALID/);
+  assert.deepEqual(f.counts(), { issued: 0, fenceChecks: 0 });
+});
+
+test('a verification predicate requiring one stage twice is refused before any provider effect', async () => {
+  const f = fixture((manifest) => {
+    const required = manifest.services[0].verification_predicate.required_stage_ids;
+    manifest.services[0].verification_predicate.required_stage_ids = [required[0], required[0]];
+  });
   await assert.rejects(() => f.run(), /DUTY_STAGE_GRAPH_INVALID/);
   assert.deepEqual(f.counts(), { issued: 0, fenceChecks: 0 });
 });
