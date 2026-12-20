@@ -151,22 +151,41 @@ class FramingContractTest(unittest.TestCase):
         from spawn_clipper.framing import reframe_clip
         def render(_source, output, _aspect, **kwargs):
             self.assertFalse(modules["reframe_v2"].SPARSE_TRAJECTORY)
+            # The layout overrides hold for the render itself...
+            self.assertEqual(modules["reframe_v2"].GENERAL_CONTENT_HEIGHT_RATIO, 0)
+            for name in ("screencast_layout", "split_layout", "active_speaker", "layout_picker"):
+                self.assertFalse(modules[name].ENABLED)
+            self.assertFalse(modules["active_speaker"].CUT_MODE)
+            self.assertFalse(modules["layout_picker"].SHADOW)
             Path(output).write_bytes(b"fixture")
         modules = {name: types.SimpleNamespace(ENABLED=True, SHADOW=True, CUT_MODE=True)
             for name in ("main", "screencast_layout", "split_layout", "active_speaker", "layout_picker")}
         modules["main"].SmoothedCameraman = object
         original_analysis = lambda *args: []
         modules["reframe_v2"] = types.SimpleNamespace(render=render, SPARSE_TRAJECTORY=True, GENERAL_CONTENT_HEIGHT_RATIO=.42, _analyze_trajectory=original_analysis, dedupe_sendcmd_lines=original_analysis)
+        def assert_layout_restored():
+            # ...but the cached modules keep their pre-call flags after it,
+            # like the restored environment: a later job in this process
+            # must not inherit this call's disabled layouts.
+            self.assertEqual(modules["reframe_v2"].GENERAL_CONTENT_HEIGHT_RATIO, .42)
+            for name in ("screencast_layout", "split_layout", "active_speaker", "layout_picker"):
+                self.assertTrue(modules[name].ENABLED)
+            self.assertTrue(modules["active_speaker"].CUT_MODE)
+            self.assertTrue(modules["layout_picker"].SHADOW)
         with tempfile.TemporaryDirectory() as d, patch.dict("sys.modules", modules), patch("spawn_clipper.framing.assert_core_checkout"):
             self.assertEqual(reframe_clip(Path(d)/"input", Path(d)/"output", d), "scene_aware_auto")
             self.assertTrue(modules["reframe_v2"].SPARSE_TRAJECTORY)
-            self.assertEqual(modules["reframe_v2"].GENERAL_CONTENT_HEIGHT_RATIO, 0)
-            for name in ("screencast_layout", "split_layout", "active_speaker", "layout_picker"):
-                self.assertFalse(modules[name].ENABLED)
-            self.assertFalse(modules["layout_picker"].SHADOW)
+            assert_layout_restored()
             self.assertIs(modules["reframe_v2"]._analyze_trajectory, original_analysis)
             self.assertIs(modules["reframe_v2"].dedupe_sendcmd_lines, original_analysis)
             self.assertIs(modules["main"].SmoothedCameraman, object)
+            # The fallback path scopes the flags the same way.
+            def failing_render(_source, _output, _aspect, **kwargs):
+                raise RuntimeError("render failed")
+            modules["reframe_v2"].render = failing_render
+            with patch("spawn_clipper.framing._whole_frame"):
+                self.assertEqual(reframe_clip(Path(d)/"input", Path(d)/"output2", d), "whole_frame_fallback")
+            assert_layout_restored()
 
     def test_auto_restores_environment_and_sys_path_after_render(self):
         import types
