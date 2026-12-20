@@ -185,6 +185,24 @@ function hasInsufficientScopeParam(header: string): boolean {
   };
 
   let matched = false;
+  let currentScheme: string | null = null;
+  let bearerErrorCount = 0;
+  let bearerErrorMatched = false;
+  const flushChallenge = () => {
+    if (
+      currentScheme === "bearer" &&
+      bearerErrorCount === 1 &&
+      bearerErrorMatched
+    ) {
+      matched = true;
+    }
+  };
+  const startChallenge = (scheme: string | null) => {
+    flushChallenge();
+    currentScheme = scheme;
+    bearerErrorCount = 0;
+    bearerErrorMatched = false;
+  };
   while (i < n) {
     skipOws();
     if (i < n && header[i] === ",") {
@@ -197,6 +215,7 @@ function hasInsufficientScopeParam(header: string): boolean {
     if (!first) return false;
     skipOws();
     if (i >= n || header[i] === ",") {
+      startChallenge(null);
       if (i < n) i++;
       continue;
     }
@@ -205,11 +224,13 @@ function hasInsufficientScopeParam(header: string): boolean {
     if (header[i] !== "=") {
       const token68 = TOKEN68_PREFIX.exec(header.slice(i));
       if (token68) {
+        startChallenge(null);
         i += token68[0].length;
         skipOws();
         if (i < n) i++;
         continue;
       }
+      startChallenge(first.toLowerCase());
       name = readToken();
       if (!name) return false;
       skipOws();
@@ -249,10 +270,12 @@ function hasInsufficientScopeParam(header: string): boolean {
     if (i < n && header[i] !== ",") return false;
     if (i < n) i++;
 
-    if (name.toLowerCase() === "error" && value === "insufficient_scope") {
-      matched = true;
+    if (currentScheme === "bearer" && name.toLowerCase() === "error") {
+      bearerErrorCount++;
+      bearerErrorMatched = value === "insufficient_scope";
     }
   }
+  flushChallenge();
   return matched;
 }
 

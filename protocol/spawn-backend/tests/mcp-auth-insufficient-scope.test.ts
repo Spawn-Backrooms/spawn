@@ -159,4 +159,48 @@ describe("insufficientScopeHeader", () => {
     expect(insufficientScopeHeader(wrapToolResult([negotiateToken68Only]))).toBeNull();
     expect(insufficientScopeHeader(userContentOnly)).toBeNull();
   });
+
+  it("binds error=\"insufficient_scope\" to a Bearer challenge and rejects duplicate Bearer error parameters", () => {
+    const basicWithError = 'Basic error="insufficient_scope"';
+    const basicRealmThenError = 'Basic realm="other", error="insufficient_scope"';
+    const digestWithError = 'Digest realm="other", error="insufficient_scope"';
+    const bearerThenBasicError =
+      'Bearer realm="spawn", Basic error="insufficient_scope"';
+    const bareBearerThenOrphanError = 'Bearer, error="insufficient_scope"';
+    const bearerToken68ThenOrphanError =
+      'Bearer YWI6Y2Q=, error="insufficient_scope"';
+    const schemelessError = 'error="insufficient_scope"';
+    const duplicateLaterInsufficient =
+      'Bearer error="invalid_token", error="insufficient_scope"';
+    const duplicateEarlierInsufficient =
+      'Bearer error="insufficient_scope", error="invalid_token"';
+    const duplicateIdenticalInsufficient =
+      'Bearer error="insufficient_scope", error="insufficient_scope"';
+    const separateBearerChallenges =
+      'Bearer error="invalid_token", Bearer error="insufficient_scope", scope="rooms:manage_own"';
+    const bareBasicThenBearer =
+      'Basic, Bearer error="insufficient_scope", scope="rooms:manage_own"';
+    const bearerInsufficientThenBasic =
+      'Bearer error="insufficient_scope", Basic realm="other", error="invalid_token"';
+
+    expect(insufficientScopeHeader(wrapToolResult([basicWithError]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([basicRealmThenError]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([digestWithError]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([bearerThenBasicError]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([bareBearerThenOrphanError]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([bearerToken68ThenOrphanError]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([schemelessError]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([duplicateLaterInsufficient]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([duplicateEarlierInsufficient]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([duplicateIdenticalInsufficient]))).toBeNull();
+    expect(insufficientScopeHeader(wrapToolResult([separateBearerChallenges]))).toBe(
+      separateBearerChallenges,
+    );
+    expect(insufficientScopeHeader(wrapToolResult([bareBasicThenBearer]))).toBe(
+      bareBasicThenBearer,
+    );
+    expect(insufficientScopeHeader(wrapToolResult([bearerInsufficientThenBasic]))).toBe(
+      bearerInsufficientThenBasic,
+    );
+  });
 });
