@@ -153,6 +153,16 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
      });
     });
    }
+   // A landed transaction's signer set is exactly its first
+   // signatures.length account keys: the message header's
+   // numRequiredSignatures equals the signature count, signers
+   // occupy the leading static keys, and lookup-table keys
+   // never sign. A message whose signer flags disagree with
+   // its signature count (a non-signer fee payer, a signer
+   // beyond the signature count, more signatures than keys)
+   // is not producible by the runtime.
+   requireCondition(signatures.length<=keys.length,'MALFORMED_TRANSACTION_MESSAGE');
+   for(let index=0;index<keys.length;index++)requireCondition(flag(message.isAccountSigner(index))===(index<signatures.length),'MALFORMED_TRANSACTION_MESSAGE');
    return {slot,signatures:signatures as string[],fee_payer:account(0),meta_err:metaErr,network_fee_lamports:networkFee,instructions,inner_instructions,
     balances:Array.from({length:keys.length},(_,index)=>({address:account(index),pre_lamports:safe(preBalances[index]!),post_lamports:safe(postBalances[index]!)}))};
   }
