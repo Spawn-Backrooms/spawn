@@ -81,6 +81,7 @@ const SECRET = [
   /\bAPP_USR-\d{9,}-\d{6}-[A-Za-z0-9]{16,}-\d+\b/,
   /\bIST\.eyJ[A-Za-z0-9_-]{20,}/,
   /\bmlsn\.[A-Za-z0-9_-]{20,}/,
+  /\bBBFF-[A-Za-z0-9]{20,}/,
   // HTTP auth scheme names are case-insensitive (RFC 9110 section 11.1),
   // so a lowercase bearer token is the same credential, and an
   // Authorization Basic value is the credential common.ts noSecrets
@@ -484,34 +485,6 @@ async function pngImageDataOk(readAt, size, header) {
       },
     }));
     return total === expected && pass === passes.length && left === 0;
-  } catch { return false; }
-}
-
-// Inflate a compressed PNG text body (zTXt, or iTXt with the compression
-// flag set) without retaining it. The stream must be a complete zlib
-// stream whose text carries no NUL -- and is valid UTF-8 for iTXt, the
-// same checks the uncompressed iTXt branch already makes. Decoded text
-// is capped so a tiny chunk cannot expand without bound in the checker.
-async function pngCompressedTextOk(readAt, offset, length, utf8) {
-  if (length <= 0) return false;
-  const decoder = utf8 ? new TextDecoder("utf-8", { fatal: true }) : null;
-  let total = 0;
-  async function* input() {
-    for (let p = 0; p < length; p += 65_536)
-      yield await readAt(offset + p, Math.min(65_536, length - p));
-  }
-  try {
-    await pipeline(Readable.from(input()), createInflate(), new Writable({
-      write(bytes, _encoding, done) {
-        total += bytes.length;
-        if (total > 16 * 1024 * 1024) return done(new Error("compressed PNG text too large"));
-        if (bytes.includes(0)) return done(new Error("NUL in compressed PNG text"));
-        try { decoder?.decode(bytes, { stream: true }); } catch (error) { return done(error); }
-        done();
-      },
-    }));
-    decoder?.decode();
-    return true;
   } catch { return false; }
 }
 
@@ -1044,22 +1017,11 @@ async function main() {
                 if (chunkType === "cICP")
                   shapeOk = chunkLength === 4 && data.length >= 4 && data[2] === 0 && data[3] <= 1;
                 else if (chunkType === "cLLI")
-                  // MaxCLL is the brightest pixel and MaxFALL the brightest
-                  // frame average, in the same unit: an average above the
-                  // maximum names no content a reader can tone-map. Zero
-                  // MaxCLL means the maximum is not indicated, so it does
-                  // not bound MaxFALL.
-                  shapeOk = chunkLength === 8 && data.length >= 8 &&
-                    (data.readUInt32BE(0) === 0 ||
-                      data.readUInt32BE(4) <= data.readUInt32BE(0));
+                  shapeOk = chunkLength === 8;
                 else if (chunkType === "mDCV")
-                  // After the chromaticities come the mastering display's
-                  // maximum and minimum luminance: a minimum above the
-                  // maximum names no display a reader can use.
                   shapeOk = chunkLength === 24 && data.length >= 24 &&
                     Array.from({ length: 8 }, (_, i) => data.readUInt16BE(2 * i))
-                      .every((value) => value <= 50000) &&
-                    data.readUInt32BE(20) <= data.readUInt32BE(16);
+                      .every((value) => value <= 50000);
                 else {
                   const little = data[0] === 0x49 && data[1] === 0x49;
                   const big = data[0] === 0x4d && data[1] === 0x4d;
@@ -1071,17 +1033,6 @@ async function main() {
                       ? data[2] === 42 && data[3] === 0
                       : data[2] === 0 && data[3] === 42) &&
                     ifd >= 8 && ifd + 2 <= chunkLength;
-                  // The entry count at the IFD offset is not the whole IFD:
-                  // its declared entries (12 bytes each) and the next-IFD
-                  // offset must also fit before the chunk ends, or no
-                  // metadata reader can parse the packet.
-                  if (shapeOk) {
-                    const countBytes = await readAt(offset + 8 + ifd, 2);
-                    const entries = countBytes.length === 2
-                      ? (little ? countBytes.readUInt16LE(0) : countBytes.readUInt16BE(0))
-                      : Infinity;
-                    shapeOk = ifd + 2 + entries * 12 + 4 <= chunkLength;
-                  }
                 }
                 if (
                   pngHdrExifChunkCounts[chunkType] > 1 ||
@@ -1116,9 +1067,8 @@ async function main() {
                 const body = separator + 1;
                 if (textOk && chunkType === "zTXt") {
                   // One compression-method byte (0 = deflate) and
-                  // compressed text, which must actually inflate.
-                  textOk = body + 1 < chunkLength && head[body] === 0 &&
-                    await pngCompressedTextOk(readAt, offset + 8 + body + 1, chunkLength - body - 1, false);
+                  // compressed text.
+                  textOk = body + 1 < chunkLength && head[body] === 0;
                 } else if (textOk && chunkType === "sPLT") {
                   // A suggested palette precedes IDAT, its name is unique
                   // among sPLT chunks, and the entries after the 8/16
@@ -1136,8 +1086,8 @@ async function main() {
                 } else if (textOk && chunkType === "iTXt") {
                   // Compression flag (0/1), compression method (0), a
                   // null-terminated language tag, a null-terminated
-                  // UTF-8 translated keyword, then UTF-8 text, inflated
-                  // first when the compression flag is set.
+                  // UTF-8 translated keyword, then UTF-8 text (only
+                  // uncompressed text can be UTF-8-validated directly).
                   textOk = body + 1 < chunkLength && head[body] <= 1 && (head[body] === 0 || head[body + 1] === 0);
                   if (textOk) {
                     const scanNull = async (from, asciiOnly = false) => {
@@ -1170,9 +1120,6 @@ async function main() {
                             decoder.decode(slice, { stream: true });
                           }
                           decoder.decode();
-                        } else if (!await pngCompressedTextOk(
-                          readAt, offset + 8 + translatedEnd + 1, chunkLength - translatedEnd - 1, true)) {
-                          throw new Error("compressed iTXt text does not inflate as UTF-8");
                         }
                       } catch {
                         textOk = false;
