@@ -611,7 +611,15 @@ export function validateResearchExperimentRecord(
     // entry, not only not_applicable money beside recorded usage, or the
     // summary would report a complete actual total excluding provider cost.
     const generationCoverage = record.resources.coverage.find((item) => item.category === "generation");
+    // Inherited knowledge-production cost accounts prior knowledge
+    // production, bound to a knowledge artifact and no attempt; it
+    // cannot account generation these attempts performed, so only an
+    // experiment-scope generation entry carrying external or unknown
+    // money accounts it -- otherwise the inherited payment would keep
+    // the total looking accounted while the experiment's own
+    // generation cost is excluded.
     const generationAccounted = record.resources.entries.some((item) => item.category === "generation" &&
+      item.scope === "experiment" &&
       (item.money.kind === "external_cost" || item.money.kind === "unknown"));
     assert(generationCoverage?.status !== "not_applicable" &&
       (generationCoverage?.status !== "recorded" || generationAccounted),
@@ -629,7 +637,15 @@ export function validateResearchExperimentRecord(
     // coverage level against the provider bill. A self-hosted serving
     // setup with no external spend records external_cost 0 or unknown.
     const generationCoverage = record.resources.coverage.find((item) => item.category === "generation");
+    // Inherited knowledge-production cost accounts prior knowledge
+    // production, bound to a knowledge artifact and no attempt; it
+    // cannot account generation these attempts performed, so only an
+    // experiment-scope generation entry carrying external or unknown
+    // money accounts it -- otherwise the inherited payment would keep
+    // the total looking accounted while the experiment's own
+    // generation cost is excluded.
     const generationAccounted = record.resources.entries.some((item) => item.category === "generation" &&
+      item.scope === "experiment" &&
       (item.money.kind === "external_cost" || item.money.kind === "unknown"));
     assert(generationCoverage?.status !== "not_applicable" &&
       (generationCoverage?.status !== "recorded" || generationAccounted),
