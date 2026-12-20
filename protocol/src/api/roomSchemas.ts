@@ -69,10 +69,16 @@ export const role = z.object({
 // superscript or subscript is not its baseline character (x\u00B2 is
 // not x\u2082 or x2), so its position is marked too. The private-use
 // marks are stripped from the input first so literal text cannot
-// forge them. A standalone fraction still folds to 1/2.
+// forge them. A standalone fraction still folds to 1/2. The complete
+// England, Scotland and Wales flags are tag sequences: each renders as
+// its own visible flag, so they stay in the key, while a stray tag
+// character is still stripped as a filler.
 const duplicateTextKey = (value: string) =>
   value
-    .replace(/(?![\u200c\u200d])[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, "")
+    .replace(
+      /(\u{1f3f4}\u{e0067}\u{e0062}(?:\u{e0065}\u{e006e}\u{e0067}|\u{e0073}\u{e0063}\u{e0074}|\u{e0077}\u{e006c}\u{e0073})\u{e007f})|(?![\u200c\u200d])[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu,
+      (_filler, flag: string | undefined) => flag ?? "",
+    )
     .trim()
     .replace(/[\ue000-\ue002]/gu, "")
     .replace(/[\ufeff\u034f]/gu, "")

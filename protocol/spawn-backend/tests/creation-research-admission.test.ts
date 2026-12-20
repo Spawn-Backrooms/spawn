@@ -43,7 +43,8 @@ describe("fresh research creation admission and retained recovery", () => {
   });
 
   it("permits empty research drafts, visible shaping and distinct quantities", () => {
-    for (const questions of [[], ["می\u200cخواهم"], ["Measure 1½", "Measure 11/2"], ["Use x²", "Use x2"]]) {
+    for (const questions of [[], ["می\u200cخواهم"], ["Measure 1½", "Measure 11/2"], ["Use x²", "Use x2"],
+      ["How did \u{1f3f4}\u{e0067}\u{e0062}\u{e0065}\u{e006e}\u{e0067}\u{e007f} vote?", "How did \u{1f3f4}\u{e0067}\u{e0062}\u{e0073}\u{e0063}\u{e0074}\u{e007f} vote?"]]) {
       const plan = buildCreationPlan(draft(questions), "owner-project");
       const step = nextCreationStep(plan, createCreationProgress(plan));
       expect(step?.kind).toBe("room");
