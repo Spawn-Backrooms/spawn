@@ -57,6 +57,33 @@ describe("creator-media-policy stream snapshot, EBML header, and source reader g
     ).toThrow(DomainError);
   });
 
+  it("rejects WebM EBML headers demanding a newer reader than supported", () => {
+    // Valid control: EBMLReadVersion (0x42F7) = 1, DocTypeReadVersion
+    // (0x4285) = 2, the versions ffmpeg writes for WebM.
+    const validWebm = makeEbmlHeader([
+      0x42, 0xf7, 0x81, 0x01,
+      ...docTypeElement("webm"),
+      0x42, 0x85, 0x81, 0x02,
+    ]);
+    expect(() => assertCreatorVideoHeader(validWebm, "video/webm")).not.toThrow();
+
+    for (const body of [
+      // EBMLReadVersion 99: no EBML version 1 reader may interpret this.
+      [...docTypeElement("webm"), 0x42, 0xf7, 0x81, 99],
+      // DocTypeReadVersion 3 and 99: beyond WebM's read version 2.
+      [...docTypeElement("webm"), 0x42, 0x85, 0x81, 0x03],
+      [...docTypeElement("webm"), 0x42, 0x85, 0x81, 99],
+      // An empty uint is version 0, and a 9-octet uint exceeds EBML's
+      // 8-octet unsigned-integer bound even when it encodes 1.
+      [...docTypeElement("webm"), 0x42, 0x85, 0x80],
+      [...docTypeElement("webm"), 0x42, 0xf7, 0x89, 0, 0, 0, 0, 0, 0, 0, 0, 0x01],
+    ]) {
+      expect(() =>
+        assertCreatorVideoHeader(makeEbmlHeader(body), "video/webm"),
+      ).toThrow(DomainError);
+    }
+  });
+
   it("snapshots expected bytes and sha256 once in boundedCreatorStream so post-construction mutation cannot bypass integrity", async () => {
     const honest = new Uint8Array([1, 2, 3, 4]);
     const forged = new Uint8Array([9, 8, 7, 6, 5, 4, 3, 2]);
