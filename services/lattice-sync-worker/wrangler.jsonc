@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "spawn-lattice-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+  "vars": {
+    "CATALOG_URL": "https://spawnbackrooms.com/api/v1/spawn-bridge/assets/catalog.json",
+    "ASSET_BASE_URL": "https://spawnbackrooms.com/api/v1/spawn-bridge/assets/",
+    "SPAWN_ORIGIN": "https://www.spawn.co",
+    "SPAWN_WORLD": "@backroom/lattice",
+    "SPAWN_GIT_URL": "https://git.spawn.co/@backroom/lattice.git",
+    "AUTO_PUBLISH": "true",
+    "MAX_ASSETS_PER_RUN": "5"
+  }
+}
