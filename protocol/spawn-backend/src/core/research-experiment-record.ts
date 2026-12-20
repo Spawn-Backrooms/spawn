@@ -511,6 +511,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
       RESEARCH_RECORDED_RESOURCE_ZERO: [5, 2],
+      RESEARCH_GENERATION_SUBSTANCE_MISSING: [5, 4],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
       RESEARCH_SERVING_COST_UNACCOUNTED: [6, 1],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
@@ -740,6 +741,26 @@ export function validateResearchExperimentRecord(
       item.usage.some((usage) => usage.amount !== "0") ||
       (item.money.kind === "external_cost" && item.money.micro_usd !== "0")),
       "RESEARCH_RECORDED_RESOURCE_ZERO", 422);
+    // Generation substance is dimensioned: recorded generation
+    // coverage needs a positive generation-dimension amount
+    // (input_tokens, output_tokens, cpu_ms, gpu_ms, wall_ms or
+    // requests), a positive external amount, or unknown money.
+    // Positive usage in another category's dimension alone -- a
+    // generation entry carrying only storage_byte_seconds beside
+    // not_applicable money -- records no generation at all, yet
+    // presence alone credits recorded coverage while the summary
+    // reports a complete actual total. Positivity is numeric, not
+    // string inequality, matching the sibling dimension refusals.
+    // Unknown money stays substance: the summary reports no
+    // complete total beside it.
+    const positiveAmount = (amount: string): boolean =>
+      /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
+    const generationUnits = new Set(["input_tokens", "output_tokens", "cpu_ms", "gpu_ms", "wall_ms", "requests"]);
+    assert(coverage.category !== "generation" || coverage.status !== "recorded" || entries.some((item) =>
+      item.usage.some((usage) => generationUnits.has(usage.unit) && positiveAmount(usage.amount)) ||
+      (item.money.kind === "external_cost" && positiveAmount(item.money.micro_usd)) ||
+      item.money.kind === "unknown"),
+      "RESEARCH_GENERATION_SUBSTANCE_MISSING", 422);
   }
   if (record.attempts.some((item) => item.evidence_classes.includes("real_provider"))) {
     // Real provider generation cannot be declared away entry by entry:
