@@ -1428,7 +1428,14 @@ def _group_layout(group: list[dict], style: dict = DEFAULT_CAPTION_STYLE) -> tup
     texts = [_display_word(word["text"], style) for word in group]
     size = style["font_size"]
     font = _caption_font(size, style["font"])
-    if font.getlength(" ".join(texts)) <= 620:
+    # _group_position keeps the complete block, outline and shadow
+    # included, inside 36px safe margins on the 720px-wide canvas.
+    # The usual 620px cap only leaves room for that edge up to 14px;
+    # at the admitted maximum (outline 10 + shadow 6) it placed the
+    # right edge past the margin, so fit to the margin instead.
+    edge = style["outline_width"] + style["shadow"]
+    limit = min(620, 720 - 72 - 2 * edge)
+    if font.getlength(" ".join(texts)) <= limit:
         return size, None
     breaks = list(range(1, len(texts))) or [None]
     def width(at, face):
@@ -1437,7 +1444,7 @@ def _group_layout(group: list[dict], style: dict = DEFAULT_CAPTION_STYLE) -> tup
     split = min(breaks, key=lambda at: width(at, font))
     # Legacy sentence captions may contain a single 240-character URL/token.
     # Keep fitting below the normal word size floor rather than place it offscreen.
-    while size > 1 and width(split, _caption_font(size, style["font"])) > 620:
+    while size > 1 and width(split, _caption_font(size, style["font"])) > limit:
         size -= 1
     return size, split
 
