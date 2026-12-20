@@ -79,6 +79,7 @@ export const SECRET_PATTERNS = Object.freeze([
   /\b(?:TEST|LIVE)_API_KEY:[A-Za-z0-9_-]{8,}:[A-Za-z0-9_-]{16,}\b/,
   /\bAAAA[A-Za-z0-9_-]{7}:APA91b[A-Za-z0-9_-]{100,}/,
   /\bsdk-(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|(?=[A-Za-z0-9]{32,}\b)(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{32,})\b/i,
+  /_\|WARNING:-DO-NOT-SHARE-THIS\.--Sharing-this-will-allow-someone-to-log-in-as-you-and-to-steal-your-ROBUX-and-items\.\|_[A-Za-z0-9_-]{20,}/,
   /\$ANSIBLE_VAULT;\d+\.\d+;AES256/,
   /\bAKCp[A-Za-z0-9]{20,}\b/,
   /\bfsq3[A-Za-z0-9+/=_-]{30,}/,
