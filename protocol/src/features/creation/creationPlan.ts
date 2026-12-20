@@ -502,9 +502,19 @@ export function creationPlanDigest(
 
 /** Fresh reference requests add writer rules; retained packages and digests do not. */
 export function freshCreationStepInputValid(step: CreationStep): boolean {
-  return step.kind !== "room" ||
-    step.input.config?.kind !== "research" ||
-    researchConfigForWrite.safeParse(step.input.config).success;
+  // A plan is retained data, not proof the builder emitted it: its digest
+  // can be recomputed over any steps. The builder only ever emits the
+  // draft schema's agent/room inputs (private visibility, bounded text,
+  // no known secrets, a config matching the room kind), so a fresh step
+  // whose input that schema refuses was never builder-emitted and must
+  // not be offered for dispatch. Already-attempted steps keep their
+  // exact intent for recovery; nextCreationStep applies this only to a
+  // never-attempted (pending) step.
+  if (step.kind === "agent") return agentInput.safeParse(step.input).success;
+  if (step.kind !== "room") return true;
+  return roomInput.safeParse(step.input).success &&
+    (step.input.config?.kind !== "research" ||
+      researchConfigForWrite.safeParse(step.input.config).success);
 }
 
 export function buildCreationPlan(value: unknown, scope: string): CreationPlan {
