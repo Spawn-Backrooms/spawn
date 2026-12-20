@@ -3,6 +3,7 @@ import {
   RESEARCH_EXPERIMENT_LIMITS,
   RESEARCH_MATCHING_DIMENSIONS,
   RESEARCH_RESOURCE_CATEGORIES,
+  endpointTextKey,
   researchExperimentRecord,
   researchPreregistration,
   type ResearchExperimentRecord,
@@ -98,6 +99,7 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
       "RESEARCH_PHASE_SAMPLING_MISMATCH",
       "RESEARCH_SAMPLE_SIZE_NOT_FROZEN",
       "RESEARCH_HOLDOUT_REQUIRED",
+      "RESEARCH_DUPLICATE_ENDPOINT",
     ];
     const taggedOnly =
       issues.length > 0 &&
@@ -156,6 +158,38 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
     ["TASK", plan.tasks.map((item) => item.task_id)],
     ["ENDPOINT", plan.endpoints.map((item) => item.endpoint_id)],
   ] as const) unique(values, `RESEARCH_DUPLICATE_${kind}`);
+  // Two endpoint ids whose metric/unit text differs only by a
+  // respelling the endpoint text fold erases (an internal whitespace
+  // run, a tab, an invisible format character, a compatibility
+  // spelling), over the same claim, direction, comparison and
+  // evaluator/decision/uncertainty artifacts, are one endpoint
+  // listed twice, and its copies could carry contradictory decisive
+  // findings for the identical contrast. The fold preserves case
+  // and marks superscript/subscript position, so a differently cased
+  // or differently quantified label stays a different entry; an
+  // exact repeat keeps its own refusal.
+  const endpointTextIdentities = new Map<string, string>();
+  for (const endpoint of plan.endpoints) {
+    const identity = (metric: string, unit: string) => JSON.stringify([
+      endpoint.claim, metric, unit, endpoint.direction,
+      endpoint.control_condition_id, endpoint.treatment_condition_id,
+      endpoint.evaluator.ref, endpoint.evaluator.sha256,
+      endpoint.evaluator.version.trim(),
+      endpoint.decision_rule.ref, endpoint.decision_rule.sha256,
+      endpoint.decision_rule.version.trim(),
+      endpoint.uncertainty_method.ref, endpoint.uncertainty_method.sha256,
+      endpoint.uncertainty_method.version.trim(),
+    ]);
+    const folded = identity(
+      endpointTextKey(endpoint.metric),
+      endpointTextKey(endpoint.unit),
+    );
+    const trimmed = identity(endpoint.metric.trim(), endpoint.unit.trim());
+    const earlier = endpointTextIdentities.get(folded);
+    assert(earlier === undefined || earlier === trimmed,
+      "RESEARCH_DUPLICATE_ENDPOINT", 422);
+    if (earlier === undefined) endpointTextIdentities.set(folded, trimmed);
+  }
   assert(sameMembers(plan.controls.map((item) => item.control), RESEARCH_CONTROLS),
     "RESEARCH_CONTROL_COVERAGE", 422);
   assert(sameMembers(plan.matching.map((item) => item.dimension), RESEARCH_MATCHING_DIMENSIONS),
@@ -353,6 +387,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_PHASE_SAMPLING_MISMATCH: [0, 1],
       RESEARCH_SAMPLE_SIZE_NOT_FROZEN: [0, 1],
       RESEARCH_HOLDOUT_REQUIRED: [0, 1],
+      RESEARCH_DUPLICATE_ENDPOINT: [0, 1],
       RESEARCH_ATTEMPT_LEDGER_INCOMPLETE: [1, 0],
       RESEARCH_ASSIGNMENT_CONDITION: [2, 0],
       RESEARCH_ATTEMPT_ASSIGNMENT: [3, 0],
