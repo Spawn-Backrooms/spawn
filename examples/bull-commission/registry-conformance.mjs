@@ -265,7 +265,9 @@ async function readJson(path, read) {
   // readers: JSON.parse keeps only the last duplicate, so a registry body
   // naming a field twice would be audited as the second value while a
   // reader that keeps the first sees a different registry.
-  return { value: parseManifestJson(new TextDecoder('utf-8', { fatal: true }).decode(bytes)),
+  // ignoreBOM: true keeps a BOM so it is refused as invalid JSON, as the
+  // Bull quote reader in probe.mjs does, instead of being stripped here.
+  return { value: parseManifestJson(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)),
     sha256: createHash('sha256').update(bytes).digest('hex') };
 }
 

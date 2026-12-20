@@ -226,6 +226,20 @@ test('a registry response with duplicate object keys is refused', async () => {
 });
 
 
+test('a BOM-prefixed registry response is refused like a BOM-prefixed quote', async () => {
+  // probe.mjs readQuoteJson (#7393) keeps a BOM and refuses it as invalid
+  // JSON. The registry reader stripped it, so the audit qualified a body
+  // the quote reader of the same Bull service refuses.
+  const r = reader(fixture(), []);
+  const bom = async (url, init) => {
+    const response = await r(url, init);
+    if (new URL(url).pathname !== '/api/v1') return response;
+    const body = new Uint8Array(await response.arrayBuffer());
+    return new Response(new Uint8Array([0xef, 0xbb, 0xbf, ...body]));
+  };
+  await assert.rejects(auditLiveRegistry(bom));
+});
+
 test('the reviewed registry pins cannot be rewritten through their exports', () => {
   for (const pin of [chainPins, chainPins.base, chainPins.base.excluded,
     auxiliaryContracts, auxiliaryContracts.base, recipes,
