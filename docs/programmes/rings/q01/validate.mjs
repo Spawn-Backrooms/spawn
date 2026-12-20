@@ -102,8 +102,11 @@ function shape(value, rule, path, errors) {
     if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(value)) errors.push(`${path}: control characters`);
     if (rule.minLength && value.length < rule.minLength) errors.push(`${path}: empty value`);
     // Plain whitespace keeps its existing field-specific diagnostic below.
-    // Non-whitespace annotation/filler text must not count as content.
-    if (rule.minLength && value.trim() && !value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim()) {
+    // Non-whitespace annotation/filler text must not count as content, and
+    // neither must private-use (Co) or noncharacter code points, which
+    // have no assigned glyph: an owner, decision or evidence reference of
+    // only those renders as nothing. Embedded in visible text they stay.
+    if (rule.minLength && value.trim() && !value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\p{Co}\p{Noncharacter_Code_Point}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim()) {
       errors.push(`${path}: blank-rendering-only value`);
     }
     if (rule.pattern && !new RegExp(rule.pattern).test(value)) errors.push(`${path}: invalid format`);

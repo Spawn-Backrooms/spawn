@@ -98,7 +98,7 @@ test('blank-rendering-only text cannot stand in for an owner, decision or eviden
   // U+200B/U+2060/U+FEFF and the Hangul/Braille blank fillers survive
   // trim(), so these passed minLength and the trim-based semantic checks
   // while displaying as nothing.
-  for (const blank of ['\u200b', '\u2060\ufeff', '\u2800', '\u3164', ' \u200d ']) {
+  for (const blank of ['\u200b', '\u2060\ufeff', '\u2800', '\u3164', ' \u200d ', '\uE000', '\u{F0000}', '\uFDD0', '\uFFFE', '\u{10FFFF}']) {
     const owner = copy();
     owner.units[0].accountable_owner = { state: 'assigned', identity: blank };
     rejects(owner, /blank-rendering-only value/);
