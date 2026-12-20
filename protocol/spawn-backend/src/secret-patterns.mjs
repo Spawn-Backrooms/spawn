@@ -62,6 +62,7 @@ export const SECRET_PATTERNS = Object.freeze([
   /\bIST\.eyJ[A-Za-z0-9_-]{20,}/,
   /\bmlsn\.[A-Za-z0-9_-]{20,}/,
   // Shapes labelledKey cannot see: no separator, other punctuation, or too short.
+  /\bAIza[A-Za-z0-9_-]{35}\b/,
   /\b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\b/,
   /\bSK[0-9a-f]{32}\b/,
   /\b(?:AccountKey|SharedAccessKey)=[A-Za-z0-9+/]{40,}={0,2}/,
