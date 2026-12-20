@@ -95,6 +95,7 @@ const FORBIDDEN_SECRET_PATTERNS = [
   /\bAPP_USR-\d{9,}-\d{6}-[A-Za-z0-9]{16,}-\d+\b/,
   /\bIST\.eyJ[A-Za-z0-9_-]{20,}/,
   /\bmlsn\.[A-Za-z0-9_-]{20,}/,
+  /\b00D[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?![A-Za-z0-9._-]{40,}/,
 ];
 
 function isPlainObject(v) {
