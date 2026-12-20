@@ -862,9 +862,21 @@ export class AgentConversationStore {
     hireId?: string,
   ): Stored {
     this.hit(actor.installation_id, "open", CONVERSATION_LIMITS.opens_per_hour);
+    // The cap is scoped to conversations this installation initiated.
+    // Membership rows are never deleted and the target becomes a member
+    // of every thread opened to it, so counting memberships let distinct
+    // initiators push one target past max_conversations, after which the
+    // target could no longer open conversations of its own — and
+    // refusing inbound opens at the cap instead would let anyone fill a
+    // provider and block every new conversation and service hire to it.
+    // Counting only initiated threads (opened_by) fixes both: inbound
+    // threads never consume the target's capacity, while an initiator is
+    // still capped. json_valid guards legacy/corrupt bodies, which
+    // json_extract would throw on.
     const count = rows<{ n: number }>(
       this.sql,
-      "SELECT COUNT(*) n FROM agent_conversation_members WHERE installation=?",
+      "SELECT COUNT(*) n FROM agent_conversations WHERE id IN (SELECT conversation_id FROM agent_conversation_members WHERE installation=?) AND json_valid(body) AND json_extract(body,'$.opened_by.installation_id')=?",
+      actor.installation_id,
       actor.installation_id,
     )[0].n;
     assert(
@@ -1096,7 +1108,48 @@ export class AgentConversationStore {
       "CONVERSATION_CORRUPT",
       500,
     );
-    return stored as Stored;
+    const conversation = stored as Stored;
+    const messageIds = new Set<string>();
+    const agreementIds = new Set<string>();
+    assert(
+      Array.isArray(conversation.messages) &&
+        Array.isArray(conversation.agreements) &&
+        Number.isSafeInteger(conversation.created_at_ms) &&
+        Number.isSafeInteger(conversation.updated_at_ms) &&
+        conversation.updated_at_ms >= conversation.created_at_ms &&
+        conversation.messages.every((message, index) => {
+          if (
+            message === null ||
+            typeof message !== "object" ||
+            message.seq !== index + 1 ||
+            typeof message.message_id !== "string" ||
+            !message.message_id ||
+            messageIds.has(message.message_id)
+          )
+            return false;
+          messageIds.add(message.message_id);
+          return true;
+        }) &&
+        conversation.agreements.every((agreement) => {
+          if (
+            agreement === null ||
+            typeof agreement !== "object" ||
+            typeof agreement.installation_id !== "string" ||
+            !agreement.installation_id ||
+            agreementIds.has(agreement.installation_id)
+          )
+            return false;
+          agreementIds.add(agreement.installation_id);
+          return true;
+        }) &&
+        (conversation.draft === null ||
+          (typeof conversation.draft === "object" &&
+            conversation.draft.conversation_id ===
+              conversation.conversation_id)),
+      "CONVERSATION_CORRUPT",
+      500,
+    );
+    return conversation;
   }
 
   private load(conversationId: string): Stored | null {

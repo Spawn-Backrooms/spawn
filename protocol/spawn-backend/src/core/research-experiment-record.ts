@@ -1,4 +1,5 @@
 import {
+  attemptTextKey,
   RESEARCH_CONTROLS,
   RESEARCH_EXPERIMENT_LIMITS,
   RESEARCH_MATCHING_DIMENSIONS,
@@ -491,6 +492,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_HOLDOUT_REQUIRED: [0, 1],
       RESEARCH_ATTEMPT_LEDGER_INCOMPLETE: [1, 0],
       RESEARCH_ASSIGNMENT_CONDITION: [2, 0],
+      RESEARCH_ELIGIBLE_ASSIGNMENT_WITHOUT_ATTEMPTS: [2, 1],
       RESEARCH_ATTEMPT_ASSIGNMENT: [3, 0],
       RESEARCH_ATTEMPT_TASK: [3, 1],
       RESEARCH_MEASUREMENT_COVERAGE: [3, 2],
@@ -513,6 +515,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_RECORDED_RESOURCE_ZERO: [5, 2],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
       RESEARCH_SERVING_COST_UNACCOUNTED: [6, 1],
+      RESEARCH_INHERITED_COST_UNACCOUNTED: [6, 1],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
       RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
       RESEARCH_ANALYSIS_DROPPED_ATTEMPT: [8, 1],
@@ -590,32 +593,71 @@ export function validateResearchExperimentRecord(
   // accepted, as does a genuine rerun carrying its own evidence.
   // Placed after the ledger completeness assert so a repeated
   // attempt id and an incomplete ledger keep their refusals.
+  // One execution listed twice under two attempt ids is still one
+  // execution when the second listing runs an alias listing of the
+  // same heldout content, respells the missing-measurement reason, or
+  // lists the same evidence twice: the ledger must contain exactly
+  // the manifest attempts, each recording its own run, so a re-listed
+  // execution must not stand as another independent unit -- or as the
+  // other side of the comparison -- in an analysis. Task identity is
+  // the heldout content digest, as holdout overlap and the
+  // contamination rules already treat it across listings; evidence
+  // classes, evidence, and native references are compared as sets,
+  // so listing one class or artifact twice does not split one
+  // execution into two; measurements are ordered by their whole
+  // entry, so reordering two measurements on one endpoint does not
+  // split one either; and a missing reason is compared under the
+  // attempt text fold, so a respelled reason names the same recorded
+  // outcome. The attempt
+  // and assignment ids are the minted identities and do not separate
+  // the entries; the status reason is a label for the recorded
+  // outcome, and timestamps describe the run rather than evidence
+  // it. An attempt that has not started records no execution yet, so
+  // planned repeats of one task stay accepted, as does a genuine
+  // rerun carrying its own evidence. An exact re-listing under the
+  // same task and labels keeps its own refusal: this covers the
+  // remainder whose content definition repeats while its exact
+  // definition differs. Placed after the ledger completeness assert
+  // so a repeated attempt id and an incomplete ledger keep their
+  // refusals.
+  const taskDigests = new Map(plan.tasks.map((item) => [item.task_id, item.artifact.sha256]));
   const executions = new Set<string>();
   for (const attempt of record.attempts) {
     const carriesExecution = attempt.started_at !== null &&
       (attempt.evidence.length > 0 ||
         attempt.measurements.some((item) => item.observation.status === "observed"));
     if (!carriesExecution) continue;
-    const execution = JSON.stringify([
-      attempt.task_id, attempt.status, attempt.holdout_exposure,
-      [...attempt.evidence_classes].sort(),
-      attempt.evidence.map((item) => item.sha256).sort(),
-      attempt.native_references.map((item) => [item.kind, item.artifact.sha256])
-        .sort((a, b) => compareIds(a[0], b[0]) || compareIds(a[1], b[1])),
+    const content = JSON.stringify([
+      taskDigests.get(attempt.task_id) ?? `id:${attempt.task_id}`,
+      attempt.status, attempt.holdout_exposure,
+      [...new Set(attempt.evidence_classes)].sort(),
+      [...new Set(attempt.evidence.map((item) => item.sha256))].sort(),
+      [...new Set(attempt.native_references.map((item) => JSON.stringify([item.kind, item.artifact.sha256])))].sort(),
       attempt.measurements.map((item) => item.observation.status === "observed"
         ? [item.endpoint_id, "observed", item.observation.value, item.observation.evidence.sha256]
-        : [item.endpoint_id, "missing", item.observation.reason.trim()])
-        .sort((a, b) => compareIds(String(a[0]), String(b[0]))),
+        : [item.endpoint_id, "missing", attemptTextKey(item.observation.reason)])
+        .sort((a, b) => compareIds(String(a[0]), String(b[0])) || compareIds(JSON.stringify(a), JSON.stringify(b))),
     ]);
-    assert(!executions.has(execution), "RESEARCH_DUPLICATE_ATTEMPT", 422);
-    executions.add(execution);
+    assert(!executions.has(content), "RESEARCH_DUPLICATE_ATTEMPT", 422);
+    executions.add(content);
   }
   const assignments = new Map(record.assignments.map((item) => [item.assignment_id, item]));
   const conditions = new Set(plan.conditions.map((item) => item.condition_id));
   const tasks = new Map(plan.tasks.map((item) => [item.task_id, item]));
   const endpoints = new Map(plan.endpoints.map((item) => [item.endpoint_id, item]));
-  for (const assignment of record.assignments)
+  for (const assignment of record.assignments) {
     assert(conditions.has(assignment.condition_id), "RESEARCH_ASSIGNMENT_CONDITION", 422);
+    // An eligible unit belongs to the eligible cohort the summary
+    // counts, so the frozen roster must schedule it at least one
+    // attempt: a unit with no attempts is the zero-cohort
+    // representation for units screened out as ineligible (or still
+    // unclassified), and an eligible unit whose attempt went unused
+    // is represented by that attempt as not_started. The manifest
+    // freezes attempt_ids, so an eligible unit listing none can
+    // never enter the ledger it is counted in.
+    assert(assignment.eligibility !== "eligible" || assignment.attempt_ids.length > 0,
+      "RESEARCH_ELIGIBLE_ASSIGNMENT_WITHOUT_ATTEMPTS", 422);
+  }
   for (const attempt of record.attempts) {
     const assignment = assignments.get(attempt.assignment_id);
     assert(assignment?.attempt_ids.includes(attempt.attempt_id), "RESEARCH_ATTEMPT_ASSIGNMENT", 422);
@@ -787,6 +829,72 @@ export function validateResearchExperimentRecord(
       (generationCoverage?.status !== "recorded" || generationAccounted),
       "RESEARCH_SERVING_COST_UNACCOUNTED", 422);
   }
+  if (record.attempts.some((item) =>
+    item.evidence_classes.includes("real_provider") || item.evidence_classes.includes("production_serving"))) {
+    // Real provider and production serving evidence claim generation
+    // performed through that path, so a started provider or serving
+    // attempt's generation is accounted only by an experiment-scope
+    // generation entry bound to it (or shared) that records substance:
+    // positive generation-dimension usage, a positive external amount,
+    // or unknown money. A zero external amount beside positive usage
+    // stays an accounted zero bill, and a dispatched request accounts
+    // through its requests usage; but money accounting that records
+    // only zero amounts and zero consumption accounts presence without
+    // generation, and inherited knowledge-production substance
+    // elsewhere in the category cannot carry that attempt, or the
+    // summary would report a complete actual total excluding its
+    // generation. Attempts with no bound or shared money accounting
+    // entry stay with the presence refusals above.
+    const generationCoverage = record.resources.coverage.find((item) => item.category === "generation");
+    const generationUnits = new Set(["input_tokens", "output_tokens", "cpu_ms", "gpu_ms", "wall_ms", "requests"]);
+    const positiveAmount = (amount: string): boolean =>
+      /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
+    const generationEntries = record.resources.entries.filter((item) => item.category === "generation" &&
+      item.scope === "experiment" &&
+      item.money.kind !== "internal_transfer" && item.money.kind !== "subsidy");
+    const recordsMoneyAccounting = (item: (typeof generationEntries)[number]): boolean =>
+      item.money.kind === "external_cost" || item.money.kind === "unknown";
+    const recordsSubstance = (item: (typeof generationEntries)[number]): boolean =>
+      item.usage.some((usage) => generationUnits.has(usage.unit) && positiveAmount(usage.amount)) ||
+      (item.money.kind === "external_cost" && positiveAmount(item.money.micro_usd)) ||
+      item.money.kind === "unknown";
+    const zeroAccounted = (
+      evidenceClass: (typeof record.attempts)[number]["evidence_classes"][number],
+    ): boolean => record.attempts.some((attempt) =>
+      attempt.started_at !== null && attempt.evidence_classes.includes(evidenceClass) &&
+      generationEntries.some((item) =>
+        (item.attempt_id === null || item.attempt_id === attempt.attempt_id) && recordsMoneyAccounting(item)) &&
+      !generationEntries.some((item) =>
+        (item.attempt_id === null || item.attempt_id === attempt.attempt_id) && recordsSubstance(item)));
+    assert(generationCoverage?.status !== "recorded" || !zeroAccounted("real_provider"),
+      "RESEARCH_PROVIDER_COST_UNACCOUNTED", 422);
+    assert(generationCoverage?.status !== "recorded" || !zeroAccounted("production_serving"),
+      "RESEARCH_SERVING_COST_UNACCOUNTED", 422);
+  }
+
+  // Inherited production cost cannot be declared away as a financial
+  // annotation either: the reported cost includes production and reuse
+  // and the amortization numerator includes recorded production cost,
+  // so each inherited artifact needs an inherited entry recording its
+  // production cost -- an external cost, unresolved money, or recorded
+  // usage with no cash valuation. An artifact whose only inherited
+  // entries are transfer or subsidy annotations, or entries recording
+  // neither usage nor an amount, would otherwise report a complete
+  // actual total and an amortization numerator excluding the very
+  // production cost the inherited entries claim to include. Artifact
+  // identity is the sha256 content digest, as in the holdout-overlap
+  // check; annotations beside an accounted entry stay recordable.
+  const inheritedByArtifact = new Map<string, typeof record.resources.entries>();
+  for (const entry of record.resources.entries) {
+    if (entry.scope !== "inherited_knowledge_production") continue;
+    const digest = entry.knowledge_artifact!.sha256;
+    inheritedByArtifact.set(digest, [...(inheritedByArtifact.get(digest) ?? []), entry]);
+  }
+  for (const inherited of inheritedByArtifact.values())
+    assert(inherited.some((entry) =>
+      entry.money.kind === "external_cost" || entry.money.kind === "unknown" ||
+      (entry.money.kind === "not_applicable" && entry.usage.length > 0)),
+    "RESEARCH_INHERITED_COST_UNACCOUNTED", 422);
   unique(record.analyses.map((item) => item.endpoint_id), "RESEARCH_DUPLICATE_ANALYSIS");
   if (record.record_status === "closed")
     assert(sameMembers(record.analyses.map((item) => item.endpoint_id), [...endpoints.keys()]),

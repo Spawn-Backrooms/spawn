@@ -95,6 +95,14 @@ describe("portable Workspace portfolio authority", () => {
       job_id: "fixture_job" }, f.host)).rejects.toThrow("NOT_FOUND");
   });
 
+  it("does not record a portfolio entry while external work is disabled", async () => {
+    const f = fixture();
+    f.host.enabled = false;
+    await expect(f.record()).rejects.toThrow("EXTERNAL_WORK_DISABLED");
+    expect(f.sourceCalls()).toBe(0);
+    expect(rows(f.sql, "SELECT 1 FROM sqlite_master WHERE name='portfolio_entries'")).toEqual([]);
+  });
+
   it("rechecks seller session revocation and current public visibility at grant time", async () => {
     const f = fixture();
     const entry = await f.record() as string;
@@ -117,4 +125,17 @@ describe("portable Workspace portfolio authority", () => {
     expect(f.sourceCalls()).toBe(0);
     expect(rows(f.sql, "SELECT 1 FROM sqlite_master WHERE name='portfolio_entries'")).toEqual([]);
   });
+  it("refuses evidence that is one artifact or digest spelled as two", async () => {
+    const f = fixture();
+    // Same hex suffix as the final artifact, different namespace prefix.
+    f.facts.specialist_contribution_id =
+      "room_artifact_" + f.facts.final_integrated_artifact_id.slice("artifact_".length);
+    await expect(f.record()).rejects.toThrow("PORTFOLIO_PROOF_INVALID");
+    f.facts.specialist_contribution_id = "contribution_" + "1".repeat(32);
+    // The artifact digest presented as its own verification receipt.
+    f.facts.artifact_digest_sha256 = f.facts.verification_receipt_sha256;
+    await expect(f.record()).rejects.toThrow("PORTFOLIO_PROOF_INVALID");
+    expect(rows(f.sql, "SELECT name FROM sqlite_master WHERE name='portfolio_entries'")).toEqual([]);
+  });
+
 });

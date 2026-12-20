@@ -431,7 +431,7 @@ test('one evidence file cannot be indexed under two refs', async t => {
 
 test('bidi, zero-width and lone-surrogate opaque references are refused', async t => {
   const data = await fixture(t);
-  for (const value of ['repo\u202eevil', 'repo\u200bevil', 'repo\ud800evil', 'repo\u0085evil',
+  for (const value of ['repo\u202eevil', 'repo\u2028evil', 'repo\u2029evil', 'repo\u200bevil', 'repo\ud800evil', 'repo\u0085evil',
         'repo\u200eevil', 'repo\u061cevil', 'repo\u2061evil', 'repo\u00adevil', 'repo\ufff9evil',
         'repo\u{e0041}evil', '\u2800', '\u3164']) {
     data.manifest.source.repository = value;
@@ -474,4 +474,16 @@ test('one identity or installation artifact cannot evidence every participant ro
   assert.ok(report.journeys[0].record_gaps.includes('participant_identity_evidence_reused'));
   assert.ok(report.journeys[0].record_gaps.includes('participant_installation_evidence_reused'));
   assert.equal(report.status, 'incomplete_unverified');
+});
+
+test('private-use, noncharacter and lone-mark opaque references are refused', async t => {
+  const data = await fixture(t);
+  for (const value of ['\uE000', '\u{F0000}', '\uFDD0', '\uFFFE', '\u{10FFFF}', '\u0301', '\u20d0']) {
+    data.manifest.source.repository = value;
+    await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(value));
+  }
+  // The same characters embedded in visible text stay valid.
+  data.manifest.source.repository = 'repo\uE000name';
+  const report = await data.inspect();
+  assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
 });

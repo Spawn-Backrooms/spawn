@@ -272,6 +272,20 @@ test('run maps transport errors to typed codes', async () => {
     () => new MonidHttpAdapter(transportFor('run-rate-limited', { headers: { 'retry-after': '30abc' } }).transport).run({ provider: 'exa', endpoint: '/search', input: { body: { query: 'spawn' } } }),
     (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_RATE_LIMITED' && error.retryAfterSeconds === undefined,
   );
+  // Only SP/HTAB is HTTP optional whitespace (RFC 9110 section 5.6.3):
+  // trim() also strips VT/FF/NBSP/BOM, so a malformed "\v0" read as a
+  // zero-second wait instead of naming no wait at all, like "30abc".
+  for (const header of ['\v0', '\f0', '\u00a00', '\ufeff0', '0\v', '\v30']) {
+    await assert.rejects(
+      () => new MonidHttpAdapter(transportFor('run-rate-limited', { headers: { 'retry-after': header } }).transport).run({ provider: 'exa', endpoint: '/search', input: { body: { query: 'spawn' } } }),
+      (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_RATE_LIMITED' && error.retryAfterSeconds === undefined,
+      JSON.stringify(header),
+    );
+  }
+  await assert.rejects(
+    () => new MonidHttpAdapter(transportFor('run-rate-limited', { headers: { 'retry-after': '\t30\t' } }).transport).run({ provider: 'exa', endpoint: '/search', input: { body: { query: 'spawn' } } }),
+    (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_RATE_LIMITED' && error.retryAfterSeconds === 30,
+  );
   const retryDate = new Date(Date.now() + 90_000).toUTCString();
   await assert.rejects(
     () => new MonidHttpAdapter(transportFor('run-rate-limited', { headers: { 'retry-after': retryDate } }).transport).run({ provider: 'exa', endpoint: '/search', input: { body: { query: 'spawn' } } }),
@@ -559,7 +573,7 @@ test('inspect maps a deeply nested provider input schema to a typed error, not a
 test('discover refuses a response with more items than the requested limit', async () => {
   const card = (index: number) => ({
     provider: 'acme',
-    endpoint: '/search',
+    endpoint: `/search/${index}`,
     displayName: `Search ${index}`,
     displayDescription: 'd',
     categories: ['search'],
@@ -661,4 +675,45 @@ test('canonicalJson charges number leaves at their encoded length', () => {
   );
   assert.equal(canonicalJson({ b: [1, null, true, false], a: 1.5 }),
     '{"a":1.5,"b":[1,null,true,false]}');
+});
+
+test('a hostile transport rejection settles as the typed transport error', async () => {
+  const { proxy: revoked, revoke } = Proxy.revocable({}, {});
+  revoke();
+  const throwingMessage = new Error('unreadable');
+  Object.defineProperty(throwingMessage, 'message', {
+    get() {
+      throw new Error('message getter boom');
+    },
+  });
+  for (const hostile of [revoked, throwingMessage]) {
+    const transport: MonidTransport = async () => {
+      throw hostile;
+    };
+    await assert.rejects(
+      () => new MonidHttpAdapter(transport).inspect('exa', '/search'),
+      (error: unknown) =>
+        error instanceof MonidAdapterError &&
+        error.code === 'MONID_TRANSPORT_ERROR' &&
+        error.message === 'Monid transport failed: unknown.',
+    );
+  }
+  // Readable failures keep their detail, and adapter errors pass through.
+  const plain: MonidTransport = async () => {
+    throw new Error('socket reset');
+  };
+  await assert.rejects(
+    () => new MonidHttpAdapter(plain).inspect('exa', '/search'),
+    (error: unknown) =>
+      error instanceof MonidAdapterError &&
+      error.code === 'MONID_TRANSPORT_ERROR' &&
+      error.message === 'Monid transport failed: socket reset.',
+  );
+  const typed: MonidTransport = async () => {
+    throw new MonidAdapterError('MONID_TIMEOUT', 'Monid request timed out.');
+  };
+  await assert.rejects(
+    () => new MonidHttpAdapter(typed).inspect('exa', '/search'),
+    (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_TIMEOUT',
+  );
 });

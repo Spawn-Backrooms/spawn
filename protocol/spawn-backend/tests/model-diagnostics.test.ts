@@ -155,7 +155,7 @@ describe("model diagnostics projection", () => {
     };
     // None of these is whitespace trim() removes, so each survived the
     // whitespace-only guard while rendering as an empty identity.
-    for (const blank of ["\u200d", "\u200c", "\u2800\u0085", "\u115f", "\u3164", "\u00ad"]) {
+    for (const blank of ["\u200d", "\u200c", "\u2800\u0085", "\u115f", "\u3164", "\u00ad", "\uE000", "\uF8FF", "\uFDD0", "\uFFFE", "\u{1FFFE}"]) {
       expect(
         modelSettlementSchema.safeParse({ ...valid, provider_model: blank })
           .success,
@@ -169,7 +169,7 @@ describe("model diagnostics projection", () => {
     expect(
       modelSettlementSchema.safeParse({
         ...valid,
-        provider_model: "model\u200cname",
+        provider_model: "model\u200cname\uE003",
       }).success,
     ).toBe(true);
   });

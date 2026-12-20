@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkManifest } from "./check.mjs";
+import {
+  checkManifest,
+  KINDS,
+  LICENSES,
+} from "./check.mjs";
 
 import { copyFileSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -2483,6 +2487,8 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
   const profile = encodedWebpChunk("ICCP",Buffer.from("AAACTGxjbXMEQAAAbW50clJHQiBYWVogB+oADAAOAAgAAwA2YWNzcEFQUEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1sY21zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALZGVzYwAAAQgAAAA2Y3BydAAAAUAAAABMd3RwdAAAAYwAAAAUY2hhZAAAAaAAAAAsclhZWgAAAcwAAAAUYlhZWgAAAeAAAAAUZ1hZWgAAAfQAAAAUclRSQwAAAggAAAAgZ1RSQwAAAggAAAAgYlRSQwAAAggAAAAgY2hybQAAAigAAAAkbWx1YwAAAAAAAAABAAAADGVuVVMAAAAaAAAAHABzAFIARwBCACAAYgB1AGkAbAB0AC0AaQBuAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAADAAAAAcAE4AbwAgAGMAbwBwAHkAcgBpAGcAaAB0ACwAIAB1AHMAZQAgAGYAcgBlAGUAbAB5WFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDEIAAAXe///zJQAAB5MAAP2Q///7of///aIAAAPcAADAblhZWiAAAAAAAABvoAAAOPUAAAOQWFlaIAAAAAAAACSfAAAPhAAAtsNYWVogAAAAAAAAYpcAALeHAAAY2XBhcmEAAAAAAAMAAAACZmYAAPKnAAANWQAAE9AAAApbY2hybQAAAAAAAwAAAACj1wAAVHsAAEzNAACZmgAAJmYAAA9c","base64"));
   const lossy = webpChunks(decoded.lossy)[0];
   const alpha = webpChunks(decoded.alpha);
+  const animatedIccHeader = Buffer.from(frames[0]); animatedIccHeader[8] |= 32;
+  const alphaIccHeader = Buffer.from(alpha[0]); alphaIccHeader[8] |= 32;
   const badAlpha = Buffer.from(alpha[1]); badAlpha[8] = (badAlpha[8]&~3)|2;
   // RFC 9649: the pad byte after an odd-sized chunk MUST be 0.
   const badPad = encodedWebpChunk("JUNK",Buffer.from([1])); badPad[badPad.length-1] = 1;
@@ -2516,6 +2522,10 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
     ["duplicate ICC uses first profile", extended(32,profile,profile,image),0],
     ["duplicate ICC after image is ignored", extended(32,profile,image,profile),0],
     ["first ICC after image is misplaced", extended(32,image,profile),1],
+    ["ICC profile before ANIM", encodedWebpFile([animatedIccHeader,profile,...frames.slice(1)]),0],
+    ["first ICC after ANIM is misplaced", encodedWebpFile([animatedIccHeader,frames[1],profile,...frames.slice(2)]),1],
+    ["ICC profile before ALPH", encodedWebpFile([alphaIccHeader,profile,alpha[1],alpha[2]]),0],
+    ["first ICC after ALPH is misplaced", encodedWebpFile([alphaIccHeader,alpha[1],profile,alpha[2]]),1],
     ["still image ignores trailing ANIM", extended(0,image,encodedWebpChunk("ANIM",Buffer.alloc(6))),0],
     ["unsupported alpha compression", encodedWebpFile([alpha[0],badAlpha,alpha[2]]),1],
     ["reserved alpha bits ignored", encodedWebpFile([alpha[0],reservedAlpha,alpha[2]]),0],
@@ -2597,4 +2607,43 @@ test("CLI rejects a preview PNG whose decoded scanlines exceed the checker bound
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+const frozenFixture = {
+  schema_version: "spawn.mod.v1",
+  id: "caption-fixture",
+  version: 1,
+  kind: "caption-style",
+  name: "Caption Fixture",
+  description: "A fixture for validating caption styles.",
+  author: "someone",
+  license: "MIT",
+  content: {
+    enabled: true,
+    font: "sans",
+    font_size: 72,
+    text_color: "#FFFFFF",
+    highlight_color: "#FF3EA5",
+    outline_color: "#000000",
+    outline_width: 2,
+    shadow: 1,
+    x_pct: 50,
+    y_pct: 50,
+    words_per_group: 2,
+    uppercase: true,
+    animation: "pop",
+    animation_ms: 120,
+  },
+};
+
+test("the mod kind and license vocabularies cannot be widened through their exports", () => {
+  assert.equal(Object.isFrozen(KINDS), true);
+  assert.equal(Object.isFrozen(LICENSES), true);
+  assert.throws(() => KINDS.push("evil-kind"), TypeError);
+  assert.throws(() => LICENSES.push("Proprietary"), TypeError);
+  assert.deepEqual(checkManifest(structuredClone(frozenFixture)), []);
+  const widened = { ...structuredClone(frozenFixture), kind: "evil-kind", license: "Proprietary", content: { anything: true } };
+  const errors = checkManifest(widened);
+  assert.ok(errors.some((error) => error.includes(".kind:")));
+  assert.ok(errors.some((error) => error.includes(".license:")));
 });

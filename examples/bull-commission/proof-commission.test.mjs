@@ -146,6 +146,26 @@ test('binds actual SQLite Bull originals to the existing Core count-LF receipt c
     const inputPolicy = byte_length => ({ schema: 'bull_peer_selected_input.v1', media_type: 'text/plain', byte_length, max_bytes: 8192 });
     assert.throws(() => proofCriterion({ ...request, selected_input_policy: inputPolicy(4097) }, PROFILE), /BULL_PROOF_INPUT_UNSUPPORTED/);
     assert.equal(typeof proofCriterion({ ...request, selected_input_policy: inputPolicy(4096) }, PROFILE), 'string');
+    // The peer schema also binds max_bytes >= byte_length and the exact
+    // schema/media_type; a pin for a policy the peer path would refuse
+    // commits criteria that can never be released as declared.
+    assert.throws(() => proofCriterion({ ...request, selected_input_policy: { ...inputPolicy(4096), max_bytes: 4095 } }, PROFILE), /BULL_PROOF_INPUT_UNSUPPORTED/);
+    assert.throws(() => proofCriterion({ ...request, selected_input_policy: { ...inputPolicy(17), schema: 'other' } }, PROFILE), /BULL_PROOF_INPUT_UNSUPPORTED/);
+    assert.throws(() => proofCriterion({ ...request, selected_input_policy: { ...inputPolicy(17), media_type: 'text/html' } }, PROFILE), /BULL_PROOF_INPUT_UNSUPPORTED/);
+    // And the proof path must honour the declared exact size: an input whose
+    // hash matches but whose length differs from byte_length is not the
+    // policy-selected input, even under the 4096-byte cap.
+    const sizedRequest = { ...request, selected_input_policy: inputPolicy(4096) };
+    const sizedCriteria = [criteria[0], proofCriterion(sizedRequest, PROFILE)];
+    const sizedTerms = { schema: 'spawn.bull-funded-order.v1', provider: 'bull', order_id: 'sized-order',
+      peer_request_digest: hash(sizedRequest), buyer_installation: 'buyer', seller_installation: 'seller',
+      service_revision: request.service_revision, criteria_digest: hash(sizedCriteria) };
+    const sizedOrder = { terms: sizedTerms, order_digest: hash(sizedTerms), job_id: 'sized-order',
+      delivery: { revision: 1, artifact_hash: digest(artifact), receipt_id: 'sized-result' },
+      approvals: { buyer: { role: 'buyer', owner_id: 'buyer-owner', installation_id: 'buyer', order_digest: hash(sizedTerms) },
+        seller: { role: 'seller', owner_id: 'seller-owner', installation_id: 'seller', order_digest: hash(sizedTerms) } } };
+    await assert.rejects(prepareBullProof({ order: sizedOrder, request: sizedRequest, criteria: sizedCriteria,
+      receiverProfile: PROFILE, delivery: {}, input, artifact }), /BULL_PROOF_BYTES_CHANGED/);
   });
   await t.test('rejects unrelated research delivery and wrong commercial statement even with a valid envelope hash', async () => {
     const historical = JSON.parse(readFileSync(new URL('delivery.json', fixture), 'utf8'));

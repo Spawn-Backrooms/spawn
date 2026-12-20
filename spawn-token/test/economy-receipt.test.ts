@@ -44,12 +44,12 @@ async function rehashPlan(plan:UnsignedEconomyPlan,patch:Partial<UnsignedEconomy
  return {...unsigned,plan_hash:await sha256(canonicalJson(unsigned))};
 }
 
-async function makeTx(plan:UnsignedEconomyPlan,slot=50):Promise<FeeTransactionObservation>{
+async function makeTx(plan:UnsignedEconomyPlan,slot=50,eventShareholders=sharing.shareholders):Promise<FeeTransactionObservation>{
  const {BN}=await import('@coral-xyz/anchor');
  const body=new BorshCoder(pumpIdl as Idl).types.encode('DistributeCreatorFeesEvent',{
   timestamp:new BN(1),mint:new PublicKey(MINT),bonding_curve:bondingCurvePda(new PublicKey(MINT)),
   sharing_config:new PublicKey(CONFIG),admin:new PublicKey(WALLET),
-  shareholders:sharing.shareholders.map(x=>({address:new PublicKey(x.address),share_bps:x.share_bps})),
+  shareholders:eventShareholders.map(x=>({address:new PublicKey(x.address),share_bps:x.share_bps})),
   distributed:new BN(100),quote_mint:NATIVE_MINT,
  });
  const discriminator=pumpIdl.events.find(x=>x.name==='DistributeCreatorFeesEvent')!.discriminator;
@@ -130,6 +130,14 @@ describe('verifyEconomyFeeReceipt slot and status shape guards',()=>{
   const tx={...(await makeTx(plan,50)),signatures:null as unknown as string[]};
   const res=await verifyEconomyFeeReceipt(baseBinding,policy,plan,SIG,makeRpc(tx));
   expect(res).toEqual({status:'rejected',reason:'SUBMISSION_IDENTITY_MISMATCH'});
+ });
+
+ it('rejects a fee event that duplicates one shareholder and omits the platform',async()=>{
+  const plan=await makePlan(45);
+  const tx=await makeTx(plan,50,[{address:WALLET,share_bps:8000},{address:WALLET,share_bps:8000}]);
+  tx.balances[0]!.post_lamports=tx.balances[0]!.pre_lamports;
+  const res=await verifyEconomyFeeReceipt(baseBinding,policy,plan,SIG,makeRpc(tx));
+  expect(res).toEqual({status:'rejected',reason:'FEE_EVENT_SHARE_MISMATCH'});
  });
 
  it('rejects extra signatures beyond the sole fee-payer signer',async()=>{

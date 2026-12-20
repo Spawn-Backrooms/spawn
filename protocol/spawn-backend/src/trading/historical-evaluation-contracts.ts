@@ -578,6 +578,14 @@ export const historicalAttemptSchema = z.object({
     : BigInt(attempt.turnover_value.numerator) !== 0n) return false;
   if (attempt.net_equity !== null &&
     BigInt(attempt.net_equity.numerator) <= 0n) return false;
+  // The late fill checks run after fill() required a
+  // positive day opening, so their refusals carry one.
+  if (["HISTORICAL_DAILY_RISK", "HISTORICAL_SLIPPAGE_RISK",
+     "HISTORICAL_BALANCE_NO_FILL", "HISTORICAL_POSITION_RISK",
+     "HISTORICAL_ASSET_LIMIT"].includes(attempt.reason) &&
+    (attempt.day_opening_equity === null ||
+      !ratioLexical(attempt.day_opening_equity) ||
+      BigInt(attempt.day_opening_equity.numerator) <= 0n)) return false;
   // actual_delay_ms is the execution fill time minus the decision,
   // and executionAt only accepts a fill strictly after the decision
   // and no later than the score time: a zero, negative-span, or
@@ -957,6 +965,13 @@ const resultConsistent = (result: HistoricalContrastResult, terminal: boolean) =
   if (result.status === "unavailable" &&
     ["HISTORICAL_RANDOM_DRAW_LIMIT",
     "HISTORICAL_ORDER_STATISTIC_UNAVAILABLE"].includes(result.reason ?? "") &&
+    (result.blocks < 20 || result.clusters < 20)) return false;
+  // A rational-limit contrast refusal lands either in
+  // pairing, before any observation is read, or after
+  // dependence cleared twenty blocks and clusters.
+  if (result.status === "unavailable" &&
+    result.reason === "HISTORICAL_RATIONAL_LIMIT" &&
+    result.observations !== 0 &&
     (result.blocks < 20 || result.clusters < 20)) return false;
   if (!countsConsistent) return false;
   // The insufficient-units refusal is the unit gate itself:

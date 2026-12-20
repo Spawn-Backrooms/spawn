@@ -9,6 +9,7 @@ export const TRUSTED_RESEARCH_LIMITS = Object.freeze({
 });
 export const researchId = z.string().regex(/^[A-Za-z0-9_.:-]{1,160}$/);
 export const researchHash = z.string().regex(/^sha256:[a-f0-9]{64}$/);
+
 const visibleText = (max: number) =>
   z
     .string()
@@ -66,7 +67,13 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("identity"), asset: researchAssetSchema }).strict(),
   z.object({ kind: z.literal("controls"), asset_id: researchId, profile: researchId,
     mint_authority: researchId.nullable(), freeze_authority: researchId.nullable(),
-    transfer_paused: z.boolean(), extensions: z.array(researchId).max(16), supported: z.boolean() }).strict(),
+    transfer_paused: z.boolean(),
+    // An extension listed twice is one extension: the controls
+    // profile is a set, as the stock control profile requires.
+    extensions: z.array(researchId).max(16).refine(
+      values => new Set(values).size === values.length,
+      "Control extensions must be distinct"),
+    supported: z.boolean() }).strict(),
   z.object({ kind: z.literal("issuer"), asset_id: researchId, applicability: z.enum(["applicable", "ordinary_inapplicable"]),
     issuer_id: researchId.nullable(), instrument_id: researchId.nullable(), terms_version: researchId.nullable(),
     active: z.boolean(), backing_transfers_to_pair: z.literal(false) }).strict(),
@@ -86,17 +93,21 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("execution"), decision_at_ms: researchClock, fill_at_ms: researchClock,
     price_basis: z.literal("currency_per_scaled_unit"), currency: researchId,
     base_price: researchRatioSchema, quote_price: researchRatioSchema,
-    maximum_base_raw: z.string().regex(/^[0-9]{1,30}$/), trading_fee_bps: z.number().int().min(0).max(10000),
-    native_fee_raw: z.string().regex(/^[0-9]{1,30}$/), native_asset_id: researchId,
+    maximum_base_raw: z.string().regex(/^(0|[1-9][0-9]{0,29})$/), trading_fee_bps: z.number().int().min(0).max(10000),
+    native_fee_raw: z.string().regex(/^(0|[1-9][0-9]{0,29})$/), native_asset_id: researchId,
     native_decimals: z.number().int().min(0).max(18), native_price_basis: z.literal("currency_per_raw_unit"),
     native_price: researchRatioSchema, spread_bps: z.number().int().min(0).max(10000),
     impact_bps: z.number().int().min(0).max(10000), execution_available: z.boolean(),
     costs: z.array(z.object({ kind: z.enum(["data", "model", "operating", "failed_attempt"]),
-      asset_id: researchId, amount_raw: z.string().regex(/^[0-9]{1,30}$/),
+      asset_id: researchId, amount_raw: z.string().regex(/^(0|[1-9][0-9]{0,29})$/),
       price_per_raw_unit: researchRatioSchema, currency: researchId }).strict()).max(4),
   }).strict(),
   z.object({ kind: z.literal("gap"), interval: researchIntervalSchema, reason: researchId }).strict(),
-]);
+]).refine(
+  // A fill timestamped before the decision that caused it
+  // is lookahead in serialized form.
+  (v) => v.kind !== "execution" || v.fill_at_ms >= v.decision_at_ms,
+  "Execution fill must not precede the decision");
 export type ResearchPayload = z.infer<typeof researchPayloadSchema>;
 export const researchWireRecordSchema = z.object({
   id: researchId, lineage: researchId, revision: z.number().int().min(1).max(128), parent_id: researchId.nullable(),
@@ -156,7 +167,13 @@ export const researchSourceSchema = z.object({
   source_universe_hash: researchHash,
   gaps: z.array(visibleText(256)).max(16).refine(v => new Set(v).size === v.length),
   exclusions: z.array(visibleText(256)).max(16).refine(v => new Set(v).size === v.length),
-}).strict();
+}).strict()
+  .refine(
+    // The source universe entry and the receipt id name different
+    // records; one value for both collapses their lookups.
+    (value) => (value.receipt_id === null || !value.source_universe.includes(value.receipt_id)),
+    "Source universe entry must differ from the receipt id",
+  );
 export const trustedResearchRecordSchema = z.object({
   version: z.literal("spawn.trusted-research-record.v1"), scope, dataset_id: researchId,
   partition: researchPartition, qualification: researchQualificationSchema,
@@ -197,6 +214,16 @@ export const researchDatasetSchema = z.object({
   v.partitions[1].partition === "calibration" &&
   v.partitions[2].partition === "final" &&
   v.assets[0].asset_id !== v.assets[1].asset_id &&
+  // The asset pair is one market's two legs: legs on different
+  // chains name no pair a quote can settle on, as the causal
+  // dataset and autonomous market schemas already require.
+  v.assets[0].chain === v.assets[1].chain &&
+  // Same chain, different genesis is a different cluster
+  // incarnation: the pair would settle across clusters.
+  v.assets[0].genesis === v.assets[1].genesis &&
+  // Distinct asset ids over one mint are one asset twice:
+  // the pair would quote the mint against itself.
+  v.assets[0].mint !== v.assets[1].mint &&
   // A sealed dataset is the one the resolver and kernel will read: it
   // must carry the seal time and manifest hash sealing produced, its
   // positional intervals must not overlap the next partition's, and a

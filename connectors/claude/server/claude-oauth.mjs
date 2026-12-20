@@ -151,7 +151,7 @@ const PARAM_QUOTED = /^"(?:[\t !#-\[\]-~\u0080-\u00ff]|\\[\t !-~\u0080-\u00ff])*
 // trim() also strips VT/FF/NBSP/BOM and other Unicode spaces, so a label
 // padded with those read as plain JSON UTF-8 here while a strict HTTP
 // parser in the path does not see a JSON label at all.
-const trimOws = (value) => value.replace(/^[ \t]+|[ \t]+$/g, "");
+const trimOws = (value) => value.replace(/^[ \t]+|(?<![ \t])[ \t]+$/g, "");
 
 function isJsonMetadataContentType(header) {
   if (!header) return false;

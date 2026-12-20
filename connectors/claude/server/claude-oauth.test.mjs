@@ -1310,3 +1310,36 @@ test("the cache expiry is anchored at the fetch start, not its completion", asyn
   await oauth.resolveMetadataClient(HOSTED_ID);
   assert.equal(calls.length, 2);
 });
+
+test("the cache honours Expires when no max-age is sent", async () => {
+  // RFC 9111 §5.3: with no max-age, Expires is the explicit freshness
+  // lifetime. Ignoring it cached a document the origin already marked
+  // stale for the one-hour local default, trusting a rotated
+  // redirect_uris list past the lifetime the origin granted; an invalid
+  // Expires value (including "0") represents a time in the past.
+  const base = 1_700_000_000_000;
+  const resolveTwice = async (headers, secondAt) => {
+    let clock = base;
+    const calls = [];
+    const fetch = async (url) => {
+      calls.push(url);
+      return new Response(JSON.stringify(hostedDoc()), {
+        headers: { "content-type": "application/json", ...headers },
+      });
+    };
+    const oauth = createClaudeOAuth({ fetch, now: () => clock });
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    clock = base + secondAt;
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    return calls.length;
+  };
+  const at = (offsetMs) => new Date(base + offsetMs).toUTCString();
+  assert.equal(await resolveTwice({ expires: at(-1_000) }, 0), 2);
+  assert.equal(await resolveTwice({ expires: "0" }, 0), 2);
+  // 30s of freshness left means the entry expires after 30s: the minimum
+  // TTL must not floor it back up past the stated expiry.
+  assert.equal(await resolveTwice({ expires: at(30_000) }, 29_000), 1);
+  assert.equal(await resolveTwice({ expires: at(30_000) }, 31_000), 2);
+  // max-age takes precedence over Expires when both are sent.
+  assert.equal(await resolveTwice({ "cache-control": "max-age=600", expires: at(-1_000) }, 0), 1);
+});

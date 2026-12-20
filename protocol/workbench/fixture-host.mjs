@@ -17,9 +17,21 @@ const same=(a,b)=>endpointKey(a)===endpointKey(b);
 // Each subject is an opaque object; identity is resolved by the host closure.
 export function openFixtureWorkbench(dir,options={}){
   const obj=x=>{if(x===null||typeof x!=='object')return false;try{return !Array.isArray(x);}catch{return false;}};
-  if(!obj(options))throw Error('FIXTURE_OPTIONS');
+  // An empty dir joins to bare filenames resolved against the process cwd,
+  // so the stores would open (or be created) wherever the caller happens to
+  // run instead of the scratch directory it named; a non-string dir threw a
+  // raw TypeError from join(). Refuse both up front, like the conversation
+  // host refuses an empty path, before reopen() creates any store.
+  if(typeof dir!=='string'||dir.length===0||!obj(options))throw Error('FIXTURE_OPTIONS');
   let limit;
-  try{limit=options.capacity??8;}catch{throw Error('FIXTURE_OPTIONS');}
+  try{
+    // An unknown field is a typo'd option, not a default: {capcity: 2} would
+    // otherwise run at the default capacity 8 the caller never asked for.
+    // The conversation host and capacity manifest refuse unknown fields the
+    // same way; Reflect.ownKeys also catches symbol-keyed fields.
+    if(Reflect.ownKeys(options).some(k=>k!=='capacity'))throw Error('FIXTURE_OPTIONS');
+    limit=options.capacity??8;
+  }catch{throw Error('FIXTURE_OPTIONS');}
   // Validate before reopen() creates any store: an out-of-range capacity
   // otherwise fails inside the first workspace constructor, after the
   // control store has recorded a 'preparing' topology, and every later open
@@ -137,6 +149,6 @@ export function openFixtureWorkbench(dir,options={}){
     }catch(error){close();throw error;}}
   reopen();
   const msg=(source,target,key,thread='chat',reply_to=null,text='Hello '+key)=>({version:CONVERSATION_VERSION,source,target,actor:who(source).actor,thread,original_key:key,grant:{ref:grant(source,target),epoch:1},expires_at_ms:now()+99000,text,reply_to});
-  const research=(source,target,thread)=>{const payload={kind:'request',purpose:'research',question_sha256:hash('question'),input:null,capability:null,budget:{mode:'external_self',payer_ref:who(source).actor,cap_micro_usd:null,authorization_ref:null},parent_thread:null};return {version:wire.VERSION,assignment:{agenda_id:'agenda',question_id:'q',assignment_id:thread},source,target,actor:{principal_ref:who(source).actor,installation_ref:null,agent_ref:null},message_id:thread+'-1',thread_id:thread,reply_to:null,sequence:1,original_key:thread+'-1',grant:{ref:grant(source,target),epoch:1},disclosure:{decision_ref:'fixture-decision',policy_sha256:hash('policy'),purpose:'research',recipient:target},expires_at_ms:1000000,payload,payload_sha256:hash(payload)};};
+  const research=(source,target,thread)=>{const payload={kind:'request',purpose:'research',question_sha256:hash('question'),input:null,capability:null,budget:{mode:'external_self',payer_ref:who(source).actor,cap_micro_usd:null,authorization_ref:null},parent_thread:null};return {version:wire.VERSION,assignment:{agenda_id:'agenda',question_id:'q',assignment_id:thread},source,target,actor:{principal_ref:who(source).actor,installation_ref:null,agent_ref:null},message_id:thread+'-1',thread_id:thread,reply_to:null,sequence:1,original_key:thread+'-1',grant:{ref:grant(source,target),epoch:1},disclosure:{decision_ref:'fixture-decision',policy_sha256:hash('policy'),purpose:'research',recipient:target},expires_at_ms:now()+999000,payload,payload_sha256:hash(payload)};};
   return {ws,who,msg,research,reopen,close,revoked,withdrawn,unavailable,advance:n=>{if(!control)throw Error('FIXTURE_CLOCK');return control.atomic(()=>{const next=now()+n;if(!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger(next)||next>Number.MAX_SAFE_INTEGER-86400000)throw Error('FIXTURE_CLOCK');control.setMeta('fixture-time',String(next));});},now,get worker(){return worker;}};
 }

@@ -34,7 +34,9 @@ test('a schema-invalid private binding fails with the typed code, not a raw Vali
   }
   // The bridge read path surfaces the same code to its caller.
   const bad = await signed({ deadline_ms: '1' });
-  const native = { resolve: async () => bad } as unknown as PrivateAgentAuthority;
+  const native = {
+    resolve: async () => bad, admission: async () => null, admitted: async () => {}, stop: async () => {},
+  } as unknown as PrivateAgentAuthority;
   const bridge = new PrivateAgentBridge(native, () => { throw new Error('no conversation'); });
   await assert.rejects(bridge.read(selector), /^Error: PRIVATE_ROOM_RUNTIME_BINDING_CHANGED$/);
 });

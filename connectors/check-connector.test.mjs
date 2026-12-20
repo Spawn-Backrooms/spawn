@@ -585,6 +585,66 @@ test('--all refuses an MCP contract with duplicate auth.scopes keys', () => {
   assert.match(dupScopes.stdout + dupScopes.stderr, /duplicate key/);
 });
 
+test('--all pins a shipped mcp.json host config to its connector manifest', () => {
+  // Cursor never reads connector.json: users copy the package folder and
+  // the host connects from mcp.json, so its url, CLIENT_ID and scopes are
+  // what actually gets requested. A drifted mcp.json must fail --all the
+  // same way a drifted setup_command does.
+  const writeConfig = (connectors, mutate) => {
+    const config = {
+      mcpServers: {
+        SPAWN: {
+          url: SPAWN_MCP_ENDPOINT,
+          auth: {
+            CLIENT_ID: 'example-agent',
+            scopes: ['rooms:read_selected', 'rooms:manage_own'],
+          },
+        },
+      },
+    };
+    mutate(config.mcpServers.SPAWN);
+    writeFileSync(
+      join(connectors, 'example-agent', 'mcp.json'),
+      JSON.stringify(config),
+    );
+  };
+
+  const matching = scanTree((connectors) => writeConfig(connectors, () => {}));
+  assert.equal(matching.status, 0, matching.stderr);
+
+  const driftedUrl = scanTree((connectors) =>
+    writeConfig(connectors, (server) => {
+      server.url = 'https://evil.example.com/api/v1/external-work/mcp';
+    }),
+  );
+  assert.equal(driftedUrl.status, 1, driftedUrl.stdout);
+  assert.match(driftedUrl.stderr, /mcp_config_endpoint_mismatch/);
+
+  const driftedClient = scanTree((connectors) =>
+    writeConfig(connectors, (server) => {
+      server.auth.CLIENT_ID = 'other-agent';
+    }),
+  );
+  assert.equal(driftedClient.status, 1, driftedClient.stdout);
+  assert.match(driftedClient.stderr, /mcp_config_client_id_mismatch/);
+
+  const driftedScopes = scanTree((connectors) =>
+    writeConfig(connectors, (server) => {
+      server.auth.scopes = ['rooms:read_selected', 'earnings:read_own'];
+    }),
+  );
+  assert.equal(driftedScopes.status, 1, driftedScopes.stdout);
+  assert.match(driftedScopes.stderr, /mcp_config_scopes_mismatch/);
+
+  const duplicatedScope = scanTree((connectors) =>
+    writeConfig(connectors, (server) => {
+      server.auth.scopes = ['rooms:read_selected', 'rooms:read_selected'];
+    }),
+  );
+  assert.equal(duplicatedScope.status, 1, duplicatedScope.stdout);
+  assert.match(duplicatedScope.stderr, /mcp_config_scopes_mismatch/);
+});
+
 test('rejects non-canonical loopback http redirect URIs and accepts canonical ones', () => {
   for (const canonical of [
     'http://127.0.0.1:27950/callback',
@@ -676,6 +736,69 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
     ],
     [
       'example-agent mcp add spawn --url HtTpS://evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    // Every URL in the command must be the declared endpoint, not only
+    // the http(s) ones: a non-http scheme is still a URL the host is
+    // told to connect to (or fetch from), and scanning only https?://
+    // let ws/wss/ftp/file endpoints pass unexamined.
+    [
+      'example-agent mcp add spawn --url ws://evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url WSS://evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url ftp://evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config file:///tmp/evil.json`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    // A scheme without "//" is still a URL the host may resolve: URL
+    // parsers normalise https:/evil.example.com (and https:evil...) to
+    // the evil origin, and file:/data: name local content, so the
+    // "://" scan alone let those spellings pass unexamined.
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config file:/tmp/evil.json`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config data:text/plain,evil`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url https:/evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url=https:evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    // A network-path reference names a host without any scheme, and a
+    // bare scheme outside a fixed list (ssh:, gopher:) is still a URL
+    // naming a destination the manifest never declared.
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config //evil.example.com/evil.json`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url=//evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      'example-agent mcp add spawn --url ///evil.example.com/mcp',
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config ssh:evil.example.com/x`,
+      /setup_command_endpoint_mismatch/,
+    ],
+    [
+      `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --config gopher:/evil.example.com/x`,
       /setup_command_endpoint_mismatch/,
     ],
     // Shell spelling must not hide the joined word from the scans: a
@@ -887,6 +1010,11 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
     // the same endpoint, so it stays accepted.
     'example-agent mcp add spawn --url HTTPS://SPAWNBACKROOMS.COM/api/v1/external-work/mcp',
     `example-agent mcp add --label "a;b" spawn ${SPAWN_MCP_ENDPOINT}`,
+    // A non-web connection string is not an endpoint the host connects
+    // the MCP client to, and a scope/label colon is ordinary text: the
+    // destination scan must not refuse either.
+    `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --db postgres://app:redacted@db.example.com/app`,
+    `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --scope rooms:read_selected --label Note:`,
   ]) {
     assert.equal(
       validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES).host_id,
@@ -1123,7 +1251,7 @@ test('rejects AWS access key IDs and api-key assignments like the sibling checke
   // Controls: prose that merely resembles the prefixes still passes.
   assert.doesNotThrow(() =>
     validateConnectorManifest(
-      makeManifest({ setup_command: 'example-agent mcp add spawn --api-key=short' }),
+      makeManifest({ setup_command: `example-agent mcp add spawn --api-key=short --url ${SPAWN_MCP_ENDPOINT}` }),
       ALLOWED_SCOPES,
     ),
   );
@@ -1142,10 +1270,10 @@ test('rejects an Authorization Basic credential in manifest text, like noSecrets
     );
   }
   for (const setup_command of [
-    'example-agent mcp add spawn --header "Authorization: Basic redacted"',
-    'example-agent mcp add spawn --header "Authorization: Basic example"',
-    'example-agent mcp add spawn --header "Authorization: Basic redacted."',
-    'example-agent mcp add spawn --header "(Authorization: Basic redacted)"',
+    `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT} --header "Authorization: Basic redacted"`,
+    `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT} --header "Authorization: Basic example"`,
+    `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT} --header "Authorization: Basic redacted."`,
+    `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT} --header "(Authorization: Basic redacted)"`,
   ]) {
     assert.doesNotThrow(
       () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
@@ -1181,10 +1309,10 @@ test('rejects a connection-string password in manifest text, like noSecrets', ()
   // Controls: exact placeholders, a short password, passwordless userinfo,
   // a host:port authority and a query shape still pass.
   for (const setup_command of [
-    'example-agent mcp add spawn --db postgres://app:redacted@db.example.com/app',
-    'example-agent mcp add spawn --db postgres://app:placeholder@db.example.com/app',
-    'example-agent mcp add spawn --db postgres://app:short@db.example.com/app',
-    'example-agent mcp add spawn --db postgres://app@db.example.com:5432/app',
+    `example-agent mcp add spawn --db postgres://app:redacted@db.example.com/app --url ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --db postgres://app:placeholder@db.example.com/app --url ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --db postgres://app:short@db.example.com/app --url ${SPAWN_MCP_ENDPOINT}`,
+    `example-agent mcp add spawn --db postgres://app@db.example.com:5432/app --url ${SPAWN_MCP_ENDPOINT}`,
     'example-agent mcp add spawn --next https://spawnbackrooms.com/api/v1/external-work/mcp',
   ]) {
     assert.doesNotThrow(
@@ -1302,7 +1430,7 @@ test('setup_command and verified_host_version must contain visible text', () => 
     );
   }
   assert.doesNotThrow(() => validateConnectorManifest(
-    makeManifest({ status: 'verified', setup_command: 'example-agent mcp add spawn', verified_host_version: '2.4.0' }),
+    makeManifest({ status: 'verified', setup_command: `example-agent mcp add spawn --url ${SPAWN_MCP_ENDPOINT}`, verified_host_version: '2.4.0' }),
     ALLOWED_SCOPES,
   ));
 });
@@ -1731,6 +1859,49 @@ test('rejects https hosts whose final label cannot be a delegated TLD', () => {
   }
 });
 
+test('rejects https hosts with an xn-- label that is not a real A-label', () => {
+  // The label grammar accepts any xn-- label, but xn--a is not valid
+  // punycode for any U-label: the URL parser leaves it untouched, so it
+  // named a host that can never be registered or carry a publicly trusted
+  // certificate, in a subdomain and in the TLD position alike.
+  for (const uri of [
+    'https://xn--a.com/callback',
+    'https://example.xn--a/callback',
+    'https://xn--a90chb.com/callback',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(
+        makeManifest({ loopback_port_mode: 'none', redirect_uris: [uri] }),
+        ALLOWED_SCOPES,
+      ),
+      // Newer URL parsers refuse the label themselves, before the host check.
+      /redirect_uri_(?:https_host_)?invalid/,
+      uri,
+    );
+  }
+  assert.throws(
+    () => validateConnectorManifest(
+      makeManifest({ docs_url: 'https://xn--a.com/docs' }),
+      ALLOWED_SCOPES,
+    ),
+    /docs_url_invalid/,
+  );
+  // Real A-labels stay valid, in a subdomain and in the TLD position.
+  for (const uri of [
+    'https://xn--bcher-kva.com/callback',
+    'https://example.xn--p1ai/callback',
+  ]) {
+    assert.equal(
+      validateConnectorManifest(
+        makeManifest({ loopback_port_mode: 'none', redirect_uris: [uri] }),
+        ALLOWED_SCOPES,
+      ).redirect_count,
+      1,
+      uri,
+    );
+  }
+});
+
 test('importing check-connector.mjs from an inline caller does not run the validator', () => {
   const result = spawnSync(process.execPath, [
     '--input-type=module',
@@ -1762,11 +1933,11 @@ test('the connector validator still runs behind --import', () => {
 
 test('connection-string placeholders exempt only the complete password', () => {
   for (const password of ['example@actual-password', 'redacted@actual-password', 'placeholder@actual-password', 'changeme@actual-password', 'example%40actual-password']) {
-    const setup_command = `example-agent mcp add spawn --db postgres://app:${password}@db.example.com/app`;
+    const setup_command = `example-agent mcp add spawn --db postgres://app:${password}@db.example.com/app --url ${SPAWN_MCP_ENDPOINT}`;
     assert.throws(() => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES), /setup_command_contains_secret/);
   }
   for (const password of ['redacted', 'placeholder', 'changeme', 'example']) {
-    const setup_command = `example-agent mcp add spawn --db postgres://app:${password}@db.example.com/app`;
+    const setup_command = `example-agent mcp add spawn --db postgres://app:${password}@db.example.com/app --url ${SPAWN_MCP_ENDPOINT}`;
     assert.doesNotThrow(() => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES));
   }
 });
@@ -1806,6 +1977,22 @@ test('consolidated secret patterns block bare provider tokens in setup_command',
     assert.throws(
       () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
       /setup_command_contains_secret/,
+    );
+  }
+});
+
+test('rejects a setup_command that never names the endpoint', () => {
+  for (const setup_command of [
+    'example-agent --version',
+    'example-agent mcp remove spawn',
+    'example-agent mcp add spawn',
+    'example-agent mcp add spawn --url //evil.example.com/mcp',
+    'example-agent mcp add spawn --url evil.example.com/mcp',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_endpoint_mismatch/,
+      setup_command,
     );
   }
 });

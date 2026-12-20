@@ -19,6 +19,22 @@ export function policyRecipients(policy:EconomyPolicy):readonly FeeRecipient[]{
  requireCondition(Array.isArray(snapshot.other_recipients),'INVALID_RECIPIENTS');
  const recipients=[{address:snapshot.platform_recipient,share_bps:snapshot.platform_share_bps},...snapshot.other_recipients];validateRecipients(recipients,10000);return recipients;
 }
+/** Allocation identity is address -> share_bps; list order is not. A sharing
+ * config created outside SPAWN can hold the policy allocation in another
+ * order, and once its admin is revoked setup can never rewrite it into
+ * policy order, so an order-sensitive comparison would refuse distribution
+ * forever. Self-guarding: a list repeating one address and omitting another
+ * is never the same allocation, so callers need not validate uniqueness
+ * first (the receipt fee-event and plan comparisons do not). */
+export function sameRecipientAllocations(left:readonly FeeRecipient[],right:readonly FeeRecipient[]):boolean{
+ if(left.length!==right.length)return false;
+ const wellFormed=(recipient:FeeRecipient)=>recipient!==null&&typeof recipient==='object'&&typeof recipient.address==='string'&&typeof recipient.share_bps==='number';
+ if(!left.every(wellFormed)||!right.every(wellFormed))return false;
+ if(new Set(left.map(recipient=>recipient.address)).size!==left.length)return false;
+ if(new Set(right.map(recipient=>recipient.address)).size!==right.length)return false;
+ const shares=new Map(right.map(recipient=>[recipient.address,recipient.share_bps]));
+ return left.every(recipient=>shares.get(recipient.address)===recipient.share_bps);
+}
 /** The fee payer must be a human-owned wallet that can sign and pay. The mint and its
  * program-derived accounts (sharing config, bonding curve, canonical pool) can never sign
  * a transaction, so a plan naming one as fee payer could never be executed. */
@@ -65,7 +81,7 @@ export async function buildUnsignedEconomyPlan(binding:EconomyBinding,policy:Eco
  requireCondition(state.sharing_config===null||(typeof state.sharing_config==='object'&&!Array.isArray(state.sharing_config)),'INVALID_SHARING_CONFIG');
  requireCondition(state.creator_public_key===(state.sharing_config!==null?sharingAddress:binding.creator_public_key),'CHAIN_CREATOR_MISMATCH');
  if(state.sharing_config!==null)requireCondition(state.sharing_config.status==='active','SHARING_CONFIG_NOT_ACTIVE');
- let instructions:InstructionDto[];const warnings:string[]=[];
+ let instructions:InstructionDto[];const warnings:string[]=[];let recipientShares:readonly FeeRecipient[]=recipients;
  if(request.action==='setup_fee_sharing'){
   requireCondition(!state.sharing_config||state.sharing_config.admin_revoked===false,'SHARING_ADMIN_REVOKED');
   requireCondition(!state.sharing_config||state.sharing_config.version!==1,'LEGACY_SHARING_CONFIG_UNSUPPORTED');
@@ -85,10 +101,20 @@ export async function buildUnsignedEconomyPlan(binding:EconomyBinding,policy:Eco
   // canonical zero admin the resolver preserves once admin is revoked.
   requireCondition(typeof state.sharing_config.admin_revoked==='boolean','INVALID_SHARING_CONFIG');
   if(!(state.sharing_config.admin_revoked&&state.sharing_config.admin===PublicKey.default.toBase58()))publicKey(state.sharing_config.admin);
+  // An observed config is read as it is, as in the setup branch: the state
+  // resolver always emits an admin key and a boolean admin_revoked, and it
+  // preserves a canonical zero admin only as a revoked observation. A
+  // config missing either field (or carrying a non-key admin) is not a
+  // resolver observation and must not plan a distribution as if it were.
+  requireCondition(typeof state.sharing_config.admin_revoked==='boolean','INVALID_SHARING_CONFIG');
+  if(!(state.sharing_config.admin_revoked&&state.sharing_config.admin===PublicKey.default.toBase58()))publicKey(state.sharing_config.admin);
   validateRecipients(state.sharing_config.shareholders,10000);
-  requireCondition(canonicalJson(state.sharing_config.shareholders)===canonicalJson(recipients),'ONCHAIN_SHARE_POLICY_MISMATCH');
-  instructions=await distributionInstructions(binding.mint_address,request.fee_payer,state.phase,recipients);warnings.push('Distribution is permissionless on chain but SPAWN agents only propose it. A human-owned wallet must review, sign and pay the actual network fee. Vault rent and provider dust are excluded from fees actually received.');
+  requireCondition(sameRecipientAllocations(state.sharing_config.shareholders,recipients),'ONCHAIN_SHARE_POLICY_MISMATCH');
+  // The distribution instruction accounts follow the on-chain shareholder
+  // order, so build (and record) the plan in that order, not policy order.
+  recipientShares=state.sharing_config.shareholders;
+  instructions=await distributionInstructions(binding.mint_address,request.fee_payer,state.phase,recipientShares);warnings.push('Distribution is permissionless on chain but SPAWN agents only propose it. A human-owned wallet must review, sign and pay the actual network fee. Vault rent and provider dust are excluded from fees actually received.');
  }
- const unsigned:Omit<UnsignedEconomyPlan,'plan_hash'>={plan_id:request.plan_id,economy_id:binding.economy_id,agent_id:binding.agent_id,owner_id:binding.owner_id,policy_version:policy.version,network:binding.network,genesis_hash:binding.genesis_hash,mint_address:binding.mint_address,fee_payer:request.fee_payer,action:request.action,phase:state.phase,observed_slot:state.slot,instructions,recipient_shares:structuredClone(recipients),sharing_config_address:sharingAddress,requires_human_review:true,can_sign:false,can_execute:false,irreversible_admin_revocation:request.action==='setup_fee_sharing',warnings};
+ const unsigned:Omit<UnsignedEconomyPlan,'plan_hash'>={plan_id:request.plan_id,economy_id:binding.economy_id,agent_id:binding.agent_id,owner_id:binding.owner_id,policy_version:policy.version,network:binding.network,genesis_hash:binding.genesis_hash,mint_address:binding.mint_address,fee_payer:request.fee_payer,action:request.action,phase:state.phase,observed_slot:state.slot,instructions,recipient_shares:structuredClone(recipientShares),sharing_config_address:sharingAddress,requires_human_review:true,can_sign:false,can_execute:false,irreversible_admin_revocation:request.action==='setup_fee_sharing',warnings};
  return frozen({...unsigned,plan_hash:await sha256(canonicalJson(unsigned))});
 }

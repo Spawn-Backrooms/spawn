@@ -31,6 +31,7 @@ export const MONID_RECEIPT_VERSION = 'spawn.monid-tool-receipt.v1' as const;
 
 export const MONID_KNOWN_PROFILE_VERSIONS = Object.freeze([MONID_PROFILE_VERSION] as const);
 export const MONID_KNOWN_ROUTE_VERSIONS = Object.freeze([MONID_ROUTE_VERSION] as const);
+export const MONID_KNOWN_BINDING_VERSIONS = Object.freeze([MONID_BINDING_VERSION] as const);
 export const MONID_KNOWN_REQUIREMENT_VERSIONS = Object.freeze([MONID_REQUIREMENT_VERSION] as const);
 
 /** Effect classes: what an operation is allowed to do to the world. */
@@ -251,7 +252,10 @@ export function isValidMonidEndpointPath(value: unknown): value is string {
   if (value.includes('?') || value.includes('#') || value.includes('\\')) return false;
   const segments = value.slice(1).split('/');
   if (segments.some((segment) => segment.length === 0 || segment === '.' || segment === '..')) return false;
-  return segments.every((segment) => /^[A-Za-z0-9._~{}-]+$/.test(segment));
+  // Braces are placeholder syntax, not literal segment text: a brace may
+  // appear only as a complete {name} placeholder whose name matches the
+  // extractor grammar, or the path can never be templated as written.
+  return segments.every((segment) => /^(?:[A-Za-z0-9._~-]|\{[A-Za-z0-9_]+\})+$/.test(segment));
 }
 const endpointPath = v.pipe(
   v.string(),
@@ -556,10 +560,19 @@ export function isRouteExecutableForRoom(
   if (route.lifecycle === 'retired') {
     return { executable: false, reason: 'MONID_ROUTE_RETIRED' };
   }
+  if (route.lifecycle !== 'qualified' && route.lifecycle !== 'enabled') {
+    return { executable: false, reason: 'MONID_ROUTE_NOT_QUALIFIED' };
+  }
   if (route.revocationReason !== undefined) {
     return { executable: false, reason: 'MONID_ROUTE_REVOKED' };
   }
-  if (binding === undefined || binding.state !== 'enabled') {
+  if (binding === undefined) {
+    return { executable: false, reason: 'MONID_ROUTE_NOT_ENABLED_FOR_ROOM' };
+  }
+  if (!MONID_KNOWN_BINDING_VERSIONS.includes(binding.version as never)) {
+    return { executable: false, reason: 'MONID_BINDING_VERSION_UNKNOWN' };
+  }
+  if (binding.state !== 'enabled') {
     return { executable: false, reason: 'MONID_ROUTE_NOT_ENABLED_FOR_ROOM' };
   }
   if (binding.roomId !== profile.roomId || binding.routeId !== route.routeId) {
@@ -590,8 +603,14 @@ export function isRouteExecutableForRoom(
     return { executable: false, reason: 'MONID_STAGE_REQUIREMENT_DUPLICATE' };
   }
   const requirement = matches[0]!;
+  if (!MONID_KNOWN_REQUIREMENT_VERSIONS.includes(requirement.version as never)) {
+    return { executable: false, reason: 'MONID_REQUIREMENT_VERSION_UNKNOWN' };
+  }
   if (requirement.workflowRevision !== profile.workflowRevision) {
     return { executable: false, reason: 'MONID_STAGE_WORKFLOW_REVISION_MISMATCH' };
+  }
+  if (route.effectClasses.length === 0) {
+    return { executable: false, reason: 'MONID_EFFECT_NOT_PERMITTED' };
   }
   const forbidden = route.effectClasses.filter(
     (effect) => !requirement.allowedEffects.includes(effect) || !profile.allowedEffects.includes(effect),

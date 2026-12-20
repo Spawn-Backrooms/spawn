@@ -75,18 +75,39 @@ function originalAmount(order: BullOrder, id: string, chain: string) {
   return BigInt(terms.amount_micro);
 }
 
+// An identifier that renders blank (zero-width, Braille blank, whitespace
+// only) names no transaction or agreement, however non-empty the string is.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}]/gu;
+const visibleId = (value: unknown): value is string =>
+  typeof value === "string" && value.replace(BLANK_RENDERING, "").length > 0;
+
 /** Sanity checks only: the host must independently establish exposure using
  * its existing verifier. These tests cannot upgrade unclassified evidence. */
 function compatible(order: BullOrder, exposure: BullOperationalExposure) {
-  const originalLock = typeof order.funding_tx === "string" && order.funding_tx.length > 0 &&
+  const originalLock = visibleId(order.funding_tx) &&
     !!order.lock && order.lock.transaction_hash === order.funding_tx &&
-    typeof order.lock.agreement_id === "string" && order.lock.agreement_id.length > 0;
+    visibleId(order.lock.agreement_id);
   switch (exposure) {
     case "unclassified": return true;
     case "unsubmitted": return order.status === "funding_intent" && !order.funding_tx && !order.lock && !order.terminal && !order.deferred_credit;
-    case "effect_unknown": return !!order.funding_tx && !(order.terminal && order.settlement_check === "confirmed");
+    case "effect_unknown": return visibleId(order.funding_tx) && !(order.terminal && order.settlement_check === "confirmed");
     case "locked": return originalLock && !order.terminal && !order.deferred_credit;
-    case "deferred_credit": return originalLock && !!order.deferred_credit && !order.terminal && order.settlement_check === "credit_unclaimed";
+    case "deferred_credit": {
+      const receipt = order.deferred_credit?.receipt;
+      const intent = order.settlement_intent;
+      return originalLock && !!receipt && !order.terminal && order.settlement_check === "credit_unclaimed" &&
+        receipt.agreement_id === order.lock?.agreement_id &&
+        receipt.amount_micro === order.terms.amount_micro &&
+        receipt.token === order.terms.token && receipt.contract === order.terms.contract &&
+        // The credit is claimable only by the party its kind pays:
+        // release to the payee, refund to the payer, as the credit
+        // wallet predicate requires. A recorded settlement intent
+        // additionally pins the kind and settlement transaction.
+        (receipt.kind === "release" || receipt.kind === "refund") &&
+        receipt.recipient === (receipt.kind === "release" ? order.terms.payee : order.terms.payer) &&
+        (!intent || (receipt.kind === intent.kind &&
+          receipt.transaction_hash === intent.transaction_hash));
+    }
     case "released":
     case "refunded":
       // Mirror the terminal predicate capacity accounting and recovery use:
@@ -96,6 +117,7 @@ function compatible(order: BullOrder, exposure: BullOperationalExposure) {
       // stays unclassified (and unresolved) instead of reporting resolved.
       return order.settlement_check === "confirmed" && originalLock && !!order.lock && !!order.terminal &&
         typeof order.terminal.transaction_hash === "string" && order.terminal.transaction_hash.length > 0 &&
+        visibleId(order.terminal.transaction_hash) &&
         order.terminal.agreement_id === order.lock.agreement_id &&
         order.terminal.kind === (exposure === "released" ? "release" : "refund") &&
         (exposure === "refunded" ? order.status === "refunded" :

@@ -61,8 +61,10 @@ export type GatewayErrorDiagnostic = z.infer<typeof gatewayErrorSchema>;
 // exactly like the format-only identities above, while a mark attached
 // to visible text leaves that text standing (the hasVisibleLabel rule
 // in common.ts). Spacing marks (Mc) render on their own and stay.
+// Private-use (Co) and noncharacter code points have no assigned glyph,
+// so a settlement identity made only of them names no model either.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\p{Co}\p{Noncharacter_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 // The identity is stored and shown as the settlement's accounting label,
 // so embedded controls are refused even beside visible text: a BEL or
 // newline splits the label, a bidi override/isolate (Cf) spoofs what it
@@ -291,7 +293,10 @@ export const diagnosticSchema = z
       !(providerFactsRefused &&
         (value.usage_valid !== null || value.identity_match !== null ||
           value.provider_request_id_hash !== null ||
-          value.settlement !== undefined))
+          value.settlement !== undefined ||
+          value.structured_output_rejection !== undefined ||
+          (value.action_schema_issues !== undefined &&
+            value.action_schema_issues.length > 0)))
     );
   })
   // projectContentFormat writes the three content facts from one value:

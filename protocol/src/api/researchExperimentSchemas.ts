@@ -38,6 +38,7 @@ const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/);
 // visible text. Same rule the affiliate/creator visible-text guards
 // apply; the stored value keeps its existing trim, so joiners inside
 // visible text still pass.
+
 const visibleText = (max: number) =>
   z
     .string()
@@ -443,6 +444,17 @@ const assignment = z.object({
   eligibility_reason: text,
   attempt_ids: z.array(id).max(RESEARCH_EXPERIMENT_LIMITS.attempts),
 }).strict();
+// A missing-measurement reason is display text for a recorded
+// outcome, so two spellings the shared workflowTagKey fold renders
+// as one entry (an internal whitespace run, a tab, an invisible
+// format character, a compatibility spelling) name the same
+// recorded outcome. The fold preserves case and marks
+// superscript/subscript position, so a differently cased or
+// differently quantified reason stays a different entry.
+// Single-sourced here so the schema and domain execution-identity
+// checks cannot drift apart.
+export const attemptTextKey = workflowTagKey;
+
 const attempt = z.object({
   attempt_id: id,
   assignment_id: id,
@@ -822,6 +834,25 @@ export const researchExperimentRecord = z.object({
     // execution yet and is not compared. Tag the issue with the
     // domain duplicate code so the parse boundary keeps that
     // specific refusal.
+    // One execution listed twice under two attempt ids is still one
+    // execution when the second listing runs an alias listing of
+    // the same heldout content, respells the missing-measurement
+    // reason, or lists the same evidence twice: the domain
+    // validator refuses the repeated execution
+    // (RESEARCH_DUPLICATE_ATTEMPT), so the schema alone must not
+    // accept a second listing standing as another independent
+    // unit. Task identity is the heldout content digest, evidence
+    // classes, evidence, and native references are compared as
+    // sets, measurements are ordered by their whole entry, and a
+    // missing reason is compared under the attempt text fold. An
+    // attempt that has not started records no execution yet and is
+    // not compared. An exact re-listing under the same task and
+    // labels keeps its own refusal; tag the issue with the domain
+    // duplicate code so the parse boundary keeps that specific
+    // refusal.
+    const taskDigests = new Map(
+      value.preregistration.tasks.map((item) => [item.task_id, item.artifact.sha256]),
+    );
     const executions = new Set<string>();
     for (let i = 0; i < value.attempts.length; i++) {
       const attempt = value.attempts[i]!;
@@ -829,18 +860,18 @@ export const researchExperimentRecord = z.object({
         (attempt.evidence.length > 0 ||
           attempt.measurements.some((item) => item.observation.status === "observed"));
       if (!carriesExecution) continue;
-      const execution = JSON.stringify([
-        attempt.task_id, attempt.status, attempt.holdout_exposure,
-        [...attempt.evidence_classes].sort(),
-        attempt.evidence.map((item) => item.sha256).sort(),
-        attempt.native_references.map((item) => [item.kind, item.artifact.sha256])
-          .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)),
+      const content = JSON.stringify([
+        taskDigests.get(attempt.task_id) ?? `id:${attempt.task_id}`,
+        attempt.status, attempt.holdout_exposure,
+        [...new Set(attempt.evidence_classes)].sort(),
+        [...new Set(attempt.evidence.map((item) => item.sha256))].sort(),
+        [...new Set(attempt.native_references.map((item) => JSON.stringify([item.kind, item.artifact.sha256])))].sort(),
         attempt.measurements.map((item) => item.observation.status === "observed"
           ? [item.endpoint_id, "observed", item.observation.value, item.observation.evidence.sha256]
-          : [item.endpoint_id, "missing", item.observation.reason.trim()])
-          .sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : String(a[0]) > String(b[0]) ? 1 : 0)),
+          : [item.endpoint_id, "missing", attemptTextKey(item.observation.reason)])
+          .sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : String(a[0]) > String(b[0]) ? 1 : JSON.stringify(a) < JSON.stringify(b) ? -1 : JSON.stringify(a) > JSON.stringify(b) ? 1 : 0)),
       ]);
-      if (executions.has(execution)) {
+      if (executions.has(content)) {
         ctx.addIssue({
           code: "custom",
           path: ["attempts", i, "attempt_id"],
@@ -848,7 +879,7 @@ export const researchExperimentRecord = z.object({
           params: { researchDuplicateCode: "RESEARCH_DUPLICATE_ATTEMPT" },
         });
       }
-      executions.add(execution);
+      executions.add(content);
     }
     const assignedAttempts = new Set<string>();
     for (const [assignmentIndex, assignment] of value.assignments.entries()) {
@@ -906,7 +937,8 @@ export const researchExperimentRecord = z.object({
     checkUnique(value.analyses, (item) => item.endpoint_id, ["analyses"], "endpoint_id", "RESEARCH_DUPLICATE_ANALYSIS");
     // The record is a ledger against its preregistration roster: the
     // domain validator refuses a record recorded before registration, an
-    // assignment naming a condition outside the roster, an attempt
+    // assignment naming a condition outside the roster, an eligible
+    // assignment scheduling no attempts, an attempt
     // ledger that does not match the assignments, an attempt naming an
     // assignment or task outside the roster, measurements that do not
     // cover every endpoint, evidence that contradicts the evidence mode
@@ -953,6 +985,18 @@ export const researchExperimentRecord = z.object({
           path: ["assignments", i, "condition_id"],
           message: "assignment condition_id must reference a preregistration condition",
           params: { researchCode: "RESEARCH_ASSIGNMENT_CONDITION" },
+        });
+      if (
+        assignment.eligibility === "eligible" &&
+        assignment.attempt_ids.length === 0
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["assignments", i, "attempt_ids"],
+          message: "An eligible assignment must schedule at least one attempt",
+          params: {
+            researchCode: "RESEARCH_ELIGIBLE_ASSIGNMENT_WITHOUT_ATTEMPTS",
+          },
         });
     }
     for (let i = 0; i < value.attempts.length; i++) {
@@ -1065,6 +1109,7 @@ export const researchExperimentRecord = z.object({
     // provider evidence while generation cost is declared
     // not_applicable, at coverage level or entry by entry through
     // not_applicable money beside recorded usage, or, beside
+    // recorded zero-amount accounting that names no consumption, or, beside
     // recorded coverage, in experiment scope while inherited
     // knowledge-production cost alone carries generation money --
     // the same scope exclusion for production serving evidence. A
@@ -1240,6 +1285,112 @@ export const researchExperimentRecord = z.object({
           "Production serving evidence requires generation cost coverage",
         params: { researchCode: "RESEARCH_SERVING_COST_UNACCOUNTED" },
       });
+    // Mirror the domain validator's provider and serving substance
+    // refusals: money accounting for a started provider or serving
+    // attempt that records only zero amounts and zero consumption
+    // accounts presence without generation, so schema-alone parsing
+    // must not accept it either. A zero amount beside positive
+    // generation-dimension usage stays an accounted zero bill.
+    const generationUnits = new Set([
+      "input_tokens", "output_tokens", "cpu_ms", "gpu_ms", "wall_ms", "requests",
+    ]);
+    const positiveAmount = (amount: string): boolean =>
+      /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
+    const generationEntries = value.resources.entries.filter(
+      (item) =>
+        item.category === "generation" &&
+        item.scope === "experiment" &&
+        item.money.kind !== "internal_transfer" &&
+        item.money.kind !== "subsidy",
+    );
+    const zeroAccounted = (evidenceClass: string): boolean =>
+      value.attempts.some(
+        (attempt) =>
+          attempt.started_at !== null &&
+          attempt.evidence_classes.some((item) => item === evidenceClass) &&
+          generationEntries.some(
+            (item) =>
+              (item.attempt_id === null ||
+                item.attempt_id === attempt.attempt_id) &&
+              (item.money.kind === "external_cost" ||
+                item.money.kind === "unknown"),
+          ) &&
+          !generationEntries.some(
+            (item) =>
+              (item.attempt_id === null ||
+                item.attempt_id === attempt.attempt_id) &&
+              (item.usage.some(
+                (usage) =>
+                  generationUnits.has(usage.unit) &&
+                  positiveAmount(usage.amount),
+              ) ||
+                (item.money.kind === "external_cost" &&
+                  positiveAmount(item.money.micro_usd)) ||
+                item.money.kind === "unknown"),
+          ),
+      );
+    if (
+      generationIndex !== -1 &&
+      value.resources.coverage[generationIndex]!.status === "recorded" &&
+      zeroAccounted("real_provider")
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["resources", "coverage", generationIndex, "status"],
+        message:
+          "Real provider generation accounted only by zero amounts records no consumption",
+        params: { researchCode: "RESEARCH_PROVIDER_COST_UNACCOUNTED" },
+      });
+    if (
+      generationIndex !== -1 &&
+      value.resources.coverage[generationIndex]!.status === "recorded" &&
+      zeroAccounted("production_serving")
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["resources", "coverage", generationIndex, "status"],
+        message:
+          "Production serving generation accounted only by zero amounts records no consumption",
+        params: { researchCode: "RESEARCH_SERVING_COST_UNACCOUNTED" },
+      });
+    // Inherited production cost is part of the reported cost, so the
+    // schema alone must not accept an inherited artifact whose only
+    // inherited entries are transfer or subsidy annotations, or record
+    // neither usage nor an amount: the domain validator refuses that
+    // record with RESEARCH_INHERITED_COST_UNACCOUNTED because its
+    // complete actual total and amortization numerator would exclude
+    // the production cost. An external cost, unresolved money, or
+    // recorded usage with no cash valuation accounts for the artifact;
+    // annotations beside an accounted entry stay recordable.
+    const inheritedByArtifact = new Map<string, number[]>();
+    for (let i = 0; i < value.resources.entries.length; i++) {
+      const entry = value.resources.entries[i]!;
+      if (entry.scope !== "inherited_knowledge_production") continue;
+      if (entry.knowledge_artifact === null) continue;
+      const digest = entry.knowledge_artifact.sha256;
+      inheritedByArtifact.set(digest, [
+        ...(inheritedByArtifact.get(digest) ?? []),
+        i,
+      ]);
+    }
+    for (const indexes of inheritedByArtifact.values()) {
+      const accounted = indexes.some((i) => {
+        const entry = value.resources.entries[i]!;
+        return (
+          entry.money.kind === "external_cost" ||
+          entry.money.kind === "unknown" ||
+          (entry.money.kind === "not_applicable" && entry.usage.length > 0)
+        );
+      });
+      if (!accounted)
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "entries", indexes[0]!, "money"],
+          message:
+            "Inherited production cost must be recorded as an external cost, unresolved money, or recorded usage",
+          params: { researchCode: "RESEARCH_INHERITED_COST_UNACCOUNTED" },
+        });
+    }
     // An analysis is judged against the preregistration and the attempt
     // ledger: the domain validator refuses a closed record whose
     // analyses do not cover every endpoint, an analysis naming an

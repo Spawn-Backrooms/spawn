@@ -11,7 +11,7 @@ export const DUTY_CATALOGUE_VERSION = 'spawn.public-backroom-manifests.v1' as co
 // Mirror the blank-rendering set in protocol/src/api/visibleText.ts;
 // this inspects a copy and never rewrites the stored text.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\u2800]/gu;
+  /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\p{Co}\p{Noncharacter_Code_Point}\u2800\uFFFC]/gu;
 export function hasVisibleDutyText(value: string): boolean {
   // A lone surrogate is not renderable text either: it survives the
   // blank-rendering strip (Cs is in none of those classes) yet displays
@@ -83,7 +83,8 @@ export const backroomServiceOfferSchema = v.strictObject({
     additionalProperties: v.literal(false),
   }),
   permitted_outputs_and_rights: v.strictObject({
-    outputs: v.pipe(v.array(nonEmptyText), v.minLength(1)),
+    outputs: v.pipe(v.array(nonEmptyText), v.minLength(1),
+      v.check(values => new Set(values).size === values.length)),
     rights_scope: v.literal('private_review_only'),
   }),
   expected_turnaround_sec: v.pipe(
@@ -139,7 +140,8 @@ export const backroomManifestSchema = v.pipe(v.strictObject({
   custodian: v.strictObject({
     name: nonEmptyText,
     persona: nonEmptyText,
-    duties: v.pipe(v.array(nonEmptyText), v.minLength(1)),
+    duties: v.pipe(v.array(nonEmptyText), v.minLength(1),
+      v.check(values => new Set(values).size === values.length)),
   }),
   // A service_id is how a request names its offer (executeBackroomDuty
   // selects with find), so two offers under one id would silently run
@@ -159,7 +161,8 @@ export const backroomManifestSchema = v.pipe(v.strictObject({
       'Native stage ids must be unique',
     ),
   ),
-  declared_capabilities: v.pipe(v.array(capabilitySchema), v.minLength(1)),
+  declared_capabilities: v.pipe(v.array(capabilitySchema), v.minLength(1),
+    v.check(values => new Set(values).size === values.length)),
   manifest_sha256: sha256Hex,
   source_manifest_sha256: sha256Hex,
 }), v.check(
@@ -170,6 +173,11 @@ export const backroomManifestSchema = v.pipe(v.strictObject({
       manifest.services.some((service) => service.service_id === skill.service_id),
     ),
   'MANIFEST_SKILL_REFERENCE_INVALID',
+), v.check(
+  (manifest) =>
+    manifest.campus_id === 'C' + manifest.site.slice(4, 6) &&
+    (!manifest.video_tool || manifest.archetype === 'video'),
+  'Manifest campus must match its site and video_tool requires a video archetype',
 ));
 export type BackroomManifest = v.InferOutput<typeof backroomManifestSchema>;
 

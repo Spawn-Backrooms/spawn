@@ -43,24 +43,25 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
     for segment in source_segments:
         if not isinstance(segment, dict) or not isinstance(segment.get("text"), str):
             raise PolicyError("TRANSCRIPT_INVALID")
-        text = segment["text"].strip()
-        # Prohibited bidi/control characters are rejected even when the
-        # segment is otherwise blank-rendering-only: keep this rejection
+        # Segment text is reviewed and later burned in as captions: a bidi
+        # override can make it display differently from the evidence, and
+        # other controls corrupt it. Same set policy._caption_text_invalid
+        # refuses; tab/newline/CR are ordinary transcript whitespace.
+        # Check the raw text, before stripping: strip() also removes the
+        # whitespace-class controls (VT, FF, FS/GS/RS/US, NEL), so an edge
+        # one was silently erased and accepted while the same character
+        # inside the segment was refused. Prohibited characters are also
+        # rejected when the segment is otherwise blank-rendering-only,
         # before blank-segment accounting below.
-        if _forbidden_text_characters(text):
+        if _forbidden_text_characters(segment["text"]):
             raise PolicyError("TRANSCRIPT_TEXT_INVALID")
+        text = segment["text"].strip()
         # A blank-rendering-only segment is empty speech, exactly like a
         # whitespace-only one: retaining it would burn a blank caption and
         # count it as retained evidence instead of an empty segment.
         if not text or not has_visible_text(text):
             empty_segments += 1
             continue
-        # Segment text is reviewed and later burned in as captions: a bidi
-        # override can make it display differently from the evidence, and
-        # other controls corrupt it. Same set policy._caption_text_invalid
-        # refuses; tab/newline/CR are ordinary transcript whitespace.
-        if _forbidden_text_characters(text):
-            raise PolicyError("TRANSCRIPT_TEXT_INVALID")
         start = _milliseconds(segment.get("start"))
         end = _milliseconds(segment.get("end"))
         if not 0 <= start < end <= duration_ms:
@@ -106,12 +107,6 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
         segments.append(normalized)
     segments.sort(key=lambda segment: (segment["start_ms"], segment["end_ms"]))
     raw_language = raw.get("language")
-    if raw_language is None or (isinstance(raw_language, str) and not raw_language.strip()):
-        language = "unknown"
-    elif isinstance(raw_language, str):
-        language = raw_language.strip()
-    else:
-        raise PolicyError("TRANSCRIPT_LANGUAGE_INVALID")
     # The language is an identifier-like label in the evidence document;
     # refuse control/bidi characters, matching the label guards elsewhere.
     # Format characters (category Cf: zero-width space, word joiner, BOM,
@@ -128,14 +123,35 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
     # glyph outside a private agreement, so a label of only those
     # displays as blank/tofu and an embedded one makes distinct labels
     # render the same, exactly like the format characters above.
-    if any(
+    # Unicode noncharacters (U+FDD0-U+FDEF and the U+FFFE/U+FFFF pair
+    # ending every plane) are category Cn, so neither guard below sees
+    # them: a label of only noncharacters passed as visible text, and
+    # an embedded one makes distinct labels render the same, exactly
+    # like the Cf characters refused here. They are permanently
+    # reserved for internal use and never valid interchange text.
+    # An unassigned code point (category Cn, e.g. U+0378 or U+0530) has
+    # no character at all: alone it is a label that displays as nothing
+    # (or a replacement glyph), and embedded it makes distinct labels
+    # render the same, so refuse it too. Noncharacters and the Specials
+    # block are also Cn; they stay with their own guards.
+    # Check the raw label, before stripping: strip() also removes the
+    # whitespace-class controls and separators above, so an edge one was
+    # silently erased and accepted while the same character inside the
+    # label was refused.
+    if isinstance(raw_language, str) and any(
         ord(char) < 0x20
         or 0x7F <= ord(char) <= 0x9F
         or char in "\u2028\u2029\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0\u034f"
         or (unicodedata.category(char) == "Cf" and char not in "\u200c\u200d")
-        or unicodedata.category(char) == "Co"
-        for char in language
+        or unicodedata.category(char) in ("Co", "Cn")
+        for char in raw_language
     ):
+        raise PolicyError("TRANSCRIPT_LANGUAGE_INVALID")
+    if raw_language is None or (isinstance(raw_language, str) and not raw_language.strip()):
+        language = "unknown"
+    elif isinstance(raw_language, str):
+        language = raw_language.strip()
+    else:
         raise PolicyError("TRANSCRIPT_LANGUAGE_INVALID")
     # Joiners and variation selectors only modify a visible base
     # character, so a label of nothing but those still renders blank.

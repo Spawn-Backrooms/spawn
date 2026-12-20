@@ -255,6 +255,7 @@ function jpeg(bytes: Uint8Array): Measurement {
   let afterScan = false;
   let jfif = false;
   let exif = false;
+  let adobeTransform: number | undefined;
   let iccCount = 0;
   const iccChunks = new Map<number, Uint8Array>();
   while (offset < bytes.length) {
@@ -267,7 +268,17 @@ function jpeg(bytes: Uint8Array): Measurement {
         frames === 1 &&
           scans > 0 &&
           offset === bytes.length &&
-          iccChunks.size === iccCount,
+          iccChunks.size === iccCount &&
+          // The Adobe transform names the colour space of the frame's
+          // components, so it must be one that component count can carry:
+          // 0 alone for one component, 0/1 (RGB/YCbCr) for three, and
+          // 0/2 (CMYK/YCCK) for four.
+          (adobeTransform === undefined ||
+            (components === 1
+              ? adobeTransform === 0
+              : components === 3
+                ? adobeTransform <= 1
+                : adobeTransform !== 1)),
       );
       if (iccCount > 0) {
         // Tiling the sequence is not enough: the assembled bytes must
@@ -545,6 +556,26 @@ function jpeg(bytes: Uint8Array): Measurement {
       );
       iccCount = count;
       iccChunks.set(sequence, bytes.subarray(payload + 14, offset + length));
+    }
+    if (
+      marker === 0xee &&
+      length >= 7 &&
+      ascii(bytes, payload, 5) === "Adobe"
+    ) {
+      // An APP14 segment that claims Adobe must carry the fixed header
+      // that name defines: version 100, two flag words, and a transform
+      // byte of 0, 1 or 2 (Adobe Technical Note 5116). Decoders pick the
+      // colour space from that byte, so a truncated, duplicated or
+      // out-of-range header leaves the frame's colours ambiguous. Its
+      // fit against the component count is checked at EOI above, since
+      // APP14 may precede the frame header.
+      requireValue(
+        adobeTransform === undefined &&
+          length === 14 &&
+          view.getUint16(payload + 5) === 100 &&
+          bytes[payload + 11] <= 2,
+      );
+      adobeTransform = bytes[payload + 11];
     }
     offset += length;
     if (marker === 0xda) {
@@ -838,6 +869,67 @@ function png(bytes: Uint8Array): Measurement {
           requireValue(stop > at && stop <= end && floatOk(at, stop));
           at = stop + 1;
         }
+      } else if (type === "sCAL") {
+        // sCAL (PNG Extensions 1.2) declares the physical scale: a unit
+        // specifier (1 = metre, 2 = radian), then the positive ASCII
+        // floating-point pixel width and height separated by a null byte.
+        // It appears at most once and precedes IDAT, as mods/check.mjs
+        // already requires of a preview PNG. Treating it as generic
+        // ancillary let a zero, negative or non-numeric scale, a bad
+        // unit, a duplicate, or one placed after IDAT measure as a
+        // valid PNG. The numbers are checked as text, never rounded
+        // through Number, so 1e-999 stays positive and 1e999 stays a
+        // number instead of under/overflowing.
+        requireValue(!singletons.has(type) && !dataStarted);
+        singletons.add(type);
+        const separator = bytes.indexOf(0, start + 1);
+        const positiveFloat = (from: number, to: number) => {
+          let state = "start";
+          let digits = false;
+          let nonzero = false;
+          let negative = false;
+          for (let at = from; at < to; at++) {
+            const byte = bytes[at];
+            if (byte >= 48 && byte <= 57) {
+              if (state === "exponent" || state === "exponent-sign")
+                state = "exponent-digits";
+              else if (state !== "exponent-digits") {
+                digits = true;
+                nonzero ||= byte !== 48;
+                if (state === "start" || state === "sign") state = "integer";
+              }
+            } else if ((byte === 43 || byte === 45) && state === "start") {
+              negative = byte === 45;
+              state = "sign";
+            } else if ((byte === 43 || byte === 45) && state === "exponent")
+              state = "exponent-sign";
+            else if (
+              byte === 46 &&
+              ["start", "sign", "integer"].includes(state)
+            )
+              state = "fraction";
+            else if (
+              (byte === 69 || byte === 101) &&
+              digits &&
+              ["integer", "fraction"].includes(state)
+            )
+              state = "exponent";
+            else return false;
+          }
+          return (
+            digits &&
+            ["integer", "fraction", "exponent-digits"].includes(state) &&
+            !negative &&
+            nonzero
+          );
+        };
+        requireValue(
+          (bytes[start] === 1 || bytes[start] === 2) &&
+            separator > start + 1 &&
+            separator < end &&
+            positiveFloat(start + 1, separator) &&
+            positiveFloat(separator + 1, end),
+        );
       } else if (
         ["gAMA", "cHRM", "sRGB", "iCCP", "sBIT", "bKGD", "hIST", "pHYs", "tIME", "oFFs", "sTER"].includes(type)
       ) {
@@ -1892,6 +1984,93 @@ class Mp4Inspection {
       requireValue(
         this.u32(at + 1) === samples &&
           saiz.end - at === 5 + (defaultSize ? 0 : samples),
+      );
+    }
+    // A cslg (ISO/IEC 14496-12 CompositionToDecodeBox) summarises this
+    // track's composition timeline: flags 0, then five signed fields,
+    // 32-bit in version 0 and 64-bit in version 1 (which names
+    // composition times past the signed 32-bit range, as a short track
+    // on a gigahertz timescale has). The fields are the shift, the
+    // smallest and largest composition offset in the ctts (every offset
+    // is 0 when there is no ctts), the smallest computed composition
+    // time of any sample, and the largest such time plus that sample's
+    // composition duration, or 0 when that end is unknown. The shift is
+    // not added to those times: it is a value which, if added to the
+    // composition times, would keep every one at or after its decode
+    // time, so it only has to clear -least, and the start/end beside a
+    // positive shift still name the unshifted timeline. A summary
+    // naming offsets or composition times this track does not have, or
+    // a shift below that floor, does not read as this track's cslg.
+    const composition = stbl.filter((box) => box.type === "cslg");
+    requireValue(composition.length <= 1);
+    if (composition.length === 1) {
+      const cslg = composition[0];
+      requireValue(cslg.end - cslg.data >= 4);
+      const version = this.bytes[cslg.data];
+      requireValue(
+        (version === 0 || version === 1) &&
+          (this.u32(cslg.data) & 0x00ffffff) === 0 &&
+          cslg.end - cslg.data === 4 + (version === 0 ? 20 : 40),
+      );
+      const field = (index: number) =>
+        version === 0
+          ? BigInt(this.view.getInt32(cslg.data + 4 + index * 4))
+          : this.view.getBigInt64(cslg.data + 4 + index * 8);
+      const [shift, least, greatest, start, end] = [0, 1, 2, 3, 4].map(field);
+      requireValue(least <= greatest && shift + least >= 0n);
+      const offsets = stbl.filter((box) => box.type === "ctts");
+      requireValue(offsets.length <= 1);
+      let leastOffset = 0;
+      let greatestOffset = 0;
+      let firstComposition = 0;
+      if (offsets.length === 1) {
+        const ctts = offsets[0];
+        requireValue(
+          ctts.end - ctts.data >= 8 &&
+            this.u32(ctts.data) === 0 &&
+            ctts.end - ctts.data === 8 + this.u32(ctts.data + 4) * 8,
+        );
+        const entries = this.u32(ctts.data + 4);
+        leastOffset = Infinity;
+        greatestOffset = -Infinity;
+        firstComposition = Infinity;
+        let decode = 0;
+        let timing = 0;
+        let timed = 0;
+        let covered = 0;
+        for (let i = 0; i < entries; i++) {
+          const count = this.u32(ctts.data + 8 + i * 8);
+          const offset = this.u32(ctts.data + 12 + i * 8);
+          requireValue(count > 0 && covered + count <= samples);
+          leastOffset = Math.min(leastOffset, offset);
+          greatestOffset = Math.max(greatestOffset, offset);
+          for (let j = 0; j < count; j++) {
+            while (timed === this.u32(stts.data + 8 + timing * 8)) {
+              timing++;
+              timed = 0;
+            }
+            const compositionTime = decode + offset;
+            requireValue(Number.isSafeInteger(compositionTime));
+            firstComposition = Math.min(firstComposition, compositionTime);
+            decode += this.u32(stts.data + 12 + timing * 8);
+            timed++;
+          }
+          covered += count;
+          requireValue(covered <= samples);
+        }
+        requireValue(covered === samples);
+      }
+      // A known end is exact: the composition timeline this inspector
+      // tiles below runs from the first composition time for the
+      // track's mdhd ticks, so the last composing sample's composition
+      // duration ends it at start + ticks. An end merely past the last
+      // composition time names an end this track does not have.
+      requireValue(Number.isSafeInteger(firstComposition + ticks));
+      requireValue(
+        least === BigInt(leastOffset) &&
+          greatest === BigInt(greatestOffset) &&
+          start === BigInt(firstComposition) &&
+          (end === 0n || end === BigInt(firstComposition + ticks)),
       );
     }
     if (editStart !== undefined && !stbl.some((box) => box.type === "ctts")) {
@@ -3280,7 +3459,7 @@ export class ImmutableMediaExporter {
     // after HTTP whitespace handling; a present non-wildcard If-Match
     // (including an empty one) stays distinct from an absent field.
     const isWildcard = (field: string) =>
-      request.headers.get(field)?.replace(/^[ \t]+|[ \t]+$/g, "") === "*";
+      request.headers.get(field)?.replace(/^[ \t]+|(?<![ \t])[ \t]+$/g, "") === "*";
     const ifMatch = request.headers.get("If-Match");
     if (ifMatch !== null && !isWildcard("If-Match"))
       return new Response(null, { status: 412, headers });
