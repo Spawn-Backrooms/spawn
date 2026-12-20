@@ -53,6 +53,25 @@ test("rejects new private fields and corrupt source hashes before projection", (
   assert.throws(() => projectBackroomCatalogue(duplicateSite), /Duplicate room or site/);
 });
 
+test("rejects a manifest listing one service, skill, stage or capability twice", () => {
+  // Each duplicate is repinned with a recomputed manifest digest, so only
+  // the repeated identity can refuse it: services, skills and stages are
+  // keyed by id inside a manifest, and declared_capabilities is a set.
+  for (const mutate of [
+    (m) => m.services.push(structuredClone(m.services[0])),
+    (m) => m.skills.push(structuredClone(m.skills[0])),
+    (m) => m.native_stages.push(structuredClone(m.native_stages[0])),
+    (m) => m.declared_capabilities.push(m.declared_capabilities[0]),
+  ]) {
+    const source = nativeFixture();
+    const manifest = source.manifests.find((m) => m.native_stages.length > 0);
+    mutate(manifest);
+    const { manifest_sha256, ...payload } = manifest;
+    manifest.manifest_sha256 = catalogueDigest(payload);
+    assert.throws(() => projectBackroomCatalogue(source), /Duplicate identity/);
+  }
+});
+
 test("CLI check fails when native source changed and never rewrites the retained public file", () => {
   const directory = mkdtempSync(join(tmpdir(), "spawn-catalogue-projection-"));
   try {
