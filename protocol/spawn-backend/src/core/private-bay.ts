@@ -83,7 +83,14 @@ function change(sql: SqlLike, scope: BayAuthority, room: BayRoom, body: z.infer<
   const current = state.current.get(room.room_id);
   const generation = state.generation(room.room_id);
   assert(room.revision === body.expected_revision && generation === body.expected_generation, "PRIVATE_BAY_STALE", 409);
-  if ((body.action === "mount") === Boolean(current)) return;
+  // Removing a stale mount is not a no-op: its slot row still exists, so the
+  // acknowledged remove must retire that row and advance the generation
+  // fence like removing a current mount. Returning early left the row
+  // behind, where it could resurrect the mount if the room's authority
+  // fields returned to the bound values, and left a mount intent prepared
+  // against the old generation unfenced by the remove.
+  if ((body.action === "mount") === Boolean(current) &&
+      !(body.action === "remove" && state.stale.includes(room.room_id))) return;
   const slot = body.action === "mount" ? state.available(room.campus) : null;
   assert(slot !== undefined, "PRIVATE_BAY_FULL", 409);
   assert(Number.isSafeInteger(generation + 1), "PRIVATE_BAY_GENERATION_EXHAUSTED", 409);
@@ -92,9 +99,16 @@ function change(sql: SqlLike, scope: BayAuthority, room: BayRoom, body: z.infer<
     revision INTEGER NOT NULL, generation INTEGER NOT NULL, campus TEXT NOT NULL,
     manifest TEXT NOT NULL, lease INTEGER NOT NULL, layout TEXT NOT NULL, slot TEXT,
     PRIMARY KEY(owner,project,room_id), UNIQUE(owner,project,slot))`);
-  for (const id of state.stale) {
-    sql.exec("UPDATE private_bay_mounts SET slot=NULL WHERE owner=? AND project=? AND room_id=?",
-      scope.owner_id, scope.project_id, id);
+  // Stale-slot cleanup belongs to the mount path, where reusing a stale
+  // slot can hit the UNIQUE(owner,project,slot) constraint. A remove must
+  // upsert only its target room: clearing other rooms' stale rows here
+  // would silently retire their mounts without advancing their generation
+  // fence, so their own acknowledged removes would become no-ops.
+  if (body.action === "mount") {
+    for (const id of state.stale) {
+      sql.exec("UPDATE private_bay_mounts SET slot=NULL WHERE owner=? AND project=? AND room_id=?",
+        scope.owner_id, scope.project_id, id);
+    }
   }
   sql.exec(`INSERT INTO private_bay_mounts(owner,project,room_id,revision,generation,campus,manifest,lease,layout,slot)
     VALUES(?,?,?,?,?,?,?,?,?,?)
