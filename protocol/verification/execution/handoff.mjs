@@ -54,6 +54,11 @@ function readBoundedFd(fd, limit) {
 const openReadOnly = path => openSync(path, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0));
 
 export function boundedFile(path, limit) {
+  // A NaN limit compares false against every file size in readBoundedFd,
+  // so the bound silently disappears and the whole file is allocated and
+  // read. The limit is part of the bound, not a hint: refuse anything that
+  // is not a non-negative safe integer before opening the file.
+  if (!Number.isSafeInteger(limit) || limit < 0) throw Error('invalid file limit');
   const fd = openReadOnly(path);
   try {
     return readBoundedFd(fd, limit);
