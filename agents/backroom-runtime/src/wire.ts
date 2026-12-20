@@ -534,6 +534,13 @@ export function assistantFromResponse(rawText: string, model: Model<Api>, httpSt
   // content turned that recorded, paid-for reply into an empty assistant
   // turn with stopReason stop, so the caller saw the model say nothing.
   // The refusal is the assistant's text; keep it, after any content.
+  // Recorded reply text is replayed to the model over the UTF-8 wire, so
+  // it must have a UTF-8 encoding: a lone surrogate (a JSON "\ud800"
+  // escape) collapses to U+FFFD when encoded, and distinct replies
+  // differing only in lone-surrogate code units would reach the model as
+  // the same bytes -- the refusal tool/summary text and sha256() apply.
+  requireCondition([value.content, value.refusal].every(
+    text => typeof text !== 'string' || text.isWellFormed()), 'NATIVE_RESPONSE_INVALID');
   const texts = [value.content, value.refusal].filter(
     (text): text is string => typeof text === 'string' && text.length > 0);
   const content: AssistantMessage['content'] = texts.length ? [{ type: 'text', text: texts.join('\n') }] : [];
@@ -550,6 +557,21 @@ export function assistantFromResponse(rawText: string, model: Model<Api>, httpSt
       requireCondition(TOOL_NAME_PATTERN.test(call.function.name), 'NATIVE_TOOL_NAME_INVALID');
       const args = parseWireJson(call.function.arguments, 'NATIVE_TOOL_ARGUMENTS_INVALID');
       requireCondition(args && typeof args === 'object' && !Array.isArray(args), 'NATIVE_TOOL_ARGUMENTS_INVALID');
+      // Argument strings and keys cross the same UTF-8 boundary as the
+      // reply text above; a lone surrogate anywhere in them has no
+      // encoding and must not be recorded as the call the model made.
+      const pending: unknown[] = [args];
+      while (pending.length) {
+        const node = pending.pop();
+        if (typeof node === 'string') {
+          requireCondition(node.isWellFormed(), 'NATIVE_TOOL_ARGUMENTS_INVALID');
+        } else if (node !== null && typeof node === 'object') {
+          for (const [key, entry] of Object.entries(node)) {
+            requireCondition(key.isWellFormed(), 'NATIVE_TOOL_ARGUMENTS_INVALID');
+            pending.push(entry);
+          }
+        }
+      }
       content.push({ type: 'toolCall', id: call.id, name: call.function.name, arguments: args });
     }
   }
