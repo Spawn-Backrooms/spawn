@@ -53,6 +53,12 @@ it("rejects invalid challenge expires and newline-injected nonces with WALLET_CH
   expect(() => attachMessage(baseRow, { nonce: "ok\u0085Address: 0x00", expires: validChallenge.expires })).toThrow("WALLET_CHALLENGE_INVALID");
   expect(() => attachMessage(baseRow, { nonce: "ok\u000bAddress: 0x00", expires: validChallenge.expires })).toThrow("WALLET_CHALLENGE_INVALID");
   expect(() => attachMessage(baseRow, { nonce: "ok\x7fAddress: 0x00", expires: validChallenge.expires })).toThrow("WALLET_CHALLENGE_INVALID");
+  // A nonce of only private-use/noncharacter code points, U+FFFC or lone
+  // combining marks renders as nothing in the signed message.
+  for (const nonce of ["\uE000", "\uFDD0", "\uFFFE", "\uFFFC", "\u0301", " \u{1FFFE} "]) {
+    expect(() => attachMessage(baseRow, { nonce, expires: validChallenge.expires })).toThrow("WALLET_CHALLENGE_INVALID");
+  }
+  expect(attachMessage(baseRow, { nonce: "cafe\u0301-1", expires: validChallenge.expires })).toContain("Challenge: cafe\u0301-1\n");
   expect(attachMessage(baseRow, validChallenge)).toContain("Challenge: nonce-abc\nExpires: ");
 });
 

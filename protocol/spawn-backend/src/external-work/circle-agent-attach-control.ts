@@ -30,7 +30,12 @@ export function attachMessage(row: WalletEnrollment, challenge: AttachChallenge)
   check(
     typeof nonce === "string" &&
       !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(nonce) &&
-      /[^\p{White_Space}\u2800\u115f\u3164\uffa0]/u.test(nonce) &&
+      // The nonce is shown in the message the wallet signs, so it must
+      // contain visible text: private-use/noncharacter code points,
+      // U+FFFC, Egyptian format controls and lone combining marks render
+      // as nothing and cannot be the whole challenge. The same marks on
+      // a visible base stay allowed.
+      nonce.replace(/[\p{White_Space}\u2800\u115f\u1160\u3164\uffa0\uFFFC\p{Mn}\p{Me}\p{Co}\p{Noncharacter_Code_Point}\u{13430}-\u{1343F}]/gu, "").length > 0 &&
       !/[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0\u2028\u2029]/u.test(nonce) &&
       typeof expires === "number" &&
       Number.isSafeInteger(expires) &&
