@@ -67,15 +67,20 @@ const libraryDigest = (x: unknown): x is string => typeof x === "string" && /^sh
 // extra line in the recipient's review display. U+2028/U+2029 are
 // neither Cf nor Cc, but they are line/paragraph separators with the
 // same single-line display effect, so they are refused too.
+// Noncharacters (U+FDD0-U+FDEF, U+FFFE/U+FFFF and each plane's last
+// two code points) are permanently unassigned: they have no glyph of
+// their own, so a label made only of them passes the visible-content
+// check below yet renders as a box or nothing, and one embedded in
+// visible text makes a distinct label render as the plain one. They
+// are neither Cf nor Cc either, so refuse them with the format
+// characters; mods/check.mjs refuses the same class in catalogue
+// display text, and visibleText.ts counts them as blank-rendering.
 // Private-use characters (\p{Co}) have no agreed glyph without a font
-// mapping the review display does not carry: a label made only of them
-// passes the visible-content check below yet renders as boxes or
-// nothing, and one embedded in visible text makes a distinct label
-// render as the plain one. mods/check.mjs refuses the same class in
-// catalogue display text for the same reason.
+// mapping the review display does not carry, so they render the same
+// way and are refused for the same reason.
 const LONE_SURROGATE =
   /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u;
-const FORBIDDEN_TEXT_CHARS = /(?![\u200C\u200D])[\p{Cf}\p{Co}\x00-\x1f\x7f-\x9f\u2028\u2029]/u;
+const FORBIDDEN_TEXT_CHARS = /(?![\u200C\u200D])[\p{Cf}\p{Co}\p{Noncharacter_Code_Point}\x00-\x1f\x7f-\x9f\u2028\u2029]/u;
 const label = (x: unknown): x is string => typeof x === "string" &&
   // Nonblank means visible content: strip the blank-rendering characters
   // from the validation copy only — the allowed joiners U+200C/U+200D (via
