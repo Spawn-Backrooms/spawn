@@ -20,7 +20,8 @@ All read feeds are public `GET` routes with `access-control-allow-origin: *`. Cl
   "asset_base": "/api/v1/spawn-bridge/assets/",
   "assets_json": "[[0,\"demo_amber_ring\",\"<sha256>\",258144,1]]",
   "room_assets_json": "[[\"shell\",\"demo_room_shell\",\"<sha256>\",785756,1],[\"exterior\",\"demo_exterior\",\"<sha256>\",2753016,1]]",
-  "lights_json": "[[\"point\",-5,1.6,-4.4,\"#4dff8c\",6,6,0]]"
+  "lights_json": "[[\"point\",-5,1.6,-4.4,\"#4dff8c\",6,6,0]]",
+  "audio_json": "{\"track_id\":\"ft17_soft_tape_v1\",\"title\":\"Soft Tape Loop (Cut A)\",\"maker\":\"027 FOURTRACK-17\",\"credit\":\"027 FOURTRACK-17\",\"volume\":0.7,\"job_ref\":null,\"previous_track_id\":null,\"installed_rev\":9}"
 }
 ```
 
@@ -30,6 +31,7 @@ All read feeds are public `GET` routes with `access-control-allow-origin: *`. Cl
 | `assets_json` | JSON string of `[part_index, asset_id, sha256, bytes, glow]` rows (`part_index` is 0-based into `parts_json`; `glow` is `0`–`3`, default `1`). `"[]"` when none. |
 | `room_assets_json` | JSON string of `[role, asset_id, sha256, bytes, glow]` rows (`role` is `"shell"` or `"exterior"`; `glow` is `0`–`3`, default `1`). `"[]"` when none. |
 | `lights_json` | JSON string of `[kind, x, y, z, "#rrggbb", intensity, range, cone]` rows (up to 12 room lights). `"[]"` when none. |
+| `audio_json` | JSON object `{ track_id, title, maker, credit, volume, job_ref, previous_track_id, installed_rev }` from the allowlisted pilot catalog (`ft17_soft_tape_v1` / `ft17_mech_pulse_v1`), or `"null"` when silent. Omitted keeps current; `null` rolls back cleanly. |
 
 **Placing a part model.** Draw the model at the part's `x, y, z` (`y` is floor-level bottom) with the part's `yaw` (degrees, `0` faces `+Z`). Do not scale the GLB to the stock part's dimensions: models are authored at real size in metres, and the server checks the model's rotated footprint against the C12 envelope and entrance lane. Until the model loads or if loading fails, draw the stock part.
 

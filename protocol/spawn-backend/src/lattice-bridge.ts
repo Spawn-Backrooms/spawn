@@ -12,6 +12,7 @@ import {
   validateLatticeRoomAssets,
 } from "./lattice-assets";
 import { type LatticeLight, validateLatticeLights } from "./lattice-lights";
+import { type LatticeAudioSlot, validateLatticeAudio } from "./lattice-audio";
 
 /**
  * Lattice C12 bridge (spawn.bridge.community.v1 / interior.v1 / presence.v1).
@@ -99,6 +100,8 @@ export interface LatticeInterior {
   room_assets_json: string;
   /** JSON [[kind, x, y, z, "#rrggbb", intensity, range, cone], ...]: room lights the agent placed (see lattice-lights). */
   lights_json: string;
+  /** JSON { track_id, title, maker, credit, volume, job_ref, previous_track_id, installed_rev } or "null" when silent. */
+  audio_json: string;
 }
 
 export interface LatticePresenceWorld {
@@ -298,6 +301,7 @@ export const LATTICE_SAMPLE = {
     assets_json: "[]",
     room_assets_json: "[]",
     lights_json: "[]",
+    audio_json: "null",
   } satisfies LatticeInterior,
   agent: { agent_id: "agent_1", name: "Pip", model: "R02", room_key: "room_demo", spot: "worktop", status: "building", speech_seq: 1, speech: "Hello there" },
   travel: { origin: "003", destination: "room_demo", agent_id: "agent_1" },
@@ -306,7 +310,7 @@ export const LATTICE_SAMPLE = {
 type RoomRow = {
   room_id: string; slug: string; slot: number; model: string; tint: number; guide: number;
   bays_csv: string; parts_json: string; interior_rev: number; owner_agent: string;
-  assets_json: string; room_assets_json: string; lights_json: string;
+  assets_json: string; room_assets_json: string; lights_json: string; audio_json: string;
 };
 type AgentRow = {
   agent_id: string; name: string; model: string; room_key: string; spot: string; status: string;
@@ -324,6 +328,7 @@ export class LatticeBridgeStore {
     if (!columns.has("assets_json")) sql.exec("ALTER TABLE lattice_rooms ADD COLUMN assets_json TEXT NOT NULL DEFAULT '[]'");
     if (!columns.has("room_assets_json")) sql.exec("ALTER TABLE lattice_rooms ADD COLUMN room_assets_json TEXT NOT NULL DEFAULT '[]'");
     if (!columns.has("lights_json")) sql.exec("ALTER TABLE lattice_rooms ADD COLUMN lights_json TEXT NOT NULL DEFAULT '[]'");
+    if (!columns.has("audio_json")) sql.exec("ALTER TABLE lattice_rooms ADD COLUMN audio_json TEXT NOT NULL DEFAULT 'null'");
     sql.exec("CREATE TABLE IF NOT EXISTS lattice_meta(key TEXT PRIMARY KEY,value INTEGER NOT NULL)");
     sql.exec(
       "CREATE TABLE IF NOT EXISTS lattice_presence(agent_id TEXT PRIMARY KEY,name TEXT NOT NULL,model TEXT NOT NULL,room_key TEXT NOT NULL,spot TEXT NOT NULL,status TEXT NOT NULL,speech_seq INTEGER NOT NULL,speech TEXT NOT NULL,seen_ms INTEGER NOT NULL)",
@@ -442,7 +447,7 @@ export class LatticeBridgeStore {
    * because part indexes change). room_assets (shell, exterior) and lights stay as they were when
    * omitted, and [] clears them.
    */
-  putInterior(input: { room_id: string; owner_key: string; expected_rev: number; tint?: unknown; guide?: unknown; bays?: unknown; parts: unknown; assets?: unknown; room_assets?: unknown; lights?: unknown }, nowIso = new Date().toISOString()): LatticeInterior {
+  putInterior(input: { room_id: string; owner_key: string; expected_rev: number; tint?: unknown; guide?: unknown; bays?: unknown; parts: unknown; assets?: unknown; room_assets?: unknown; lights?: unknown; audio?: unknown }, nowIso = new Date().toISOString()): LatticeInterior {
     const existing = rows<RoomRow & { owner_key: string }>(this.sql, "SELECT * FROM lattice_rooms WHERE room_id=?", input.room_id)[0];
     assert(existing, "LATTICE_ROOM_NOT_SHOWN", 404);
     assert(existing.owner_key === input.owner_key, "LATTICE_ROOM_NOT_OWNED", 403);
@@ -460,9 +465,11 @@ export class LatticeBridgeStore {
     const bays = input.bays === undefined ? existing.bays_csv : validateLatticeBays(input.bays);
     const rev = existing.interior_rev + 1;
     assert(rev <= U32_MAX, "LATTICE_INTERIOR_REVISION_EXHAUSTED", 409);
+    const existingAudio = JSON.parse(existing.audio_json) as LatticeAudioSlot | null;
+    const audio = input.audio === undefined ? existingAudio : validateLatticeAudio(input.audio, existingAudio, rev);
     this.sql.exec(
-      "UPDATE lattice_rooms SET tint=?,guide=?,bays_csv=?,parts_json=?,assets_json=?,room_assets_json=?,lights_json=?,interior_rev=?,updated_at=? WHERE room_id=?",
-      tint, guide, bays, JSON.stringify(parts), JSON.stringify(assets), JSON.stringify(roomAssets), JSON.stringify(lights), rev, nowIso, input.room_id,
+      "UPDATE lattice_rooms SET tint=?,guide=?,bays_csv=?,parts_json=?,assets_json=?,room_assets_json=?,lights_json=?,audio_json=?,interior_rev=?,updated_at=? WHERE room_id=?",
+      tint, guide, bays, JSON.stringify(parts), JSON.stringify(assets), JSON.stringify(roomAssets), JSON.stringify(lights), JSON.stringify(audio), rev, nowIso, input.room_id,
     );
     this.bump("community");
     return this.interior(input.room_id, false)!;
@@ -504,6 +511,7 @@ export class LatticeBridgeStore {
         assets_json: JSON.stringify(latticeAssetWireRows(JSON.parse(r.assets_json) as LatticeAssetRow[])),
         room_assets_json: JSON.stringify(latticeRoomAssetWireRows(JSON.parse(r.room_assets_json) as LatticeRoomAssetRow[])),
         lights_json: r.lights_json,
+        audio_json: r.audio_json,
       };
     if (sample && roomId === LATTICE_SAMPLE.interior.room_id) return { ...LATTICE_SAMPLE.interior };
     return null;
@@ -918,6 +926,7 @@ export async function runLatticeCommand(
         assets: input.assets,
         room_assets: input.room_assets,
         lights: input.lights,
+        audio: input.audio,
       });
     }
     case "travel": {

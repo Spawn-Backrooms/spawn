@@ -43,6 +43,17 @@ export const latticeCommandSchemas = {
         .array(z.tuple([z.enum(LATTICE_LIGHT_KINDS), z.number(), z.number(), z.number(), z.string().max(7), z.number(), z.number(), z.number()]))
         .max(LATTICE_LIGHT_MAX)
         .optional(),
+      // Optional reversible room audio slot from the cleared catalog; omitted keeps current, null clears to silence.
+      audio: z
+        .object({
+          track_id: z.string().min(1).max(64),
+          volume: z.number().min(0).max(1).optional(),
+          credit: z.string().max(64).optional(),
+          job_ref: z.string().max(64).nullable().optional(),
+        })
+        .strict()
+        .nullable()
+        .optional(),
     })
     .strict(),
   travel: z
