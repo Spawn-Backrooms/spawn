@@ -1044,7 +1044,14 @@ async function main() {
                 if (chunkType === "cICP")
                   shapeOk = chunkLength === 4 && data.length >= 4 && data[2] === 0 && data[3] <= 1;
                 else if (chunkType === "cLLI")
-                  shapeOk = chunkLength === 8;
+                  // MaxCLL is the brightest pixel and MaxFALL the brightest
+                  // frame average, in the same unit: an average above the
+                  // maximum names no content a reader can tone-map. Zero
+                  // MaxCLL means the maximum is not indicated, so it does
+                  // not bound MaxFALL.
+                  shapeOk = chunkLength === 8 && data.length >= 8 &&
+                    (data.readUInt32BE(0) === 0 ||
+                      data.readUInt32BE(4) <= data.readUInt32BE(0));
                 else if (chunkType === "mDCV")
                   // After the chromaticities come the mastering display's
                   // maximum and minimum luminance: a minimum above the
