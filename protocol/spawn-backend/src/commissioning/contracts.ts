@@ -166,6 +166,8 @@ const ACCEPTANCE_TEST_BLANK_RENDERING =
   "[\\p{Default_Ignorable_Code_Point}\\u2800\\p{Cc}\\uFFF9-\\uFFFB\\u{13430}-\\u{1343F}]";
 const acceptanceTestKey = (value: string): string =>
   value
+    // A combining mark with no base character renders as nothing of its own.
+    .replace(/(^|\p{White_Space})[\p{Mn}\p{Me}]+/gu, "$1")
     .replace(new RegExp(`${ACCEPTANCE_TEST_BLANK_RENDERING}+(?=\\p{White_Space})`, "gu"), "")
     .replace(new RegExp(`(?<=\\p{White_Space})${ACCEPTANCE_TEST_BLANK_RENDERING}+`, "gu"), "")
     .replace(
