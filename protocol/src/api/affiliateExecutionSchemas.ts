@@ -171,12 +171,23 @@ export function affiliateCreativeFingerprint(
   const parsedRoom = externalId.parse(room);
   const parsedCampaign = id.parse(campaign);
   const parsedInput = affiliateCreativeCommand.parse(input);
+  // claim_ids is a set of the claims the creative may use (duplicates are
+  // already refused): listing the same claims in another order is the same
+  // creative, so the fingerprint must not depend on the listing order or a
+  // resubmission that only reorders them mints a second creative.
+  const canonicalInput = {
+    ...parsedInput,
+    creative: {
+      ...parsedInput.creative,
+      claim_ids: [...parsedInput.creative.claim_ids].sort(),
+    },
+  };
   return (
     "sha256:" +
     bytesToHex(
       sha256(
         new TextEncoder().encode(
-          JSON.stringify([parsedRoom, parsedCampaign, parsedInput]),
+          JSON.stringify([parsedRoom, parsedCampaign, canonicalInput]),
         ),
       ),
     )
