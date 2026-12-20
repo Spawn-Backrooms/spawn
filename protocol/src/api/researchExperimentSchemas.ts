@@ -1332,7 +1332,31 @@ export const researchExperimentRecord = z.object({
         if (
           plan.phase === "confirmatory" &&
           (tasksById.get(attempt.task_id)?.split !== "heldout" ||
-            attempt.holdout_exposure !== "unexposed")
+            attempt.holdout_exposure !== "unexposed" ||
+            // A contaminated sibling attempt on the same heldout
+            // content (identified by artifact digest, as
+            // RESEARCH_HOLDOUT_OVERLAP treats it across listings) that
+            // begins at the very instant this attempt ended is not
+            // shown to postdate the measurement: millisecond time
+            // arithmetic parses a start differing only below
+            // millisecond precision to that same instant. Mirrors the
+            // domain validator's
+            // RESEARCH_CONFIRMATORY_HOLDOUT_INVALID.
+            (attempt.ended_at !== null &&
+              value.attempts.some(
+                (other) =>
+                  other.attempt_id !== attempt.attempt_id &&
+                  tasksById.get(other.task_id)?.artifact.sha256 ===
+                    tasksById.get(attempt.task_id)?.artifact.sha256 &&
+                  other.holdout_exposure === "contaminated" &&
+                  other.started_at !== null &&
+                  Date.parse(other.started_at) ===
+                    Date.parse(attempt.ended_at!) &&
+                  (other.assignment_id === attempt.assignment_id ||
+                    (plan.assignment.sharing_interference &&
+                      assignmentsById.get(other.assignment_id)
+                        ?.lineage_id === assignment.lineage_id)),
+              )))
         )
           ctx.addIssue({
             code: "custom",

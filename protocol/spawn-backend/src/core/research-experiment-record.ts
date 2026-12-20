@@ -654,8 +654,34 @@ export function validateResearchExperimentRecord(
         "RESEARCH_ANALYSIS_WRONG_COMPARISON", 422);
       assert(attempt.measurements.find((item) => item.endpoint_id === analysis.endpoint_id)?.observation.status === "observed",
         "RESEARCH_MISSING_MEASUREMENT_INCLUDED", 422);
-      if (plan.phase === "confirmatory") assert(tasks.get(attempt.task_id)?.split === "heldout" &&
-        attempt.holdout_exposure === "unexposed", "RESEARCH_CONFIRMATORY_HOLDOUT_INVALID", 422);
+      if (plan.phase === "confirmatory") {
+        // A contaminated sibling attempt on the same heldout content
+        // (identified by artifact digest, as RESEARCH_HOLDOUT_OVERLAP
+        // treats it across listings) that begins at the very instant
+        // this attempt ended is not shown to postdate the measurement:
+        // the record's millisecond time arithmetic parses a start
+        // differing only below millisecond precision to that same
+        // instant, and a zero-duration attempt is measured at that
+        // instant itself.
+        // Contamination whose recorded start strictly postdates this
+        // attempt, contamination on different content or in another
+        // lineage, and unknown exposure (which establishes no
+        // exposure) expose nothing this attempt measured.
+        const digest = tasks.get(attempt.task_id)?.artifact.sha256;
+        const simultaneousContamination = digest !== undefined && attempt.ended_at !== null &&
+          record.attempts.some((other) =>
+            other.attempt_id !== attempt.attempt_id &&
+            tasks.get(other.task_id)?.artifact.sha256 === digest &&
+            other.holdout_exposure === "contaminated" &&
+            other.started_at !== null &&
+            Date.parse(other.started_at) === Date.parse(attempt.ended_at!) &&
+            (other.assignment_id === attempt.assignment_id ||
+              (plan.assignment.sharing_interference &&
+                assignments.get(other.assignment_id)?.lineage_id === assignment.lineage_id)));
+        assert(tasks.get(attempt.task_id)?.split === "heldout" &&
+          attempt.holdout_exposure === "unexposed" && !simultaneousContamination,
+          "RESEARCH_CONFIRMATORY_HOLDOUT_INVALID", 422);
+      }
       includedConditions.add(assignment.condition_id);
       includedUnits.add(assignment.unit_id);
     }
