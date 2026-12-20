@@ -185,7 +185,9 @@ export function createEconomyReadOnlyService(connection:EconomyReadOnlyConnectio
    try {parsedUrl=new URL(request.url);}catch{return failure(404,'NOT_FOUND');}
    const path=parsedUrl.pathname;
    if(request.method!=='POST'||!paths.has(path))return failure(404,'NOT_FOUND');
-   if(parsedUrl.search!==''||request.url.includes('?'))return failure(422,'INVALID_ECONOMY_READ_REQUEST');
+   // A fragment is never part of a read route either: like an empty query,
+   // a bare '#' leaves parsedUrl.hash empty, so check the raw URL as well.
+   if(parsedUrl.search!==''||parsedUrl.hash!==''||request.url.includes('?')||request.url.includes('#'))return failure(422,'INVALID_ECONOMY_READ_REQUEST');
    if(!requestLabelsPlainJson(request))return failure(422,'INVALID_ECONOMY_READ_REQUEST');
    let inputSignature:string|undefined,inputBinding:EconomyBinding|undefined;
    try {
