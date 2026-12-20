@@ -799,6 +799,11 @@ test('rejects a setup_command that drifts from the manifest endpoint, client, or
     // the same endpoint, so it stays accepted.
     'example-agent mcp add spawn --url HTTPS://SPAWNBACKROOMS.COM/api/v1/external-work/mcp',
     `example-agent mcp add --label "a;b" spawn ${SPAWN_MCP_ENDPOINT}`,
+    // A non-web connection string is not an endpoint the host connects
+    // the MCP client to, and a scope/label colon is ordinary text: the
+    // destination scan must not refuse either.
+    `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --db postgres://app:redacted@db.example.com/app`,
+    `example-agent mcp add spawn ${SPAWN_MCP_ENDPOINT} --scope rooms:read_selected --label Note:`,
   ]) {
     assert.equal(
       validateConnectorManifest(makeManifest({ setup_command: setupCommand }), ALLOWED_SCOPES).host_id,
