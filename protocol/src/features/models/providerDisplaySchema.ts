@@ -64,14 +64,16 @@ export const providerDisplaySchema = z
     // projection (underscores become spaces, no visible content
     // falls back to the unavailable label), stripping only
     // blank-rendering code points and edge padding: internal
-    // visible whitespace still distinguishes dimensions.
+    // visible whitespace still distinguishes dimensions. Format
+    // controls outside Default_Ignorable (e.g. U+0600) and internal
+    // C0/C1 controls are blank-rendering too, matching visibleText.
     const renderedDimensions = display.additional_price_dimensions.map(
       (dimension) => {
         const label = dimension.replaceAll("_", " ");
         if (!hasVisibleContent(label)) return "\u0000unavailable";
         return label
           .replace(
-            /[\p{Default_Ignorable_Code_Point}\u2800\u115F\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
+            /[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Cc}\u2800\u115F\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
             "",
           )
           .replace(/^[\p{White_Space}\p{Cc}]+|[\p{White_Space}\p{Cc}]+$/gu, "");

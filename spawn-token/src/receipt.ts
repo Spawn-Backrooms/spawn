@@ -97,7 +97,9 @@ function validateVerifiedReceipt(value:unknown,mode:'new'|'replay'):VerifiedRece
   assertValidSignature(r.transaction_signature,'UNVERIFIED_RECEIPT');
   for(const field of ['mint_address','wallet_public_key','creator_public_key','pump_program','token_program','bonding_curve_address'] as const)assertValidPublicKey(r[field],'UNVERIFIED_RECEIPT');
   requireCondition(Number.isSafeInteger(r.slot)&&r.slot>=0&&Number.isSafeInteger(r.decimals)&&r.decimals>=0,'UNVERIFIED_RECEIPT');
-  requireCondition(r.pump_program===OFFICIAL_PUMP_PROGRAM&&r.token_program===TOKEN_PROGRAM&&r.decimals===6&&r.creator_public_key===r.wallet_public_key,'UNVERIFIED_RECEIPT');
+  // Launch validation refuses a mint equal to the wallet (launch.ts), so a
+  // stored receipt naming the wallet as its own mint can never be genuine.
+  requireCondition(r.pump_program===OFFICIAL_PUMP_PROGRAM&&r.token_program===TOKEN_PROGRAM&&r.decimals===6&&r.creator_public_key===r.wallet_public_key&&r.mint_address!==r.wallet_public_key,'UNVERIFIED_RECEIPT');
   // verifyLaunchReceipt checks the create_v2 curve key against this PDA and records exactly it.
   requireCondition(r.bonding_curve_address===bondingCurvePda(new PublicKey(r.mint_address)).toBase58(),'UNVERIFIED_RECEIPT');
   return r;
@@ -192,6 +194,12 @@ export async function verifyLaunchReceipt(launch:PreparedLaunch,signature:string
     const expectedIso=new Date(ms).toISOString();
     const iso=toIsoFn.call(verifiedAt);
     requireCondition(typeof iso === 'string' && iso === expectedIso,'INVALID_VERIFICATION_CLOCK');
+    // Verification cannot predate the launch it verifies: the quote is the
+    // earliest moment this prepared launch existed. A clock before it (a
+    // 1970 stamp on a 2026 quote) is a broken clock, not a receipt.
+    // Verification after expires_at stays valid: an expired signed message
+    // may still finalize, so expiry is not the lower bound.
+    requireCondition(ms>=Date.parse(launch.quote.quoted_at),'INVALID_VERIFICATION_CLOCK');
     return {status:'finalized',receipt:{intent_id:launch.intent_id,parameters_hash:launch.parameters_hash,message_hash:launch.message_hash,transaction_signature:signature,network:launch.network,genesis_hash:genesis,slot:observationSlot,verified_at:expectedIso,wallet_public_key:launch.wallet_public_key,creator_public_key:launch.wallet_public_key,mint_address:launch.mint_address,metadata_uri:launch.metadata_uri,metadata_hash:launch.metadata_hash,pump_program:OFFICIAL_PUMP_PROGRAM,token_program:TOKEN_PROGRAM,decimals:6,bonding_curve_address:curveAddress,status:'finalized'}};
   }catch(error){
     if(error instanceof RpcReadError) return {status:'inconclusive',reason:error.message};

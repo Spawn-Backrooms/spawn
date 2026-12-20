@@ -101,18 +101,34 @@ function snapshotBytes(value: unknown, min: number, max: number): Uint8Array<Arr
   }
 }
 
+function readOwnData(value: unknown, key: PropertyKey): { ok: true; value: unknown } | { ok: false } {
+  try {
+    if (!value || typeof value !== "object") return { ok: false };
+    const desc = Object.getOwnPropertyDescriptor(value, key);
+    if (!desc?.enumerable || !("value" in desc)) return { ok: false };
+    return { ok: true, value: desc.value };
+  } catch {
+    return { ok: false };
+  }
+}
+
 function validObjects(objects: readonly ForkObject[]): boolean {
   if (!Array.isArray(objects) || objects.length < 1 || objects.length > 128) return false;
   let previous = "", total = 0;
   for (let i = 0; i < objects.length; i++) {
-    if (!Object.hasOwn(objects, i)) return false;
-    const entry = objects[i];
-    if (!entry || typeof entry !== "object" || Array.isArray(entry) ||
-        !opaque(entry.selectionId) || entry.selectionId <= previous ||
-        !hex(entry.sha256) || !Number.isSafeInteger(entry.bytes) ||
-        entry.bytes < 0 || entry.bytes > MAX_FORK_OBJECT_BYTES) return false;
-    previous = entry.selectionId;
-    total += entry.bytes;
+    const elem = readOwnData(objects, i);
+    if (!elem.ok) return false;
+    const entry = elem.value;
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+    const sel = readOwnData(entry, "selectionId");
+    const sha = readOwnData(entry, "sha256");
+    const size = readOwnData(entry, "bytes");
+    if (!sel.ok || !sha.ok || !size.ok ||
+        !opaque(sel.value) || sel.value <= previous ||
+        !hex(sha.value) || !Number.isSafeInteger(size.value) ||
+        (size.value as number) < 0 || (size.value as number) > MAX_FORK_OBJECT_BYTES) return false;
+    previous = sel.value;
+    total += size.value as number;
     if (total > MAX_FORK_TOTAL_BYTES) return false;
   }
   return true;
@@ -167,13 +183,21 @@ export async function coordinateKnowledgeFork(
   }
   if (result.state !== "reserved" || !record(result.reservation) ||
       !record(result.reservation.recipient)) return { state: "pending" };
+  const rawObjectsField = readOwnData(result.reservation, "objects");
+  const rawObjectsValid = rawObjectsField.ok && validObjects(rawObjectsField.value as readonly ForkObject[]);
   let r: ForkReservation;
-  try { r = structuredClone(result.reservation); } catch { throw Error("FORK_RESERVATION_INVALID"); }
+  try {
+    r = structuredClone(
+      rawObjectsValid
+        ? result.reservation
+        : { ...result.reservation, objects: [] },
+    );
+  } catch { throw Error("FORK_RESERVATION_INVALID"); }
   if (!sameScope(r.recipient, recipient) || r.releaseId !== original.releaseId ||
       r.manifestSha256 !== original.manifestSha256) return refused("changed_request");
   if (!opaque(r.operationId) || !opaque(r.fence)) throw Error("FORK_RESERVATION_INVALID");
   try {
-    if (!validObjects(r.objects)) return checkedReply(await port.refuseInvalid(r), r);
+    if (!rawObjectsValid || !validObjects(r.objects)) return checkedReply(await port.refuseInvalid(r), r);
     Object.freeze(r.recipient);
     for (const item of r.objects) Object.freeze(item);
     Object.freeze(r.objects);
@@ -258,10 +282,15 @@ function inWindow(release: ReleaseHeader, now: string): boolean {
 function sameObjects(a: readonly ForkObject[], b: readonly ForkObject[]): boolean {
   if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {
-    if (!Object.hasOwn(a, i) || !Object.hasOwn(b, i)) return false;
-    const x = a[i], y = b[i];
+    const xElem = readOwnData(a, i), yElem = readOwnData(b, i);
+    if (!xElem.ok || !yElem.ok) return false;
+    const x = xElem.value, y = yElem.value;
     if (!x || typeof x !== 'object' || Array.isArray(x) || !y || typeof y !== 'object' || Array.isArray(y)) return false;
-    if (x.selectionId !== y.selectionId || x.sha256 !== y.sha256 || x.bytes !== y.bytes) return false;
+    const xSel = readOwnData(x, 'selectionId'), ySel = readOwnData(y, 'selectionId');
+    const xSha = readOwnData(x, 'sha256'), ySha = readOwnData(y, 'sha256');
+    const xBytes = readOwnData(x, 'bytes'), yBytes = readOwnData(y, 'bytes');
+    if (!xSel.ok || !ySel.ok || !xSha.ok || !ySha.ok || !xBytes.ok || !yBytes.ok) return false;
+    if (xSel.value !== ySel.value || xSha.value !== ySha.value || xBytes.value !== yBytes.value) return false;
   }
   return true;
 }
@@ -299,11 +328,14 @@ export function verifiedKnowledgeForkPort(codec: QualifiedReleaseCodec, host: Ve
       if (!record(release) || release.schemaVersion !== 'backrooms.knowledge.release-selection.v1' || release.authority !== 'context_only' || release.childState !== 'inactive' || release.releaseId !== original.releaseId || !sameScope(release.recipient, recipient) || !inWindow(release, host.now()) || !Array.isArray(release.selection) || release.selection.length < 1 || release.selection.length > 128) return invalid;
       const ids: string[] = [];
       for (let i = 0; i < release.selection.length; i++) {
-        if (!Object.hasOwn(release.selection, i)) return invalid;
-        const item = release.selection[i];
-        if (!item || typeof item !== 'object' || Array.isArray(item) || !opaque(item.selectionId)) return invalid;
-        if (i > 0 && !(ids[i - 1]! < item.selectionId)) return invalid;
-        ids.push(item.selectionId);
+        const elem = readOwnData(release.selection, i);
+        if (!elem.ok) return invalid;
+        const item = elem.value;
+        if (!item || typeof item !== 'object' || Array.isArray(item)) return invalid;
+        const selId = readOwnData(item, 'selectionId');
+        if (!selId.ok || !opaque(selId.value)) return invalid;
+        if (i > 0 && !(ids[i - 1]! < selId.value)) return invalid;
+        ids.push(selId.value);
       }
       const first = await host.authorize(recipient, original, canonical);
       if (!record(first)) return admissionPending;

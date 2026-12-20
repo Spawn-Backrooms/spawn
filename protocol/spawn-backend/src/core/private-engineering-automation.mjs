@@ -69,7 +69,7 @@ export function planAutomaticReview({root,source,selection,reviewAssignment,now,
     need(false,'TERMS');
   }
   if(!p)return {state:'manual'};
-  need(nat(now),'CLOCK');
+  need(nat(now)&&now>0,'CLOCK');
   let rootId,rootState,rootDigest,cleanT,cleanP;
   try{
     rootId=root.id;

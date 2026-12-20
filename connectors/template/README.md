@@ -25,8 +25,11 @@ Every SPAWN connector talks to the same streamable HTTP MCP server (`https://spa
 ```sh
 node connectors/check-connector.mjs connectors/<host-id>/connector.json
 node connectors/check-connector.mjs --all
-node --test connectors/check-connector.test.mjs
+node --test connectors/check-connector.test.mjs connectors/openai/prepare-registered.test.mjs connectors/openai/prepare-registered-symlink-guards.test.mjs connectors/check-catalog.test.mjs connectors/check-catalog-boundaries.test.mjs connectors/readme-tool-args.test.mjs connectors/check-annotations.test.mjs connectors/claude/server/claude-oauth.test.mjs
 ```
+
+That last command is the full connector suite CI runs, not just
+`check-connector.test.mjs`.
 
 6. Open a **Connector request** issue (using the repository issue template) so maintainers can register your host's public OAuth client ID and redirect URIs, and submit your DCO-signed PR (`git commit -s`).
 

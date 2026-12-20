@@ -4,7 +4,7 @@ import {NATIVE_MINT} from '@solana/spl-token';
 import {pumpIdl,PUMP_PROGRAM_ID,PUMP_EVENT_AUTHORITY_PDA,bondingCurvePda,feeSharingConfigPda} from '@pump-fun/pump-sdk';
 import bs58 from 'bs58';
 import {LaunchError,canonicalJson,requireCondition,sha256} from '../metadata.js';
-import {amount,lamports,frozen} from './policy.js';
+import {amount,lamports,frozen,normalizeStoredEconomyPolicy} from './policy.js';
 import {distributionInstructions,policyRecipients} from './pump.js';
 import type {EconomyBinding,EconomyPolicy,UnsignedEconomyPlan,EconomyReceiptRpc,EconomyFeeResult,FeeRecipient} from './types.js';
 const eventTag=Buffer.from([228,69,165,46,81,203,154,29]);
@@ -31,8 +31,12 @@ function assertValidSignature(signature:unknown):asserts signature is string {
 /** Server-only: exact immutable stored plan, trusted configured RPC, finalized success and authenticated official CPI event. */
 export async function verifyEconomyFeeReceipt(binding:EconomyBinding,policy:EconomyPolicy,plan:UnsignedEconomyPlan,signature:string,rpc:EconomyReceiptRpc):Promise<EconomyFeeResult>{
  try{
-  binding=structuredClone(binding);policy=structuredClone(policy);plan=structuredClone(plan);
+  binding=structuredClone(binding);plan=structuredClone(plan);
   assertValidSignature(signature);
+  // The policy is the stored one the plan was built from, so read it through the shared
+  // stored-policy reader: omitted fee_basis/platform_share_bps take the same defaults the
+  // plan builder applied instead of failing the identity check below.
+  policy=normalizeStoredEconomyPolicy(policy);
   requireCondition(plan.action==='distribute_creator_fees','SETUP_SWEEP_REQUIRES_SEPARATE_ALLOCATION');
   const {plan_hash,...unsigned}=plan;requireCondition(plan_hash===await sha256(canonicalJson(unsigned)),'PLAN_HASH_MISMATCH');
   requireCondition(plan.economy_id===binding.economy_id&&plan.agent_id===binding.agent_id&&plan.owner_id===binding.owner_id&&plan.policy_version===policy.version&&plan.network===binding.network&&plan.genesis_hash===binding.genesis_hash&&plan.mint_address===binding.mint_address&&policy.economy_id===binding.economy_id&&policy.owner_id===binding.owner_id&&policy.fee_basis==='creator_fees_received'&&policy.platform_share_bps===2000,'PLAN_IDENTITY_MISMATCH');

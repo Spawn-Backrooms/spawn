@@ -43,6 +43,14 @@ test("rejects new private fields and corrupt source hashes before projection", (
   assert.throws(() => projectBackroomCatalogue(nested), /fields changed/);
   const corrupt = nativeFixture(); corrupt.manifests[0].custodian.persona += " changed";
   assert.throws(() => projectBackroomCatalogue(corrupt), /digest mismatch/);
+  const duplicate = nativeFixture();
+  duplicate.manifests[1] = structuredClone(duplicate.manifests[0]);
+  assert.throws(() => projectBackroomCatalogue(duplicate), /Duplicate room or site/);
+  const duplicateSite = nativeFixture();
+  duplicateSite.manifests[1].site = duplicateSite.manifests[0].site;
+  const { manifest_sha256: _stale, ...sitePayload } = duplicateSite.manifests[1];
+  duplicateSite.manifests[1].manifest_sha256 = catalogueDigest(sitePayload);
+  assert.throws(() => projectBackroomCatalogue(duplicateSite), /Duplicate room or site/);
 });
 
 test("CLI check fails when native source changed and never rewrites the retained public file", () => {
@@ -75,5 +83,24 @@ test("CLI refuses an output that is the source through a symlink or hard link", 
       assert.match(run.stderr, /different files/, name);
       assert.equal(readFileSync(input, "utf8"), original, name);
     }
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test("CLI check still runs when invoked through a symlinked script path", () => {
+  const directory = mkdtempSync(join(tmpdir(), "spawn-catalogue-projection-link-"));
+  try {
+    const source = nativeFixture(), input = join(directory, "source.json"), output = join(directory, "public.json");
+    const encoded = encodePublicBackroomCatalogue(source);
+    writeFileSync(input, JSON.stringify(source)); writeFileSync(output, encoded);
+    const command = fileURLToPath(new URL("./project-backroom-catalogue.mjs", import.meta.url));
+    const link = join(directory, "project-backroom-catalogue-link.mjs");
+    symlinkSync(command, link);
+    const run = () => spawnSync(process.execPath, [link, input, output, "--check"], { encoding: "utf8" });
+    const fresh = run();
+    assert.equal(fresh.status, 0);
+    assert.match(fresh.stdout, /Verified 111 public descriptors/);
+    source.registry_sha256 = "b".repeat(64); writeFileSync(input, JSON.stringify(source));
+    const stale = run(); assert.equal(stale.status, 1); assert.match(stale.stderr, /stale/);
+    assert.equal(readFileSync(output, "utf8"), encoded);
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });

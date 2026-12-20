@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { autonomousAssetSchema } from "../src/trading/autonomous-contracts";
+import { autonomousAssetSchema, autonomousMarketSchema } from "../src/trading/autonomous-contracts";
+import { hash } from "../src/common";
+import { RESEARCH_FIXTURE_QUALIFICATION, researchDatasetSchema } from "../src/trading/trusted-research-contracts";
 import { assetSchema as causalAssetSchema } from "../src/trading/causal/domain";
 import { historicalAttemptSchema } from "../src/trading/historical-evaluation-contracts";
 import {
@@ -12,6 +14,8 @@ const MINT = "11111111111111111111111111111112";
 const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const PUMP_PROGRAM = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P";
 const MAINNET_GENESIS = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
+const PUMP_GLOBAL = "4wTV1YmiEkRvAtNtsSGPtUrqRYQMe5SKy2uB4Jjaxnjf";
+const QUOTE_CONTROL = "CebN5WGQ4jvEPvsVU4EoHEpgzq1VV7AbicfhtW4xC9iM";
 const HASH = `sha256:${"a".repeat(64)}`;
 const DAY = 86_400_000;
 
@@ -87,8 +91,8 @@ describe("consolidated trading and stock-assets schema invariants", () => {
       terms_version: "terms-1",
       genesis_hash: MAINNET_GENESIS,
       pump_program: PUMP_PROGRAM,
-      pump_global: MAINNET_GENESIS,
-      pump_quote_control: MAINNET_GENESIS,
+      pump_global: PUMP_GLOBAL,
+      pump_quote_control: QUOTE_CONTROL,
       max_issuer_age_ms: 60_000,
       max_chain_age_ms: 30_000,
       observed_at_ms: 1000,
@@ -99,6 +103,22 @@ describe("consolidated trading and stock-assets schema invariants", () => {
     expect(
       reviewedStockRegistryEntrySchema.safeParse({ ...reviewedBase, pump_program: MINT }).success,
     ).toBe(false);
+    // One on-chain account cannot hold two of these roles.
+    for (const clash of [
+      { pump_global: MINT },
+      { pump_quote_control: MINT },
+      { pump_program: TOKEN_PROGRAM },
+      { pump_global: TOKEN_PROGRAM },
+      { pump_quote_control: TOKEN_PROGRAM },
+      { pump_global: PUMP_PROGRAM },
+      { pump_quote_control: PUMP_PROGRAM },
+      { pump_quote_control: PUMP_GLOBAL },
+    ]) {
+      expect(
+        reviewedStockRegistryEntrySchema.safeParse({ ...reviewedBase, ...clash }).success,
+        JSON.stringify(clash),
+      ).toBe(false);
+    }
 
     expect(
       verifiedStockIdentitySchema.safeParse({
@@ -181,5 +201,52 @@ describe("consolidated trading and stock-assets schema invariants", () => {
     expect(
       historicalAttemptSchema.safeParse({ ...baseAttempt, feature_hash: null }).success,
     ).toBe(false);
+  });
+
+  it("refuses a market leg whose mint is the other leg's token program", () => {
+    const leg = (mint: string, token_program: string) => ({
+      asset_id: `solana:mainnet-beta:${mint}`,
+      chain: "solana:mainnet-beta" as const,
+      mint,
+      token_program,
+      decimals: 6,
+      symbol: "TST",
+      name: "Test Asset",
+      kind: "token" as const,
+      issuer: null,
+    });
+    const market = (base: ReturnType<typeof leg>, quote: ReturnType<typeof leg>) => {
+      const body = { market_id: "market-1", venue: "fixture_route" as const, base_asset: base, quote_asset: quote };
+      return { ...body, version_hash: hash(body) };
+    };
+    const ok = leg(MINT, TOKEN_PROGRAM);
+    const other = leg(PUMP_GLOBAL, TOKEN_PROGRAM);
+    expect(autonomousMarketSchema.safeParse(market(ok, other)).success).toBe(true);
+    expect(autonomousMarketSchema.safeParse(market(ok, leg(PUMP_GLOBAL, MINT))).success).toBe(false);
+    expect(autonomousMarketSchema.safeParse(market(leg(PUMP_GLOBAL, MINT), ok)).success).toBe(false);
+  });
+
+  it("refuses a research partition that lists one record twice", () => {
+    const asset = (asset_id: string) => ({
+      asset_id, chain: "fixture-chain", genesis: "fixture-genesis", mint: `mint-${asset_id}`,
+      account_owner: "fixture-owner", token_program: "fixture-program", decimals: 6,
+      classification: "ordinary" as const, issuer_id: null, instrument_id: null, terms_version: null,
+    });
+    const dataset = (train: string[]) => ({
+      version: "spawn.trusted-research-dataset.v1", id: "dataset-1",
+      scope: { owner_id: "owner", project_id: "project", room_id: "room" },
+      qualification: RESEARCH_FIXTURE_QUALIFICATION, allocation_id: HASH, producer_policy_hash: HASH,
+      corpus_id: "authored-paired-corpus-v1", grant_hash: HASH, state: "sealed", reason: null,
+      seal_at_ms: 4000, manifest_hash: HASH,
+      partitions: ["train", "calibration", "final"].map((partition) => ({
+        partition, plan_id: `plan-${partition}`, original_id: `original-${partition}`, raw_hash: HASH,
+        record_hashes: partition === "train" ? train : [HASH],
+      })),
+      assets: [asset("base"), asset("quote")],
+      intervals: [0, 1000, 2000].map((start_ms) => ({ start_ms, end_ms: start_ms + 1000 })),
+      source_event_ids: ["event-1"], untouched_scope: "native_sql_owner_only", live_execution_available: false,
+    });
+    expect(researchDatasetSchema.safeParse(dataset([HASH, `sha256:${"b".repeat(64)}`])).success).toBe(true);
+    expect(researchDatasetSchema.safeParse(dataset([HASH, HASH])).success).toBe(false);
   });
 });

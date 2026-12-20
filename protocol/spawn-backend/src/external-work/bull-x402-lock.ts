@@ -110,9 +110,14 @@ function pin(read: PinReader, offer: string, reservation: string) {
     if (err instanceof DomainError) throw err;
     check(false);
   }
-  const p = pinSchema.safeParse(raw);
-  check(p.success && p.data.offer_digest===offer && p.data.reservation_id===reservation);
-  return p.data;
+  try {
+    const p = pinSchema.safeParse(raw);
+    check(p.success && p.data.offer_digest===offer && p.data.reservation_id===reservation);
+    return p.data;
+  } catch (err) {
+    if (err instanceof DomainError) throw err;
+    check(false);
+  }
 }
 type Header = z.infer<typeof header>;
 function same(a: Header,b: Header) {
@@ -152,6 +157,7 @@ async function readBullX402Lock(
   journal: BullX402NonceJournal, nonce: string, authority: Authority,
   readApprovedPin: PinReader, executionRpc: BullBaseRpc,
 ) {
+  check(typeof executionRpc === "function");
   const original=readJournal(journal,nonce,authority);
   check(original?.candidate && original.reservation_id);
   const expected=pin(readApprovedPin,original.offer_digest,original.reservation_id);

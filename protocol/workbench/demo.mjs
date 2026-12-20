@@ -8,6 +8,9 @@ export function runDemo({ keep = false, openWorkbench = openFixtureWorkbench, tm
   const dir = mkdtempSync(join(tmpBase, 'spawn-offline-demo-'));
   let host;
   let completed = false;
+  let summary;
+  let failure;
+  let failed = false;
   try {
     host = openWorkbench(dir);
     const a = () => host.ws(A).conversation;
@@ -36,14 +39,23 @@ export function runDemo({ keep = false, openWorkbench = openFixtureWorkbench, tm
     a().cancel(uncertain.original_id, host.who(A).user);
     const absent = host.worker.reconcileConversation(A, uncertain.original_id, host.who(A).user);
     const drained = host.worker.drain();
-    const summary = {profile:'local-synthetic-only',original,unresolvedBeforeRecovery:before.unresolved,recovered,reply:read.text,researchStatus:researchStatus.state,researchAttempts:researchStatus.attempts,researchRecovered,absent,drain:drained,retainedDirectory:keep?dir:null};
+    summary = {profile:'local-synthetic-only',original,unresolvedBeforeRecovery:before.unresolved,recovered,reply:read.text,researchStatus:researchStatus.state,researchAttempts:researchStatus.attempts,researchRecovered,absent,drain:drained,retainedDirectory:keep?dir:null};
     log(JSON.stringify(summary,null,2));
     completed = true;
-    return summary;
-  } finally {
-    host?.close();
-    if (!keep || !completed) rmSync(dir,{recursive:true,force:true});
+  } catch (error) {
+    failure = error;
+    failed = true;
   }
+  // Cleanup must run even when close() throws (a workspace close failure
+  // surfaces from the fixture host): a throwing close in a finally block
+  // skipped the removal below, leaking the temp directory despite keep=false
+  // and masking the demo's own error. The first failure wins.
+  try { host?.close(); } catch (error) { if (!failed) { failure = error; failed = true; } }
+  if (!keep || !completed) {
+    try { rmSync(dir,{recursive:true,force:true}); } catch (error) { if (!failed) { failure = error; failed = true; } }
+  }
+  if (failed) throw failure;
+  return summary;
 }
 
 // Run only when Node started this file as the main module. import.meta.main (Node >= 24.2)

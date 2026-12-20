@@ -48,6 +48,24 @@ class CaptionWordTimingTest(unittest.TestCase):
         with self.assertRaises(PolicyError):
             read_edit_manifest(envelope(plan))
 
+    def test_words_displaced_into_another_caption_are_refused(self):
+        # Aggregate text matches and every word sits inside SOME caption,
+        # but the first caption's words are timed inside the second
+        # caption's interval: karaoke would highlight "A complete" while
+        # "moment" is the sentence on screen.
+        plan = fixture_plan()
+        plan["captions"] = [
+            {"from_ms": 500, "to_ms": 1000, "text": "A complete"},
+            {"from_ms": 1000, "to_ms": 1500, "text": "moment"},
+        ]
+        plan["caption_words"] = [
+            {"from_ms": 1000, "to_ms": 1150, "text": "A"},
+            {"from_ms": 1150, "to_ms": 1300, "text": "complete"},
+            {"from_ms": 1300, "to_ms": 1500, "text": "moment"},
+        ]
+        with self.assertRaises(PolicyError):
+            read_edit_manifest(envelope(plan))
+
     def test_word_crossing_its_caption_end_is_refused(self):
         plan = copy.deepcopy(fixture_plan())
         plan["caption_words"][-1]["to_ms"] = 1600

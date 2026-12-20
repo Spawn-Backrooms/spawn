@@ -20,6 +20,8 @@ File evaluation returns a verdict to the caller. Use the workbench API above for
 
 The CLIs in this directory and in `delta/` and `openvm/` run the same whether Node is given their real path, a symlink to the file or a directory alias such as a linked worktree. `node --test cli-entry.test.mjs` checks this for every CLI without a native verifier.
 
+Two more suites in this directory need no native verifier and run in CI's `protocol` job: `evaluate.test.mjs` (the file entry point defaults to replay for both rules and preserves a correct rejection) and `byte-inputs.test.mjs` (detached `ArrayBuffer`s, spoofed `Uint8Array`s, non-cloneable deliveries and hostile work objects are rejected). Run them from this directory with `node --test evaluate.test.mjs byte-inputs.test.mjs`.
+
 ## Choose a verification profile
 
 The unified CLI takes the receiver's explicit profile, original delivery, stage, input, selected artifact, receipt and local verifier executable. Each profile uses its own pinned verifier and proof format. The OpenVM guest reveals the SHA-256 digest of the same 68-byte journal the RISC Zero guest reveals directly.

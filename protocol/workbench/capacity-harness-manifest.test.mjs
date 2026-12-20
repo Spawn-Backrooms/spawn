@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runCapacityHarness } from './capacity-harness.mjs';
+import { existsSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { runCapacityHarness, withHarnessTempDir } from './capacity-harness.mjs';
 
 test('runCapacityHarness rejects sparse arrays in histories and researchRows', () => {
   // eslint-disable-next-line no-sparse-arrays
@@ -61,6 +64,45 @@ test('runCapacityHarness rejects histories whose cumulative admission probes exc
   // starts at 2000 retained and its probes cross the 2048 retention limit.
   assert.throws(
     () => runCapacityHarness({ samples: 100, histories: [1900, 1948], researchRows: [0] }),
+    /HARNESS_MANIFEST/,
+  );
+});
+
+test('withHarnessTempDir removes the directory even when close throws', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spawn-capacity-harness-'));
+  assert.throws(
+    () => withHarnessTempDir(dir, registerClose => {
+      registerClose(() => { throw Error('close boom'); });
+      return 'done';
+    }),
+    /close boom/,
+  );
+  assert.equal(existsSync(dir), false);
+});
+
+test('withHarnessTempDir surfaces the workload failure, not the cleanup failure', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spawn-capacity-harness-'));
+  assert.throws(
+    () => withHarnessTempDir(dir, registerClose => {
+      registerClose(() => { throw Error('close boom'); });
+      throw Error('body boom');
+    }),
+    /body boom/,
+  );
+  assert.equal(existsSync(dir), false);
+});
+
+test('runCapacityHarness rejects checkpoint lists longer than 32 entries', () => {
+  // Every entry is individually in range and strictly increasing, so only
+  // the checkpoint count is over budget: each entry would otherwise run a
+  // full retained-history or research scan.
+  const checkpoints = Array.from({ length: 33 }, (_, i) => i);
+  assert.throws(
+    () => runCapacityHarness({ samples: 1, capacity: 2, histories: checkpoints, researchRows: [0], competing: { a: 2, b: 1, c: 1 } }),
+    /HARNESS_MANIFEST/,
+  );
+  assert.throws(
+    () => runCapacityHarness({ samples: 1, capacity: 2, histories: [0], researchRows: checkpoints, competing: { a: 2, b: 1, c: 1 } }),
     /HARNESS_MANIFEST/,
   );
 });

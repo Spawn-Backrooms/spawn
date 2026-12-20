@@ -125,6 +125,26 @@ describe('buildUnsignedEconomyPlan binding validation',()=>{
   }
  });
 
+ it('fails closed when distribute_creator_fees sees malformed sharing_config admin/admin_revoked',async()=>{
+  const distribute=(sharingConfig:unknown)=>buildUnsignedEconomyPlan(
+   baseBinding,policy(),
+   distState({sharing_config:sharingConfig} as Partial<EconomyChainState>),
+   {plan_id:'plan_01',fee_payer:WALLET,action:'distribute_creator_fees'}
+  );
+  for(const badRevoked of ['yes',undefined,null,1]){
+   await expect(distribute({...sharing,admin_revoked:badRevoked})).rejects.toThrow('INVALID_SHARING_CONFIG');
+  }
+  for(const badAdmin of ['not-a-pubkey',123,undefined,null]){
+   await expect(distribute({...sharing,admin:badAdmin})).rejects.toThrow('INVALID_PUBLIC_KEY');
+  }
+  // A zero admin is only a legitimate resolver observation once revoked.
+  await expect(distribute({...sharing,admin:ZERO_PUBKEY,admin_revoked:false})).rejects.toThrow('INVALID_PUBLIC_KEY');
+  const revokedZero=await distribute({...sharing,admin:ZERO_PUBKEY,admin_revoked:true});
+  expect(revokedZero.action).toBe('distribute_creator_fees');
+  const valid=await distribute(sharing);
+  expect(valid.action).toBe('distribute_creator_fees');
+ });
+
  it('rejects non-object/array state and extra request fields',async()=>{
   for(const badState of [null,[]]){
    await expect(

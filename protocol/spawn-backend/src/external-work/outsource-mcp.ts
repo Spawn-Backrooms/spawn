@@ -112,7 +112,13 @@ export function registerOutsourceTools(
 
   register("spawn_propose_outsource", {
     description: "Submit an unmet goal from room_id for owner review. request.room_id is the receiving Backroom. Use the exact service revision and an existing native quote, not catalogue estimates. Preserve the idempotency key. This does not approve, fund or start work.",
-    inputSchema: proposal.omit({ action: true }),
+    // The propose option carries the source/receiver refinement, which
+    // .omit() refuses; spell its fields out (execute() re-parses the
+    // full command, refinement included).
+    inputSchema: z.strictObject({
+      room_id: proposal.shape.room_id,
+      request: proposal.shape.request,
+    }),
     annotations: {
       title: "Propose outsourcing", readOnlyHint: false, destructiveHint: false,
       idempotentHint: true, openWorldHint: false,

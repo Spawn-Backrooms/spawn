@@ -60,7 +60,10 @@ function snapshotPlain(value: unknown): unknown {
     return out;
   }
   if (!isRecord(value)) throw new Error("INVALID_VALUE");
-  const out: Record<string, unknown> = {};
+  // A null-prototype record keeps an own "__proto__" member as data:
+  // assigning it into {} would set the prototype and drop the member, so
+  // the order/request hashes below would not commit it.
+  const out: Record<string, unknown> = Object.create(null);
   for (const key of Object.keys(value)) {
     const desc = Object.getOwnPropertyDescriptor(value, key);
     if (!desc || desc.enumerable !== true || !("value" in desc)) {

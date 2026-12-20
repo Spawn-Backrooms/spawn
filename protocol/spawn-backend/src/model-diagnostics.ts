@@ -55,9 +55,14 @@ export type GatewayErrorDiagnostic = z.infer<typeof gatewayErrorSchema>;
 // JavaScript trim() does not remove U+0085 (NEXT LINE): an identity of
 // only U+2800 + U+0085 otherwise survived the whitespace guard below.
 // The stored value is unchanged, so visible script shaping (a ZWNJ
-// inside a name) still passes.
+// inside a name) still passes. Nonspacing/enclosing marks (Mn/Me) are
+// stripped from the validation copy too: a lone mark has no base
+// character to render on, so an identity of only marks displays blank
+// exactly like the format-only identities above, while a mark attached
+// to visible text leaves that text standing (the hasVisibleLabel rule
+// in common.ts). Spacing marks (Mc) render on their own and stay.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 // The identity is stored and shown as the settlement's accounting label,
 // so embedded controls are refused even beside visible text: a BEL or
 // newline splits the label, a bidi override/isolate (Cf) spoofs what it
@@ -95,7 +100,7 @@ export const modelSettlementSchema = z
   .strict();
 
 // Closed vocabulary/projection: never store raw messages, headers or payloads.
-export const diagnosticCodes = [
+export const diagnosticCodes = Object.freeze([
   "UNCLASSIFIED_ERROR",
   "EXECUTION_INTERRUPTED",
   "INVALID_MODEL_CONFIG",
@@ -119,10 +124,10 @@ export const diagnosticCodes = [
   "RECEIPT_CONFLICT",
   "TEST_PROVIDER_UNCONFIGURED",
   "TEST_PROVIDER_FAILED",
-] as const;
-export const responseFinishReasons = [
+] as const);
+export const responseFinishReasons = Object.freeze([
   "stop", "length", "content_filter", "tool_calls", "function_call", "error",
-] as const;
+] as const);
 const actionIssueFields = [
   "type", "text", "memories", "question", "operation", "left", "right",
   "helper_ids", "summary", "specialists", "key", "name", "instructions",
@@ -227,7 +232,20 @@ export const diagnosticSchema = z
       prefix_kind: z.enum(["object", "array", "string", "number", "boolean", "null"]).optional(),
       suffix_kind: z.enum(["object", "array", "string", "number", "boolean", "null"]).optional(),
       identical_json_values: z.boolean().optional(),
-    }).strict().optional(),
+    }).strict().refine((e) => {
+      // projectJsonParseError judges both sides together, only for
+      // trailing content; a side carries a kind exactly when it parsed;
+      // identity is present exactly when both parsed, and equal values share a kind.
+      const sides = e.prefix_valid !== undefined;
+      return (
+        sides === (e.suffix_valid !== undefined) &&
+        (!sides || e.category === "trailing_content") &&
+        (e.prefix_kind !== undefined) === (e.prefix_valid === true) &&
+        (e.suffix_kind !== undefined) === (e.suffix_valid === true) &&
+        (e.identical_json_values !== undefined) === (e.prefix_valid === true && e.suffix_valid === true) &&
+        (!e.identical_json_values || e.prefix_kind === e.suffix_kind)
+      );
+    }).optional(),
     action_schema_issues: z.array(actionIssueSchema).max(4).optional(),
     structured_output_rejection: z.enum(["raw_json", "schema", "contract"]).optional(),
   })
@@ -239,7 +257,8 @@ export const diagnosticSchema = z
   // legacy nulls keep their meaning, while a diagnostic that says the
   // gateway/provider response was not observed cannot also carry the
   // status, response kind, usage/identity verdicts, request id,
-  // gateway error or settlement that observing it produces.
+  // gateway error, gateway trace ids or settlement that observing it
+  // produces.
   .refine((value) => {
     // An explicit false upstream dominates the facts below it, even
     // when an intermediate flag is a legacy null: only the all-null
@@ -263,11 +282,28 @@ export const diagnosticSchema = z
         value.gateway_error.body_state !== "unavailable") &&
       !(gatewayFactsRefused &&
         (value.http_status !== null || value.response_kind !== null)) &&
+      // Trace ids are read off the gateway response headers, so a
+      // non-null id needs an observed gateway response; an all-null
+      // trace carries no fact and stays valid beside an explicit false.
+      !(gatewayFactsRefused && value.gateway_trace != null &&
+        (value.gateway_trace.cf_ray !== null ||
+          value.gateway_trace.cf_aig_log_id !== null)) &&
       !(providerFactsRefused &&
         (value.usage_valid !== null || value.identity_match !== null ||
           value.provider_request_id_hash !== null ||
           value.settlement !== undefined))
     );
+  })
+  // projectContentFormat writes the three content facts from one value:
+  // a byte count and a wrapper other than non_string exactly when the
+  // content type is string. Every fact present must agree on that.
+  .refine((value) => {
+    const isString = [
+      value.response_content_type === undefined ? undefined : value.response_content_type === "string",
+      value.response_content_utf8_bytes === undefined ? undefined : value.response_content_utf8_bytes !== null,
+      value.response_content_wrapper === undefined ? undefined : value.response_content_wrapper !== "non_string",
+    ].filter((fact) => fact !== undefined);
+    return isString.every((fact) => fact === isString[0]);
   });
 export type ModelDiagnostic = z.infer<typeof diagnosticSchema>;
 export type DiagnosticUpdate = Partial<ModelDiagnostic>;

@@ -3,7 +3,7 @@ import { hash, canonical } from "../../common";
 export { canonical };
 
 export const VERSION = "causal-research.v1";
-export const LIMITS = {
+export const LIMITS = Object.freeze({
   bytes: 16 * 1024 * 1024,
   records: 4096,
   lineage: 32,
@@ -13,15 +13,17 @@ export const LIMITS = {
   ratioDigits: 30,
   ratioBits: 2048,
   derivationWork: 20000000,
-} as const;
+} as const);
 const time = z.number().int().nonnegative().max(8e15);
 // Identifiers and evidence text must contain visible characters: a value
 // of only blank rendering (zero-width, Braille blank, NEL, control, format
 // controls or lone combining marks) passes min(1) while naming no chain,
 // mint, record or claim, and distinct blank values render as the same
 // empty label.
+// Private-use (Co) and noncharacter code points have no assigned glyph,
+// so an identifier or evidence text made only of them names nothing either.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\p{Co}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 export const hasVisibleText = (value: string) =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
 const id = z
@@ -153,7 +155,11 @@ export const datasetSchema = z
     // before they are available, name an asset outside the pinned pair,
     // or whose execution tape is acausal or repeats a decision key; a
     // serialized dataset must not parse into that shape either.
-    const pinned = d.assets.map((a) => JSON.stringify(a));
+    // One asset is one chain:mint (validate() keys pins that way and
+    // fails ASSET_AMBIGUITY on two pins for it): the same mint pinned
+    // at another decimals scale is not a second leg, so the legs are
+    // compared by chain:mint, not by their full pin.
+    const pinned = d.assets.map((a) => `${a.chain}:${a.mint}`);
     const recordIds = new Set(d.records.map((v) => v.id));
     const tapeKeys = new Set(
       d.execution_tape.map((v) => `${v.decision_at_ms}:${v.available_at_ms}`),
@@ -205,7 +211,10 @@ export const datasetSchema = z
         (v) =>
           v.event_at_ms <= v.available_at_ms &&
           v.available_at_ms < v.expires_at_ms &&
-          (!("asset" in v) || pinned.includes(JSON.stringify(v.asset))),
+          (!("asset" in v) ||
+          d.assets.some(
+            (a) => JSON.stringify(a) === JSON.stringify(v.asset),
+          )),
       ) &&
       tapeKeys.size === d.execution_tape.length &&
       d.execution_tape.every(
@@ -269,7 +278,10 @@ export const registrationObjectSchema = z
 export const registrationSchema = registrationObjectSchema.refine((r) => {
   const names = ["train", "calibration", "test"];
   return (
-    JSON.stringify(r.assets[0]) !== JSON.stringify(r.assets[1]) &&
+    // As in datasetSchema: one chain:mint at two decimals scales is
+    // the ASSET_AMBIGUITY validate() refuses, not two legs.
+    `${r.assets[0].chain}:${r.assets[0].mint}` !==
+      `${r.assets[1].chain}:${r.assets[1].mint}` &&
     new Set(r.trailing_offsets_ms).size === r.trailing_offsets_ms.length &&
     r.splits.every(
       (s, i) =>

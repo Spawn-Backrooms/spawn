@@ -50,13 +50,18 @@ describe('a new launch needs a visible token name and symbol',()=>{
   expect(validatePublicMetadata({...metadata,name:'Cafe\u0301',symbol:'E\u20d0'}).name).toBe('Cafe\u0301');
  });
 
- it('validatePreparedLaunch still reads a launch prepared before the rule',async()=>{
+ it('validatePreparedLaunch refuses a new launch prepared before the rule; historical reads still accept it',async()=>{
   // Build the stored launch with the pre-rule prepareLaunch (visible check off).
   vi.resetModules();
   vi.doMock('../src/metadata.js',async importOriginal=>({...await importOriginal<typeof import('../src/metadata.js')>(),requireVisibleText:()=>{}}));
   const legacy=await (await import('../src/launch.js')).prepareLaunch({...input,name:'ㅤ',symbol:'⠀'},rpc(),clock);
   vi.doUnmock('../src/metadata.js');
   vi.resetModules();
-  await expect((await import('../src/launch.js')).validatePreparedLaunch(legacy)).resolves.toBeUndefined();
+  const fresh=await import('../src/launch.js');
+  // The signing gate must refuse it: a pre-rule prepared launch cannot be
+  // signed anyway (60s quote TTL and blockhash expiry).
+  await expect(fresh.validatePreparedLaunch(legacy)).rejects.toMatchObject({name:'LaunchError',code:'INVALID_NAME'});
+  // Receipt reconciliation keeps reading stored launches under the old rule.
+  await expect(fresh.validateHistoricalPreparedLaunch(legacy)).resolves.toBeUndefined();
  });
 });

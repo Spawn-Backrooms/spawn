@@ -241,6 +241,24 @@ test('CLI rejects a duplicate object key instead of keeping the last value', () 
   }
 });
 
+test('the CLI refuses a symlinked or FIFO projection file instead of following or blocking on it', (t) => {
+  // Sibling checkers (backrooms/check.mjs, mods/check.mjs) reject symlinked
+  // inputs: a baseline.json committed as a symlink would validate content
+  // outside the tree, and a FIFO would block readFileSync before any check.
+  const home = mkdtempSync(join(tmpdir(), 'q01-link-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  symlinkSync(join(directory, 'baseline.json'), join(home, 'linked.json'));
+  const linked = spawnSync(process.execPath, [join(directory, 'validate.mjs'), join(home, 'linked.json')], { encoding: 'utf8' });
+  assert.equal(linked.status, 1, linked.stdout + linked.stderr);
+  assert.match(linked.stderr, /symlinks are not allowed/);
+  const fifo = join(home, 'fifo.json');
+  if (spawnSync('mkfifo', [fifo]).status === 0) {
+    const blocked = spawnSync(process.execPath, [join(directory, 'validate.mjs'), fifo], { encoding: 'utf8', timeout: 10_000 });
+    assert.equal(blocked.status, 1, String(blocked.stdout) + String(blocked.stderr) + String(blocked.error ?? ''));
+    assert.match(blocked.stderr, /regular file/);
+  }
+});
+
 test('the CLI still validates when it is reached through a symlinked directory', (t) => {
   // Node resolves symlinks for import.meta.url but keeps process.argv[1] as typed, as for a
   // macOS TMPDIR or a linked worktree, so a lexical entry check skipped the CLI body.
@@ -315,6 +333,9 @@ test('UTC timestamps in years 0000-0099 are read as written, not as 1900-1999', 
     const data = copy();
     data.observed_window.started_at = started;
     data.observed_window.ended_at = ended;
+    // Keep pull requests inside the moved window; this test is about how the
+    // years parse, and a 2026 update would now be after the window end.
+    for (const repository of data.repositories) for (const pr of repository.prs) pr.updated_at = started;
     assert.deepEqual(validateProjection(data).errors, []);
   }
 
@@ -329,6 +350,20 @@ test('UTC timestamps in years 0000-0099 are read as written, not as 1900-1999', 
   assert.deepEqual(validateProjection(prTime).errors, []);
   repoWithPr.prs[0].updated_at = '0001-02-29T00:00:00Z';
   rejects(prTime, /invalid updated_at timestamp/);
+});
+
+test('a pull request updated after the observation window ended is rejected', () => {
+  const data = copy();
+  const repoWithPr = data.repositories.find((r) => r.prs.length > 0);
+  // Baseline window ends 2026-11-23T12:43:27Z; one second past it is invalid.
+  repoWithPr.prs[0].updated_at = '2026-11-23T12:43:28Z';
+  rejects(data, /updated_at after observation window/);
+
+  // Exactly at the window end, and before the window, stay valid.
+  repoWithPr.prs[0].updated_at = data.observed_window.ended_at;
+  assert.deepEqual(validateProjection(data).errors, []);
+  repoWithPr.prs[0].updated_at = '2026-11-22T00:00:00Z';
+  assert.deepEqual(validateProjection(data).errors, []);
 });
 
 test('duplicate handoff_ids inside a first_wave entry are rejected', () => {

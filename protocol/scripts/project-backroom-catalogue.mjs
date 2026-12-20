@@ -52,6 +52,17 @@ export function projectBackroomCatalogue(source) {
     source.automatic_runs === false && source.offers_enabled === false &&
     Array.isArray(source.manifests) && source.manifests.length === 111, "Invalid source catalogue profile");
   for (const m of source.manifests) knownManifest(m);
+  // The 111 count alone does not prove 111 rooms: a copied manifest keeps a
+  // valid digest and the count while silently dropping another room, and
+  // parseBackroomCatalogue refuses duplicate room_ids and sites downstream.
+  // Refuse here instead of publishing a catalogue that parser rejects.
+  const roomIds = new Set(), sites = new Set();
+  for (const m of source.manifests) {
+    requireValue(!roomIds.has(m.room_id) && !sites.has(m.site),
+      "Duplicate room or site in source catalogue");
+    roomIds.add(m.room_id);
+    sites.add(m.site);
+  }
   const output = structuredClone(source);
   output.schema_version = "spawn.public-backroom-manifests.v1";
   output.source_catalogue_sha256 = catalogueDigest(source);
@@ -97,6 +108,17 @@ async function main() {
   console.log("Verified 111 public descriptors against source " + catalogueDigest(source));
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Node resolves symlinks for import.meta.url but keeps process.argv[1] as
+// typed, so invoking this script through a symlinked path or a checkout
+// reached through a directory alias compared unequal here and the CLI
+// exited 0 without validating anything -- a vacuous --check pass. Compare
+// real paths instead, like backrooms/check.mjs and mods/check.mjs do.
+function isCliEntry(entryArg = process.argv[1]) {
+  if (!entryArg) return false;
+  const self = fileURLToPath(import.meta.url);
+  const entry = resolve(entryArg);
+  try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
+}
+if (isCliEntry()) {
   main().catch((error) => { console.error(error.message); process.exitCode = 1; });
 }

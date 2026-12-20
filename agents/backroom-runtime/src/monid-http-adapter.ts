@@ -45,7 +45,7 @@ export const MONID_ADAPTER_VERSION = 'spawn.monid-http-adapter.v1' as const;
 /** Revision of this adapter + its pinned API snapshot. Bump on any change.
  * Digest recipe: docs/monid-http-adapter.md, "Adapter revision". */
 export const MONID_ADAPTER_REVISION =
-  'sha256:6c2991c9a42955f168c2c8c95ec495fcef9fed018a0ab1342df7d0a0da927ab5' as const;
+  'sha256:ec8e55d5500f7ab2c5a6974c42bb8cf60976445fd132190d671233ed94252908' as const;
 export const MONID_KNOWN_ADAPTER_VERSIONS = [MONID_ADAPTER_VERSION] as const;
 
 /** Run lifecycle statuses, exactly as the Monid API returns them (case-sensitive). */
@@ -614,7 +614,15 @@ export class MonidHttpAdapter {
     if (query.minScore !== undefined && (typeof query.minScore !== 'number' || !Number.isFinite(query.minScore) || query.minScore < 0 || query.minScore > 2)) {
       throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid discover minScore must be 0..2.');
     }
+    // The container and flag types are checked like every other field
+    // above: iterating a non-array effects/tags value threw a raw
+    // TypeError out of a boundary that promises typed validation errors,
+    // and a non-boolean flag (the string "false", 1) was sent to the
+    // provider as-is instead of being refused here.
     if (query.effects !== undefined) {
+      if (!Array.isArray(query.effects)) {
+        throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid discover effects must be creates/updates/deletes.');
+      }
       for (const effect of query.effects) {
         if (effect !== 'creates' && effect !== 'updates' && effect !== 'deletes') {
           throw new MonidAdapterError('MONID_VALIDATION_FAILED', 'Monid discover effects must be creates/updates/deletes.');
@@ -624,11 +632,19 @@ export class MonidHttpAdapter {
     for (const field of ['tags', 'excludeTags'] as const) {
       const tags = query[field];
       if (tags !== undefined) {
+        if (!Array.isArray(tags)) {
+          throw new MonidAdapterError('MONID_VALIDATION_FAILED', `Monid discover ${field} must be free/promotion/no-markup.`);
+        }
         for (const tag of tags) {
           if (tag !== 'free' && tag !== 'promotion' && tag !== 'no-markup') {
             throw new MonidAdapterError('MONID_VALIDATION_FAILED', `Monid discover ${field} must be free/promotion/no-markup.`);
           }
         }
+      }
+    }
+    for (const field of ['includeUnavailable', 'readonly', 'flatten'] as const) {
+      if (query[field] !== undefined && typeof query[field] !== 'boolean') {
+        throw new MonidAdapterError('MONID_VALIDATION_FAILED', `Monid discover ${field} must be a boolean.`);
       }
     }
     const observedAt = new Date().toISOString();
@@ -1116,7 +1132,20 @@ export class MonidHttpAdapter {
         `Monid run response is malformed (${source}).`,
       );
     switch (status) {
-      case 'COMPLETED':
+      case 'COMPLETED': {
+        // A present-but-malformed billedUnits/resultCount is unknown
+        // billing/output, not a run with nothing billed or counted:
+        // refuse it instead of silently dropping it to undefined. Only
+        // an absent field keeps the no-count reading; a numeric value
+        // still reaches the schema bounds (minValue/integer) below.
+        for (const field of ['billedUnits', 'resultCount'] as const) {
+          if (json[field] !== undefined && typeof json[field] !== 'number') {
+            throw new MonidAdapterError(
+              'MONID_MALFORMED_RESPONSE',
+              `Monid run ${field} is not a number (${source}).`,
+            );
+          }
+        }
         return parseResult({
           kind: 'completed',
           ...base,
@@ -1129,6 +1158,7 @@ export class MonidHttpAdapter {
           billedUnits: typeof json['billedUnits'] === 'number' ? json['billedUnits'] : undefined,
           resultCount: typeof json['resultCount'] === 'number' ? json['resultCount'] : undefined,
         });
+      }
       case 'BLOCKED':
         return parseResult({
           kind: 'blocked',

@@ -169,4 +169,21 @@ describe("research-thread-transport clock and delivery-id guards", () => {
       db.close();
     }
   });
+
+  it("rejects zero, throwing, and non-callable clocks with RESEARCH_EXPIRED", () => {
+    for (const badClock of [
+      () => 0,
+      () => {
+        throw new Error("clock offline");
+      },
+      "not-a-function" as unknown as () => unknown,
+    ]) {
+      const { db, transport } = makeTransport(badClock);
+      try {
+        expect(() => transport.append(makeEnvelope(), "sub")).toThrow("RESEARCH_EXPIRED");
+      } finally {
+        db.close();
+      }
+    }
+  });
 });

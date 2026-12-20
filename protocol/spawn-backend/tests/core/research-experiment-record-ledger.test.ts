@@ -56,6 +56,86 @@ describe("research experiment resource accounting refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_DUPLICATE_RESOURCE_ENTRY");
   });
 
+  it("refuses one economic fact listed twice under two minted identities", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[1]),
+      entry_id: "generation-1-retry",
+      economic_fact_id: "fact-generation-1-retry",
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses one economic fact whose usage rows are listed in another order", () => {
+    const record = fixture();
+    const entry = record.resources.entries[1];
+    entry.usage = [
+      { unit: "input_tokens", amount: "100" },
+      { unit: "output_tokens", amount: "40" },
+    ];
+    const retry = structuredClone(entry);
+    retry.entry_id = "generation-1-reordered";
+    retry.economic_fact_id = "fact-generation-1-reordered";
+    retry.usage = [...retry.usage].reverse();
+    record.resources.entries.push(retry);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses the same receipt under an alias source reference", () => {
+    const record = fixture();
+    const retry = structuredClone(record.resources.entries[1]);
+    retry.entry_id = "generation-1-mirror";
+    retry.economic_fact_id = "fact-generation-1-mirror";
+    retry.source = { ...retry.source, ref: "source-generation-1-mirror", version: "v2" };
+    record.resources.entries.push(retry);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses the inherited production cost listed twice", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[0]),
+      entry_id: "knowledge-production-retry",
+      economic_fact_id: "fact-knowledge-production-retry",
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("accepts a second receipt for the same amount under its own source", () => {
+    const record = fixture();
+    const second = structuredClone(record.resources.entries[1]);
+    second.entry_id = "generation-1-second";
+    second.economic_fact_id = "fact-generation-1-second";
+    second.source = { ...second.source, sha256: `sha256:${"a".repeat(64)}` };
+    if (second.money.kind === "external_cost")
+      second.money = { ...second.money, evidence: { ...second.money.evidence, sha256: `sha256:${"b".repeat(64)}` } };
+    record.resources.entries.push(second);
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts the same receipt split across two attempts", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[1]),
+      entry_id: "generation-1-split",
+      economic_fact_id: "fact-generation-1-split",
+      attempt_id: "attempt-2",
+    });
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("keeps the duplicate entry refusal ahead of the duplicate fact refusal", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[1]),
+      economic_fact_id: "fact-generation-1-retry",
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_RESOURCE_ENTRY");
+  });
+
   it("refuses a cost bound to an attempt outside the ledger", () => {
     const record = fixture();
     record.resources.entries[1].attempt_id = "attempt-9";
@@ -132,6 +212,48 @@ describe("research experiment resource accounting refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
   });
 
+  // Attempt-4 becomes an attempt that never started: no timestamps,
+  // missing measurements, excluded from the analysis. Its generation
+  // entry (100 input tokens, observed cost) is left bound to it unless
+  // a case rebinds or empties it.
+  function unstartedRecord(status: "not_started" | "unknown"): ResearchExperimentRecord {
+    const record = fixture();
+    const attempt = record.attempts[3];
+    attempt.status = status;
+    attempt.started_at = null;
+    attempt.ended_at = null;
+    attempt.measurements = attempt.measurements.map((item) => ({
+      endpoint_id: item.endpoint_id,
+      observation: { status: "missing" as const, reason: "attempt did not run" },
+    }));
+    const analysis = record.analyses[0];
+    analysis.included_attempt_ids = analysis.included_attempt_ids.filter((id) => id !== attempt.attempt_id);
+    analysis.excluded_attempts.push({ attempt_id: attempt.attempt_id, reason: "attempt did not run" });
+    return record;
+  }
+
+  it("refuses resource usage bound to an attempt that never started", () => {
+    const record = unstartedRecord("not_started");
+    expect(refusal(record)).toBe("RESEARCH_UNSTARTED_RESOURCE_USAGE");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_UNSTARTED_RESOURCE_USAGE");
+  });
+
+  it("accepts the same consumption as a shared entry or a money-only entry", () => {
+    const shared = unstartedRecord("not_started");
+    shared.resources.entries.find((item) => item.entry_id === "generation-4")!.attempt_id = null;
+    expect(refusal(shared)).toBe("accepted");
+    expect(summarizeResearchExperiment(shared).full_actual_external_micro_usd)
+      .toBe(summarizeResearchExperiment(fixture()).full_actual_external_micro_usd);
+    const moneyOnly = unstartedRecord("not_started");
+    moneyOnly.resources.entries.find((item) => item.entry_id === "generation-4")!.usage = [];
+    expect(refusal(moneyOnly)).toBe("accepted");
+  });
+
+  it("accepts resource usage bound to an unknown attempt, whose dispatch may have happened", () => {
+    expect(refusal(unstartedRecord("unknown"))).toBe("accepted");
+  });
+
   it("refuses real provider evidence when every generation entry declares its money not applicable", () => {
     const record = fixture();
     record.evidence_mode = "observed";
@@ -177,6 +299,64 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(register(record))).toBe("RESEARCH_DUPLICATE_ATTEMPT");
   });
 
+  it("refuses one execution listed twice under two attempt IDs", () => {
+    const record = fixture();
+    const source = record.attempts[0];
+    const relisted = record.attempts[2];
+    relisted.evidence = source.evidence.map((item, i) => ({ ...item, ref: `attempt-evidence-relisted-${i}`, version: "relisted-v1" }));
+    relisted.measurements = source.measurements.map((item) => item.observation.status === "observed"
+      ? { endpoint_id: item.endpoint_id, observation: { status: "observed" as const, value: item.observation.value, evidence: { ...item.observation.evidence, ref: "measurement-relisted", version: "relisted-v1" } } }
+      : item);
+    relisted.status_reason = "The first execution re-listed under a second attempt id.";
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ATTEMPT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ATTEMPT");
+  });
+
+  it("refuses a re-listed execution even when its timestamps shift", () => {
+    const record = fixture();
+    const source = record.attempts[0];
+    const relisted = record.attempts[2];
+    relisted.evidence = structuredClone(source.evidence);
+    relisted.measurements = structuredClone(source.measurements);
+    relisted.started_at = "2026-11-23T01:00:30.000Z";
+    relisted.ended_at = "2026-11-23T01:01:30.000Z";
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ATTEMPT");
+  });
+
+  it("accepts a genuine rerun carrying its own evidence", () => {
+    const record = fixture();
+    const rerun = record.attempts[2];
+    rerun.measurements[0].observation = { status: "observed", value: 1, evidence: rerun.measurements[0].observation.status === "observed" ? rerun.measurements[0].observation.evidence : rerun.evidence[0] };
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts planned attempts repeating one task before any execution", () => {
+    const record = fixture();
+    record.record_status = "collecting";
+    record.analyses[0].finding = "inconclusive";
+    for (const n of [5, 6]) {
+      record.attempts.push({
+        attempt_id: `attempt-${n}`, assignment_id: "assignment-1", task_id: "task-a",
+        status: "planned", status_reason: "Planned retry of the same task.",
+        started_at: null, ended_at: null, holdout_exposure: "unexposed",
+        evidence_classes: ["synthetic"], evidence: [], native_references: [],
+        measurements: [{ endpoint_id: "transfer-success", observation: { status: "missing", reason: "Not started." } }],
+      });
+      record.assignments[0].attempt_ids.push(`attempt-${n}`);
+      record.analyses[0].excluded_attempts.push({ attempt_id: `attempt-${n}`, reason: "Planned." });
+    }
+    expect(refusal(register(record))).toBe("accepted");
+  });
+
+  it("refuses an incomplete ledger before a re-listed execution", () => {
+    const record = fixture();
+    record.attempts[2].evidence = structuredClone(record.attempts[0].evidence);
+    record.attempts[2].measurements = structuredClone(record.attempts[0].measurements);
+    record.attempts = record.attempts.filter((item) => item.attempt_id !== "attempt-2");
+    expect(refusal(register(record))).toBe("RESEARCH_ATTEMPT_LEDGER_INCOMPLETE");
+  });
+
   it("refuses one attempt assigned to two assignments", () => {
     const record = fixture();
     record.assignments[1].attempt_ids = [...record.assignments[1].attempt_ids, "attempt-1"];
@@ -208,5 +388,54 @@ describe("research experiment attempt ledger refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
     record.attempts[0].ended_at = "2026-11-23T02:00:01.000Z";
     expect(refusal(record)).toBe("RESEARCH_ATTEMPT_TIME_ORDER");
+  });
+});
+
+describe("research experiment decisive finding refusals", () => {
+  it("refuses a positive finding whose interval never rises above zero under higher_is_better", () => {
+    const record = fixture();
+    record.analyses[0].finding = "positive";
+    expect(refusal(record)).toBe("RESEARCH_DECISIVE_FINDING_CONTRADICTED");
+  });
+
+  it("refuses a decisive finding carried by a zero-width zero interval", () => {
+    const record = fixture();
+    record.analyses[0].estimate = 0;
+    record.analyses[0].uncertainty = { kind: "interval", lower: 0, upper: 0, level: 0.95 };
+    record.analyses[0].finding = "positive";
+    expect(refusal(record)).toBe("RESEARCH_DECISIVE_FINDING_CONTRADICTED");
+    record.analyses[0].finding = "negative";
+    expect(refusal(record)).toBe("RESEARCH_DECISIVE_FINDING_CONTRADICTED");
+  });
+
+  it("refuses a negative finding whose interval never falls below zero under higher_is_better", () => {
+    const record = fixture();
+    record.analyses[0].estimate = 0.5;
+    record.analyses[0].uncertainty = { kind: "interval", lower: 0, upper: 1, level: 0.95 };
+    expect(refusal(record)).toBe("RESEARCH_DECISIVE_FINDING_CONTRADICTED");
+  });
+
+  it("reads the claimed side through the endpoint direction", () => {
+    const record = fixture();
+    record.preregistration.endpoints[0].direction = "lower_is_better";
+    register(record);
+    expect(refusal(record)).toBe("RESEARCH_DECISIVE_FINDING_CONTRADICTED");
+    record.analyses[0].finding = "positive";
+    expect(refusal(record)).toBe("accepted");
+  });
+
+  it("accepts decisive findings whose interval reaches the claimed side, straddling zero included", () => {
+    const record = fixture();
+    record.analyses[0].finding = "positive";
+    record.analyses[0].estimate = 0.1;
+    record.analyses[0].uncertainty = { kind: "interval", lower: -0.5, upper: 0.5, level: 0.95 };
+    expect(refusal(record)).toBe("accepted");
+    record.analyses[0].finding = "negative";
+    record.analyses[0].estimate = -0.1;
+    expect(refusal(record)).toBe("accepted");
+    record.analyses[0].finding = "inconclusive";
+    record.analyses[0].estimate = -0.5;
+    record.analyses[0].uncertainty = { kind: "interval", lower: -1, upper: 0, level: 0.95 };
+    expect(refusal(record)).toBe("accepted");
   });
 });

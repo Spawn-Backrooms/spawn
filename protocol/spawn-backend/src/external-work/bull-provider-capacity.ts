@@ -6,6 +6,9 @@ import { idSchema } from "./contracts";
 // only after it verifies canonical chain evidence, including a later beneficiary claim.
 const openOrder = `CASE WHEN json_extract(body,'$.settlement_check')='confirmed'
   AND json_type(body,'$.terminal.transaction_hash')='text'
+        AND length(json_extract(body,'$.terminal.transaction_hash'))=66
+        AND substr(json_extract(body,'$.terminal.transaction_hash'),1,2)='0x'
+        AND substr(json_extract(body,'$.terminal.transaction_hash'),3) NOT GLOB '*[^0-9a-f]*'
   AND (
     (json_extract(body,'$.status')='refunded' AND json_extract(body,'$.terminal.kind')='refund')
     OR (json_extract(body,'$.status')='released' AND json_extract(body,'$.terminal.kind')='release')
@@ -35,11 +38,15 @@ function record(value: unknown): value is Record<string, unknown> {
 // Reuse the actual journal guard, not a second cross-rail policy or a cached
 // release decision. A terminal marker alone is insufficient in shared storage.
 // Only known per-original failures become held slots; SQL/authority errors escape.
-function guardedTerminalHeld(sql: SqlLike, row: IndexedOriginal): boolean {
+function guardedTerminalHeld(sql: SqlLike, row: IndexedOriginal, expectedSeller?: string): boolean {
   let order: unknown;
   try { order = JSON.parse(row.body); }
   catch (error) { if (error instanceof SyntaxError) return true; throw error; }
   if (!record(order) || !record(order.terms) || !record(order.lock) || !record(order.terminal)) return true;
+  // The row was selected by the SQL-extracted seller; JSON1 and JSON.parse
+  // can disagree on a damaged row with duplicate keys, and a terminal
+  // release parsed as another seller must not free this seller's slot.
+  if (expectedSeller !== undefined && order.terms.seller_installation !== expectedSeller) return true;
   try {
     requireBaseBullOrderLockIndex(sql, row, {
       terms: { order_id: order.terms.order_id, chain: order.terms.chain },
@@ -51,10 +58,11 @@ function guardedTerminalHeld(sql: SqlLike, row: IndexedOriginal): boolean {
         error.code === "BULL_CROSS_RAIL_ORIGINAL_LOCK_CONFLICT")) return true;
     throw error;
   }
+  // A malformed terminal hash is damaged evidence, so the slot stays held.
   // Recheck the terminal eligibility on the exact parsed original as well.
   // JSON1 and JSON.parse can disagree on a damaged row with duplicate keys.
   if (order.settlement_check !== "confirmed" || typeof order.terminal.transaction_hash !== "string" ||
-      !order.terminal.transaction_hash || typeof order.funding_tx !== "string" || !order.funding_tx ||
+      !/^0x[0-9a-f]{64}$/.test(order.terminal.transaction_hash) || typeof order.funding_tx !== "string" || !order.funding_tx ||
       order.lock.transaction_hash !== order.funding_tx || typeof order.lock.agreement_id !== "string" ||
       !order.lock.agreement_id || order.terminal.agreement_id !== order.lock.agreement_id) return true;
   const terminalKind = order.terminal.kind;
@@ -82,7 +90,7 @@ function additionalHeldTerminalSlots(sql: SqlLike, seller: string): number {
       ? rows<IndexedOriginal>(sql, prefix + " ORDER BY order_id LIMIT ?", seller, limit)
       : rows<IndexedOriginal>(sql, prefix + " AND order_id>? ORDER BY order_id LIMIT ?", seller, after, limit);
     if (checked + page.length > terminalCheckLimit) throw new DomainError("BULL_PROVIDER_CAPACITY_UNVERIFIED", 409);
-    for (const row of page) if (guardedTerminalHeld(sql, row)) held++;
+    for (const row of page) if (guardedTerminalHeld(sql, row, seller)) held++;
     checked += page.length;
     if (page.length < limit) return held;
     after = page[page.length - 1].order_id;

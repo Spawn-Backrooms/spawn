@@ -107,6 +107,35 @@ class DisplayAspectCropTest(unittest.TestCase):
         self.assertEqual(argv[argv.index("-protocol_whitelist") + 1], "file,pipe")
         self.assertEqual(argv[-1], "source.mp4")
 
+    def test_frame_probe_failure_is_unknown_not_fatal(self):
+        def raising_capture(_path):
+            raise RuntimeError("capture backend unavailable")
+
+        def broken_release():
+            raise RuntimeError("release failed")
+
+        captures = (
+            types.SimpleNamespace(VideoCapture=raising_capture,
+                                  CAP_PROP_FRAME_WIDTH=3, CAP_PROP_FRAME_HEIGHT=4),
+            types.SimpleNamespace(
+                VideoCapture=lambda _path: types.SimpleNamespace(
+                    get=lambda prop: float("inf") if prop == 3 else 1080,
+                    release=lambda: None),
+                CAP_PROP_FRAME_WIDTH=3, CAP_PROP_FRAME_HEIGHT=4),
+            types.SimpleNamespace(
+                VideoCapture=lambda _path: types.SimpleNamespace(
+                    get=lambda prop: 1920 if prop == 3 else float("nan"),
+                    release=broken_release),
+                CAP_PROP_FRAME_WIDTH=3, CAP_PROP_FRAME_HEIGHT=4),
+        )
+        for cv2 in captures:
+            with self.subTest(cv2=cv2), patch.dict("sys.modules", {"cv2": cv2}):
+                self.assertIsNone(runner._frame(Path("source.mp4")))
+
+    def test_sample_aspect_ratio_without_ffprobe_is_square(self):
+        with patch.object(runner.subprocess, "run", side_effect=FileNotFoundError("ffprobe")):
+            self.assertEqual(runner._sample_aspect_ratio(Path("source.mp4")), 1.0)
+
 
 @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg required")
 class AnamorphicRenderTest(unittest.TestCase):

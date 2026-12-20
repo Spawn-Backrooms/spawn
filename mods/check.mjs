@@ -441,7 +441,18 @@ async function pngImageDataOk(readAt, size, header) {
     return { rows: w ? rows : 0, bytes: Math.ceil(w * channels * header[24] / 8) };
   }).filter((p) => p.rows);
   const expected = passes.reduce((sum, p) => sum + p.rows * (p.bytes + 1), 0);
-  if (!Number.isSafeInteger(expected)) return false;
+  const pixelBytes = passes.reduce((sum, p) => sum + p.rows * p.bytes, 0);
+  // The IHDR dimensions alone set `expected`, and a 1-bit preview of zero
+  // scanlines compresses about a thousandfold, so without a bound a tiny
+  // contributor preview makes this checker (and CI) inflate gigabytes
+  // before it can refuse anything. 64 MiB of pixel bytes is already a
+  // 4096x4096 RGBA preview, far past a catalogue image; refuse larger
+  // before inflating, like the manifest size bound above. Compare pixel
+  // bytes, not scanlines: each row also carries a filter byte, and
+  // counting those would refuse the 4096x4096 preview itself. Filter
+  // bytes add at most one byte per row against at least one pixel byte
+  // per row, so inflation stays under twice the bound.
+  if (!Number.isSafeInteger(expected) || pixelBytes > 64 * 1024 * 1024) return false;
   let pass = 0, row = 0, left = 0, total = 0;
   async function* input() {
     for (let at = 33; at + 12 <= size;) {
@@ -487,14 +498,23 @@ async function webpContainerOk(readAt, size, header) {
   if (header.length < 20 || header.toString("latin1", 0, 4) !== "RIFF" ||
       header.toString("latin1", 8, 12) !== "WEBP" || header.readUInt32LE(4) !== size - 8) return false;
   const first = header.toString("latin1", 12, 16), extended = first === "VP8X";
+  // RFC 9649 section 2.3: an odd-sized chunk is followed by a single
+  // padding byte, which MUST be 0. The walk below stepped over that byte
+  // without reading it, so a preview whose chunks carry nonzero padding
+  // passed here while the social media validator (which refuses a nonzero
+  // pad byte on every chunk) rejects the same file.
+  const padOk = async (end, length) => !(length & 1) || (await readAt(end, 1))[0] === 0;
   if (!extended) {
-    if (!webpImageChunkOk(first, header.subarray(20), header.readUInt32LE(16))) return false;
-    let at = 20 + header.readUInt32LE(16) + (header.readUInt32LE(16) & 1);
+    const firstLength = header.readUInt32LE(16);
+    if (!webpImageChunkOk(first, header.subarray(20), firstLength) ||
+        !await padOk(20 + firstLength, firstLength)) return false;
+    let at = 20 + firstLength + (firstLength & 1);
     // Unknown extension chunks are ignorable, but partial chunk headers,
     // truncated payloads and a second image are not additional image data.
     while (at < size) {
       const h = await readAt(at, Math.min(8, size - at));
       if (h.length !== 8 || ["VP8 ","VP8L","VP8X","ALPH","ICCP","EXIF","XMP ","ANIM","ANMF"].includes(h.toString("latin1",0,4))) return false;
+      if (!await padOk(at + 8 + h.readUInt32LE(4), h.readUInt32LE(4))) return false;
       at += 8 + h.readUInt32LE(4) + (h.readUInt32LE(4) & 1);
     }
     return at === size;
@@ -502,7 +522,7 @@ async function webpContainerOk(readAt, size, header) {
   if (header.length < 30 || header.readUInt32LE(16) !== 10) return false;
   const flags = header[20], animated = !!(flags & 2);
   const canvas = [header.readUIntLE(24,3) + 1, header.readUIntLE(27,3) + 1];
-  let at = 30, imageCount = 0, frameCount = 0, animCount = 0, alpha = false;
+  let at = 30, imageCount = 0, frameCount = 0, animCount = 0, alpha = false, lossless = false;
   const counts = { ICCP: 0, EXIF: 0, "XMP ": 0 };
   const alphaOk = async (offset, length, width, height) => {
     if (length < 2) return false;
@@ -515,7 +535,7 @@ async function webpContainerOk(readAt, size, header) {
     const h = await readAt(at, Math.min(8, size - at));
     if (h.length !== 8) return false;
     const type = h.toString("latin1",0,4), length = h.readUInt32LE(4), end = at + 8 + length;
-    if (end + (length & 1) > size) return false;
+    if (end + (length & 1) > size || !await padOk(end, length)) return false;
     if (type === "VP8X") return false;
     if (Object.hasOwn(counts, type)) {
       // RFC 9649 permits readers to use the first ICCP/EXIF/XMP chunk
@@ -530,6 +550,7 @@ async function webpContainerOk(readAt, size, header) {
     } else if (type === "VP8 " || type === "VP8L") {
       const bytes = await readAt(at + 8, Math.min(10, length));
       if (animated || ++imageCount > 1 || !webpImageChunkOk(type, bytes, length) || type === "VP8L" && alpha) return false;
+      if (type === "VP8L") lossless = true;
       const dims = webpDimensions(type, bytes);
       if (dims[0] !== canvas[0] || dims[1] !== canvas[1]) return false;
     } else if (type === "ANIM") {
@@ -547,13 +568,14 @@ async function webpContainerOk(readAt, size, header) {
         const sh = await readAt(sub, Math.min(8, end - sub));
         if (sh.length !== 8) return false;
         const st = sh.toString("latin1",0,4), sl = sh.readUInt32LE(4);
-        if (sub + 8 + sl + (sl & 1) > end) return false;
+        if (sub + 8 + sl + (sl & 1) > end || !await padOk(sub + 8 + sl, sl)) return false;
         if (st === "ALPH") {
           if (frameAlpha || images || !await alphaOk(sub + 8, sl, width, height)) return false;
           frameAlpha = true;
         } else if (st === "VP8 " || st === "VP8L") {
           const bytes = await readAt(sub + 8, Math.min(10, sl));
           if (++images > 1 || !webpImageChunkOk(st, bytes, sl) || st === "VP8L" && frameAlpha) return false;
+          if (st === "VP8L") lossless = true;
           const dims = webpDimensions(st, bytes);
           if (dims[0] !== width || dims[1] !== height) return false;
         } else if (!images || ["VP8X","ANIM","ANMF","ICCP","EXIF","XMP "].includes(st)) return false;
@@ -567,8 +589,17 @@ async function webpContainerOk(readAt, size, header) {
   }
   // The VP8L alpha hint is not a reliable transparency test; readers must
   // not use it in place of decoding. ALPH and metadata chunks are explicit.
+  // The VP8X Alpha flag is the file's own index entry for that alpha, like
+  // the ICC/EXIF/XMP flags checked both ways below: an ALPH chunk the flag
+  // does not name was already refused, and a set flag with no alpha source
+  // at all (a lossy VP8 image or animation frames with no ALPH chunk) is
+  // the same mismatch from the other side -- metadata readers report a
+  // transparent preview the bitstream cannot render. A VP8L bitstream
+  // counts as the source, since its alpha is in-band and the hint cannot
+  // prove it absent.
   return at === size && (animated ? frameCount > 0 && animCount === 1 : imageCount === 1) &&
-    (!alpha || !!(flags & 16)) && !!counts.ICCP === !!(flags & 32) &&
+    (!alpha || !!(flags & 16)) && (!(flags & 16) || alpha || lossless) &&
+    !!counts.ICCP === !!(flags & 32) &&
     !!counts.EXIF === !!(flags & 8) && !!counts["XMP "] === !!(flags & 4);
 }
 
@@ -1201,11 +1232,21 @@ function isCliEntry(entryArg = process.argv[1]) {
   if (typeof import.meta.main === "boolean" && import.meta.main) return true;
   if (!entryArg || process.execArgv.some((arg) => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
   // A --entry-url entry arrives as a file: URL, not a filesystem path.
-  let entryPath = entryArg;
-  if (entryPath.startsWith("file:")) {
-    try { entryPath = fileURLToPath(entryPath); } catch { return false; }
+  // fileURLToPath drops its query/hash, but a suffixed instance (check.mjs?v=2)
+  // is a different module from the plain one, so the suffixes must match too or
+  // both instances run the checker and print the report twice. Node drops empty
+  // delimiters, so a bare "?" or "#" still matches the plain module.
+  const moduleUrl = new URL(import.meta.url);
+  let entryPath = entryArg, entrySuffix = "";
+  if (/^file:/i.test(entryPath)) {
+    try {
+      const url = new URL(entryPath);
+      entrySuffix = url.search + url.hash;
+      entryPath = fileURLToPath(url);
+    } catch { return false; }
   }
-  const self = fileURLToPath(import.meta.url);
+  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
+  const self = fileURLToPath(moduleUrl);
   const entry = resolve(entryPath);
   try {
     return realpathSync(self) === realpathSync(entry);

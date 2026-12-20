@@ -50,16 +50,29 @@ const path = v => {
   // ext4/NTFS cap one component at 255 bytes; a total under 512 can still
   // carry a component no receiving filesystem can materialize.
   // Windows also reserves the superscript spellings COM¹-³/LPT¹-³ and the
-  // console devices CONIN$/CONOUT$; all name devices, not files.
+  // console devices CONIN$/CONOUT$; all name devices, not files. Microsoft's
+  // reserved list runs COM0-9/LPT0-9 (RtlIsDosDeviceName_U takes COMn/LPTn
+  // for any digit n), and Win32 strips trailing spaces from the stem before
+  // the device check, so "COM1 .txt" names the device too.
   check(!/["<>|?*]/.test(v) && v.split("/").every(s => utf8Length(s) <= 255 &&
-    !/^(?:con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])$/i.test(s.split(".")[0])));
+    !/^(?:con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³])$/i.test(s.split(".")[0].replace(/ +$/,"")) &&
+    // NTFS reaches ".git" through its 8.3 short name "GIT~1" and the dotless
+    // spelling ".g\u0131t"; HFS+ ignores the code points dropped here. Fresh
+    // admission refuses those spellings; retained reads keep their grammar.
+    !/^(?:\.g[i\u0131]t|g[i\u0131]t~1)$/i.test(s) &&
+    s.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g,"").toLowerCase() !== ".git"));
 };
 // Fresh admission is portable: case-colliding spellings are one file on
 // case-insensitive filesystems, and canonically equivalent spellings
 // (composed vs decomposed "caf\u00e9") are one file on normalization-
 // insensitive filesystems (default APFS), so both share one duplicate key.
-// Retained reads keep the exact-spelling key below.
-const portablePaths = {validate:path,key:v=>v.normalize("NFC").toLowerCase().normalize("NFC")};
+// Lowercasing alone is not case folding: spellings that share an uppercase
+// form but no lowercase form ("\u03a3" vs final sigma "\u03c2", micro sign
+// "\u00b5" vs "\u03bc", long s "\u017f" vs "s", dotless "\u0131" vs "I")
+// are one file on NTFS/APFS yet lowercased to distinct keys, so the key
+// folds through uppercase as well. Retained reads keep the exact-spelling
+// key below.
+const portablePaths = {validate:path,key:v=>v.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g,"").normalize("NFC").toLowerCase().toUpperCase().toLowerCase().normalize("NFC")};
 const retainedPaths = {validate:retainedPath,key:v=>v};
 function source(v, paths) {
   if (v?.kind === "file") {
@@ -75,7 +88,19 @@ function source(v, paths) {
       object(f,["path","sha256","size_bytes"]); paths.validate(f.path); digest(f.sha256);
       integer(f.size_bytes,1); check(f.size_bytes<=5*1024*1024);
     }
-    check(new Set(v.files.map(f=>paths.key(f.path))).size===v.files.length);
+    const keys=v.files.map(f=>paths.key(f.path));
+    check(new Set(keys).size===v.files.length);
+    // A selected file cannot also be the directory of another selected
+    // file: "notes" beside "notes/todo.txt" materializes on no
+    // filesystem, and under the portable key the case- and
+    // normalization-spelled forms of that conflict ("Docs" beside
+    // "docs/todo.txt") are the same refusal. Retained reads keep the
+    // exact-spelling grammar, so only fresh admission refuses it.
+    if(paths===portablePaths){
+      const dirs=new Set();
+      for(const k of keys){const parts=k.split("/");for(let i=1;i<parts.length;i++)dirs.add(parts.slice(0,i).join("/"));}
+      check(!keys.some(k=>dirs.has(k)));
+    }
   }
 }
 function budget(v) {
@@ -222,12 +247,23 @@ export function parseEnvelope(raw) {
 // retained envelopes keep the previous grammar so a stored original stays
 // readable. Embedded format controls or marks inside visible prose stay
 // allowed, as before.
+// Visible text alone does not make the message readable, though: Cc
+// controls other than tab/newline/CR (NUL, ESC, BEL, DEL, the C1 range)
+// have no prose use and carry terminal escapes into whatever renders or
+// logs the message, the Cc half of conversation-negotiation's
+// FORBIDDEN_TEXT_CHARS. Unicode noncharacters are likewise never
+// interchange text (mods/check.mjs refuses them by the same property), and
+// one made only of them also passed the strip above, since noncharacters
+// are neither default-ignorable nor marks. Refuse both anywhere in fresh
+// payload text; retained envelopes keep the previous grammar.
 const BLANK_RENDERING=/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu;
 const hasVisibleText=v=>typeof v==="string"&&v.replace(BLANK_RENDERING,"").trim().length>0;
+const FORBIDDEN_PAYLOAD_CHARS=/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]|\p{Noncharacter_Code_Point}/u;
+const isReadablePayloadText=v=>hasVisibleText(v)&&!FORBIDDEN_PAYLOAD_CHARS.test(v);
 function checkPayloadText(v){
   const kind=v?.payload?.kind;
-  if(kind==="accept"||kind==="decline"||kind==="cancel"||kind==="withdraw") check(hasVisibleText(v.payload.reason));
-  else if(kind==="clarify"||kind==="progress") check(hasVisibleText(v.payload.text));
+  if(kind==="accept"||kind==="decline"||kind==="cancel"||kind==="withdraw") check(isReadablePayloadText(v.payload.reason));
+  else if(kind==="clarify"||kind==="progress") check(isReadablePayloadText(v.payload.text));
 }
 /** The original v1 path grammar validates stored bytes without granting fresh
  * admission or permission to materialize them on a filesystem. */

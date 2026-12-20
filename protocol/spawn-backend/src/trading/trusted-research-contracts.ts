@@ -24,10 +24,10 @@ export const researchQualificationSchema = z.object({
   authorship: z.literal("synthetic_fixture"), authentication: z.literal("unqualified"),
   fixture_id: z.literal("paired-revision-v1"), external_untouchedness: z.literal("unqualified"),
 }).strict();
-export const RESEARCH_FIXTURE_QUALIFICATION = researchQualificationSchema.parse({
+export const RESEARCH_FIXTURE_QUALIFICATION = Object.freeze(researchQualificationSchema.parse({
   authorship: "synthetic_fixture", authentication: "unqualified",
   fixture_id: "paired-revision-v1", external_untouchedness: "unqualified",
-});
+}));
 const scope = z.object({ owner_id: researchId, project_id: researchId, room_id: researchId }).strict();
 export const researchIntervalSchema = z.object({ start_ms: researchClock, end_ms: researchClock }).strict()
   .refine(v => v.start_ms < v.end_ms);
@@ -151,9 +151,11 @@ export const researchSourceSchema = z.object({
   account_authentication: z.literal("unqualified_fixture"), destination_profile_id: z.literal("fixture_local_observation_v1"),
   operation_id: z.literal("read_authored_observation_v1"), producer_policy_hash: researchHash,
   request_hash: researchHash, receipt_id: researchId.nullable(), rights_hash: researchHash,
-  rights_version: z.number().int().positive(), source_universe: z.array(researchId).max(16),
-  source_universe_hash: researchHash, gaps: z.array(visibleText(256)).max(16),
-  exclusions: z.array(visibleText(256)).max(16),
+  rights_version: z.number().int().positive(),
+  source_universe: z.array(researchId).max(16).refine(v => new Set(v).size === v.length),
+  source_universe_hash: researchHash,
+  gaps: z.array(visibleText(256)).max(16).refine(v => new Set(v).size === v.length),
+  exclusions: z.array(visibleText(256)).max(16).refine(v => new Set(v).size === v.length),
 }).strict();
 export const trustedResearchRecordSchema = z.object({
   version: z.literal("spawn.trusted-research-record.v1"), scope, dataset_id: researchId,
@@ -203,7 +205,9 @@ export const researchDatasetSchema = z.object({
     (v.seal_at_ms !== null && v.manifest_hash !== null)) &&
   v.intervals[1].start_ms >= v.intervals[0].end_ms &&
   v.intervals[2].start_ms >= v.intervals[1].end_ms &&
-  new Set(v.source_event_ids).size === v.source_event_ids.length,
+  new Set(v.source_event_ids).size === v.source_event_ids.length &&
+  // The evaluation kernel consumes each listed record once.
+  v.partitions.every(p => new Set(p.record_hashes).size === p.record_hashes.length),
   "Dataset partitions must be train, calibration, final with distinct assets");
 export type ResearchDataset = z.infer<typeof researchDatasetSchema>;
 export type ResearchDatasetSelector = Pick<ResearchDataset, "id" | "state" | "manifest_hash" | "qualification" | "reason">;

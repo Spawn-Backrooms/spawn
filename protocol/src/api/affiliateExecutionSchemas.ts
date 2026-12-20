@@ -32,6 +32,12 @@ const amount = z.string().regex(AMOUNT_PATTERN);
 // Same set the clipper caption guard and backrooms/check.mjs refuse in
 // display text; the blank-rendering check above only catches values made
 // entirely of such characters, not ones embedded in visible text.
+// A Unicode noncharacter (U+FDD0-U+FDEF and U+xFFFE/U+xFFFF on every
+// plane) is permanently not a character: it has no glyph, so a
+// disclosure of only U+FDD0 renders as nothing yet counted as visible
+// content above (category Cn is in no blank-rendering set), and an
+// embedded one makes two stored disclosures display identically while
+// fingerprinting differently.
 const DISPLAY_SPOOF =
   /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u;
 // String.prototype.isWellFormed is ES2024, outside this package's ES2022
@@ -40,6 +46,17 @@ const DISPLAY_SPOOF =
 // surrogate not followed by a low one, or a low one not preceded by a high.
 const LONE_SURROGATE =
   /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u;
+const hasNoncharacter = (value: string): boolean => {
+  for (const character of value) {
+    const codePoint = character.codePointAt(0) ?? 0;
+    if (
+      (codePoint >= 0xfdd0 && codePoint <= 0xfdef) ||
+      (codePoint & 0xffff) >= 0xfffe
+    )
+      return true;
+  }
+  return false;
+};
 const text = (max: number) =>
   z
     .string()
@@ -51,8 +68,11 @@ const text = (max: number) =>
       "Must contain visible text",
     )
     .refine(
-      (v) => !DISPLAY_SPOOF.test(v) && !LONE_SURROGATE.test(v),
-      "Must not contain bidi or control characters",
+      (v) =>
+        !DISPLAY_SPOOF.test(v) &&
+        !LONE_SURROGATE.test(v) &&
+        !hasNoncharacter(v),
+      "Must not contain bidi, control or noncharacter characters",
     );
 
 export const affiliateCreativeCommand = z

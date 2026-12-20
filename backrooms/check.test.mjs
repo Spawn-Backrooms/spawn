@@ -199,7 +199,20 @@ test("catalogue with no rooms fails", () => {
     catalogue.templates = [];
   });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /templates: must be a list of at least one room/);
+  assert.match(result.stderr, /templates: must be a list of 1-1024 rooms/);
+});
+
+test("catalogue with an oversized templates list fails by length, not per entry", () => {
+  // The 8 MiB file cap still admits ~1.6M null templates; validating each
+  // one produced one error per entry, joined into a ~100 MB report. The
+  // length gate must refuse the list before the per-template pass, so the
+  // report stays a single line however many entries the file carries.
+  const result = runChecker((catalogue) => {
+    catalogue.templates = Array(100_000).fill(null);
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /templates: must be a list of 1-1024 rooms/);
+  assert.ok(result.stderr.length < 4096, `report flooded: ${result.stderr.length} chars`);
 });
 
 test("catalogue with a duplicate key fails", () => {
@@ -365,6 +378,16 @@ test("catalogue_id rejects control characters and lone surrogates", () => {
     assert.match(result.stderr, message);
   }
   const clean = runChecker((catalogue) => { catalogue.catalogue_id = "spawn-demo-platform-rooms"; });
+  assert.equal(clean.status, 0, clean.stderr);
+});
+
+test("catalogue_id rejects an oversized id", () => {
+  // Every other identifier is length-capped; a megabyte-long catalogue_id
+  // used to pass every check and become the catalogue's stored identity.
+  const result = runChecker((catalogue) => { catalogue.catalogue_id = "spawn-" + "a".repeat(1000000); });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /catalogue_id: must be at most 200 bytes/);
+  const clean = runChecker((catalogue) => { catalogue.catalogue_id = "a".repeat(200); });
   assert.equal(clean.status, 0, clean.stderr);
 });
 
@@ -1810,6 +1833,51 @@ test('question keys retain mathematical operators while normalizing filler split
   assert.ok(checkTemplate(template, 'test', 'proposed').some(error => error.includes('without duplicates')));
 });
 
+test("template text must not contain Unicode noncharacters", () => {
+  // A noncharacter is permanently unassigned and renders as nothing of its
+  // own, but it is neither a format character nor Default_Ignorable, so it
+  // passed every text check: a name of only U+FDD0 displayed blank, and
+  // "Neon\uFDD0Room" rendered as "NeonRoom" while roomNameKey kept it a
+  // different key, defeating the catalogue uniqueness rule. mods/check.mjs
+  // refuses noncharacters in catalogue text outright.
+  for (const value of ["Neon\uFDD0Room", "Neon\uFFFERoom", "Neon\u{1FFFE}Room"]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.name = value;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"),
+      ["test.name: must not contain Unicode noncharacters"], JSON.stringify(value));
+  }
+  const blank = researchTemplate(["Only one question?"]);
+  blank.name = "\uFDD0";
+  const blankErrors = checkTemplate(blank, "test", "proposed");
+  assert.ok(blankErrors.some((error) => error.includes(".name:") && error.includes("visible text")), JSON.stringify(blankErrors));
+  assert.ok(blankErrors.some((error) => error.includes(".name:") && error.includes("noncharacters")), JSON.stringify(blankErrors));
+  const prose = researchTemplate(["Only one question?"]);
+  prose.description = "Fees\uFDD0apply.";
+  assert.deepEqual(checkTemplate(prose, "test", "proposed"),
+    ["test.description: must not contain Unicode noncharacters"]);
+  // Astral characters are surrogate pairs, not noncharacters: emoji and
+  // joiner sequences keep working.
+  const template = researchTemplate(["Only one question?"]);
+  template.name = "Neon \u{1F3AE} Room";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
+test("noncharacters are rejected in shot ids, the catalogue id and placeholders", () => {
+  const shots = videoTemplate([{ shot_id: "open\uFDD0", description: "Open.", duration_seconds: 5 }]);
+  assert.ok(checkTemplate(shots, "test", "proposed").some(
+    (error) => error.includes(".config.shots[0].shot_id:") && error.includes("noncharacters")));
+  const blankShot = videoTemplate([{ shot_id: "\uFDD0", description: "Open.", duration_seconds: 5 }]);
+  assert.ok(checkTemplate(blankShot, "test", "proposed").some(
+    (error) => error.includes(".config.shots[0].shot_id:") && error.includes("visible text")));
+  const result = runChecker((catalogue) => { catalogue.catalogue_id = "spawn\uFDD0rooms"; });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /catalogue_id: must not contain Unicode noncharacters/);
+  const template = researchTemplate(["Only one question?"]);
+  template.input_brief = "Ask [\uFDD0].";
+  assert.ok(checkTemplate(template, "test", "proposed").some(
+    (error) => error.includes(".input_brief") && error.includes("must contain at least one [placeholder]")));
+});
+
 test('refuses consolidated provider secret patterns without false positives on prose', () => {
   const secrets = [
     `-----BEGIN PGP PRIVATE KEY BLOCK-----`,
@@ -1830,4 +1898,18 @@ test('refuses consolidated provider secret patterns without false positives on p
   }
   const benign = researchTemplate(['Use client_secret=placeholder and Hugging Face.', 'Second question?']);
   assert.deepEqual(checkTemplate(benign, 'test', 'proposed'), []);
+});
+
+test("a template with a flood of unknown fields reports a bounded error list", () => {
+  const template = researchTemplate(["Only one question?"]);
+  for (let i = 0; i < 200000; i++) template[`x${i}`] = 1;
+  const errors = checkTemplate(template, "test", "proposed");
+  // One error per unknown key made main() crash spreading 200,000 errors
+  // into errors.push(...): a RangeError stack trace instead of a report.
+  assert.ok(errors.length <= 11, `expected a bounded list, got ${errors.length} errors`);
+  assert.ok(errors.some((error) => error.includes('unknown field "x0"')));
+  assert.ok(errors.some((error) => error.includes("199990 more unknown fields")));
+  const single = researchTemplate(["Only one question?"]);
+  single.extra = 1;
+  assert.deepEqual(checkTemplate(single, "test", "proposed"), ['test: unknown field "extra"']);
 });

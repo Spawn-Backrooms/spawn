@@ -28,6 +28,24 @@ class TranscriptEvidenceTest(unittest.TestCase):
         value = normalized({"segments": [{"start": 0, "end": 1, "text": "line\nbreak\ttab"}]})
         self.assertEqual(value["segments"][0]["text"], "line\nbreak\ttab")
 
+    def test_tag_characters_in_segment_or_word_text_are_not_retained(self):
+        # Invisible TAG payload in evidence text would burn into captions
+        # the reviewer never saw; segment text refuses it like a bidi
+        # override, and a word carrying it drops the word timings only.
+        with self.assertRaisesRegex(PolicyError, "TRANSCRIPT_TEXT_INVALID"):
+            normalized({"segments": [
+                {"start": 0, "end": 1, "text": "hello\U000e0041world"}]})
+        self.assertEqual(_transcript({"segments": [
+            {"start": 0, "end": 1, "text": "hello\U000e0041world"}]}, 2000)["segments"], [])
+        raw = {"segments": [{"start": 0, "end": 2, "text": "Hello world", "words": [
+            {"start": .1, "end": .4, "word": "Hello\U000e0041"},
+            {"start": .6, "end": 1.3, "word": "world"},
+        ]}]}
+        value = normalized(raw)
+        self.assertEqual(value["segments"][0]["text"], "Hello world")
+        self.assertNotIn("words", value["segments"][0])
+        self.assertEqual(value["evidence"]["word_timed_segments"], 0)
+
     def test_retains_beginning_middle_and_end_without_a_prefix_limit(self):
         segments = [{"start": i, "end": i + .75, "text": f"Sentence {i}."} for i in range(1800)]
         raw = {"language": "en", "segments": segments}
@@ -112,6 +130,27 @@ class TranscriptEvidenceTest(unittest.TestCase):
         ]})
         self.assertEqual([s["text"] for s in value["segments"]], ["First.", "Second."])
         self.assertEqual(value["segments"][0]["end_ms"], 6000)
+
+    def test_exact_duplicate_segment_is_retained_once(self):
+        # The same segment reported twice (identical timing, text and word
+        # timings) is one utterance: retaining both counted the evidence
+        # twice and the overlapping-caption merge doubled its text. A
+        # same-timing segment with different text is another voice.
+        segment = {"start": 0, "end": 2, "text": "Hello world", "words": [
+            {"start": .1, "end": .4, "word": "Hello"},
+            {"start": .6, "end": 1.3, "word": "world"},
+        ]}
+        raw = {"segments": [segment, deepcopy(segment),
+                            {"start": 0, "end": 2, "text": "Other voice."}]}
+        value = normalized(raw)
+        self.assertEqual([s["text"] for s in value["segments"]],
+                         ["Hello world", "Other voice."])
+        self.assertEqual(value["evidence"]["retained_segments"], 2)
+        self.assertEqual(value["evidence"]["text_bytes"],
+                         len("Hello world".encode()) + len("Other voice.".encode()))
+        legacy = _transcript(raw, 1_800_000)
+        self.assertEqual([s["text"] for s in legacy["segments"]],
+                         ["Hello world", "Other voice."])
 
     def test_does_not_invent_partial_word_timing(self):
         raw = {"segments": [{"start": 0, "end": 2, "text": "Hello world", "words": [

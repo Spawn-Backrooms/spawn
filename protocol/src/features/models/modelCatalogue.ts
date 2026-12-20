@@ -260,7 +260,9 @@ export function friendlyModelName(value: unknown): string {
   // Only a leading OpenRouter prefix is provider branding; the word inside
   // a model name ("Claude via OpenRouter", "my-openrouter-model") is part
   // of the name and stays.
-  const shown = value.trim().replace(/^openrouter\b\s*[:/|-]?\s*/i, "").trim();
+  // A possessive or comma/period separator is part of the prefix too:
+  // "OpenRouter's Claude" and "OpenRouter, GPT-5" must not leave "'s"/"," behind.
+  const shown = value.trim().replace(/^openrouter\b\s*(?:['’]s\b)?\s*[:/|\-,.;]?\s*/i, "").trim();
   // A name of only joiners, zero-widths or blank/filler chars renders as
   // nothing wherever the model is listed, so it reads as the fallback.
   // The check runs on the shown copy only, so visible Persian shaping
@@ -276,8 +278,15 @@ export function friendlyRouteName(
   );
   if (matched) return friendlyModelName(matched.display.name);
   // A variant suffix is meaningful; never reduce :free/:batch to the suffix alone.
-  const shown = (model.model.split("/").at(-1) || model.model)
+  // An empty final segment ("openai/", "/") names no model: falling back to
+  // the whole id would render the provider and slash as the model name,
+  // unlike a blank-rendering final segment, which already falls back.
+  // Trimming after separator expansion also keeps a padded or
+  // separator-led segment (" gpt-4o", "-gpt-4o") from rendering with a
+  // leading space and missing the GPT casing.
+  const shown = (model.model.split("/").at(-1) ?? "")
     .replace(/[-_]/g, " ")
+    .trim()
     .replace(/^gpt\b/i, "GPT");
   return hasVisibleContent(shown) ? shown : "Model name unavailable";
 }
@@ -348,6 +357,14 @@ export function executionRoute(
         route.authorized !== false &&
         route.configured === true &&
         route.available === true &&
+        // A route that admits no input or can emit no output cannot run,
+        // however priced/configured it claims to be: the route schema
+        // admits a zero token limit, so eligibility must exclude it here
+        // too instead of reporting the model as configured.
+        Number.isSafeInteger(route.input_token_limit) &&
+        route.input_token_limit > 0 &&
+        Number.isSafeInteger(route.output_token_limit) &&
+        route.output_token_limit > 0 &&
         route.pricing_version !== null &&
         hasVisibleContent(route.pricing_version) &&
         route.input_micro_usd_per_token !== null &&
@@ -415,7 +432,7 @@ export function outputPriceSummary(model: CatalogueModel) {
         (price) => price.key === value + "_output",
       );
       return {
-        label: value[0].toUpperCase() + value.slice(1) + " output",
+        label: value.replaceAll("_", " ")[0].toUpperCase() + value.replaceAll("_", " ").slice(1) + " output",
         price: price?.unit ? price.price : "Price not verified",
         unit: price?.unit ?? null,
       };

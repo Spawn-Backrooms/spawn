@@ -137,6 +137,28 @@ describe("shared Bull provider capacity (actual file-backed SQLite)",()=>{
     expect(()=>activeBullSharedSlots(sql,seller)).toThrow("BULL_CROSS_RAIL_CAPACITY_SCOPE_UNKNOWN");
     expect(()=>activeBullSharedSlots(sql,other)).toThrow("BULL_CROSS_RAIL_CAPACITY_SCOPE_UNKNOWN");
   });
+  it.each(["duplicate seller","escaped duplicate seller"] as const)("holds %s scope rather than counting only the indexed seller",fault=>{
+    mount();candidate("corrupt",8);
+    // SQLite JSON1 extracts the first duplicate member, JSON.parse the last:
+    // the indexed column matches the first seller, so a scope check reading
+    // only json_extract sees a valid scope while the retained offer also
+    // names the other seller (and decodeBullX402Original rejects it as
+    // non-canonical). The scope is ambiguous, not the column seller's alone.
+    const row=sql.db.prepare("SELECT offer FROM bull_x402_nonce_journal").get() as {offer:string};
+    const key=fault==="duplicate seller"?"seller_installation":"seller_\\u0069nstallation";
+    sql.exec("UPDATE bull_x402_nonce_journal SET offer=?",
+      row.offer.replace('"seller_installation":"'+seller+'"',
+        '"seller_installation":"'+seller+'","'+key+'":"'+other+'"'));
+    expect(()=>activeBullSharedSlots(sql,seller)).toThrow("BULL_CROSS_RAIL_CAPACITY_SCOPE_UNKNOWN");
+    expect(()=>activeBullSharedSlots(sql,other)).toThrow("BULL_CROSS_RAIL_CAPACITY_SCOPE_UNKNOWN");
+    // A journal mounted before the stronger predicate carries the legacy
+    // unknown-scope index; remounting replaces it instead of serving the
+    // weaker predicate.
+    sql.exec("CREATE INDEX bull_x402_capacity_unknown_scope ON bull_x402_nonce_journal(nonce) WHERE seller_installation IS NULL");
+    restart();
+    expect(sql.db.prepare("SELECT name FROM sqlite_master WHERE name='bull_x402_capacity_unknown_scope'").get()).toBeUndefined();
+    expect(()=>activeBullSharedSlots(sql,other)).toThrow("BULL_CROSS_RAIL_CAPACITY_SCOPE_UNKNOWN");
+  });
   it("holds a legacy scope until an explicit quiesced original audit fills only the derived index",()=>{
     mount();candidate("legacy",8);
     sql.exec("UPDATE bull_x402_nonce_journal SET seller_installation=NULL");
