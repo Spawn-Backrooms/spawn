@@ -162,6 +162,9 @@ function cases(register,schema,validate){
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
+ test("evidence cannot be observed after the as_of snapshot date", x => {
+  observed(x); x.as_of = "2026-11-29";
+ }, false);
  return result;
 }
 const result=cases(register,schema,validate);

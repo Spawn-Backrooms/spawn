@@ -81,6 +81,11 @@ export function validate(data,schema,at=new Date().toISOString()){
       (e.expires_at !== null && (expiry === null || expiry <= now || expiry <= observed))) {
    fail(e.id, "stale or invalid evidence");
   }
+  // as_of is the snapshot date, so evidence first observed after that date
+  // cannot be part of the snapshot it is listed in, even when it precedes
+  // the validation clock.
+  if (observed !== null && asOf !== null && observed.slice(0, 10) > data.as_of)
+   fail(e.id, "evidence observed after the register as_of snapshot date");
   const receipt = e.ref.startsWith("receipt:sha256:");
   if (receipt) receiptRefs.push(e.ref);
   const sourceRevision = receipt ? undefined
