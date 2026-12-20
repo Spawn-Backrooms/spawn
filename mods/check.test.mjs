@@ -2488,6 +2488,7 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
         ["empty first EXIF", extended(8,image,encodedWebpChunk("EXIF",Buffer.alloc(0))),1],
         ["empty first XMP", extended(4,image,encodedWebpChunk("XMP ",Buffer.alloc(0))),1],
         ["empty first ICC profile", extended(32,encodedWebpChunk("ICCP",Buffer.alloc(0)),image),1],
+        ["garbage first ICC profile", extended(32,encodedWebpChunk("ICCP",Buffer.from("garbage profile")),image),1],
         ["duplicate empty EXIF after real metadata is ignored", extended(8,image,exif,encodedWebpChunk("EXIF",Buffer.alloc(0))),0],
     ["duplicate XMP uses first metadata", extended(4,image,xmp,xmp),0],
     ["ICC profile before image", extended(32,profile,image),0],
