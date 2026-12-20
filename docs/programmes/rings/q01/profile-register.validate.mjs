@@ -44,14 +44,17 @@ export function validate(data,schema,at=new Date().toISOString()){
  // distinct identity, and a blank-rendering value names nobody. Refuse
  // invisible format characters (the set mods/check.mjs refuses in mod
  // names, plus the zero-width and word-joiner characters and invisible
- // mathematical operators), non-space or repeated whitespace, and values
+ // mathematical operators), private-use characters (no assigned glyph, so
+ // a private-use-only value names nobody and a private-use suffix renders
+ // as nothing or a placeholder box rather than a distinct identity),
+ // non-space or repeated whitespace, and values
  // with no visible text: combining marks (Mn/Me) are stripped too, since
  // a lone mark renders nothing, while an accented letter (e + U+0301)
  // stays visible. U+200C/U+200D stay allowed inside visible text: real
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
-  !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
+  !/[\p{Co}\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};
  const expected=schema.properties.profiles.items.properties.id.enum;
