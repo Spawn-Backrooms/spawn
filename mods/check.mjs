@@ -1046,9 +1046,13 @@ async function main() {
                 else if (chunkType === "cLLI")
                   shapeOk = chunkLength === 8;
                 else if (chunkType === "mDCV")
+                  // After the chromaticities come the mastering display's
+                  // maximum and minimum luminance: a minimum above the
+                  // maximum names no display a reader can use.
                   shapeOk = chunkLength === 24 && data.length >= 24 &&
                     Array.from({ length: 8 }, (_, i) => data.readUInt16BE(2 * i))
-                      .every((value) => value <= 50000);
+                      .every((value) => value <= 50000) &&
+                    data.readUInt32BE(20) <= data.readUInt32BE(16);
                 else {
                   const little = data[0] === 0x49 && data[1] === 0x49;
                   const big = data[0] === 0x4d && data[1] === 0x4d;

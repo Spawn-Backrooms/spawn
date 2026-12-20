@@ -1798,6 +1798,12 @@ test("CLI validates HDR and EXIF chunks in a preview PNG", () => {
     const mdcv = chunk("mDCV", mdcvData);
     const badMdcvData = Buffer.from(mdcvData);
     badMdcvData.writeUInt16BE(50001, 0);
+    const badLuminanceData = Buffer.from(mdcvData);
+    badLuminanceData.writeUInt32BE(1000, 16);
+    badLuminanceData.writeUInt32BE(5000, 20);
+    const luminanceData = Buffer.from(mdcvData);
+    luminanceData.writeUInt32BE(10000000, 16);
+    luminanceData.writeUInt32BE(500, 20);
     const clli = chunk("cLLI", Buffer.alloc(8));
     // Little-endian TIFF header ("II", 42, first IFD at offset 8) plus an
     // empty IFD (entry count 0 and a next-IFD offset), so the whole IFD
@@ -1812,6 +1818,8 @@ test("CLI validates HDR and EXIF chunks in a preview PNG", () => {
       ["cICP truncated", beforeIdat(chunk("cICP", Buffer.from([9, 13, 0]))), 1],
       ["duplicate mDCV", beforeIdat(mdcv, mdcv), 1],
       ["mDCV chromaticity over 50000", beforeIdat(chunk("mDCV", badMdcvData)), 1],
+      ["mDCV minimum luminance above maximum", beforeIdat(chunk("mDCV", badLuminanceData)), 1],
+      ["mDCV luminance range", beforeIdat(chunk("mDCV", luminanceData)), 0],
       ["mDCV truncated", beforeIdat(chunk("mDCV", Buffer.alloc(23))), 1],
       ["duplicate cLLI", beforeIdat(clli, clli), 1],
       ["cLLI truncated", beforeIdat(chunk("cLLI", Buffer.alloc(7))), 1],
