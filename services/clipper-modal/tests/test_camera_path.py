@@ -31,6 +31,16 @@ class CameraPathTest(unittest.TestCase):
         out = smooth_scene_camera([0]*40, [(500.1,0,100,100)]*40, 30, 320, 1280)
         self.assertTrue(all(316 <= x <= 465 for x in out), out)
 
+    def test_integer_crop_keeps_raw_face_bound_after_a_fast_move(self):
+        # The face jumps 300px in one frame. The smoothed composition
+        # interval for frame 2 is about [184, 199] and the raw 10%-pad
+        # interval for fx=400.3 is [355.3, 395]: they do not overlap, so
+        # the raw clamp wins at 355.3. Rounding that to 355 put the crop
+        # right edge at 455, inside the padded face edge at 455.3.
+        boxes = [(100,0,50,50), (100,0,50,50), (400.3,0,50,50)]
+        out = smooth_scene_camera([150]*3, boxes, 30, 100, 1000)
+        self.assertTrue(356 <= out[2] <= 395, out)
+
     def test_missing_data_and_invalid_input(self):
         self.assertEqual(_interpolate_boxes([None,(1,2,3,4),None,(100,2,3,4)]),[None,(1,2,3,4),None,(100,2,3,4)])
         self.assertEqual(smooth_scene_camera([1,2],[],30,320,1280),[1,2])
