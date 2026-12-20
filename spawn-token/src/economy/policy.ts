@@ -56,9 +56,8 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  const inputSnapshot=cloneStructured(input,'UNKNOWN_ASSOCIATION_FIELD');
  onlyFields(inputSnapshot,['economy_id','agent_id','owner_id','launch_intent_id'],'UNKNOWN_ASSOCIATION_FIELD');
  for(const field of ['economy_id','agent_id','owner_id','launch_intent_id'] as const)validateText(inputSnapshot[field],160,'INVALID_ECONOMY_ID');
- // The launch id is copied from the finalized launch, and a retry repeats a stored economy; only new ids must be plain.
- if(!existingSnapshot.some(item=>item.economy_id===inputSnapshot.economy_id&&item.agent_id===inputSnapshot.agent_id&&item.owner_id===inputSnapshot.owner_id&&item.launch_intent_id===inputSnapshot.launch_intent_id))
-  for(const field of ['economy_id','agent_id','owner_id'] as const)requirePlainName(inputSnapshot[field],'INVALID_ECONOMY_ID');
+ // Only a new economy_id is chosen here: the agent, owner and launch ids already exist elsewhere, and a retry repeats a stored one.
+ if(!existingSnapshot.some(item=>item.economy_id===inputSnapshot.economy_id))requirePlainName(inputSnapshot.economy_id,'INVALID_ECONOMY_ID');
  requireCondition(launch!==null&&typeof launch==='object'&&!Array.isArray(launch),'INVALID_LAUNCH_RECEIPT');
  const launchSnapshot=cloneStructured(launch,'INVALID_LAUNCH_RECEIPT');
  requireCondition(launchSnapshot.status==='finalized','UNFINALIZED_LAUNCH');requireCondition(inputSnapshot.launch_intent_id===launchSnapshot.intent_id,'LAUNCH_INTENT_MISMATCH');

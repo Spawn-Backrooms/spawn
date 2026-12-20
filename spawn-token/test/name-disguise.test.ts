@@ -22,7 +22,7 @@ describe('new token names', () => {
 });
 
 const binding: EconomyBinding = {
-  economy_id: 'economy_01', agent_id: 'ag\u0435nt', owner_id: 'owner_01', launch_intent_id: 'launch-\u0435a', network: 'devnet',
+  economy_id: '\u0435conomy', agent_id: 'ag\u0435nt', owner_id: 'owner_01', launch_intent_id: 'launch-\u0435a', network: 'devnet',
   genesis_hash: 'fixture_genesis', mint_address: MINT, creator_public_key: WALLET, launch_signature: 'fixture-launch', launch_slot: 42,
 };
 const launch = {
@@ -34,7 +34,7 @@ describe('stored economies written before the rule', () => {
   it('replays a stored association and refuses a new one', () => {
     expect(registerEconomy([binding], ids, launch)).toEqual(binding);
     expect(() => registerEconomy([], ids, launch)).toThrow('INVALID_ECONOMY_ID');
-    expect(registerEconomy([], { ...ids, agent_id: 'agent_01' }, launch).launch_intent_id).toBe(binding.launch_intent_id);
+    expect(registerEconomy([], { ...ids, economy_id: 'economy_01' }, launch)).toMatchObject({ agent_id: binding.agent_id, launch_intent_id: binding.launch_intent_id });
   });
   it('re-evaluates an audited proposal and refuses a new one', () => {
     const policy = createEconomyPolicy({

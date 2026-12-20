@@ -81,7 +81,8 @@ function validateInput(input:LaunchInput,mode:'new'|'receipt'):void {
   requireCondition(safe.wallet_public_key !== OFFICIAL_PUMP_PROGRAM && safe.wallet_public_key !== TOKEN_PROGRAM && safe.mint_address !== OFFICIAL_PUMP_PROGRAM && safe.mint_address !== TOKEN_PROGRAM,'INVALID_MINT_OR_WALLET');
   validateText(safe.name,32,'INVALID_NAME'); validateText(safe.symbol,13,'INVALID_SYMBOL');
   if(mode==='new'){
-    requirePlainName(safe.intent_id,'INVALID_INTENT'); requirePlainName(safe.agent_id,'INVALID_AGENT');
+    // agent_id names an agent that already exists, so it is not judged here.
+    requirePlainName(safe.intent_id,'INVALID_INTENT');
     requirePlainName(safe.name,'INVALID_NAME'); requirePlainName(safe.symbol,'INVALID_SYMBOL');
   }
   if(mode==='receipt')validateStoredLaunchUri(safe.metadata_uri);

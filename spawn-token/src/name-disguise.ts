@@ -99,9 +99,10 @@ function mixesStyles(word) {
 }
 
 /** One word saved partly with whole accented letters and partly with separate
- * accents. Windows types Vietnamese as a whole vowel plus a tone, so that passes. */
+ * accents. Windows types Vietnamese as a whole vowel plus a tone, and Greek may
+ * add its iota below separately, so those pass. */
 function mixesAccentForms(word) {
-  const typed = word.replace(/[âêôăơư][\u0300\u0301\u0303\u0309\u0323]/giu, "");
+  const typed = word.replace(/[âêôăơư][\u0300\u0301\u0303\u0309\u0323]|\u0345/giu, "");
   return typed.normalize("NFC").length < typed.length &&
     [...typed].some((char) => char.normalize("NFC") === char && char.normalize("NFD") !== char);
 }
