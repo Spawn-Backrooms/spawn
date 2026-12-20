@@ -1135,19 +1135,23 @@ function png(bytes: Uint8Array): Measurement {
               bytes[body + 1] === 0,
           );
           let cursor = body + 2;
-          while (cursor < end && bytes[cursor] !== 0) cursor++;
-          requireValue(
-            cursor < end &&
-              bytes
-                .subarray(body + 2, cursor)
-                .every(
-                  (byte) =>
-                    byte === 45 ||
-                    (byte >= 48 && byte <= 57) ||
-                    (byte >= 65 && byte <= 90) ||
-                    (byte >= 97 && byte <= 122),
-                ),
-          );
+          let afterHyphen = false;
+          while (cursor < end && bytes[cursor] !== 0) {
+            const byte = bytes[cursor];
+            if (byte === 45) {
+              requireValue(cursor > body + 2 && !afterHyphen);
+              afterHyphen = true;
+            } else {
+              requireValue(
+                (byte >= 48 && byte <= 57) ||
+                  (byte >= 65 && byte <= 90) ||
+                  (byte >= 97 && byte <= 122),
+              );
+              afterHyphen = false;
+            }
+            cursor++;
+          }
+          requireValue(cursor < end && !afterHyphen);
           const translated = ++cursor;
           while (cursor < end && bytes[cursor] !== 0) cursor++;
           requireValue(cursor < end);

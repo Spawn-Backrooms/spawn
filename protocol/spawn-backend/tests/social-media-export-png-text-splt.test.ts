@@ -151,4 +151,34 @@ describe("PNG text and suggested-palette chunks", () => {
         SocialMediaError,
       );
   });
+
+  it("validates PNG iTXt language tag subtag boundaries", () => {
+    const imageWithTag = (tag: number[], compressionFlag = 0) =>
+      png([itext([...latin1("Title"), 0, compressionFlag, 0, ...tag, 0, 0, 65])]);
+
+    for (const tag of ["", "en", "EN-us", "es-419", "zh-Hant-TW"]) {
+      expect(inspectGeneratedMediaBytes(imageWithTag(latin1(tag))).mime_type).toBe(
+        "image/png",
+      );
+    }
+
+    for (const tag of [
+      latin1("-en"),
+      latin1("en-"),
+      latin1("en--US"),
+      latin1("-"),
+      latin1("en_US"),
+      latin1("en US"),
+      [0x66, 0x72, 0xe9],
+    ]) {
+      expect(() => inspectGeneratedMediaBytes(imageWithTag(tag))).toThrow(
+        SocialMediaError,
+      );
+    }
+
+    // Compressed iTXt (flag = 1) must enforce the same subtag boundary rules.
+    expect(() =>
+      inspectGeneratedMediaBytes(imageWithTag(latin1("en--US"), 1)),
+    ).toThrow(SocialMediaError);
+  });
 });
