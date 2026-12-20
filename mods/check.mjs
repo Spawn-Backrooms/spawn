@@ -6,7 +6,7 @@
 //
 // v1 mods are data only. These rules mirror the schemas SPAWN enforces when a
 // room installs a mod, so a mod that passes here can be accepted unchanged.
-import { realpathSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import { lstat, open, readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -1249,7 +1249,16 @@ function isCliEntry(entryArg = process.argv[1]) {
   const self = fileURLToPath(moduleUrl);
   const entry = resolve(entryPath);
   try {
-    return realpathSync(self) === realpathSync(entry);
+    if (realpathSync(self) === realpathSync(entry)) return true;
+    // A hard link is the same file under a second name, and a case-variant
+    // path names the same file on a case-insensitive filesystem; both keep
+    // distinct real paths, so compare file identity as well as the path,
+    // like examples/bull-commission/cli-entry.mjs. Without this, starting
+    // the checker through a hard link on a Node without import.meta.main
+    // (or preloaded, where main stays false) silently exited 0 without
+    // checking anything -- a pass no mod was ever validated for.
+    const a = statSync(self, { bigint: true }), b = statSync(entry, { bigint: true });
+    return a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
   } catch {
     return self === entry;
   }

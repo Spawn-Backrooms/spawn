@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkManifest } from "./check.mjs";
 
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, linkSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -531,6 +531,33 @@ test("CLI runs when invoked through a symlinked directory path", () => {
     });
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /\d+ mod\(s\) are valid\./);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("CLI runs when invoked through a hard link", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mods-check-hardlink-"));
+  try {
+    const hardlink = join(dir, "check.mjs");
+    linkSync(join(here, "check.mjs"), hardlink);
+    const modDir = join(dir, validStyle.id);
+    mkdirSync(modDir);
+    const manifest = join(modDir, "mod.json");
+    writeFileSync(manifest, JSON.stringify(validStyle));
+    const valid = spawnSync(process.execPath, [hardlink, manifest], {
+      encoding: "utf8",
+    });
+    assert.equal(valid.status, 0, valid.stderr);
+    assert.match(valid.stdout, /1 mod\(s\) are valid\./);
+    // An invalid manifest must fail through the hard link too: silently
+    // exiting 0 without running main() would read as a pass.
+    writeFileSync(manifest, "{}\n");
+    const invalid = spawnSync(process.execPath, [hardlink, manifest], {
+      encoding: "utf8",
+    });
+    assert.equal(invalid.status, 1, invalid.stdout + invalid.stderr);
+    assert.match(invalid.stderr, /problem\(s\)/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
