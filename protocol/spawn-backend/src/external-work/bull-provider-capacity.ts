@@ -6,6 +6,9 @@ import { idSchema } from "./contracts";
 // only after it verifies canonical chain evidence, including a later beneficiary claim.
 const openOrder = `CASE WHEN json_extract(body,'$.settlement_check')='confirmed'
   AND json_type(body,'$.terminal.transaction_hash')='text'
+        AND length(json_extract(body,'$.terminal.transaction_hash'))=66
+        AND substr(json_extract(body,'$.terminal.transaction_hash'),1,2)='0x'
+        AND substr(json_extract(body,'$.terminal.transaction_hash'),3) NOT GLOB '*[^0-9a-f]*'
   AND (
     (json_extract(body,'$.status')='refunded' AND json_extract(body,'$.terminal.kind')='refund')
     OR (json_extract(body,'$.status')='released' AND json_extract(body,'$.terminal.kind')='release')
@@ -51,10 +54,11 @@ function guardedTerminalHeld(sql: SqlLike, row: IndexedOriginal): boolean {
         error.code === "BULL_CROSS_RAIL_ORIGINAL_LOCK_CONFLICT")) return true;
     throw error;
   }
+  // A malformed terminal hash is damaged evidence, so the slot stays held.
   // Recheck the terminal eligibility on the exact parsed original as well.
   // JSON1 and JSON.parse can disagree on a damaged row with duplicate keys.
   if (order.settlement_check !== "confirmed" || typeof order.terminal.transaction_hash !== "string" ||
-      !order.terminal.transaction_hash || typeof order.funding_tx !== "string" || !order.funding_tx ||
+      !/^0x[0-9a-f]{64}$/.test(order.terminal.transaction_hash) || typeof order.funding_tx !== "string" || !order.funding_tx ||
       order.lock.transaction_hash !== order.funding_tx || typeof order.lock.agreement_id !== "string" ||
       !order.lock.agreement_id || order.terminal.agreement_id !== order.lock.agreement_id) return true;
   const terminalKind = order.terminal.kind;

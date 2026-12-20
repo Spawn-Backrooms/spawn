@@ -174,6 +174,26 @@ it("does not add a new JSON expression index to a standalone journal", () => fix
   f.sql.exec("UPDATE bull_funded_orders SET body='{broken' WHERE order_id='original'");
 }));
 
+it("holds terminal originals whose terminal hash is not a canonical EVM hash", () => fixture(f => {
+  const malformed = ["x", " ", `0x${"A".repeat(64)}`, `0x${"a".repeat(63)}`];
+  malformed.forEach((hash, index) => {
+    const id = `malformed-${index}`;
+    f.terminal(id, index + 1);
+    f.sql.exec(
+      "UPDATE bull_funded_orders SET body=json_set(body,'$.terminal.transaction_hash',?),terminal_tx=? WHERE order_id=?",
+      hash, hash, id,
+    );
+  });
+  f.terminal("healthy", 99);
+  assert.equal(activeBullOrders(f.sql, "seller"), 4);
+  malformed.forEach((_, index) => assert.equal(bullOrderCapacityHeld(f.sql, `malformed-${index}`), true));
+  assert.equal(bullOrderCapacityHeld(f.sql, "healthy"), false);
+  f.shared();
+  assert.equal(activeBullOrders(f.sql, "seller"), 4);
+  malformed.forEach((_, index) => assert.equal(bullOrderCapacityHeld(f.sql, `malformed-${index}`), true));
+  assert.equal(bullOrderCapacityHeld(f.sql, "healthy"), false);
+}));
+
 it("requires a mounted shared capacity index and keeps per-original reads available", () => fixture(f => {
   f.terminal("original", 1); f.shared();
   f.sql.exec("DROP INDEX IF EXISTS bull_terminal_order_slots_by_seller");
