@@ -68,6 +68,7 @@ test('the generator writes the doc through a direct path, a directory alias and 
   const script = join(scripts, 'generate-monid-coverage.mjs');
   copyFileSync(join(repoRoot, 'agents', 'backroom-runtime', 'scripts', 'generate-monid-coverage.mjs'), script);
   copyFileSync(join(repoRoot, 'backrooms', 'catalogue', 'bull-atlas.v1.json'), join(root, 'backrooms', 'catalogue', 'bull-atlas.v1.json'));
+  symlinkSync(join(repoRoot, 'examples'), join(root, 'examples'), 'dir');
   symlinkSync(root, join(home, 'alias'), 'dir');
   const link = join(home, 'link.mjs');
   symlinkSync(script, link);

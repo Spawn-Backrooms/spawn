@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { readFileSync, mkdtempSync, writeFileSync, rmSync, symlinkSync, linkSync } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync, rmSync, symlinkSync, linkSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -192,5 +192,35 @@ test("CLI check still runs when invoked through a symlinked script path", () => 
     source.registry_sha256 = "b".repeat(64); writeFileSync(input, JSON.stringify(source));
     const stale = run(); assert.equal(stale.status, 1); assert.match(stale.stderr, /stale/);
     assert.equal(readFileSync(output, "utf8"), encoded);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});
+
+test("CLI still checks when it is reached through a symlink or hard link", () => {
+  const directory = mkdtempSync(join(tmpdir(), "spawn-catalogue-projection-"));
+  try {
+    const source = nativeFixture(), input = join(directory, "source.json"), output = join(directory, "public.json");
+    const encoded = encodePublicBackroomCatalogue(source);
+    writeFileSync(input, JSON.stringify(source)); writeFileSync(output, encoded);
+    const command = fileURLToPath(new URL("./project-backroom-catalogue.mjs", import.meta.url));
+    // Node resolves symlinks for import.meta.url but keeps argv[1] as typed,
+    // and a hard link names the same file by a second path: a lexical entry
+    // comparison ran neither alias and exited 0, reading as a passing check.
+    // Linked beside the real layout, so its relative import still resolves.
+    symlinkSync(fileURLToPath(new URL("../../examples", import.meta.url)), join(directory, "examples"), "dir");
+    mkdirSync(join(directory, "protocol/scripts"), { recursive: true });
+    for (const [name, link] of [["alias.mjs", symlinkSync], ["hardlink.mjs", linkSync]]) {
+      const alias = join(directory, "protocol/scripts", name);
+      link(command, alias);
+      const fresh = spawnSync(process.execPath, [alias, input, output, "--check"], { encoding: "utf8" });
+      assert.equal(fresh.status, 0, name);
+      assert.match(fresh.stdout, /Verified 111 public descriptors/, name);
+      source.registry_sha256 = "b".repeat(64); writeFileSync(input, JSON.stringify(source));
+      const stale = spawnSync(process.execPath, [alias, input, output, "--check"], { encoding: "utf8" });
+      assert.equal(stale.status, 1, name);
+      assert.match(stale.stderr, /stale/, name);
+      assert.equal(readFileSync(output, "utf8"), encoded, name);
+      source.registry_sha256 = nativeFixture().registry_sha256;
+      writeFileSync(input, JSON.stringify(source));
+    }
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });

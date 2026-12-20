@@ -1,5 +1,5 @@
 import { sha256 } from "@noble/hashes/sha2.js";
-import { SECRET_PATTERNS } from "./secret-patterns.mjs";
+import { hasCredentialUserinfo, SECRET_PATTERNS } from "./secret-patterns.mjs";
 /** Caller-facing error fields that may differ from internal retry semantics. */
 export interface PublicErrorEnvelope {
   retryable?: boolean;
@@ -262,27 +262,6 @@ export function rows<T>(
 export function bytes(s: string): number {
   return new TextEncoder().encode(s).length;
 }
-// Raw authority parsing keeps embedded/encoded @ inside the whole password.
-// A placeholder exemption applies only to the complete decoded password.
-function hasCredentialUserinfo(value: string): boolean {
-  for (const match of value.matchAll(/(?:\b[a-z][a-z0-9+.-]*:)?\/\/([^\s/?#]+)/gi)) {
-    const authority = match[1]!;
-    const at = authority.lastIndexOf("@");
-    if (at < 0) continue;
-    const userinfo = authority.slice(0, at);
-    const colon = userinfo.indexOf(":");
-    if (colon < 0) continue;
-    const rawPassword = userinfo.slice(colon + 1);
-    let password = rawPassword;
-    try { password = decodeURIComponent(password); } catch { /* Keep malformed escapes literal. */ }
-    // Measure the decoded password, like the placeholder check: the same
-    // short password must not become a credential only because its
-    // percent-encoding is longer than the threshold.
-    if (password.length >= 8 && !/^(?:redacted|placeholder|changeme|example)$/i.test(password)) return true;
-  }
-  return false;
-}
-
 export function noSecrets(s: string): boolean {
   if (typeof s !== "string") return false;
 // The credential shapes below mirror the SECRET list the mods and

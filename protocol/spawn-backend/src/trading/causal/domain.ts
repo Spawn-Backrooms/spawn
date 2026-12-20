@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { hash, canonical } from "../../common";
+import { hash, canonical, parseStoredJson } from "../../common";
 export { canonical };
 
 export const VERSION = "causal-research.v1";
@@ -339,7 +339,7 @@ export function parse<T>(bytes: Uint8Array, schema: z.ZodType<T>): T {
   const snapshot = snapshotBytes(bytes, LIMITS.bytes);
   let value: unknown;
   try {
-    value = JSON.parse(
+    value = parseStoredJson(
       new TextDecoder("utf-8", { fatal: true }).decode(snapshot),
     );
   } catch {

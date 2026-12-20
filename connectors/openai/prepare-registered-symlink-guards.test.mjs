@@ -126,8 +126,10 @@ test(
     // removes only this test's own temporary directory.
     const dir = await mkdtemp(join(tmpdir(), "spawn-prepare-backslash-"));
     try {
-      const copyRoot = join(dir, "openai");
-      await mkdir(copyRoot);
+      // Same folder depth as the repository, so the shared entry helper resolves.
+      const copyRoot = join(dir, "connectors/openai");
+      await mkdir(copyRoot, { recursive: true });
+      await symlink(join(HERE, "../../examples"), join(dir, "examples"), "dir");
       await cp(join(HERE, "prepare-registered.mjs"), join(copyRoot, "prepare-registered.mjs"));
       await cp(TEMPLATE, join(copyRoot, "spawn"), { recursive: true });
       const { prepareRegistered: prepareCopy } = await import(
@@ -162,8 +164,10 @@ test(
 test("refuses a symlinked template file instead of writing through it", async () => {
   const dir = await mkdtemp(join(tmpdir(), "spawn-prepare-template-link-"));
   try {
-    const copyRoot = join(dir, "openai");
-    await mkdir(copyRoot);
+    // Same folder depth as the repository, so the shared entry helper resolves.
+    const copyRoot = join(dir, "connectors/openai");
+    await mkdir(copyRoot, { recursive: true });
+    await symlink(join(HERE, "../../examples"), join(dir, "examples"), "dir");
     await cp(join(HERE, "prepare-registered.mjs"), join(copyRoot, "prepare-registered.mjs"));
     await cp(TEMPLATE, join(copyRoot, "spawn"), { recursive: true });
     // A template whose plugin.json is a symlink to a file outside the

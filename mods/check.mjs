@@ -6,14 +6,14 @@
 //
 // v1 mods are data only. These rules mirror the schemas SPAWN enforces when a
 // room installs a mod, so a mod that passes here can be accepted unchanged.
-import { realpathSync, statSync } from "node:fs";
 import { lstat, open, readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Readable, Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createInflate } from "node:zlib";
-import { labelledKey, SECRET_PATTERNS } from "../protocol/spawn-backend/src/secret-patterns.mjs";
+import { hasCredentialUserinfo, labelledKey, SECRET_PATTERNS } from "../protocol/spawn-backend/src/secret-patterns.mjs";
+import { isCliEntry } from "../examples/bull-commission/cli-entry.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const KINDS = Object.freeze(["caption-style", "clip-recipe"]);
@@ -45,7 +45,8 @@ const SECRET = [
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}={0,2}(?![A-Za-z0-9_-])/,
   ...SECRET_PATTERNS,
 ];
-const hasSecret = (value) => SECRET.some((pattern) => pattern.test(value)) || labelledKey(value) !== null;
+const hasSecret = (value) => SECRET.some((pattern) => pattern.test(value)) || labelledKey(value) !== null ||
+  hasCredentialUserinfo(value);
 
 function exact(errors, at, value, keys) {
   if (!value || typeof value !== "object" || Array.isArray(value)) { errors.push(`${at}: must be an object`); return false; }
@@ -1333,42 +1334,4 @@ async function main() {
   }
   console.log(`✓ ${files.length} mod(s) are valid.`);
 }
-function isCliEntry(entryArg = process.argv[1]) {
-  // Only a true main short-circuits: a preloaded module keeps main === false when Node then
-  // runs it as the entry point, so false must fall through to the realpath comparison.
-  // An inline (-e) caller naming this file must not trigger the CLI body.
-  if (typeof import.meta.main === "boolean" && import.meta.main) return true;
-  if (!entryArg || process.execArgv.some((arg) => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
-  // A --entry-url entry arrives as a file: URL, not a filesystem path.
-  // fileURLToPath drops its query/hash, but a suffixed instance (check.mjs?v=2)
-  // is a different module from the plain one, so the suffixes must match too or
-  // both instances run the checker and print the report twice. Node drops empty
-  // delimiters, so a bare "?" or "#" still matches the plain module.
-  const moduleUrl = new URL(import.meta.url);
-  let entryPath = entryArg, entrySuffix = "";
-  if (/^file:/i.test(entryPath)) {
-    try {
-      const url = new URL(entryPath);
-      entrySuffix = url.search + url.hash;
-      entryPath = fileURLToPath(url);
-    } catch { return false; }
-  }
-  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
-  const self = fileURLToPath(moduleUrl);
-  const entry = resolve(entryPath);
-  try {
-    if (realpathSync(self) === realpathSync(entry)) return true;
-    // A hard link is the same file under a second name, and a case-variant
-    // path names the same file on a case-insensitive filesystem; both keep
-    // distinct real paths, so compare file identity as well as the path,
-    // like examples/bull-commission/cli-entry.mjs. Without this, starting
-    // the checker through a hard link on a Node without import.meta.main
-    // (or preloaded, where main stays false) silently exited 0 without
-    // checking anything -- a pass no mod was ever validated for.
-    const a = statSync(self, { bigint: true }), b = statSync(entry, { bigint: true });
-    return a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
-  } catch {
-    return self === entry;
-  }
-}
-if (isCliEntry()) await main();   
+if (isCliEntry(import.meta)) await main();   

@@ -41,7 +41,9 @@ function resolve(from, specifier) {
 // their plain spellings, so the gap before a call parenthesis (or the dot
 // in process.env) may also hold `?.`. Bare `Function(code)` compiles code
 // exactly like `new Function(code)`, so the `new` is optional there.
-const gap = String.raw`(?:\s|//[^\n\r\u2028\u2029]*[\n\r\u2028\u2029]|/\*[\s\S]*?\*/)*`;
+// A comment ends at its first `*/`; one that could also run past it
+// backtracks for minutes on a long row of comments.
+const gap = String.raw`(?:\s|//[^\n\r\u2028\u2029]*[\n\r\u2028\u2029]|/\*(?:[^*]|\*(?!/))*\*/)*`;
 const callGap = String.raw`${gap}(?:\?\.${gap})?`;
 // A unicode escape in an identifier is the same identifier: `f\u0065tch`,
 // `ev\u0061l` and `proc\u0065ss.e\u006ev` reach the same authority as
@@ -85,8 +87,14 @@ const callNames = ["require", "eval", "fetch", "Function", "signTransaction",
 // same authority fetch/eval do, so `new` on any of them is banned alike.
 const constructorNames = ["WebSocket", "XMLHttpRequest", "EventSource",
   "Worker", "SharedWorker"];
+// Every function's .constructor compiles code like Function does, so reading
+// it to call or reach through is refused; comparing it is not.
+const constructorMember = String.raw`(?:(?:\.|\?\.)${gap}${ident("constructor")}(?![A-Za-z0-9_$\\])|${bracket("constructor")})(?:${gap}(?:\.|\?\.|\[)|${callGap}\()`;
+// `new globalThis.WebSocket()` and `new (WebSocket)()` open the same channel
+// as the bare spelling.
+const memberStep = String.raw`(?<![A-Za-z0-9_$])[A-Za-z_$][A-Za-z0-9_$]*${gap}(?:\.|\?\.)`;
 const activeAuthority = new RegExp(
-  String.raw`\bimport${gap}\(|(?:${callNames.map(name).join("|")})${callSuffix}|new${gap}(?:${constructorNames.map(name).join("|")})${gap}\(|${name("process")}${gap}(?:(?:\.|\?\.)${gap}${name("env")}|(?:\?\.)?${bracket("env")})|(?:${[...callNames, ...constructorNames].map(bracket).join("|")})${callSuffix}`);
+  String.raw`\bimport${gap}\(|(?:${callNames.map(name).join("|")})${callSuffix}|${constructorMember}|new${gap}(?:(?:\(|${memberStep})${gap})*(?:${constructorNames.map(name).join("|")})${gap}(?:\)${gap})*\(|${name("process")}${gap}(?:(?:\.|\?\.)${gap}${name("env")}|(?:\?\.)?${bracket("env")})|(?:${[...callNames, ...constructorNames].map(bracket).join("|")})${callSuffix}`);
 const importSpecifier = new RegExp(String.raw`\b(?:from${gap}|import${gap})(["'])([^"'\n]+)\1`, "g");
 export function checkMarketsBoundary(sources) {
   const edges = [];

@@ -57,4 +57,31 @@ describe("trading/causal/domain parse Uint8Array snapshot guards", () => {
       expect(() => parse(validEmpty, sampleSchema)).toThrow("INVALID_JSON");
     }
   });
+
+  it("rejects duplicate object members instead of collapsing last-wins", () => {
+    const enc = new TextEncoder();
+    // A first false hides behind the pinned true spelled last (escaped);
+    // the parsed value is identical to the sound document.
+    expect(() =>
+      parse(enc.encode('{"ok":false,"o\\u006b":true}'), sampleSchema),
+    ).toThrow("INVALID_JSON");
+    expect(() =>
+      parse(enc.encode('{"ok":true,"nested":{"ok":false,"ok":true}}'), z.object({ ok: z.boolean(), nested: z.object({ ok: z.boolean() }).strict() }).strict()),
+    ).toThrow("INVALID_JSON");
+    expect(() =>
+      parse(
+        enc.encode('{"note":"a \\"quoted\\" word","ok":false,"o\\u006b":true}'),
+        z.object({ ok: z.boolean(), note: z.string() }).strict(),
+      ),
+    ).toThrow("INVALID_JSON");
+    expect(parse(enc.encode('{"ok":true}'), sampleSchema)).toEqual({ ok: true });
+  });
+
+  it("reports INVALID_JSON for a truncated array instead of spinning the scanner", () => {
+    const enc = new TextEncoder();
+    expect(() => parse(enc.encode("[1,"), z.array(z.number()))).toThrow(
+      "INVALID_JSON",
+    );
+    expect(parse(enc.encode("[1,2]"), z.array(z.number()))).toEqual([1, 2]);
+  });
 });

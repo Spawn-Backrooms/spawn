@@ -10,9 +10,10 @@
  * Deterministic: same atlas input always produces the same markdown.
  * Run: `node scripts/generate-monid-coverage.mjs` from agents/backroom-runtime.
  */
-import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
+import { isCliEntry } from '../../../examples/bull-commission/cli-entry.mjs';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(scriptDir, '..', '..', '..');
@@ -161,40 +162,8 @@ export function loadAtlas(path = atlasPath) {
   return JSON.parse(readFileSync(path, 'utf8'));
 }
 
-// Run only when Node started this file as the main module. import.meta.main (Node >= 24.2)
-// is false when another module imports this one. Older Node 24 releases lack it: compare
-// real paths, because Node resolves symlinks for import.meta.url but keeps process.argv[1]
-// as typed, and skip eval callers.
-// Only a true main short-circuits: a preloaded module keeps main === false when Node then
-// runs it as the entry point, so false must fall through to the realpath comparison.
-function isCliEntry(entryArg) {
-  if (import.meta.main === true) return true;
-  if (!entryArg || process.execArgv.some((arg) => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
-  // A --entry-url entry arrives as a file: URL, not a filesystem path.
-  // fileURLToPath drops its query/hash, but a suffixed instance
-  // (generate-monid-coverage.mjs?v=2) is a different module from the plain
-  // one, so the suffixes must match too or both instances write the doc.
-  // Node drops empty delimiters, so a bare "?" or "#" still matches.
-  const moduleUrl = new URL(import.meta.url);
-  let entryPath = entryArg, entrySuffix = '';
-  if (entryPath.startsWith('file:')) {
-    try {
-      const url = new URL(entryPath);
-      entrySuffix = url.search + url.hash;
-      entryPath = fileURLToPath(url);
-    } catch { return false; }
-  }
-  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
-  const self = fileURLToPath(moduleUrl);
-  const entry = resolve(entryPath);
-  try {
-    return realpathSync(self) === realpathSync(entry);
-  } catch {
-    return self === entry;
-  }
-}
 
-if (isCliEntry(process.argv[1])) {
+if (isCliEntry(import.meta)) {
   // The generator takes no arguments and writes the tracked coverage doc, so
   // an argument such as --help or a mistyped flag must refuse instead of
   // silently regenerating (and possibly clobbering edits to) that doc.

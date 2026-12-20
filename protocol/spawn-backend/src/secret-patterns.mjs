@@ -112,6 +112,15 @@ export const SECRET_PATTERNS = Object.freeze([
   /\b[0-9a-f]{24}:[0-9a-f]{64}\b/,
   /\bcs[0-9a-f]{20,}\b/,
   /\bskey_(?:test_|live_)?[A-Za-z0-9]{16,}/,
+  /\bfmu1-[A-Za-z0-9_-]{16,}/,
+  /\bpit-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/,
+  /\bpat-[a-z]{2}\d-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i,
+  /\bsk_(?:(?:sbox_)?[a-z2-7]{26}[a-z2-7*#$=]|(?:test_)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?![A-Za-z0-9_-])/,
+  /\b00D[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?![A-Za-z0-9._-]{40,}/,
+  /\bS(?=[A-Za-z0-9]{0,8}\d)[A-Za-z0-9]{9}-(?=[A-Za-z0-9]{0,9}\d)[A-Za-z0-9]{10}-(?=[A-Za-z0-9]{0,9}\d)[A-Za-z0-9]{10}\b/,
+  /\bcnvca(?=[A-Za-z0-9_-]{0,60}\d)[A-Za-z0-9_-]{20,}/,
+  /\bAQVN[A-Za-z0-9_-]{35,38}(?![A-Za-z0-9_-])/,
+  /\bEAACEdEose0cBA[A-Za-z0-9_-]{20,}/,
   // Lengths, digits or mixed case below keep Solana addresses, constants and dotted names out.
   /\bBSA[A-Za-z0-9_-]{25,37}(?![A-Za-z0-9_-])/,
   /\bfnA[A-Za-z0-9_-]{30,39}(?![A-Za-z0-9_-])/,
@@ -154,4 +163,25 @@ export function labelledKey(text) {
   for (const [whole, label, value] of text.matchAll(LABELLED))
     if (!PUBLIC_LABEL.test(label) && looksRandom(value)) return whole;
   return null;
+}
+
+// A password inside a URL (scheme://user:password@host). Raw authority parsing keeps embedded/encoded @ inside the whole password.
+// A placeholder exemption applies only to the complete decoded password.
+export function hasCredentialUserinfo(value) {
+  for (const match of value.matchAll(/(?:\b[a-z][a-z0-9+.-]*:)?\/\/([^\s/?#]+)/gi)) {
+    const authority = match[1];
+    const at = authority.lastIndexOf("@");
+    if (at < 0) continue;
+    const userinfo = authority.slice(0, at);
+    const colon = userinfo.indexOf(":");
+    if (colon < 0) continue;
+    const rawPassword = userinfo.slice(colon + 1);
+    let password = rawPassword;
+    try { password = decodeURIComponent(password); } catch { /* Keep malformed escapes literal. */ }
+    // Measure the decoded password, like the placeholder check: the same
+    // short password must not become a credential only because its
+    // percent-encoding is longer than the threshold.
+    if (password.length >= 8 && !/^(?:redacted|placeholder|changeme|example)$/i.test(password)) return true;
+  }
+  return false;
 }

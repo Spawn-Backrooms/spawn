@@ -18,6 +18,12 @@ const visibleText = (max: number) =>
       hasVisibleLabel,
       "Must contain visible text",
     );
+/** Declared gaps or exclusions. Spellings that display alike are one entry.
+ * The markets boundary keeps this file off the shared tag fold in src/api. */
+const declaredKey = (value: string) => value.normalize("NFKC")
+  .replace(/\p{Default_Ignorable_Code_Point}/gu, "").replace(/\s+/g, " ").trim();
+const declaredList = z.array(visibleText(256)).max(16).refine(
+  v => new Set(v.map(declaredKey)).size === v.length, "Entries must be distinct");
 export const researchClock = z.number().int().nonnegative().max(8_640_000_000_000_000);
 export const researchPartition = z.enum(["train", "calibration", "final"]);
 export type ResearchPartition = z.infer<typeof researchPartition>;
@@ -36,6 +42,9 @@ export const researchRatioSchema = z.object({
   numerator: z.string().regex(/^(0|-?[1-9][0-9]{0,29})$/),
   denominator: z.string().regex(/^[1-9][0-9]{0,29}$/),
 }).strict();
+/** Prices and multipliers: nothing costs zero or less. */
+const positiveResearchRatioSchema = researchRatioSchema.refine(
+  v => /^[1-9]/.test(v.numerator), "Ratio must be positive");
 export const researchClocksSchema = z.object({
   event_at_ms: researchClock, asserted_first_seen_at_ms: researchClock.nullable(),
   historical_first_available_at_ms: researchClock.nullable(),
@@ -83,8 +92,8 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("session"), asset_id: researchId,
     market: z.enum(["issuer_primary", "secondary", "underlying"]),
     state: z.enum(["open", "closed", "halted", "unavailable", "ordinary_inapplicable"]) }).strict(),
-  z.object({ kind: z.literal("multiplier"), asset_id: researchId, ratio: researchRatioSchema }).strict(),
-  z.object({ kind: z.literal("mark"), asset_id: researchId, price: researchRatioSchema,
+  z.object({ kind: z.literal("multiplier"), asset_id: researchId, ratio: positiveResearchRatioSchema }).strict(),
+  z.object({ kind: z.literal("mark"), asset_id: researchId, price: positiveResearchRatioSchema,
     currency: researchId, price_basis: z.literal("currency_per_scaled_unit") }).strict(),
   z.object({ kind: z.literal("flow"), asset_id: researchId, flow_bps: z.number().int().min(-10000).max(10000),
     liquidity_bps: z.number().int().min(0).max(10000) }).strict(),
@@ -92,15 +101,15 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
     cluster_id: researchId, origin_id: researchId, independence_group: researchId, text: visibleText(2048) }).strict(),
   z.object({ kind: z.literal("execution"), decision_at_ms: researchClock, fill_at_ms: researchClock,
     price_basis: z.literal("currency_per_scaled_unit"), currency: researchId,
-    base_price: researchRatioSchema, quote_price: researchRatioSchema,
+    base_price: positiveResearchRatioSchema, quote_price: positiveResearchRatioSchema,
     maximum_base_raw: z.string().regex(/^(0|[1-9][0-9]{0,29})$/), trading_fee_bps: z.number().int().min(0).max(10000),
     native_fee_raw: z.string().regex(/^(0|[1-9][0-9]{0,29})$/), native_asset_id: researchId,
     native_decimals: z.number().int().min(0).max(18), native_price_basis: z.literal("currency_per_raw_unit"),
-    native_price: researchRatioSchema, spread_bps: z.number().int().min(0).max(10000),
+    native_price: positiveResearchRatioSchema, spread_bps: z.number().int().min(0).max(10000),
     impact_bps: z.number().int().min(0).max(10000), execution_available: z.boolean(),
     costs: z.array(z.object({ kind: z.enum(["data", "model", "operating", "failed_attempt"]),
       asset_id: researchId, amount_raw: z.string().regex(/^(0|[1-9][0-9]{0,29})$/),
-      price_per_raw_unit: researchRatioSchema, currency: researchId }).strict()).max(4),
+      price_per_raw_unit: positiveResearchRatioSchema, currency: researchId }).strict()).max(4),
   }).strict(),
   z.object({ kind: z.literal("gap"), interval: researchIntervalSchema, reason: researchId }).strict(),
 ]).refine(
@@ -109,13 +118,19 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
   (v) => v.kind !== "execution" || v.fill_at_ms >= v.decision_at_ms,
   "Execution fill must not precede the decision");
 export type ResearchPayload = z.infer<typeof researchPayloadSchema>;
+/** New records name each cost exactly once. Stored ones may not, and stay
+ * readable so the evaluator can report them incomparable. */
+export const researchIngestionPayloadSchema = researchPayloadSchema.refine(
+  v => v.kind !== "execution" ||
+    (v.costs.length === 4 && new Set(v.costs.map(c => c.kind)).size === 4),
+  "Execution costs must name each kind once");
 export const researchWireRecordSchema = z.object({
   id: researchId, lineage: researchId, revision: z.number().int().min(1).max(128), parent_id: researchId.nullable(),
   source_event_id: researchId, source_id: researchId, clocks: z.object({
     event_at_ms: researchClock, asserted_first_seen_at_ms: researchClock.nullable(),
     historical_first_available_at_ms: researchClock.nullable(), available_at_ms: researchClock.nullable(),
     effective_from_ms: researchClock, expires_at_ms: researchClock,
-  }).strict(), payload: researchPayloadSchema,
+  }).strict(), payload: researchIngestionPayloadSchema,
 }).strict().refine(v => {
   // The wire clocks are the researchClocksSchema fields without its
   // causal refine: a record available before it was first available, or
@@ -165,9 +180,13 @@ export const researchSourceSchema = z.object({
   rights_version: z.number().int().positive(),
   source_universe: z.array(researchId).max(16).refine(v => new Set(v).size === v.length),
   source_universe_hash: researchHash,
-  gaps: z.array(visibleText(256)).max(16).refine(v => new Set(v).size === v.length),
-  exclusions: z.array(visibleText(256)).max(16).refine(v => new Set(v).size === v.length),
+  gaps: declaredList, exclusions: declaredList,
 }).strict()
+  .refine(
+    // A gap is material the source lacks, an exclusion material it left out.
+    v => new Set([...v.gaps, ...v.exclusions].map(declaredKey)).size ===
+      v.gaps.length + v.exclusions.length,
+    "Declared gaps and exclusions must be disjoint")
   .refine(
     // The source universe entry and the receipt id name different
     // records; one value for both collapses their lookups.

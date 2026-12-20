@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -24,6 +24,7 @@ function isolatedCopy(t) {
   mkdirSync(join(root, 'docs'), { recursive: true });
   copyFileSync(script, isolatedScript);
   copyFileSync(atlas, isolatedAtlas);
+  symlinkSync(fileURLToPath(new URL('../../../examples', import.meta.url)), join(root, 'examples'), 'dir');
   return { script: isolatedScript, output: join(root, 'docs', 'monid-room-stage-coverage.md') };
 }
 

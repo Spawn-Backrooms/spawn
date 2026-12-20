@@ -1,8 +1,8 @@
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { A, B, C, openFixtureWorkbench } from './fixture-host.mjs';
+import { isCliEntry } from '../../examples/bull-commission/cli-entry.mjs';
 
 export function runDemo({ keep = false, openWorkbench = openFixtureWorkbench, tmpBase = tmpdir(), log = console.log } = {}) {
   const dir = mkdtempSync(join(tmpBase, 'spawn-offline-demo-'));
@@ -58,35 +58,8 @@ export function runDemo({ keep = false, openWorkbench = openFixtureWorkbench, tm
   return summary;
 }
 
-// Run only when Node started this file as the main module. import.meta.main (Node >= 24.2)
-// is false when an inline or other caller imports the module, even through the path named
-// in argv[1]. Older Node 24 releases lack it: compare real paths, because Node resolves
-// symlinks for import.meta.url but keeps process.argv[1] as typed, and skip eval callers.
-// Only a true main short-circuits: a preloaded module keeps main === false when Node then
-// runs it as the entry point, so false must fall through to the realpath comparison.
-function isCliEntry(entryArg) {
-  if (import.meta.main === true) return true;
-  if (!entryArg || process.execArgv.some(arg => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
-  // A --entry-url entry arrives as a file: URL, not a filesystem path. A
-  // query/fragment suffix is a distinct module identity from a plain
-  // preload of the same file, so the suffixes must match too or the
-  // preload instance would run the demo a second time. Node drops empty
-  // URL delimiters when resolving module identity.
-  const moduleUrl = new URL(import.meta.url);
-  let entryPath = entryArg, entrySuffix = '';
-  if (entryPath.startsWith('file:')) {
-    try {
-      const url = new URL(entryPath);
-      entrySuffix = url.search + url.hash;
-      entryPath = fileURLToPath(url);
-    } catch { return false; }
-  }
-  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
-  const self = fileURLToPath(moduleUrl), entry = resolve(entryPath);
-  try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
-}
 
-if (isCliEntry(process.argv[1])) {
+if (isCliEntry(import.meta)) {
   const args = process.argv.slice(2);
   if (args.length > 1 || (args.length === 1 && args[0] !== '--keep')) {
     throw Error('Usage: node protocol/workbench/demo.mjs [--keep]');

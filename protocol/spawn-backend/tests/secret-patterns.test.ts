@@ -63,10 +63,19 @@ describe("SECRET_PATTERNS", () => {
       "AKID" + body("a", 32), "dapi" + hex("b", 32), "SK" + hex("c", 32), "LTAI" + body("d", 20), "v2x" + hex("e", 64),
       "nsec1" + body("f", 58, "qpzry9x8gf2tvdw0s3jn54khce6mua7l"), "suiprivkey1" + body("g", 58, "qpzry9x8gf2tvdw0s3jn54khce6mua7l"),
       "xprv" + body("h", 107, BASE58), hex("i", 32) + "-us12", "rubygems" + hex("j", 48),
+      "fmu1-" + body("k", 36), "pit-" + "01234567-89ab-cdef-0123-456789abcdef", "pat-" + "na1-" + "01234567-89ab-cdef-0123-456789abcdef",
+      "sk_" + "sbox_" + body("l", 27, "abcdefghijklmnopqrstuvwxyz234567"), "sk_" + "test_" + "01234567-89ab-cdef-0123-456789abcdef",
+      "00D" + body("m", 12) + "!" + body("n", 48), "S" + "a1B2c3D4e-" + "f5G6h7I8j9-" + "k0L1m2N3o4",
+      "cnvca" + "aB1c".repeat(8), "AQVN" + body("o", 36), "EAACEdEose0cBA" + body("p", 40),
     ]) {
       expect(SECRET_PATTERNS.some((pattern) => pattern.test(`key ${key} end`)), key.slice(0, 8)).toBe(true);
       expect(noSecrets(`key ${key} end`), key.slice(0, 8)).toBe(false);
     }
+  });
+
+  it("passes ordinary words with the same outline", () => {
+    for (const text of ["Submission-management-department", "pit-stop-2026", "pat-on-the-back", "sk_test_placeholder", "cnvcatalogue_of_public_rooms"])
+      expect(SECRET_PATTERNS.find((pattern) => pattern.test(text)), text).toBeUndefined();
   });
 
   it("never matches a Solana address or signature", () => {

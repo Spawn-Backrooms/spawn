@@ -1,6 +1,7 @@
-import { closeSync, constants, fstatSync, openSync, readFileSync, realpathSync } from 'node:fs';
+import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isCliEntry } from '../../../../examples/bull-commission/cli-entry.mjs';
 
 const directory = dirname(fileURLToPath(import.meta.url));
 // Sibling checkers reject symlinked inputs: a schema.json or baseline.json
@@ -241,27 +242,8 @@ export function validateProjection(data, { requireReconciled = false } = {}) {
   return { valid: errors.length === 0, errors, summary };
 }
 
-/** Node resolves symlinks for import.meta.url but keeps process.argv[1] as typed, so a lexical
- * comparison skipped the CLI body for a checkout reached through a symlinked directory (macOS
- * TMPDIR, a linked worktree) and exited 0, which reads as a passing validation. */
-function isCliEntry(entryArg) {
-  if (import.meta.main === true) return true;
-  if (!entryArg || process.execArgv.some(arg => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
-  const moduleUrl = new URL(import.meta.url);
-  let entryPath = entryArg, entrySuffix = '';
-  if (entryArg.startsWith('file:')) {
-    try {
-      const url = new URL(entryArg);
-      entrySuffix = url.search + url.hash;
-      entryPath = fileURLToPath(url);
-    } catch { return false; }
-  }
-  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
-  const self = fileURLToPath(moduleUrl), entry = resolve(entryPath);
-  try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
-}
 
-if (isCliEntry(process.argv[1])) {
+if (isCliEntry(import.meta)) {
   const args = process.argv.slice(2);
   const requireReconciled = args.includes('--require-reconciled');
   const files = args.filter((arg) => arg !== '--require-reconciled');
