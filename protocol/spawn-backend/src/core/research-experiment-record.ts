@@ -5,7 +5,9 @@ import {
   RESEARCH_MATCHING_DIMENSIONS,
   RESEARCH_RESOURCE_CATEGORIES,
   researchConditionIdentities,
+  researchCoverageProblem,
   researchEndpointIdentity,
+  researchGenerationUnaccounted,
   researchExperimentRecord,
   researchHoldoutSeen,
   researchPreregistration,
@@ -524,6 +526,9 @@ export function validateResearchExperimentRecord(
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
       RESEARCH_RECORDED_RESOURCE_ZERO: [5, 2],
+      RESEARCH_RECORDED_DIMENSION_MISSING: [5, 3],
+      RESEARCH_GENERATION_SUBSTANCE_MISSING: [5, 4],
+      RESEARCH_STORAGE_COVERAGE_CONTRADICTED: [5, 5],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
       RESEARCH_SERVING_COST_UNACCOUNTED: [6, 1],
       RESEARCH_INHERITED_COST_UNACCOUNTED: [6, 1],
@@ -765,6 +770,8 @@ export function validateResearchExperimentRecord(
       item.usage.some((usage) => usage.amount !== "0") ||
       (item.money.kind === "external_cost" && item.money.micro_usd !== "0")),
       "RESEARCH_RECORDED_RESOURCE_ZERO", 422);
+    const problem = researchCoverageProblem(coverage, record.resources.entries);
+    if (problem !== null) throw new DomainError(problem, 422);
   }
   if (record.attempts.some((item) => item.evidence_classes.includes("real_provider"))) {
     // Real provider generation cannot be declared away entry by entry:
@@ -812,48 +819,10 @@ export function validateResearchExperimentRecord(
       (generationCoverage?.status !== "recorded" || generationAccounted),
       "RESEARCH_SERVING_COST_UNACCOUNTED", 422);
   }
-  if (record.attempts.some((item) =>
-    item.evidence_classes.includes("real_provider") || item.evidence_classes.includes("production_serving"))) {
-    // Real provider and production serving evidence claim generation
-    // performed through that path, so a started provider or serving
-    // attempt's generation is accounted only by an experiment-scope
-    // generation entry bound to it (or shared) that records substance:
-    // positive generation-dimension usage, a positive external amount,
-    // or unknown money. A zero external amount beside positive usage
-    // stays an accounted zero bill, and a dispatched request accounts
-    // through its requests usage; but money accounting that records
-    // only zero amounts and zero consumption accounts presence without
-    // generation, and inherited knowledge-production substance
-    // elsewhere in the category cannot carry that attempt, or the
-    // summary would report a complete actual total excluding its
-    // generation. Attempts with no bound or shared money accounting
-    // entry stay with the presence refusals above.
-    const generationCoverage = record.resources.coverage.find((item) => item.category === "generation");
-    const generationUnits = new Set(["input_tokens", "output_tokens", "cpu_ms", "gpu_ms", "wall_ms", "requests"]);
-    const positiveAmount = (amount: string): boolean =>
-      /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
-    const generationEntries = record.resources.entries.filter((item) => item.category === "generation" &&
-      item.scope === "experiment" &&
-      item.money.kind !== "internal_transfer" && item.money.kind !== "subsidy");
-    const recordsMoneyAccounting = (item: (typeof generationEntries)[number]): boolean =>
-      item.money.kind === "external_cost" || item.money.kind === "unknown";
-    const recordsSubstance = (item: (typeof generationEntries)[number]): boolean =>
-      item.usage.some((usage) => generationUnits.has(usage.unit) && positiveAmount(usage.amount)) ||
-      (item.money.kind === "external_cost" && positiveAmount(item.money.micro_usd)) ||
-      item.money.kind === "unknown";
-    const zeroAccounted = (
-      evidenceClass: (typeof record.attempts)[number]["evidence_classes"][number],
-    ): boolean => record.attempts.some((attempt) =>
-      attempt.started_at !== null && attempt.evidence_classes.includes(evidenceClass) &&
-      generationEntries.some((item) =>
-        (item.attempt_id === null || item.attempt_id === attempt.attempt_id) && recordsMoneyAccounting(item)) &&
-      !generationEntries.some((item) =>
-        (item.attempt_id === null || item.attempt_id === attempt.attempt_id) && recordsSubstance(item)));
-    assert(generationCoverage?.status !== "recorded" || !zeroAccounted("real_provider"),
-      "RESEARCH_PROVIDER_COST_UNACCOUNTED", 422);
-    assert(generationCoverage?.status !== "recorded" || !zeroAccounted("production_serving"),
-      "RESEARCH_SERVING_COST_UNACCOUNTED", 422);
-  }
+  assert(!researchGenerationUnaccounted(record, "real_provider"),
+    "RESEARCH_PROVIDER_COST_UNACCOUNTED", 422);
+  assert(!researchGenerationUnaccounted(record, "production_serving"),
+    "RESEARCH_SERVING_COST_UNACCOUNTED", 422);
 
   // Inherited production cost cannot be declared away as a financial
   // annotation either: the reported cost includes production and reuse

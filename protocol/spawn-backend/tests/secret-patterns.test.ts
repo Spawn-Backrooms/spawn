@@ -61,12 +61,23 @@ describe("SECRET_PATTERNS", () => {
   it("covers shapes the general rule cannot see, in noSecrets too", () => {
     for (const key of [
       "AKID" + body("a", 32), "dapi" + hex("b", 32), "SK" + hex("c", 32), "LTAI" + body("d", 20), "v2x" + hex("e", 64),
+      "eyJrIjoi" + body("grafana", 70),
       "nsec1" + body("f", 58, "qpzry9x8gf2tvdw0s3jn54khce6mua7l"), "suiprivkey1" + body("g", 58, "qpzry9x8gf2tvdw0s3jn54khce6mua7l"),
+      "00" + body("okta", 40),
       "xprv" + body("h", 107, BASE58), hex("i", 32) + "-us12", "rubygems" + hex("j", 48),
       "fmu1-" + body("k", 36), "pit-" + "01234567-89ab-cdef-0123-456789abcdef", "pat-" + "na1-" + "01234567-89ab-cdef-0123-456789abcdef",
       "sk_" + "sbox_" + body("l", 27, "abcdefghijklmnopqrstuvwxyz234567"), "sk_" + "test_" + "01234567-89ab-cdef-0123-456789abcdef",
       "00D" + body("m", 12) + "!" + body("n", 48), "S" + "a1B2c3D4e-" + "f5G6h7I8j9-" + "k0L1m2N3o4",
       "cnvca" + "aB1c".repeat(8), "AQVN" + body("o", 36), "EAACEdEose0cBA" + body("p", 40),
+      "1//0" + body("k", 50),
+      "secret-live-" + hex("l", 8) + "-" + hex("m", 4) + "-4" + hex("n", 3) + "-a" + hex("o", 3) + "-" + hex("p", 12),
+      "sec-c-" + hex("q", 8) + "-" + hex("r", 4) + "-4" + hex("s", 3) + "-a" + hex("t", 3) + "-" + hex("u", 12),
+      "amzn.mws." + hex("mws", 8) + "-" + hex("mwsa", 4) + "-4" + hex("mwsb", 3) + "-a" + hex("mwsc", 3) + "-" + hex("mwsd", 12),
+      "RGAPI-" + hex("ri", 8) + "-" + hex("ri2", 4) + "-4" + hex("ri3", 3) + "-a" + hex("ri4", 3) + "-" + hex("ri5", 12),
+      "token-" + body("rn", 5, "abcdefghijklmnopqrstuvwxyz0123456789") + ":" + body("rn2", 54),
+      "_|WARNING:-DO-NOT-SHARE-THIS.--Sharing-this-will-allow-someone-to-log-in-as-you-and-to-steal-your-ROBUX-and-items.|_" + body("rb", 60),
+      "A3-" + body("op", 32, "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789").replace(/(.{6})(.{6})(.{5})(.{5})(.{5})(.{5})/, "$1-$2-$3-$4-$5-$6"),
+      "PVEAPIToken=root@pam!monitoring=" + hex("px", 8) + "-" + hex("px2", 4) + "-4" + hex("px3", 3) + "-a" + hex("px4", 3) + "-" + hex("px5", 12),
     ]) {
       expect(SECRET_PATTERNS.some((pattern) => pattern.test(`key ${key} end`)), key.slice(0, 8)).toBe(true);
       expect(noSecrets(`key ${key} end`), key.slice(0, 8)).toBe(false);
