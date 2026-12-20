@@ -2,7 +2,7 @@ import { z } from "zod";
 import { hasVisibleLabel } from "./visibleText";
 import { workflowTagKey } from "./contentWorkflowSchemas";
 
-export const RESEARCH_EXPERIMENT_LIMITS = {
+export const RESEARCH_EXPERIMENT_LIMITS = Object.freeze({
   recordBytes: 1_048_576,
   conditions: 32,
   tasks: 2_000,
@@ -10,25 +10,25 @@ export const RESEARCH_EXPERIMENT_LIMITS = {
   attempts: 4_000,
   resources: 8_000,
   endpoints: 24,
-} as const;
+} as const);
 
-export const RESEARCH_CLAIMS = [
+export const RESEARCH_CLAIMS = Object.freeze([
   "transfer", "revision", "durability", "autonomy", "sustainability", "participation",
-] as const;
-export const RESEARCH_CONTROLS = [
+] as const);
+export const RESEARCH_CONTROLS = Object.freeze([
   "returning_room", "shared_repository", "parallel_nonsharing", "no_memory",
   "raw_transcript", "ordinary_retrieval", "v0_learner",
-] as const;
-export const RESEARCH_MATCHING_DIMENSIONS = [
+] as const);
+export const RESEARCH_MATCHING_DIMENSIONS = Object.freeze([
   "model_versions", "tool_versions", "information", "schedule", "total_compute",
   "review_and_selection", "human_help",
-] as const;
-export const RESEARCH_RESOURCE_CATEGORIES = [
+] as const);
+export const RESEARCH_RESOURCE_CATEGORIES = Object.freeze([
   "generation", "coordination", "review", "retrieval", "proof", "storage", "human", "other",
-] as const;
-export const RESEARCH_EVIDENCE_CLASSES = [
+] as const);
+export const RESEARCH_EVIDENCE_CLASSES = Object.freeze([
   "synthetic", "local_chain", "native_execution", "real_provider", "production_serving",
-] as const;
+] as const);
 
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/);
 // trim().min(1) alone accepts text made only of blank-rendering fillers
@@ -534,6 +534,43 @@ const attempt = z.object({
     }
     seenClasses.add(evidenceClass);
   }
+  // One listing per evidence artifact and per native reference: the
+  // evidence_classes and measurements lists above refuse a repeated
+  // entry, but evidence and native_references accepted the same
+  // artifact twice, so one receipt could be counted as two pieces of
+  // evidence for the attempt. Tag the issues with the domain codes so
+  // the record parse boundary keeps those specific refusals.
+  const seenEvidence = new Set<string>();
+  for (const [i, evidence] of attempt.evidence.entries()) {
+    const key = JSON.stringify([evidence.ref, evidence.sha256, evidence.version]);
+    if (seenEvidence.has(key)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["evidence", i],
+        message: "Duplicate evidence artifact in evidence",
+        params: { researchDuplicateCode: "RESEARCH_DUPLICATE_EVIDENCE" },
+      });
+    }
+    seenEvidence.add(key);
+  }
+  const seenNative = new Set<string>();
+  for (const [i, reference] of attempt.native_references.entries()) {
+    const key = JSON.stringify([
+      reference.kind,
+      reference.artifact.ref,
+      reference.artifact.sha256,
+      reference.artifact.version,
+    ]);
+    if (seenNative.has(key)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["native_references", i],
+        message: "Duplicate native reference in native_references",
+        params: { researchDuplicateCode: "RESEARCH_DUPLICATE_NATIVE_REFERENCE" },
+      });
+    }
+    seenNative.add(key);
+  }
   const seen = new Set<string>();
   for (const [i, measurement] of attempt.measurements.entries()) {
     if (seen.has(measurement.endpoint_id)) {
@@ -773,6 +810,46 @@ export const researchExperimentRecord = z.object({
       checkUnique(value.assignments, (item) => item.lineage_id, ["assignments"], "lineage_id", "RESEARCH_DUPLICATE_LINEAGE_UNIT");
     }
     checkUnique(value.attempts, (item) => item.attempt_id, ["attempts"], "attempt_id", "RESEARCH_DUPLICATE_ATTEMPT");
+    // One execution listed twice under two attempt ids is still one
+    // execution: the domain validator refuses a repeated attempt
+    // definition (RESEARCH_DUPLICATE_ATTEMPT), so the schema alone
+    // must not accept a second listing of the same task, status,
+    // evidence and measurements standing as another independent
+    // unit. Execution identity is the task, status, holdout
+    // exposure, evidence classes, evidence digests, native
+    // references and measurements, with artifact identity by
+    // content digest. An attempt that has not started records no
+    // execution yet and is not compared. Tag the issue with the
+    // domain duplicate code so the parse boundary keeps that
+    // specific refusal.
+    const executions = new Set<string>();
+    for (let i = 0; i < value.attempts.length; i++) {
+      const attempt = value.attempts[i]!;
+      const carriesExecution = attempt.started_at !== null &&
+        (attempt.evidence.length > 0 ||
+          attempt.measurements.some((item) => item.observation.status === "observed"));
+      if (!carriesExecution) continue;
+      const execution = JSON.stringify([
+        attempt.task_id, attempt.status, attempt.holdout_exposure,
+        [...attempt.evidence_classes].sort(),
+        attempt.evidence.map((item) => item.sha256).sort(),
+        attempt.native_references.map((item) => [item.kind, item.artifact.sha256])
+          .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)),
+        attempt.measurements.map((item) => item.observation.status === "observed"
+          ? [item.endpoint_id, "observed", item.observation.value, item.observation.evidence.sha256]
+          : [item.endpoint_id, "missing", item.observation.reason.trim()])
+          .sort((a, b) => (String(a[0]) < String(b[0]) ? -1 : String(a[0]) > String(b[0]) ? 1 : 0)),
+      ]);
+      if (executions.has(execution)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["attempts", i, "attempt_id"],
+          message: "Duplicate attempt execution in attempts",
+          params: { researchDuplicateCode: "RESEARCH_DUPLICATE_ATTEMPT" },
+        });
+      }
+      executions.add(execution);
+    }
     const assignedAttempts = new Set<string>();
     for (const [assignmentIndex, assignment] of value.assignments.entries()) {
       for (const [attemptIndex, attemptId] of assignment.attempt_ids.entries()) {
@@ -790,6 +867,42 @@ export const researchExperimentRecord = z.object({
     checkUnique(value.resources.coverage, (item) => item.category, ["resources", "coverage"], "category", "RESEARCH_RESOURCE_COVERAGE");
     checkUnique(value.resources.entries, (item) => item.entry_id, ["resources", "entries"], "entry_id", "RESEARCH_DUPLICATE_RESOURCE_ENTRY");
     checkUnique(value.resources.entries, (item) => item.economic_fact_id, ["resources", "entries"], "economic_fact_id", "RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    // One economic fact listed twice under two minted identities is
+    // still one fact: the domain validator refuses a repeated fact
+    // definition (RESEARCH_DUPLICATE_ECONOMIC_FACT), so the schema
+    // alone must not accept a second receipt for the same cost
+    // summing twice into the reported total. Fact identity is the
+    // attempt binding, category, scope, knowledge artifact digest,
+    // usage rows, money and source digest, with artifact identity
+    // by content digest. Tag the issue with the domain duplicate
+    // code so the parse boundary keeps that specific refusal.
+    const facts = new Set<string>();
+    for (let i = 0; i < value.resources.entries.length; i++) {
+      const entry = value.resources.entries[i]!;
+      const money = entry.money;
+      const fact = JSON.stringify([
+        entry.attempt_id, entry.category, entry.scope,
+        entry.knowledge_artifact?.sha256 ?? null,
+        entry.usage.map((item) => [item.unit, item.amount])
+          .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)),
+        money.kind,
+        money.kind === "external_cost"
+          ? [money.micro_usd, money.basis, money.evidence.sha256]
+          : money.kind === "internal_transfer" || money.kind === "subsidy"
+            ? [money.micro_usd, money.evidence.sha256]
+            : [money.reason.trim()],
+        entry.source.sha256,
+      ]);
+      if (facts.has(fact)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "entries", i, "economic_fact_id"],
+          message: "Duplicate economic fact in resources.entries",
+          params: { researchDuplicateCode: "RESEARCH_DUPLICATE_ECONOMIC_FACT" },
+        });
+      }
+      facts.add(fact);
+    }
     checkUnique(value.analyses, (item) => item.endpoint_id, ["analyses"], "endpoint_id", "RESEARCH_DUPLICATE_ANALYSIS");
     // The record is a ledger against its preregistration roster: the
     // domain validator refuses a record recorded before registration, an
@@ -941,7 +1054,8 @@ export const researchExperimentRecord = z.object({
         });
     }
     // Resource accounting is a ledger too: the domain validator refuses
-    // an entry naming an attempt outside the record, inherited-knowledge
+    // an entry naming an attempt outside the record, usage bound to an
+    // attempt that never started, inherited-knowledge
     // cost not bound to a knowledge artifact (or bound to an attempt), a
     // transfer/subsidy annotation that also carries usage, human effort
     // with no human_ms usage, coverage claiming "recorded" with no
@@ -953,6 +1067,9 @@ export const researchExperimentRecord = z.object({
     // accept any of those either; each issue is tagged with the domain
     // code so the parse boundary keeps the typed refusal.
     const attemptIdSet = new Set(attemptIds);
+    const attemptStatusById = new Map(
+      value.attempts.map((attempt) => [attempt.attempt_id, attempt.status]),
+    );
     for (let i = 0; i < value.resources.entries.length; i++) {
       const entry = value.resources.entries[i]!;
       if (entry.attempt_id !== null && !attemptIdSet.has(entry.attempt_id))
@@ -961,6 +1078,20 @@ export const researchExperimentRecord = z.object({
           path: ["resources", "entries", i, "attempt_id"],
           message: "resource entry attempt_id must reference a record attempt",
           params: { researchCode: "RESEARCH_RESOURCE_ATTEMPT" },
+        });
+      const boundStatus =
+        entry.attempt_id === null
+          ? undefined
+          : attemptStatusById.get(entry.attempt_id);
+      if (
+        (boundStatus === "planned" || boundStatus === "not_started") &&
+        entry.usage.length > 0
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "entries", i, "usage"],
+          message: "An attempt that never started must not carry resource usage",
+          params: { researchCode: "RESEARCH_UNSTARTED_RESOURCE_USAGE" },
         });
       if (
         entry.scope === "inherited_knowledge_production" &&
@@ -1059,8 +1190,10 @@ export const researchExperimentRecord = z.object({
     // not represent every attempt exactly once, an included attempt that
     // is ineligible, belongs to a condition outside the comparison, has
     // no observed measurement for the endpoint, or (confirmatory) ran a
-    // practice task or was exposed to the holdout, and a decisive
-    // finding without a complete comparison or the frozen sample size.
+    // practice task or was exposed to the holdout, a decisive
+    // finding without a complete comparison or the frozen sample size,
+    // or a decisive finding whose own uncertainty interval lies entirely
+    // on the side opposite the claim for the endpoint direction.
     // A record parsed through the schema alone must not accept any of
     // those either; each issue is tagged with the domain code so the
     // parse boundary keeps the typed refusal.
@@ -1184,6 +1317,35 @@ export const researchExperimentRecord = z.object({
               "A decisive confirmatory finding requires the frozen sample size",
             params: { researchCode: "RESEARCH_CONFIRMATORY_SAMPLE_INCOMPLETE" },
           });
+        if (analysis.uncertainty.kind === "interval") {
+          // Mirror the domain validator's decisive-finding contradiction
+          // refusal: a positive finding requires the interval to reach
+          // favorable territory for the endpoint direction, and a
+          // negative finding requires it to reach unfavorable territory.
+          // An interval straddling zero reaches both and stays accepted.
+          const reachesFavorable =
+            endpoint.direction === "higher_is_better"
+              ? analysis.uncertainty.upper > 0
+              : analysis.uncertainty.lower < 0;
+          const reachesUnfavorable =
+            endpoint.direction === "higher_is_better"
+              ? analysis.uncertainty.lower < 0
+              : analysis.uncertainty.upper > 0;
+          if (
+            analysis.finding === "positive"
+              ? !reachesFavorable
+              : !reachesUnfavorable
+          )
+            ctx.addIssue({
+              code: "custom",
+              path: ["analyses", i, "finding"],
+              message:
+                "A decisive finding must not be contradicted by its own uncertainty interval",
+              params: {
+                researchCode: "RESEARCH_DECISIVE_FINDING_CONTRADICTED",
+              },
+            });
+        }
       }
     }
   });

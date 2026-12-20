@@ -341,7 +341,11 @@ export async function readRegularFileBoundedWithIdentity(filePath, maxBytes) {
   const info = await lstat(filePath);
   requireCondition(info.isFile(), 'file_not_regular');
   requireCondition(info.size <= maxBytes, 'capture_too_large');
-  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW || 0);
+  // O_NONBLOCK: the lstat above cannot stop the path being swapped for a
+  // FIFO or device before this open, and a blocking O_RDONLY open of a
+  // FIFO with no writer would hang the CLI instead of reaching the
+  // isFile refusal below. Regular files ignore O_NONBLOCK.
+  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0);
   const handle = await open(filePath, flags);
   try {
     const fdInfo = await handle.stat();
@@ -387,11 +391,23 @@ async function run() {
 function isCliEntry(entryArg) {
   if (typeof import.meta.main === 'boolean' && import.meta.main) return true;
   if (!entryArg || process.execArgv.some(arg => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
-  let entryPath = entryArg;
-  if (entryPath.startsWith('file:')) {
-    try { entryPath = fileURLToPath(entryPath); } catch { return false; }
+  // A suffixed instance (check-catalog.mjs?v=2 or #v2) is a distinct module
+  // from the plain entry instance, so compare the query/hash suffix too:
+  // fileURLToPath alone would drop it and let a preload run the CLI twice.
+  // An empty delimiter ('?' or '#') carries no suffix in either URL, so it
+  // compares equal to the plain entry, matching how Node keys that module.
+  const moduleUrl = new URL(import.meta.url);
+  let entryPath = entryArg, entrySuffix = '';
+  // URL schemes are case-insensitive, so FILE: names the same entry.
+  if (/^file:/i.test(entryArg)) {
+    try {
+      const url = new URL(entryArg);
+      entrySuffix = url.search + url.hash;
+      entryPath = fileURLToPath(url);
+    } catch { return false; }
   }
-  const self = fileURLToPath(import.meta.url), entry = resolve(entryPath);
+  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
+  const self = fileURLToPath(moduleUrl), entry = resolve(entryPath);
   try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
 }
 

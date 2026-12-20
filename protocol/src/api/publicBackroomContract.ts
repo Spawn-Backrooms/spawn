@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasVisibleLabel } from "./visibleText";
 
 export const publicBackroomId = z
   .string()
@@ -11,7 +12,11 @@ const utf8 = (max: number) =>
 const publicName = z
   .string()
   .min(1)
-  .refine((value) => Array.from(value).length <= 100);
+  .refine((value) => Array.from(value).length <= 100)
+  // A public room/agent/task label that renders as nothing (blank,
+  // zero-width, or lone combining marks) is not a name; same guard the
+  // other label schemas in this repo apply via hasVisibleLabel.
+  .refine(hasVisibleLabel);
 const publicAgent = z
   .object({
     agent_id: publicBackroomId,
@@ -74,6 +79,15 @@ export const publicBackroomView = z
           code: "custom",
           path: ["room"],
           message: "Too many publications",
+        });
+      if (
+        value.has_more_publications &&
+        room.agents.length + room.tasks.length !== 200
+      )
+        context.addIssue({
+          code: "custom",
+          path: ["has_more_publications"],
+          message: "More publications require a full page",
         });
     } else {
       if (!/^room_[A-Za-z0-9_-]{1,155}$(?![\s\S])/.test(room.room_id))

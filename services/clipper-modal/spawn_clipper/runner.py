@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import unicodedata
+from decimal import Decimal, InvalidOperation, localcontext
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlparse
@@ -61,6 +62,25 @@ def _read_render(path: Path) -> bytes:
     return body
 
 
+def _probe_ms(raw: object) -> Decimal:
+    """ffprobe's decimal seconds as exact milliseconds.
+
+    Compare the decimal ffprobe reported, not a binary float:
+    float("2.007000") * 1000 is 2007.0000000000002, which put a render
+    exactly on the 250 ms tolerance edge past it (the importer's
+    duration checks already compare the decimal the same way).
+    """
+    if not math.isfinite(float(raw)):
+        raise ValueError(raw)
+    try:
+        seconds = Decimal(str(raw))
+    except InvalidOperation as error:
+        raise ValueError(raw) from error
+    with localcontext() as context:
+        context.prec = max(28, len(seconds.as_tuple().digits) + 4)
+        return seconds * 1000
+
+
 def _assert_render_output(path: Path, expected_ms: int) -> None:
     try:
         probe = subprocess.run(
@@ -72,7 +92,7 @@ def _assert_render_output(path: Path, expected_ms: int) -> None:
         )
         document = json.loads(probe.stdout)
         durations = [
-            float(stream["duration"]) * 1000
+            _probe_ms(stream["duration"])
             for stream in document["streams"]
             if stream.get("codec_type") == "video"
         ]
@@ -85,12 +105,12 @@ def _assert_render_output(path: Path, expected_ms: int) -> None:
         # duration already probed above -- to the same 250 ms
         # tolerance frame/AAC padding gets on the short side.
         reported = [
-            float(stream["duration"]) * 1000
+            _probe_ms(stream["duration"])
             for stream in document["streams"]
         ]
         format_duration = document.get("format", {}).get("duration")
         if format_duration is not None:
-            reported.append(float(format_duration) * 1000)
+            reported.append(_probe_ms(format_duration))
     except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, KeyError, AttributeError) as error:
         raise PolicyError("RENDER_FAILED") from error
     if (
@@ -253,12 +273,25 @@ def _block_url_ingest() -> None:
     yt_dlp.YoutubeDL = blocked
 
 
+def _disable_openshorts_features() -> None:
+    """Force the turned-off OpenShorts features off in the environment.
+
+    Assign, never setdefault: a deployment or secret environment that
+    presets ENABLE_URL_INGEST=1, or BILLING_ENABLED=false (which
+    refuse_publish_environment accepts as disabled, but a truthiness
+    check in the core would read as on), must not re-enable billing or
+    URL ingest on the GPU path. framing.py forces its layout flags to
+    "0" before imports for the same reason.
+    """
+    os.environ["BILLING_ENABLED"] = "0"
+    os.environ["ENABLE_URL_INGEST"] = "0"
+
+
 def _openshorts(source: Path, job: dict):
     """Transcribe with OpenShorts and optionally let its moment picker choose clips."""
     if CORE_ROOT not in sys.path:
         sys.path.insert(0, CORE_ROOT)
-    os.environ.setdefault("BILLING_ENABLED", "0")
-    os.environ.setdefault("ENABLE_URL_INGEST", "0")
+    _disable_openshorts_features()
     import main  # OpenShorts MIT core, pinned in the image.
 
     _block_url_ingest()
@@ -333,6 +366,7 @@ def _refused_transcript_text(text: str) -> bool:
         or 0x7F <= ord(char) <= 0x9F
         or 0x202A <= ord(char) <= 0x202E
         or 0x2066 <= ord(char) <= 0x2069
+        or 0xE0000 <= ord(char) <= 0xE007F
         for char in text
     )
 
@@ -343,12 +377,15 @@ def _refused_language_label(language: str) -> bool:
     caption refused set, the line/paragraph separators split it like a
     newline, the blank fillers and the combining grapheme joiner render
     blank, and every Cf character except ZWNJ/ZWJ (which real scripts
-    need) makes distinct labels render as the same label.
+    need) makes distinct labels render as the same label. Private-use
+    characters (category Co) are the same: no assigned glyph or meaning
+    in an identifier-like label.
     """
     return _refused_transcript_text(language) or any(
         ord(char) < 0x20
         or char in "\u2028\u2029\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0\u034f"
         or (unicodedata.category(char) == "Cf" and char not in "\u200c\u200d")
+        or unicodedata.category(char) == "Co"
         for char in language
     )
 
@@ -358,17 +395,24 @@ def _transcript(raw: object, duration_ms: int) -> dict:
     raw_segments = payload.get("segments")
     segment_list = raw_segments if isinstance(raw_segments, list) else []
     segments = []
+    seen_segments = set()
     # The 512 cap is on retained segments (below), so blank or invalid
     # segments must not consume it: scan up to the same input bound
     # normalize_transcript enforces, then keep the earliest 512 retained.
     for segment in segment_list[:16_384]:
         if not isinstance(segment, dict):
             continue
-        start = _seconds_to_ms(segment.get("start", 0))
-        end = _seconds_to_ms(segment.get("end", 0))
+        if (
+            "start" not in segment
+            or "end" not in segment
+            or not isinstance(segment.get("text"), str)
+        ):
+            continue
+        start = _seconds_to_ms(segment.get("start"))
+        end = _seconds_to_ms(segment.get("end"))
         if start is None or end is None:
             continue
-        text = str(segment.get("text") or "").strip()[:500]
+        text = segment["text"].strip()[:500]
         # Visibility is tested on the 500 characters actually retained:
         # visible text past the cut cannot rescue a blank stored caption.
         if text and has_visible_text(text) and not _refused_transcript_text(text) and 0 <= start < end <= duration_ms:
@@ -376,6 +420,17 @@ def _transcript(raw: object, duration_ms: int) -> dict:
             words = _transcript_words(segment.get("words"), start, end)
             if words:
                 normalized["words"] = words
+            # Match normalize_transcript: an exact repeat of a retained
+            # segment is the same speech reported twice, not a second
+            # voice; it must not consume the retained cap or double the
+            # caption text when overlapping rows merge.
+            key = (start, end, text, tuple(
+                (word["start_ms"], word["end_ms"], word["text"])
+                for word in normalized.get("words", [])
+            ))
+            if key in seen_segments:
+                continue
+            seen_segments.add(key)
             segments.append(normalized)
     # Match normalize_transcript (transcript.py): segment order from the
     # transcriber is not guaranteed chronological, and window/caption
@@ -425,16 +480,37 @@ def _transcript_words(raw: object, start: int, end: int) -> list[dict]:
 
 
 def _frame(source: Path) -> dict | None:
+    """Stored frame size, or None when the probe cannot say.
+
+    The frame is optional metadata: callers already fall back to a centre
+    crop and square pixels without it. A capture backend that raises on
+    open/read/release, or reports a non-finite dimension, must therefore
+    read as "unknown" instead of failing a job whose transcript is done.
+    """
     try:
         import cv2
     except ImportError:
         return None
-    capture = cv2.VideoCapture(str(source))
+    capture = None
     try:
-        width = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
-        height = int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
+        capture = cv2.VideoCapture(str(source))
+        raw_width = capture.get(cv2.CAP_PROP_FRAME_WIDTH)
+        raw_height = capture.get(cv2.CAP_PROP_FRAME_HEIGHT)
+    except Exception:
+        return None
     finally:
-        capture.release()
+        if capture is not None:
+            try:
+                capture.release()
+            except Exception:
+                pass
+    try:
+        width = int(float(raw_width))
+        height = int(float(raw_height))
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(float(raw_width)) or not math.isfinite(float(raw_height)):
+        return None
     if width <= 0 or height <= 0:
         return None
     return {"width": width, "height": height}
@@ -458,7 +534,9 @@ def _sample_aspect_ratio(source: Path) -> float:
             ],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=False, timeout=30,
         )
-    except subprocess.TimeoutExpired:
+    except (OSError, subprocess.TimeoutExpired):
+        # ffprobe missing/unexecutable is the same "does not say" as a
+        # timeout: square pixels, not a failed job.
         return 1.0
     try:
         stream = json.loads(probe.stdout)["streams"][0]
@@ -482,7 +560,7 @@ def _from_shorts(shorts: list, transcript: dict, job: dict, frame: dict | None) 
     if max_clips <= 0:
         return []
     scan_limit = min(MAX_SHORTS_SCAN, max_clips * 8)
-    suggested: set[tuple[int, int]] = set()
+    suggested: list[tuple[int, int]] = []
     for short in shorts[:scan_limit]:
         if len(clips) >= max_clips:
             break
@@ -503,10 +581,21 @@ def _from_shorts(shorts: list, transcript: dict, job: dict, frame: dict | None) 
         # different raw ranges can also clamp to the same clip above
         # (e.g. ends past the 60s cap or the source tail). A repeat is
         # the same suggestion, not a second moment: it would only burn
-        # a max_clips slot and push a distinct clip out of the list.
-        if (start, end) in suggested:
+        # a max_clips slot and push a distinct clip out of the list. The
+        # same holds for a near-repeat shifted by a fraction of a second:
+        # a range overlapping an already suggested clip by at least half
+        # of the longer clip is that moment again, not a distinct one.
+        # Measuring against the longer clip keeps the test symmetric: a
+        # long range that merely contains a short earlier suggestion is
+        # mostly new footage, not a repeat of it. A small overlap at the
+        # edge likewise stays a separate suggestion.
+        if any(
+            (min(end, prev_end) - max(start, prev_start)) * 2
+            >= max(end - start, prev_end - prev_start)
+            for prev_start, prev_end in suggested
+        ):
             continue
-        suggested.add((start, end))
+        suggested.append((start, end))
         # The upstream title/hook are display text, not arbitrary values:
         # a non-string title was stringified ("True", "{'x': 1}") and a
         # whitespace- or blank-rendering-only title blocked the hook
@@ -519,6 +608,7 @@ def _from_shorts(shorts: list, transcript: dict, job: dict, frame: dict | None) 
                 for candidate in (short.get("title"), short.get("hook"))
                 if isinstance(candidate, str)
                 and has_visible_text(candidate.strip()[:120])
+                and not _refused_transcript_text(candidate.strip()[:120])
             ),
             None,
         )
@@ -992,6 +1082,10 @@ def _render(source: Path, clips: list[dict], job: dict, work: str) -> None:
         aspect = 9 / 16 if job["aspect"] == "9:16" else 16 / 9
         main.process_video_to_vertical(str(cut), str(rendered), aspect_ratio=aspect, watermark=False)
         body = _read_render(rendered)
+        # Probe before uploading, as render_chosen does: ffmpeg exits 0
+        # with an empty MP4 when the cut starts past the source end, and
+        # a short render must be refused, not delivered as a success.
+        _assert_render_output(rendered, clip["out_ms"] - clip["in_ms"])
         _put(urls[index], body, "video/mp4")
         clip["rendered_object"] = {"bytes": len(body), "sha256": hashlib.sha256(body).hexdigest()}
 
@@ -1008,6 +1102,9 @@ def render_chosen(job: dict, on_clip=None) -> dict:
     still rendering.
     """
     refuse_publish_environment()
+    # Auto/contain framing imports the OpenShorts core below; the same
+    # turned-off flags _openshorts forces must already be "0" by then.
+    _disable_openshorts_features()
     work = tempfile.mkdtemp(prefix=f"spawn-render-{job['job_id']}-")
     try:
         source = Path(work) / "source"
@@ -1089,10 +1186,6 @@ def _encode_vertical(source: Path, output: Path, clip: dict, width: int, height:
         clip = compiled_render_clip(clip)
     framing = clip.get("framing", "manual")
     crop = clip.get("crop") or {"x": 0.3, "y": 0, "width": 0.4, "height": 1}
-    x = max(0, min(width - 2, int(crop["x"] * width)))
-    y = max(0, min(height - 2, int(crop["y"] * height)))
-    w = max(2, min(width - x, int(crop["width"] * width)))
-    h = max(2, min(height - y, int(crop["height"] * height)))
     captions = Path(output).with_suffix(".ass")
     captions.write_text(_ass(
         clip.get("captions") or [], clip.get("caption_words"),
@@ -1140,11 +1233,25 @@ def _encode_vertical(source: Path, output: Path, clip: dict, width: int, height:
     # picture fills a true 9:16 frame even when the source stores wide pixels.
     # Map the stream _probe_size measured and the first audio stream, as the
     # contain path does, rather than ffmpeg's own picks.
+    # Express the crop as shares of in_w/in_h, not fixed pixels from the
+    # first frame _probe_size measured: a source whose resolution changes
+    # mid-clip (a splice or screen-recording resize the importer copy path
+    # stores as-is) shrank below the fixed rectangle and ffmpeg refused
+    # the whole encode, while the contain path's per-frame expression
+    # rendered it. float() keeps only numbers in the filter string.
+    cx, cy = float(crop["x"]), float(crop["y"])
+    cw, ch = float(crop["width"]), float(crop["height"])
+    crop_filter = (
+        f"crop=w='max(2,min(in_w,trunc(in_w*{cw!r})))'"
+        f":h='max(2,min(in_h,trunc(in_h*{ch!r})))'"
+        f":x='max(0,min(in_w-out_w,trunc(in_w*{cx!r})))'"
+        f":y='max(0,min(in_h-out_h,trunc(in_h*{cy!r})))'"
+    )
     subprocess.run(
         [
             "ffmpeg", "-y", "-ss", f"{start:.3f}", "-to", f"{end:.3f}", "-protocol_whitelist", "file,pipe", "-i", str(source),
             "-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "-1", "-map_chapters", "-1",
-            "-vf", f"crop={w}:{h}:{x}:{y},scale=720:1280,setsar=1,subtitles={captions}",
+            "-vf", f"{crop_filter},scale=720:1280,setsar=1,subtitles={captions}",
             "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
             # Bound the deliverable like the auto/contain encode: without a
             # maxrate a noisy 60-second clip encodes far past the 64 MiB
@@ -1181,7 +1288,12 @@ def _ass(captions: list, caption_words: list | None = None, *, duration_ms: int 
         lines.extend(_karaoke_events(caption_words, style, duration_ms=duration_ms))
         return "\n".join(lines) + "\n"
     sentence_captions = []
-    for caption in captions[:32]:
+    # The 32-row cap is on the rendered track, so count it after the
+    # rows this loop skips (non-dict, blank, unusable timing, or wholly
+    # outside the clip): capping the raw rows first let one skipped row
+    # consume a slot and dropped the 32nd renderable caption, the same
+    # cap-after-filtering rule _captions_between applies after merging.
+    for caption in captions:
         if not isinstance(caption, dict):
             continue
         text = _ass_literal(str(caption.get("text") or "")[:240])
@@ -1196,6 +1308,8 @@ def _ass(captions: list, caption_words: list | None = None, *, duration_ms: int 
         if end <= start:
             continue
         sentence_captions.append((text, start, end))
+        if len(sentence_captions) >= 32:
+            break
     # Adjacent sentence captions can overlap after centisecond
     # rounding/clamping just like karaoke intervals, so resolve
     # non-overlapping captions together. Captions that overlap in ms
@@ -1252,7 +1366,17 @@ def _words_match_captions(captions: list, words: list, duration_ms: int) -> bool
         return False
     # casefold, like read_edit_manifest: a v2 manifest admitted there with
     # "STRASSE" captions over "straße" words must still render its karaoke.
-    normalize = lambda text: " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+    # Typographic punctuation folds too, for the same reason: a caption
+    # edited to "Don’t" or "well–known" is the same text as the ASR words
+    # "Don't" / "well-known", so the straight and curly spellings must
+    # compare equal or the render silently drops to sentence captions.
+    punctuation = str.maketrans({
+        "‘": "'", "’": "'", "‚": "'", "‛": "'", "′": "'",
+        "“": '"', "”": '"', "„": '"', "″": '"',
+        "–": "-", "—": "-", "―": "-",
+    })
+    normalize = lambda text: " ".join(
+        unicodedata.normalize("NFKC", text).casefold().translate(punctuation).split())
     # Captions may be listed out of order (admission allows it and
     # compares them in time order); words are sequential, so read the
     # captions in time order too or the match fails and karaoke is
@@ -1421,14 +1545,14 @@ def _ass_intervals(
     Intervals that are representable on their own -- at least 10 ms, or
     already disjoint from their neighbours after centisecond rounding --
     are anchored at their _ass_interval centiseconds and never moved by
-    neighbouring states, unless another long interval's centiseconds
-    overlap theirs (possible at the clip tail, across a short separator),
-    in which case neither is anchored. The remaining intervals are
-    resolved in the segments between anchored intervals: a consecutive
-    subset that has
-    more states than centiseconds in its local time window
-    [floor(start / 10), ceil(end / 10)) is coalesced by merging its
-    shortest adjacent states (merged entries return None), so a dense
+    neighbouring states, unless another interval's centiseconds overlap
+    theirs (a short state rounding into a long neighbour's first
+    centisecond, or two long intervals clamped at the clip tail across a
+    short separator), in which case neither is anchored. The remaining
+    intervals are resolved in the segments between anchored intervals: a
+    consecutive subset that has more states than centiseconds in its
+    local time window [floor(start / 10), ceil(end / 10)) is coalesced
+    by merging its shortest adjacent states (merged entries return None), so a dense
     cluster cannot repack its way into a following anchored cue. Each
     segment is then clamped/shifted apart within its bounds (forward
     pass, then backward from the segment end), so 987-996 ms and
@@ -1446,21 +1570,26 @@ def _ass_intervals(
             desired[index][1] <= desired[other][0] or desired[other][1] <= desired[index][0]
             for other in neighbours
         )
-        # Two long intervals can still overlap after rounding when both
-        # are clamped at the clip end, even when a short interval
-        # separates them in ms (1985-2005 and 2008-2018 ms in a 2018 ms
-        # clip both reach 2.01 s); neither is anchored then, so the
-        # segment resolver shrinks/shifts them apart instead. Check
-        # every other long interval, not only the immediate neighbours,
-        # so retained anchors are pairwise disjoint.
-        long_overlap = any(
-            intervals_ms[other][1] - intervals_ms[other][0] >= 10
-            and desired[index][0] < desired[other][1]
+        # A long interval can still overlap another interval after
+        # rounding: a short state just before it can round into its
+        # first centisecond (511-513 ms and 514-600 ms both start at
+        # 0.51 s), and two long intervals clamped at the clip end can
+        # overlap even when a short interval separates them in ms
+        # (1985-2005 and 2008-2018 ms in a 2018 ms clip both reach
+        # 2.01 s). Anchoring the long interval then left the short
+        # state no centisecond of its own -- coalesced away on the
+        # karaoke path, emitted overlapping on the sentence path -- so
+        # neither is anchored and the segment resolver shifts them
+        # apart instead. Check every other interval, not only the
+        # immediate neighbours, so retained anchors are pairwise
+        # disjoint.
+        desired_overlap = any(
+            desired[index][0] < desired[other][1]
             and desired[other][0] < desired[index][1]
             for other in range(len(intervals_ms))
             if other != index
         )
-        anchored.append(disjoint or (end - start >= 10 and not long_overlap))
+        anchored.append(disjoint or (end - start >= 10 and not desired_overlap))
     resolved: list[tuple[int, int] | None] = [
         desired[index] if anchored[index] else None for index in range(len(intervals_ms))
     ]

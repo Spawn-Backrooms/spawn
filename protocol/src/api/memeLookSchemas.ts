@@ -51,7 +51,12 @@ const visibleText = (max: number) =>
 // it is catalogue-hash input, not a display label.
 const LONE_SURROGATE =
   /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u;
-const FORBIDDEN_LABEL_CHARS = /(?![\u200C\u200D])[\p{Cf}\p{Cc}\u2028\u2029]/u;
+// Private-use and noncharacter code points have no assigned glyph, so an
+// embedded one can make two stored names render as one ("Deep\uE003fried"
+// vs "Deepfried") while the name key keeps them distinct; refuse them in
+// labels like the format/control characters above.
+const FORBIDDEN_LABEL_CHARS =
+  /(?![\u200C\u200D])[\p{Cf}\p{Cc}\p{Co}\p{Noncharacter_Code_Point}\u2028\u2029]/u;
 const labelText = (max: number) =>
   visibleText(max).refine(
     (v) => !LONE_SURROGATE.test(v) && !FORBIDDEN_LABEL_CHARS.test(v),
@@ -237,7 +242,7 @@ const cleanLegacyLabel = (value: unknown): unknown => {
       /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/gu,
       "",
     )
-    .replace(/(?![\u200C\u200D])[\p{Cf}\p{Cc}]/gu, "")
+    .replace(/(?![\u200C\u200D])[\p{Cf}\p{Cc}\p{Co}\p{Noncharacter_Code_Point}]/gu, "")
     .replace(/ {2,}/gu, " ")
     .trim();
 };

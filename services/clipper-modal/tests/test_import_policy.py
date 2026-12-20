@@ -3,6 +3,7 @@ import unittest
 
 from spawn_clipper.policy import (
     MAX_DURATION_MS,
+    MAX_IMPORT_DOWNLOAD_BYTES,
     MAX_SOURCE_BYTES,
     PolicyError,
     assert_direct_source_url,
@@ -126,6 +127,12 @@ class ImportPolicyTest(unittest.TestCase):
             ["192.88.99.1"],
             ["93.184.216.34", "192.88.99.255"],
             ["::ffff:192.88.99.1"],
+            # ORCHIDv2 2001:20::/28 (RFC 7343): non-routable identifier
+            # space that ipaddress reports as global and neither private
+            # nor reserved, like 3fff::/20 above, so only an explicit
+            # check refuses it.
+            ["2001:20::1"],
+            ["93.184.216.34", "2001:2f:ffff::1"],
             # ISATAP interface identifier (0000:5efe:a.b.c.d, RFC 5214)
             # embeds an IPv4 address under any unicast prefix: ipaddress
             # reports the whole address as global, so only judging the
@@ -142,6 +149,8 @@ class ImportPolicyTest(unittest.TestCase):
         assert_public_addresses(["3fff:1000::1"])
         # Just outside the /24 the addresses are ordinary public space.
         assert_public_addresses(["192.88.98.1", "192.88.100.1"])
+        # Just outside the /28 the addresses are ordinary public space.
+        assert_public_addresses(["2001:30::1"])
         # An ISATAP identifier embedding a public IPv4 address stays
         # accepted, like the IPv4-mapped form of a public address.
         assert_public_addresses(["2001:4860::5efe:808:808"])
@@ -225,6 +234,127 @@ class ImportPolicyTest(unittest.TestCase):
                     self.assertEqual(caught.exception.code, expected_code)
                     self.assertEqual(processed, [])
 
+
+    def test_fetch_platform_caps_cumulative_downloaded_bytes(self):
+        # The 1 GiB cap is on everything downloaded into scratch, but
+        # yt-dlp's max_filesize is per file (a bv+ba pair can each stay
+        # under it) and its HTTP downloader only compares it with the
+        # Content-Length header, so a chunked or understated length is
+        # never counted. The fetch must count actual progress bytes
+        # across every format file and abort past the cap.
+        import sys
+        import tempfile
+        import types
+        from pathlib import Path
+        from unittest import mock
+
+        from spawn_clipper import importer
+
+        cap = MAX_IMPORT_DOWNLOAD_BYTES
+        info = {
+            "duration": 60,
+            "requested_formats": [
+                {"url": "https://cdn.example.com/video.mp4"},
+                {"url": "https://cdn.example.com/audio.m4a"},
+            ],
+        }
+
+        def run(events):
+            class _FakeYDL:
+                def __init__(self, opts):
+                    self.opts = opts
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *_exc):
+                    return False
+
+                def extract_info(self, _url, download=False):
+                    return info
+
+                def process_info(self, _info):
+                    hooks = self.opts.get("progress_hooks") or []
+                    for event in events:
+                        for hook in hooks:
+                            hook(event)
+                    (root / "download.mp4").write_bytes(b"x" * 16)
+
+            fake_yt_dlp = types.ModuleType("yt_dlp")
+            fake_yt_dlp.YoutubeDL = _FakeYDL
+            fake_yt_dlp.utils = types.SimpleNamespace(DownloadError=RuntimeError)
+            with tempfile.TemporaryDirectory() as tmpdir:
+                root = Path(tmpdir)
+                with (
+                    mock.patch.dict(sys.modules, {"yt_dlp": fake_yt_dlp}),
+                    mock.patch.object(importer, "resolve_public", return_value=["93.184.216.34"]),
+                ):
+                    return importer._fetch_platform(
+                        "https://www.youtube.com/watch?v=abc", ("youtube",), root, MAX_DURATION_MS
+                    ).name
+
+        def event(name, count, status="downloading"):
+            return {"status": status, "filename": f"/scratch/{name}", "downloaded_bytes": count}
+
+        # Two format files, each under the cap, together over it.
+        with self.assertRaises(PolicyError) as caught:
+            run([event("download.f137.mp4", cap - 10), event("download.f140.m4a", 11)])
+        self.assertEqual(caught.exception.code, "IMPORT_TOO_LARGE")
+        # One file whose actual bytes pass the cap (no honest length).
+        with self.assertRaises(PolicyError) as caught:
+            run([event("download.mp4", cap + 1)])
+        self.assertEqual(caught.exception.code, "IMPORT_TOO_LARGE")
+        # Control: repeated progress for one file is its running total,
+        # not a new download each time, and exactly the cap still passes.
+        self.assertEqual(
+            run([
+                event("download.f137.mp4", cap - 10),
+                event("download.f137.mp4", cap - 5),
+                event("download.f140.m4a", 5, status="finished"),
+            ]),
+            "download.mp4",
+        )
+        # A second download under the same filename (same extension for
+        # both formats, or a restarted file) is new bytes on top of the
+        # finished one, not a replacement of its running total.
+        with self.assertRaises(PolicyError) as caught:
+            run([
+                event("download.webm", cap - 10, status="finished"),
+                event("download.webm", 11),
+            ])
+        self.assertEqual(caught.exception.code, "IMPORT_TOO_LARGE")
+        # A same-name restart whose count drops back is likewise a new
+        # download after the abandoned one, so both count.
+        with self.assertRaises(PolicyError) as caught:
+            run([
+                event("download.webm", cap - 10),
+                event("download.webm", 5),
+                event("download.webm", 11),
+            ])
+        self.assertEqual(caught.exception.code, "IMPORT_TOO_LARGE")
+        # A fragmented download reports one cumulative count across its
+        # fragments, so one fragment restarting drops that count by
+        # only the fragment's partial bytes. Only the dropped bytes
+        # were abandoned; banking the whole previous total would abort
+        # a download far under the cap.
+        mib = 1024 * 1024
+        self.assertEqual(
+            run([
+                event("download.mp4", 600 * mib),
+                event("download.mp4", 596 * mib),
+                event("download.mp4", 610 * mib),
+            ]),
+            "download.mp4",
+        )
+        # But the abandoned fragment bytes still count: a count that
+        # climbs back to within the drop of the cap is over it.
+        with self.assertRaises(PolicyError) as caught:
+            run([
+                event("download.mp4", cap - 10),
+                event("download.mp4", cap - 14),
+                event("download.mp4", cap - 3),
+            ])
+        self.assertEqual(caught.exception.code, "IMPORT_TOO_LARGE")
 
     def test_fit_maps_chosen_non_attached_pic_video_stream_index(self):
         import tempfile

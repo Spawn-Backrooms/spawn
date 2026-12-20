@@ -9,7 +9,12 @@ import {
   type ProviderStreams,
   type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
-import { canonicalJson, requireCondition, sha256 } from './contracts.ts';
+import {
+  canonicalJson,
+  interruptible,
+  requireCondition,
+  sha256,
+} from './contracts.ts';
 import { nativeExecutionContext } from './execution-context.ts';
 import {
   NATIVE_RESEARCH_EMPTY_ROSTER,
@@ -119,13 +124,24 @@ export function privateAgentProvider(
         Date.now() < binding.deadline_ms,
         'PRIVATE_ROOM_RUNTIME_DEADLINE_EXCEEDED',
       );
+      // Bound the wait itself, as the native and research providers do:
+      // checking the deadline/abort only before and after execute leaves
+      // a hung authority holding the turn open past both.
       const result = v.parse(
         privateAgentReceiptSchema,
-        await native.execute({
-          selector: binding.selector,
-          binding_ref: binding.binding_ref,
-          binding_hash: binding.binding_hash,
-        }),
+        await interruptible(
+          native.execute({
+            selector: binding.selector,
+            binding_ref: binding.binding_ref,
+            binding_hash: binding.binding_hash,
+          }),
+          binding.deadline_ms,
+          options?.signal,
+          {
+            aborted: 'PRIVATE_ROOM_RUNTIME_ABORTED',
+            deadlineExceeded: 'PRIVATE_ROOM_RUNTIME_DEADLINE_EXCEEDED',
+          },
+        ),
       );
       requireCondition(
         result.binding_hash === binding.binding_hash &&

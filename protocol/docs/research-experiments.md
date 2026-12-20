@@ -47,17 +47,19 @@ When sharing causes interference, assign and analyze independent lineages or coh
 
 ## Retain every attempt
 
-The frozen manifest binds assignment identity, lineage, condition and planned task allocation. The final ledger must contain exactly those attempts. A completed, failed or abandoned attempt has timestamps and evidence. A planned, unstarted or unknown outcome has explicit missing measurements, never a default success or zero score.
+The frozen manifest binds assignment identity, lineage, condition and planned task allocation. The final ledger must contain exactly those attempts. A completed, failed or abandoned attempt has timestamps and evidence. A planned, unstarted or unknown outcome has explicit missing measurements, never a default success or zero score. Each attempt records one execution: listing the same execution twice under two attempt ids — the same task, status, evidence and measurements, whatever references label them — is refused as a duplicate attempt, so one execution cannot stand as two independent units or as both sides of a comparison. An attempt that has not started records no execution yet and may repeat a planned task, and a genuine rerun carries its own evidence.
 
 Every analysis partitions the full ledger into included and explicitly excluded attempts. Included measurements must be observed and belong to eligible assignments. Confirmatory included tasks must be frozen held-out tasks with unexposed status. A repaired or exposed holdout cannot remain confirmatory evidence under that plan.
 
 Zero eligible cohorts are valid data. Their finding is `not_evaluated`, with no estimate or invented uncertainty interval. A negative result remains negative. A research record cannot activate a capability merely because its analysis is complete.
 
+A decisive finding must not be contradicted by its own uncertainty interval. Read through the endpoint direction, a positive finding requires the interval to reach favorable territory and a negative finding requires it to reach unfavorable territory; an interval lying entirely on the opposite side of zero, including a zero-width interval at zero, refuses the record. An interval straddling zero reaches both sides and stays accepted, because whether it is decisive is the prespecified decision rule's call, and the validator still does not recompute the estimate or the interval from measurements.
+
 ## Account for the complete cost
 
 Declare `recorded`, `unknown` or `not_applicable` for generation, coordination, review, retrieval, proof, storage, human effort and other resources. Record resources for failed, abandoned and unknown attempts as well as successful ones. Unknown provider dispatch or unresolved accounting remains unknown.
 
-Each entry has a stable `economic_fact_id` and a source reference. Use the authoritative upstream fact identity; do not mint a new identity for a retry, a second receipt for the same cost, or a native mirror of a provider bill. The validator rejects duplicate fact IDs within a record. Cross-record reconciliation still belongs to the native evidence/accounting owner.
+Each entry has a stable `economic_fact_id` and a source reference. Use the authoritative upstream fact identity; do not mint a new identity for a retry, a second receipt for the same cost, or a native mirror of a provider bill. The validator rejects duplicate fact IDs within a record, and a repeated fact definition under two minted identities: entries recording the same attempt binding, category, scope, usage, money and source receipt are one fact listed twice, however their entry and fact IDs differ. Cross-record reconciliation still belongs to the native evidence/accounting owner.
 
 Include the full inherited knowledge-production cost once per economic fact, bound to the knowledge artifact. The reported cost includes production and reuse; it does not treat a mature procedure as free. Shared entries use a null `attempt_id`. Human effort is recorded in `human_ms` even when no cash valuation is available.
 

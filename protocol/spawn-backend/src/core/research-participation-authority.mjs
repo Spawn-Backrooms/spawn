@@ -25,7 +25,7 @@ const bindingValid = b => b && id(b.owner_id) && id(b.project_id) && id(b.room_i
  * OAuth principal or a wire alias alone never grants room access. */
 export function authenticateResearchParticipant(subject, expected, action, ports, now) {
   try {
-    if (!bindingValid(expected) || !Number.isSafeInteger(now) || now < 0 || typeof action !== 'string' || !Object.hasOwn(actionScopes, action)) return false;
+    if (!bindingValid(expected) || !Number.isSafeInteger(now) || now <= 0 || typeof action !== 'string' || !Object.hasOwn(actionScopes, action)) return false;
     const caller = ports.resolveCaller(subject);
     if (!caller || !samePrincipal(caller.principal,expected) || caller.room_id !== expected.room_id ||
       caller.agent_id !== expected.agent_id || !yes(ports.ownsRoom(caller.principal,expected.room_id))) return false;
@@ -88,7 +88,7 @@ export function createResearchParticipationAuthority(wire, hash, ports, now = Da
     try {
       if (!senderActions.has(action) && !serviceActions.has(action) && action !== 'read') return false;
       const e=(historic.has(action)||action==='read'?wire.parseRetainedEnvelope:wire.parseEnvelope)(packet.envelope), time=now();
-      if (!Number.isSafeInteger(time) || time < 0 || !digest(packet.delivery_id) ||
+      if (!Number.isSafeInteger(time) || time <= 0 || !digest(packet.delivery_id) ||
         hash(wire.canonicalJson(e)) !== packet.envelope_sha256 || hash(wire.canonicalJson(e.payload)) !== e.payload_sha256) return false;
       const g=ports.readGrant(e.grant.ref,e.grant.epoch);
       if (!g || g.ref !== e.grant.ref || g.epoch !== e.grant.epoch || !bindingValid(g.sender) || !bindingValid(g.recipient) ||

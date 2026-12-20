@@ -25,10 +25,13 @@ export async function existingAdmission(read: () => Promise<unknown>, missingCod
 }
 
 const identifier = v.pipe(v.string(), v.regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/));
+const researchConversation = v.pipe(v.string(), v.regex(
+  /^spawn-research-v2~[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}~[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}~[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/,
+));
 const lookupSchema = v.strictObject({
   binding_ref: identifier,
   binding_hash: v.pipe(v.string(), v.regex(/^sha256:[a-f0-9]{64}$/)),
-  conversation_id: identifier,
+  conversation_id: v.union([identifier, researchConversation]),
   delivery_key: identifier,
 });
 
@@ -56,6 +59,9 @@ export async function recoverFlueAdmission(
   requireCondition(row.kind === 'dispatch', 'NATIVE_ADMISSION_RECOVERY_MISMATCH');
   // Flue has not issued a receipt before the original conversation is materialized.
   if (row.canonical_ready_at === null) return null;
+  requireCondition(Number.isSafeInteger(row.accepted_at) && row.accepted_at >= 0 &&
+    Number.isSafeInteger(row.canonical_ready_at) && row.canonical_ready_at >= row.accepted_at,
+    'NATIVE_ADMISSION_RECOVERY_MISMATCH');
   const input = JSON.parse(row.payload);
   requireCondition(input?.kind === 'dispatch' && input.submissionId === submissionId &&
     input.agent === agent && input.id === intent.conversation_id &&

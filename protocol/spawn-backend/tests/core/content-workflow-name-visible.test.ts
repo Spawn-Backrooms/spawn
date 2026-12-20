@@ -15,7 +15,7 @@ describe("contentWorkflowSaveCommand name visibility", () => {
     expect(contentWorkflowSaveCommand.safeParse(baseSave).success).toBe(true);
   });
   it("rejects a name or tag of only control or format characters", () => {
-    for (const blank of ["\u0007", "\uFFF9", "\u{13430}"]) {
+    for (const blank of ["\u0007", "\uFFF9", "\u{13430}", "\uE000", "\uFDD0", "\uFFFE", "\uFFFC", "\u0301"]) {
       expect(contentWorkflowSaveCommand.safeParse({ ...baseSave, name: blank }).success).toBe(false);
       expect(contentWorkflowSaveCommand.safeParse({ ...baseSave, tags: [blank] }).success).toBe(false);
     }

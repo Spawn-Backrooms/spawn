@@ -14,13 +14,14 @@ const now = fixture().now;
 const payer = plan.request.body.payer;
 const response = {
   cluster: 'mainnet-beta',
+  chainId: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
   agreement: '6uhj2rB3axeVpHrF4vye1o8nrPkCHHUKNL8HazqDVWvf',
   asset: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
   amountRaw: '25000000',
   termsHash: plan.expectedSolanaTermsHash,
   quoteExpiresAt: now / 1000 + 600,
   expiresAt: now / 1000 + plan.request.body.expiryHours * 3600,
-  steps: [{ name: 'createAgreement', transaction: { feePayer: payer, from: payer } }],
+  steps: [{ name: 'createAgreement', transaction: { chainId: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp', feePayer: payer, from: payer } }],
 };
 
 test('reports matching quote metadata and discards transactions', () => {
@@ -91,6 +92,18 @@ test('rejects a quote whose agreement expiry does not match the requested expiry
   assert.equal(summary.agreementExpiresAt, response.expiresAt + 60);
 });
 
+test('rejects a quote that stays valid after the agreement it quotes expires', () => {
+  for (const quoteExpiresAt of [response.expiresAt + 1, now / 1000 + 365 * 24 * 3600]) {
+    assert.throws(
+      () => summarizeFixtureQuote(plan, { ...response, quoteExpiresAt }, now),
+      /quote expiry extends past the agreement expiry/,
+      `accepted quoteExpiresAt=${quoteExpiresAt}`,
+    );
+  }
+  const summary = summarizeFixtureQuote(plan, { ...response, quoteExpiresAt: response.expiresAt }, now);
+  assert.equal(summary.quoteExpiresAt, response.expiresAt);
+});
+
 test('readQuoteJson refuses duplicate object keys in a quote response', async () => {
   // JSON.parse keeps only the last duplicate, so a quote naming amountRaw
   // twice would be summarized as the second amount while a reader that
@@ -119,5 +132,22 @@ test('probe CLI rejects arguments before fetching', (t) => {
     assert.notEqual(result.status, 0, args.join(' '));
     assert.ok(result.stderr.includes('Usage: node examples/bull-commission/probe.mjs'), args.join(' ') + ': ' + result.stderr);
     assert.ok(!result.stderr.includes('FETCH_ATTEMPTED'), args.join(' ') + ' fetched despite bad arguments');
+  }
+});
+
+test('rejects a quote or step bound to another chain', () => {
+  for (const chainId of [8453, 'solana:devnet', undefined]) {
+    assert.throws(
+      () => summarizeFixtureQuote(plan, { ...response, chainId }, now),
+      /chain/,
+    );
+    const steps = [{
+      name: 'createAgreement',
+      transaction: { chainId, feePayer: payer, from: payer },
+    }];
+    assert.throws(
+      () => summarizeFixtureQuote(plan, { ...response, steps }, now),
+      /chain/,
+    );
   }
 });

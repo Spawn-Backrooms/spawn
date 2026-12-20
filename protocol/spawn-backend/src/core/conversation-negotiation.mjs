@@ -87,10 +87,15 @@ function visibleText(x, singleLine = false) {
 // blank-width fillers, whitespace runs, or fullwidth ASCII lookalikes,
 // while the stored criteria stay verbatim. Same fold the hosted
 // conversation store applies to its drafts; case stays distinct and
-// there is no compatibility folding beyond fullwidth ASCII.
+// there is no compatibility folding beyond fullwidth ASCII. Canonical
+// equivalence is not compatibility folding, though: "Café" precomposed
+// and "Cafe" plus a combining acute are the same text (likewise a
+// Hangul syllable and its jamo sequence, or the ohm sign and Greek
+// capital omega), so the fold NFC-normalizes before comparing.
 function foldCriterion(criterion) {
   return criterion
     .replace(/[\uFF01-\uFF5E]/gu, char => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
+    .normalize('NFC')
     .replace(/[\u2800\u115f\u1160\u3164\uffa0\u200b]/gu, ' ')
     .replace(/[\u034f\u200c\u200d\ufe0e\ufe0f]/gu, '')
     .replace(/[\p{White_Space}\p{Cc}]+/gu, ' ')
@@ -512,6 +517,15 @@ export class ConversationNegotiation {
     const {t} = this.participant(row.conversation_id, who);
     const q = parseRow(row.body);
     check(plain(q) && q.request_id === requestId && q.conversation_id === t.id && ['requested', 'submitted', 'accepted'].includes(q.state) && principal(q.requester) && principal(q.responder), 'CONVERSATION_CORRUPT');
+    const partyKeys = t.parties.map(p => principalKey(p));
+    let scopeOk = true;
+    try {
+      scopeOk = canonicalJson(parseScope(q.scope)) === canonicalJson(q.scope);
+      visibleText(q.scope.title, true); visibleText(q.scope.deliverable);
+      q.scope.acceptance_criteria.forEach(c => visibleText(c));
+      if (q.state !== 'requested') { text(q.result, 4000); visibleText(q.result); }
+    } catch { scopeOk = false; }
+    check(partyKeys.includes(principalKey(q.requester)) && partyKeys.includes(principalKey(q.responder)) && principalKey(q.requester) !== principalKey(q.responder) && isDigest(q.agreed_transcript) && scopeOk && q.scope_sha256 === hash([NEGOTIATION_VERSION, 'scope', q.scope]) && (q.state === 'requested' ? q.result === null && q.result_sha256 === null : q.result_sha256 === hash([NEGOTIATION_VERSION, 'result', q.request_id, q.result])), 'CONVERSATION_CORRUPT');
     this.recheck(action, subject, who, t.id);
     return {t, q};
   }

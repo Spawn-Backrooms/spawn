@@ -7,7 +7,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm, symlink } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, win32 } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -107,6 +107,25 @@ test("isOutsideTemplate honors both POSIX and Windows path separators", () => {
   assert.equal(isOutsideTemplate("C:\\S\\repo\\spawn", "C:\\\u017f\\repo\\spawn\\pkg", win32), false);
   // A genuinely different sibling still counts as outside.
   assert.equal(isOutsideTemplate("/repo/spawn", "/REPO/spawn2/pkg", posix), true);
+  // Win32 strips trailing dots/spaces from each path component, so a
+  // trailing-dot/space spelling of the template (or an ancestor) is the
+  // same directory there and must not read as outside the template.
+  assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo\\spawn \\pkg", win32), false);
+  assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo\\spawn.\\pkg", win32), false);
+  assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo \\spawn\\pkg", win32), false);
+  assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo\\spawn.", win32), false);
+  // A dot-only component with a trailing space is still "." / ".." on
+  // Win32, so it must not unfold the relation back to outside.
+  assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo\\spawn\\. \\pkg", win32), false);
+  assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo\\other\\.. \\spawn\\pkg", win32), false);
+  // Longer dot runs and spaces-only components name nothing Win32 can
+  // create; refuse them outright rather than guess a folding.
+  assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo\\spawn\\...\\pkg", win32), false);
+  assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo\\spawn2\\   \\pkg", win32), false);
+  // A trailing space on a genuinely different sibling is still outside on
+  // Windows, and on POSIX a trailing space names a different directory.
+  assert.equal(isOutsideTemplate("C:\\repo\\spawn", "C:\\repo\\spawn2 \\pkg", win32), true);
+  assert.equal(isOutsideTemplate("/repo/spawn", "/repo/spawn /pkg", posix), true);
 });
 
 test("rejects an output inside the template spelled with different casing", async () => {
@@ -223,6 +242,38 @@ test("CLI runs once when a suffixed instance is preloaded alongside the plain en
       format: "codex-compatibility",
       installed: false,
     });
+    const mapping = JSON.parse(await readFile(join(out, ".app.json"), "utf8"));
+    assert.deepEqual(mapping, { apps: { spawn: { id: BARE } } });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a failed packaging removes its partial output so the same directory can be retried", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "spawn-prepare-partial-"));
+  try {
+    // Copy the installer with its template so a packaging failure can be
+    // injected deterministically (an unparseable template manifest, the
+    // same post-mkdir failure point a full disk or failed write hits)
+    // without touching the checked-in template.
+    const installerDir = join(dir, "openai");
+    await cp(HERE, installerDir, { recursive: true });
+    const manifestPath = join(installerDir, "spawn/.codex-plugin/plugin.json");
+    const validManifest = await readFile(manifestPath, "utf8");
+    await writeFile(manifestPath, "{ not json");
+    const { prepareRegistered: prepareCopied } = await import(
+      pathToFileURL(join(installerDir, "prepare-registered.mjs")).href
+    );
+
+    const out = join(dir, "pkg");
+    await assert.rejects(prepareCopied(BARE, out), SyntaxError);
+    // The output directory was created by this call, so a failure must not
+    // leave a partial package behind: it would make every retry into the
+    // same NEW_OUTPUT_DIRECTORY fail with EEXIST until removed by hand.
+    await assert.rejects(stat(out), { code: "ENOENT" });
+
+    await writeFile(manifestPath, validManifest);
+    await prepareCopied(BARE, out);
     const mapping = JSON.parse(await readFile(join(out, ".app.json"), "utf8"));
     assert.deepEqual(mapping, { apps: { spawn: { id: BARE } } });
   } finally {

@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest';
+import bs58 from 'bs58';
 import {PublicKey} from '@solana/web3.js';
 import {createEconomyLedger,createEconomyPolicy,economyTreasuryReport,reconcileEconomyFee} from '../src/economy-policy.js';
 import type {EconomyBinding,EconomyLedger,FinalizedFeeReceipt} from '../src/economy/types.js';
@@ -33,7 +34,7 @@ const fullPolicy=createEconomyPolicy({
 function fee(overrides:Partial<FinalizedFeeReceipt>={}):FinalizedFeeReceipt{
  return {
   receipt_id:'r1',economy_id:binding.economy_id,network:binding.network,genesis_hash:binding.genesis_hash,
-  mint_address:binding.mint_address,transaction_signature:'sig-r1',slot:50,event_index:0,status:'finalized',
+  mint_address:binding.mint_address,transaction_signature:bs58.encode(new Uint8Array(64).fill(31)),slot:50,event_index:0,status:'finalized',
   source:'pump_shared_creator_distribution',fee_basis:'creator_fees_received',
   eligible_received_lamports:'100',platform_received_lamports:'20',source_distributed_lamports:'100',
   source_dust_lamports:'0',policy_version:1,
@@ -59,13 +60,26 @@ describe('economy ledger platform credit producibility',()=>{
  it('refuses a stored receipt claiming a platform credit under its own recipient-less policy version',()=>{
   const ledger={binding,policy:recipientlessPolicy,receipts:[fee()]} as unknown as EconomyLedger;
   expect(()=>economyTreasuryReport(ledger,[])).toThrow('INVALID_ECONOMY_LEDGER');
-  expect(()=>reconcileEconomyFee(ledger,fee({receipt_id:'r2',transaction_signature:'sig-r2',event_index:1,platform_received_lamports:'0'}))).toThrow('INVALID_ECONOMY_LEDGER');
+  expect(()=>reconcileEconomyFee(ledger,fee({receipt_id:'r2',transaction_signature:bs58.encode(new Uint8Array(64).fill(32)),event_index:1,platform_received_lamports:'0'}))).toThrow('INVALID_ECONOMY_LEDGER');
  });
  it('does not judge a stored receipt against a later recipient-less policy version',()=>{
   const ledger=reconcileEconomyFee(createEconomyLedger(binding,fullPolicy),fee());
   const rotated={...JSON.parse(JSON.stringify(ledger)),policy:{...recipientlessPolicy,version:2}} as EconomyLedger;
   expect(economyTreasuryReport(rotated,[])).toMatchObject({receipt_count:1,platform_received_lamports:'20'});
   expect(reconcileEconomyFee(rotated,fee()).receipts).toHaveLength(1);
-  expect(()=>reconcileEconomyFee(rotated,fee({receipt_id:'r2',transaction_signature:'sig-r2',event_index:1,policy_version:2}))).toThrow('INCONSISTENT_FEE_AMOUNTS');
+  expect(()=>reconcileEconomyFee(rotated,fee({receipt_id:'r2',transaction_signature:bs58.encode(new Uint8Array(64).fill(32)),event_index:1,policy_version:2}))).toThrow('INCONSISTENT_FEE_AMOUNTS');
+ });
+
+ it.each(['',false,0])('still reads a stored ledger whose pre-#101 policy stored a falsy platform_recipient %j', (value)=>{
+  // Ledgers written before #101 stored ''/false/0 for "no recipient" and
+  // their writer admitted the platform credit below; re-judging that
+  // receipt against the recipient-less rule would make the ledger
+  // unreadable. A new receipt claiming a platform credit is still refused.
+  const ledger={binding,policy:{...recipientlessPolicy,platform_recipient:value},receipts:[fee()]} as unknown as EconomyLedger;
+  expect(economyTreasuryReport(ledger,[])).toMatchObject({receipt_count:1,platform_received_lamports:'20'});
+  expect(()=>reconcileEconomyFee(ledger,fee({receipt_id:'r2',transaction_signature:bs58.encode(new Uint8Array(64).fill(32)),event_index:1}))).toThrow('INCONSISTENT_FEE_AMOUNTS');
+  const extended=reconcileEconomyFee(ledger,fee({receipt_id:'r2',transaction_signature:bs58.encode(new Uint8Array(64).fill(32)),event_index:1,platform_received_lamports:'0'}));
+  expect(extended.receipts).toHaveLength(2);
+  expect(extended.policy.platform_recipient).toBe(value);
  });
 });

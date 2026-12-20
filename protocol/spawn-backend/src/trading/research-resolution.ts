@@ -30,6 +30,7 @@ export function resolveResearchRecords(dataset: ResearchDataset, records: readon
       "RESEARCH_DATASET_UNAVAILABLE", 409);
     const part = dataset.partitions.find(p => p.partition === records[0]?.partition);
     assert(part && hash(part.record_hashes) === hash(records.map(r => r.record_hash)), "RESEARCH_MANIFEST_MISMATCH", 422);
+    const sourceEvents = new Set(dataset.source_event_ids);
     const lineage = new Map<string, TrustedResearchRecord>();
     for (const record of records) {
       parse(trustedResearchRecordSchema, record);
@@ -37,6 +38,8 @@ export function resolveResearchRecords(dataset: ResearchDataset, records: readon
       const prior = lineage.get(record.lineage);
       assert(record.dataset_id === dataset.id && hash(record.scope) === hash(dataset.scope) &&
         record.partition === part.partition && record_hash === hash(body) && record.payload_hash === hash(record.payload) &&
+        sourceEvents.has(record.source_event_id) &&
+        record.source.producer_policy_hash === dataset.producer_policy_hash &&
         record.revision === (prior?.revision ?? 0) + 1 && record.previous_hash === (prior?.record_hash ?? null) &&
         record.clocks.recorded_at_ms <= dataset.seal_at_ms && record.clocks.locally_usable_at_ms <= dataset.seal_at_ms,
         "RESEARCH_RECORD_SCOPE_MISMATCH", 422);
@@ -101,10 +104,14 @@ export function resolveResearchRecords(dataset: ResearchDataset, records: readon
           p.state !== "ordinary_inapplicable" : p.state !== "open")) reason = "RESEARCH_ASSET_SESSION_UNAVAILABLE";
       }
       const multiplier = one("multiplier")[0]?.payload;
-      legs.push({ asset_id: asset.asset_id, asset, multiplier: multiplier?.kind === "multiplier" ? multiplier.ratio : null, constituent_hashes: required.filter(r =>
+      // The resolution is an evidence snapshot identified by its hashes:
+      // hand out copies, so editing a leg or a returned record cannot
+      // rewrite the caller's dataset or records (and with them the very
+      // manifest/record hashes this resolution was checked against).
+      legs.push({ asset_id: asset.asset_id, asset: copy(asset), multiplier: multiplier?.kind === "multiplier" ? copy(multiplier.ratio) : null, constituent_hashes: required.filter(r =>
         ["identity", "controls", "issuer", "venue", "eligibility", "multiplier", "session"].includes(r.payload.kind)).map(r => r.record_hash) });
     }
     return { status: reason ? "refused" : "resolved", reason, qualification: copy(RESEARCH_FIXTURE_QUALIFICATION),
       at_ms: atMs, dataset_hash: dataset.manifest_hash!, input_hash: hash(values.map(r => r.record_hash)),
-      records: values, legs, historical_authentication: "unqualified_fixture", live_execution_available: false };
+      records: copy(values), legs, historical_authentication: "unqualified_fixture", live_execution_available: false };
 }

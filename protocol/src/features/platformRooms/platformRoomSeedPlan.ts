@@ -72,8 +72,27 @@ function requireValue(value: unknown, code: string): asserts value {
   if (!value) throw new PlatformSeedError(code);
 }
 function canonical(value: unknown): string {
-  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  // JSON.stringify collapses NaN/Infinity to "null" and undefined, functions
+  // and symbols to no text at all, so distinct manifest or packet values
+  // would share one digest (and a caller mutating a field from null to NaN
+  // during registration would not read as a change). A sparse array hole
+  // likewise vanished, making [,] digest as []. Refuse anything that is not
+  // plain JSON data instead of minting an identity for it; every valid
+  // manifest keeps its existing digest byte for byte.
+  if (Array.isArray(value)) {
+    return (
+      "[" +
+      Array.from({ length: value.length }, (_, index) =>
+        canonical(value[index]),
+      ).join(",") +
+      "]"
+    );
+  }
   if (value !== null && typeof value === "object") {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+      throw new PlatformSeedError("SEED_MANIFEST_INVALID");
+    }
     return (
       "{" +
       Object.keys(value)
@@ -87,6 +106,14 @@ function canonical(value: unknown): string {
         .join(",") +
       "}"
     );
+  }
+  if (
+    value !== null &&
+    typeof value !== "string" &&
+    typeof value !== "boolean" &&
+    !(typeof value === "number" && Number.isFinite(value))
+  ) {
+    throw new PlatformSeedError("SEED_MANIFEST_INVALID");
   }
   return JSON.stringify(value);
 }

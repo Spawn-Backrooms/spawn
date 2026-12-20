@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assert, rows, type SqlLike } from "../common";
+import { assert, noSecrets, rows, type SqlLike } from "../common";
 import type { RoomWorkspace } from "../room-contracts";
 import { roomCreateNameSchema } from "./room-fork-store";
 import type { RoomDefinitionRoomPort as RoomStore, RoomLifecycleWorkspacePort as WorkspaceStore, RoomLifecycleStrategyPort } from "./room-lifecycle-ports";
@@ -10,7 +10,9 @@ import { editSkills, roomSkillsBody } from "./room-skills";
 
 export const catalogueForkPath = /^\/api\/v1\/public\/rooms\/([^/]{1,480})\/(?:clone|fork)$/;
 export const roomSkillsPath = /^\/api\/v1\/rooms\/([A-Za-z0-9_-]{1,160})\/skills$/;
-const key = z.string().regex(/^[\x21-\x7e]{1,160}$/);
+// Retained in the command receipt: refuse credential-shaped keys, as
+// private-bay and private-run-receipt keys already do.
+const key = z.string().regex(/^[\x21-\x7e]{1,160}$/).refine(noSecrets);
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,160}$/);
 const catalogueForkBody = z.strictObject({
   name: roomCreateNameSchema.optional(),
@@ -30,7 +32,10 @@ export const roomDefinitionCommand = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("skills"), room_id: id, key, body: roomSkillsBody }),
 ]);
 export type RoomDefinitionCommand = z.infer<typeof roomDefinitionCommand>;
-type Phase = { room: RoomWorkspace } | { admission: "clone" | "clips" | "skills" };
+type Phase =
+  | { room: RoomWorkspace }
+  | { admission: "clone" | "clips" | "skills" }
+  | { equivalent: true };
 
 export function roomDefinitionPhase(
   sql: SqlLike,
@@ -72,8 +77,14 @@ export function roomDefinitionPhase(
       const next = editSkills(target, command.body);
       // An equivalent PUT gets its own durable receipt but must not
       // invalidate Jobs or retire a lease when no skill input changed.
-      if (next.skills_manifest_sha256 === target.skills_manifest_sha256)
+      // It is still a fresh command, though: preflight must not record
+      // that receipt (or return the room) before the session-fenced
+      // commit. Report it separately so the request can skip admission
+      // (wake invalidation) yet still pass through the fence.
+      if (next.skills_manifest_sha256 === target.skills_manifest_sha256) {
+        if (!commit) return { equivalent: true };
         return { room: workspace.command(route, key, body, () => target) };
+      }
       if (!commit) return { admission: "skills" };
       return save(() => rooms.saveSkills(room_id, target.revision, next));
     }

@@ -1,29 +1,53 @@
+import bs58 from 'bs58';
 import {LaunchError,canonicalJson,cloneStructured,requireCondition,validateText} from '../metadata.js';
-import {amount,lamports,frozen,policyBlockReason,normalizeEconomyPolicy,onlyFields,publicKey,requireStoredAuditEntry,requireUniqueProposalIds,snapshotOwnEnumerableObject} from './policy.js';
+import {amount,lamports,frozen,policyBlockReason,normalizeEconomyPolicy,normalizeStoredEconomyPolicy,onlyFields,publicKey,requireStoredAuditEntry,requireUniqueProposalIds,snapshotOwnEnumerableObject} from './policy.js';
 import type {EconomyBinding,EconomyPolicy,EconomyLedger,FinalizedFeeReceipt,EvaluatedEconomyProposal,EconomyTreasuryReport} from './types.js';
 const RECEIPT_FIELDS=['receipt_id','economy_id','network','genesis_hash','mint_address','transaction_signature','slot','event_index','status','source','fee_basis','eligible_received_lamports','platform_received_lamports','source_distributed_lamports','source_dust_lamports','policy_version'];
 const sourceCoordinate=(receipt:Pick<FinalizedFeeReceipt,'network'|'transaction_signature'|'event_index'>):string=>`${receipt.network}\n${receipt.transaction_signature}\n${receipt.event_index}`;
+const ZERO_SIGNATURE=bs58.encode(Buffer.alloc(64));
+// verifyEconomyFeeReceipt records a receipt only for a signature its
+// assertValidSignature accepted (64 base58 bytes, non-zero), so a stored or
+// candidate receipt naming anything else — a blank-rendering string
+// validateText lets through, a label like 'sig-r1', the zero signature — is
+// not one the writer could have produced and must not be counted toward the
+// treasury. Cap length before decoding, since bs58 decoding is quadratic in
+// input length, as the signature readers in receipt.ts do. The writer has
+// always gated signatures this way, so stored writer receipts keep reading.
+function requireReceiptSignature(value:unknown):void{
+ requireCondition(typeof value==='string'&&value.length>0&&value.length<=128,'INVALID_RECEIPT_SIGNATURE');
+ let decoded:Uint8Array;
+ try{decoded=bs58.decode(value);}catch{throw new LaunchError('INVALID_RECEIPT_SIGNATURE');}
+ requireCondition(decoded.length===64&&value!==ZERO_SIGNATURE,'INVALID_RECEIPT_SIGNATURE');
+}
 /** What makes a receipt a finalized, attributable fee of this binding. Reads no other receipt. Stored receipts are read with {zeroWidth:'stored'} by requireLedger; a new candidate receipt is checked strictly (default). */
 function requireReceiptRecord(receipt:unknown,binding:EconomyBinding,{zeroWidth='refuse'}:{zeroWidth?:'refuse'|'visible'|'stored'}={}):asserts receipt is FinalizedFeeReceipt{
  onlyFields(receipt as object,RECEIPT_FIELDS,'UNKNOWN_FEE_RECEIPT_FIELD');
  const r=receipt as FinalizedFeeReceipt;
- validateText(r.receipt_id,300,'INVALID_RECEIPT_ID',{zeroWidth});validateText(r.transaction_signature,160,'INVALID_RECEIPT_SIGNATURE',{zeroWidth});
+ validateText(r.receipt_id,300,'INVALID_RECEIPT_ID',{zeroWidth});requireReceiptSignature(r.transaction_signature);
  requireCondition(r.status==='finalized'&&r.source==='pump_shared_creator_distribution'&&r.fee_basis==='creator_fees_received','UNVERIFIED_OR_UNATTRIBUTABLE_FEE');
  requireCondition(r.economy_id===binding.economy_id&&r.network===binding.network&&r.genesis_hash===binding.genesis_hash&&r.mint_address===binding.mint_address,'FEE_IDENTITY_MISMATCH');
  requireCondition(Number.isSafeInteger(r.slot)&&r.slot>=binding.launch_slot&&Number.isSafeInteger(r.event_index)&&r.event_index>=0,'INVALID_FEE_COORDINATES');
 }
+const MAX_LAMPORTS=18_446_744_073_709_551_615n;
 function requireReceiptAmounts(receipt:FinalizedFeeReceipt):void{
  const received=lamports(receipt.eligible_received_lamports),platform=lamports(receipt.platform_received_lamports),distributed=lamports(receipt.source_distributed_lamports),dust=lamports(receipt.source_dust_lamports);
- requireCondition(platform<=received&&received+dust===distributed,'INCONSISTENT_FEE_AMOUNTS');
+ // The verifier's amounts come from a u64 distribution event and
+ // safe-integer balances, so each is at most the u64 lamport maximum; a
+ // receipt above it is not one the writer produced, however consistent its
+ // arithmetic, and counting it would invent lamports no distribution paid.
+ requireCondition(received<=MAX_LAMPORTS&&platform<=MAX_LAMPORTS&&distributed<=MAX_LAMPORTS&&dust<=MAX_LAMPORTS&&platform<=received&&received+dust===distributed,'INCONSISTENT_FEE_AMOUNTS');
 }
 // verifyEconomyFeeReceipt counts a platform credit only for the policy's
 // platform recipient, so under a policy naming no platform recipient the
-// platform amount it records is always zero — in the legacy reading too,
-// where a pre-#101 '' recipient matches no address. A receipt claiming a
-// platform credit under such a policy is not one the verifier produced,
-// and counting it would credit lamports to a recipient that does not
-// exist. A zero platform amount stays admissible, as the legacy ledgers
-// written before #101 require.
+// platform amount it records is always zero. A receipt claiming a platform
+// credit under such a policy is not one the verifier produced, and counting
+// it would credit lamports to a recipient that does not exist. A zero
+// platform amount stays admissible. Stored ledgers written before #101
+// stored a falsy platform_recipient (''/false/0) for "no recipient" and
+// their writer admitted platform credits under that reading, so the stored
+// re-read below does not re-judge their receipts against this rule; only a
+// new receipt, and a stored receipt under an explicitly null recipient the
+// current writer stores, is held to it.
 function requirePlatformCredit(receipt:FinalizedFeeReceipt,policy:EconomyPolicy):void{
  if(policy.platform_recipient===null)requireCondition(lamports(receipt.platform_received_lamports)===0n,'INCONSISTENT_FEE_AMOUNTS');
 }
@@ -71,10 +95,10 @@ function requireLedger(ledger:unknown):ValidatedLedgerSnapshot{
  // The stored policy is read the way createEconomyLedger read it: the same compatibility reader and
  // the same economy and owner. A host may replace it with a later version, so the block reasons
  // (revocation, approval, basis) are not re-applied; reconcileEconomyFee matches a new receipt to its version.
- // Writers before #101 checked platform_recipient only when truthy and stored '' (or another falsy value)
- // for "no recipient". This read-only copy reads that as null; createEconomyPolicy still refuses it.
+ // The shared stored-policy reader applies the legacy readings (a pre-#101 falsy
+ // platform_recipient is "no recipient"); createEconomyPolicy still refuses them.
  const stored=snapshotOwnEnumerableObject(rawPolicy,'INVALID_ECONOMY_POLICY','INVALID_ECONOMY_LEDGER') as EconomyPolicy;
- const policy=normalizeEconomyPolicy(stored.platform_recipient!=null&&!stored.platform_recipient?{...stored,platform_recipient:null}:stored,{zeroWidth:'stored'});
+ const policy=normalizeStoredEconomyPolicy(stored);
  requireCondition(policy.economy_id===binding.economy_id&&policy.owner_id===binding.owner_id,'POLICY_IDENTITY_MISMATCH');
  // A reloaded ledger is counted or extended only when every stored receipt still
  // passes the admission rule the writer applied under this binding, and no
@@ -83,10 +107,11 @@ function requireLedger(ledger:unknown):ValidatedLedgerSnapshot{
  // have refused is reported as the invalid ledger it is. A stored receipt keeps
  // the policy version it was admitted under: only a new receipt is compared with
  // the policy now in force, so a version change leaves earlier receipts readable.
+ const legacyFalsyRecipient=stored.platform_recipient!=null&&!stored.platform_recipient;
  const receipts=cloneStructured(rawReceipts,'INVALID_ECONOMY_LEDGER') as FinalizedFeeReceipt[];
  const ids=new Set<string>(),sources=new Set<string>();
  for(const receipt of receipts){
-  try{requireReceiptRecord(receipt,binding,{zeroWidth:'stored'});requireReceiptAmounts(receipt);if(receipt.policy_version===policy.version)requirePlatformCredit(receipt,policy);}
+  try{requireReceiptRecord(receipt,binding,{zeroWidth:'stored'});requireReceiptAmounts(receipt);if(!legacyFalsyRecipient&&receipt.policy_version===policy.version)requirePlatformCredit(receipt,policy);}
   catch(error){
    if(error instanceof LaunchError)throw new LaunchError('INVALID_ECONOMY_LEDGER');
    throw error;

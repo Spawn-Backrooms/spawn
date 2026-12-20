@@ -1,6 +1,10 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { creationPlanDigest, freshCreationStepInputValid } from "./creationPlan";
+import {
+  creationPlanDigest,
+  freshCreationStepInputValid,
+  rolesByKind,
+} from "./creationPlan";
 import type { CreationPlan, CreationStep } from "./creationTypes";
 
 export type CreationStepState =
@@ -99,6 +103,7 @@ function validatePlan(plan: CreationPlan): void {
   const seen = new Set<string>();
   const agentKeys = new Set<string>();
   const roomKeys = new Set<string>();
+  const roomKinds = new Map<string, string>();
   const roleAssignments = new Map<string, Set<string>>();
   const roleCounts = new Map<string, Map<string, number>>();
   for (const step of plan.steps) {
@@ -124,6 +129,17 @@ function validatePlan(plan: CreationPlan): void {
     if (step.kind === "role") {
       requireValue(
         roomKeys.has(step.room_key) && agentKeys.has(step.agent_key),
+        "CREATION_PLAN_INVALID",
+      );
+      // The builder only assigns a role its room kind supports
+      // (ROOM_ROLE_UNSUPPORTED in parseCreationDraft), so a retained
+      // plan pairing e.g. an artist with a coding room was never
+      // builder-emitted: it would be offered as ready and only fail
+      // when the host dispatched the assignment.
+      requireValue(
+        (rolesByKind[roomKinds.get(step.room_key) ?? ""] ?? []).includes(
+          step.role,
+        ),
         "CREATION_PLAN_INVALID",
       );
       // The builder assigns each agent once per room and caps each role
@@ -152,6 +168,7 @@ function validatePlan(plan: CreationPlan): void {
         "CREATION_PLAN_INVALID",
       );
       keys.add(step.key);
+      if (step.kind === "room") roomKinds.set(step.key, step.input?.kind);
     }
     seen.add(step.step_id);
   }
@@ -208,7 +225,8 @@ function validateProgress(
     "CREATION_PLAN_MISMATCH",
   );
   let unfinished = false;
-  const createdIds = new Set<string>();
+  const createdAgentIds = new Set<string>();
+  const createdRoomIds = new Set<string>();
   const roleIds = new Set<string>();
   const agents = new Map<string, Extract<CreationReceipt, { kind: "agent" }>>();
   const rooms = new Map<string, Extract<CreationReceipt, { kind: "room" }>>();
@@ -235,17 +253,17 @@ function validateProgress(
     const receipt = entry.receipt!;
     if (receipt.kind === "agent") {
       requireValue(
-        !createdIds.has(receipt.agent_id) && !agents.has(step.key),
+        !createdAgentIds.has(receipt.agent_id) && !agents.has(step.key),
         "CREATION_PROGRESS_INVALID",
       );
-      createdIds.add(receipt.agent_id);
+      createdAgentIds.add(receipt.agent_id);
       agents.set(step.key, receipt);
     } else if (receipt.kind === "room") {
       requireValue(
-        !createdIds.has(receipt.room_id) && !rooms.has(step.key),
+        !createdRoomIds.has(receipt.room_id) && !rooms.has(step.key),
         "CREATION_PROGRESS_INVALID",
       );
-      createdIds.add(receipt.room_id);
+      createdRoomIds.add(receipt.room_id);
       rooms.set(step.key, receipt);
       roomRevisions.set(receipt.room_id, receipt.revision);
     } else {
@@ -316,7 +334,12 @@ export function nextCreationStep(
   // already-attempted command keeps the original intent/key so a response
   // lost under the previous policy remains recoverable by the host.
   if (progress.steps[index].state === "pending") {
-    requireValue(freshCreationStepInputValid(step), "CREATION_ROOM_CONFIG_INVALID");
+    requireValue(
+      freshCreationStepInputValid(step),
+      step.kind === "room"
+        ? "CREATION_ROOM_CONFIG_INVALID"
+        : "CREATION_STEP_INPUT_INVALID",
+    );
   }
   return structuredClone(step);
 }
@@ -339,10 +362,11 @@ function endUnsuccessful(
   progress: CreationProgress,
   stepId: string,
   state: "unknown" | "failed",
+  from: readonly CreationStepState[] = ["inflight"],
 ): CreationProgress {
   validateProgress(plan, progress);
   const entry = progress.steps.find((entry) => entry.step_id === stepId);
-  requireValue(entry?.state === "inflight", "CREATION_STEP_TRANSITION_INVALID");
+  requireValue(entry !== undefined && from.includes(entry.state), "CREATION_STEP_TRANSITION_INVALID");
   const next = copy(progress);
   next.steps.find((entry) => entry.step_id === stepId)!.state = state;
   return next;
@@ -357,13 +381,16 @@ export function markCreationStepUnknown(
   return endUnsuccessful(plan, progress, stepId, "unknown");
 }
 
-/** A known failed command remains retryable with the same immutable intent/key. */
+/** A known failed command remains retryable with the same immutable intent/key.
+ * A step first marked unknown (the transport outcome did not establish whether
+ * creation committed) can later be learned to have failed without dispatching
+ * it again just to reach the failed state, so unknown is a valid source here. */
 export function markCreationStepFailed(
   plan: CreationPlan,
   progress: CreationProgress,
   stepId: string,
 ): CreationProgress {
-  return endUnsuccessful(plan, progress, stepId, "failed");
+  return endUnsuccessful(plan, progress, stepId, "failed", ["inflight", "unknown"]);
 }
 
 function responseReceipt(

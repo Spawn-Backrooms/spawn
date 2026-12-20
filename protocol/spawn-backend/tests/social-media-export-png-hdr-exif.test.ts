@@ -62,6 +62,8 @@ describe("PNG HDR and EXIF ancillary chunks", () => {
       png([clli([...u32(0), ...u32(0)])]),
       // Big-endian TIFF header: "MM", 42, first IFD at offset 8.
       png([exif([0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0])]),
+      // IFD at offset 8 in a 10-byte chunk: the 2-byte entry count fits.
+      png([exif([0x49, 0x49, 42, 0, 8, 0, 0, 0, 0, 0])]),
     ])
       expect(inspectGeneratedMediaBytes(bytes)).toMatchObject({
         mime_type: "image/png",
@@ -88,6 +90,23 @@ describe("PNG HDR and EXIF ancillary chunks", () => {
       expect(() => inspectGeneratedMediaBytes(bytes)).toThrow(
         SocialMediaError,
       );
+  });
+
+  it("rejects legacy colour chunks beside cICP in either order", () => {
+    const legacy = [
+      chunk("gAMA", [0, 0, 0xb1, 0x8f]),
+      chunk("cHRM", Array(32).fill(0)),
+      chunk("sRGB", [0]),
+      chunk("iCCP", [0x69, 0, 0, 0x78]),
+    ];
+    for (const colour of legacy)
+      for (const bytes of [png([cicp(), colour]), png([colour, cicp()])])
+        expect(() => inspectGeneratedMediaBytes(bytes)).toThrow(
+          SocialMediaError,
+        );
+    expect(
+      inspectGeneratedMediaBytes(png([cicp(), chunk("sBIT", [8, 8, 8])])),
+    ).toMatchObject({ mime_type: "image/png", width: 1, height: 1 });
   });
 
   it("rejects truncated or oversized HDR chunks", () => {
@@ -127,6 +146,10 @@ describe("PNG HDR and EXIF ancillary chunks", () => {
       png([exif([0x4d, 0x4d, 0, 43, 0, 0, 0, 8, 0, 0])]),
       png([exif([0x49, 0x49, 42, 0, 0xff, 0, 0, 0, 0, 0])]),
       png([exif([0x49, 0x49, 42, 0, 4, 0, 0, 0, 0, 0])]),
+      // An IFD offset leaving only one byte cannot hold the 2-byte entry
+      // count that opens an IFD, in either byte order.
+      png([exif([0x49, 0x49, 42, 0, 9, 0, 0, 0, 0, 0])]),
+      png([exif([0x4d, 0x4d, 0, 42, 0, 0, 0, 9, 0, 0])]),
     ])
       expect(() => inspectGeneratedMediaBytes(bytes)).toThrow(
         SocialMediaError,

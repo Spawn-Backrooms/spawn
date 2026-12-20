@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { DiscoveryWorkspace } from "../../../src/api/discoveryWorkspace";
 import { discoveryDefinitionVersion, getDiscoveryRoom } from "../../../src/features/backrooms/discovery/catalog";
-import { assert, hash } from "../common";
+import { assert, hasVisibleText, hash } from "../common";
 import type { RoomRoleName, RoomWorkspace } from "../room-contracts";
 import type { AgentProfile } from "../contracts";
 import type { PlatformSeedWorkspacePort as WorkspaceStore, PlatformSeedRoomPort as RoomStore } from "./platform-room-seed-ports";
@@ -126,9 +126,15 @@ export function discoveryRoute(store: WorkspaceStore) {
       // An unpriced route cannot meter the residents installDiscovery
       // creates on it; every sibling route selector requires pricing, so
       // skip to a later priced route instead of provisioning onto this one.
-      Boolean(value.pricing_version) &&
-      value.input_micro_usd_per_token !== null &&
-      value.output_micro_usd_per_token !== null,
+      // Present-but-malformed pricing is still unpriced: a blank version or
+      // a price the model schema's decimal grammar would refuse ("", "-5",
+      // "abc") cannot meter anything either, so it must not stop the scan.
+      typeof value.pricing_version === "string" &&
+      hasVisibleText(value.pricing_version) &&
+      typeof value.input_micro_usd_per_token === "string" &&
+      /^\d+(\.\d+)?$/.test(value.input_micro_usd_per_token) &&
+      typeof value.output_micro_usd_per_token === "string" &&
+      /^\d+(\.\d+)?$/.test(value.output_micro_usd_per_token),
   );
 }
 

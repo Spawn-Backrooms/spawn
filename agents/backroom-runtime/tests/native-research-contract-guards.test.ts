@@ -107,7 +107,7 @@ test('nativeResearchSystem rejects a date that renders as nothing', () => {
   // trim() strips none of these and CONTROL_OR_LINE_BREAK catches only
   // some, so a blank-rendering-only date used to be embedded verbatim
   // after "Date: " in the sealed system prompt.
-  for (const date of ['\u2800', '\u200b', '\u115f\u1160', '\ufff9', '\u{13430}', '\u0086', ' \u2800 ']) {
+  for (const date of ['\u2800', '\u200b', '\u115f\u1160', '\ufff9', '\u{13430}', '\u0086', ' \u2800 ', '\ue000', '\uf8ff', '\ufdd0', '\ufffe', '\u{1fffe}']) {
     assert.throws(
       () => nativeResearchSystem('Sealed instructions', date),
       /NATIVE_RESEARCH_SYSTEM_INVALID/,

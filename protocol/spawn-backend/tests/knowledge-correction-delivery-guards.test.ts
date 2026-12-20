@@ -262,6 +262,29 @@ test("mapCorrection fails closed on getter TOCTOU or undeclared keys in lineage 
     ),
   ).toEqual({ state: "unknown" });
 
+  // Getter element on the outer records array must fail closed without invoking the getter
+  let recordGetterCalled = false;
+  const getterArray: LineageRecord[] = [];
+  Object.defineProperty(getterArray, 0, {
+    enumerable: true,
+    configurable: true,
+    get() {
+      recordGetterCalled = true;
+      return { revision: DIGEST_A, aliases: [], dependsOn: [] };
+    },
+  });
+  expect(mapCorrection(getterArray, DIGEST_A)).toEqual({ state: "unknown" });
+  expect(recordGetterCalled).toBe(false);
+
+  // Non-enumerable element on the outer records array must also fail closed
+  const hiddenArray: LineageRecord[] = [];
+  Object.defineProperty(hiddenArray, 0, {
+    enumerable: false,
+    configurable: true,
+    value: { revision: DIGEST_A, aliases: [], dependsOn: [] },
+  });
+  expect(mapCorrection(hiddenArray, DIGEST_A)).toEqual({ state: "unknown" });
+
   const valid = mapCorrection(
     [
       { revision: DIGEST_A, aliases: [], dependsOn: [] },
@@ -349,4 +372,68 @@ test("deliverCorrection dispatches, authenticates, and completes using the valid
   } finally {
     crypto.subtle.digest = origDigest;
   }
+});
+
+test("correctionFenceAllows rejects accessor fields and source elements without invoking getters", () => {
+  const expected: ReuseFence = {
+    scope: SCOPE,
+    candidate: DIGEST_A,
+    epoch: 1,
+    sources: [DIGEST_A, DIGEST_B],
+  };
+  const status: CurrentCorrectionStatus = { ...expected, state: "current" };
+  expect(correctionFenceAllows(expected, status)).toBe(true);
+
+  let invoked = 0;
+  const accessor = <T,>(value: T) => ({
+    enumerable: true,
+    get() {
+      invoked++;
+      return value;
+    },
+  });
+
+  // A status whose candidate/epoch/state are accessors can present matching
+  // values on each read while the retained status differs; the rest of this
+  // module snapshots own data fields, so the fence must fail closed too.
+  const getterStatus = { scope: SCOPE, sources: [DIGEST_A, DIGEST_B] } as Record<string, unknown>;
+  Object.defineProperties(getterStatus, {
+    candidate: accessor(DIGEST_A),
+    epoch: accessor(1),
+    state: accessor("current"),
+  });
+  expect(
+    correctionFenceAllows(expected, getterStatus as unknown as CurrentCorrectionStatus),
+  ).toBe(false);
+
+  const getterExpected = { scope: SCOPE, epoch: 1, sources: [DIGEST_A, DIGEST_B] } as Record<string, unknown>;
+  Object.defineProperty(getterExpected, "candidate", accessor(DIGEST_A));
+  expect(
+    correctionFenceAllows(getterExpected as unknown as ReuseFence, status),
+  ).toBe(false);
+
+  const getterSources: string[] = [DIGEST_A, DIGEST_B];
+  Object.defineProperty(getterSources, "1", accessor(DIGEST_B));
+  expect(
+    correctionFenceAllows({ ...expected, sources: getterSources }, status),
+  ).toBe(false);
+  expect(
+    correctionFenceAllows(expected, { ...status, sources: getterSources }),
+  ).toBe(false);
+
+  const getterScope = { ...expected } as Record<string, unknown>;
+  Object.defineProperty(getterScope, "scope", accessor(SCOPE));
+  expect(
+    correctionFenceAllows(getterScope as unknown as ReuseFence, status),
+  ).toBe(false);
+
+  // Undeclared extra fields are rejected by snapshotDataFields elsewhere in
+  // this module; the fence inputs must not silently carry them either.
+  expect(
+    correctionFenceAllows(
+      { ...expected, extra: true } as unknown as ReuseFence,
+      status,
+    ),
+  ).toBe(false);
+  expect(invoked).toBe(0);
 });
