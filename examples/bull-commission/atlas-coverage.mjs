@@ -1,8 +1,9 @@
-import { realpathSync, statSync } from "node:fs";
+import { parseManifestJson } from "../../connectors/check-catalog.mjs";
+import { readdirSync, realpathSync, statSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { hash } from "./plan.mjs";
 import { isCliEntry } from "./cli-entry.mjs";
 const coverageModule = new URL(
@@ -57,6 +58,7 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
   // projection would silently emit an empty native_targets list.
   const targets = [...nativeTargets];
   const targetIds = new Set();
+  const targetRoomIds = new Set();
   for (const target of targets) {
     // A bare string destructures into its first two characters, so an
     // authoring slip like 'target-2' would project as
@@ -67,21 +69,34 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
       throw new Error(
         `Native target must be an [id, room_id] pair: ${JSON.stringify(target)}`,
       );
-    const [id] = target;
+    const [id, roomId] = target;
     if (targetIds.has(id) || roomIds.has(id))
       throw new Error(`Duplicate native target ${id}`);
     targetIds.add(id);
+    // The coverage schema also keys native targets by room_id (one target
+    // per native room), so two targets naming one room emit an atlas
+    // assessBullRoomCoverage then rejects with a generic
+    // duplicate-identity error that names neither target nor room.
+    if (targetRoomIds.has(roomId))
+      throw new Error(`Duplicate native target room ${roomId}`);
+    targetRoomIds.add(roomId);
   }
   return {
     version: 1,
     rooms: rooms
       .map((room) => {
-        if (room.workflow.length === 0)
+        // Materialize each room's lists once: a one-shot iterable must feed
+        // both the duplicate checks and the projection, and the definition
+        // hash is taken over the materialized room.
+        const workflow = [...room.workflow];
+        const exchanges = [...room.exchanges];
+        const residents = [...room.residents];
+        if (workflow.length === 0)
           throw new Error(
             `Atlas projection requires at least one stage in room ${room.id}`,
           );
         const stageIds = new Set();
-        for (const step of room.workflow) {
+        for (const step of workflow) {
           if (stageIds.has(step.id))
             throw new Error(`Duplicate stage ${step.id} in room ${room.id}`);
           stageIds.add(step.id);
@@ -91,7 +106,7 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
         // instead of emitting an atlas assessBullRoomCoverage then rejects
         // with a generic duplicate-identity error.
         const exchangeTargets = new Set();
-        for (const edge of room.exchanges) {
+        for (const edge of exchanges) {
           if (exchangeTargets.has(edge.target))
             throw new Error(`Duplicate exchange target ${edge.target} in room ${room.id}`);
           exchangeTargets.add(edge.target);
@@ -104,18 +119,18 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
             throw new Error(`Exchange target is the room itself ${room.id}`);
         }
         const roles = new Map();
-        for (const role of room.residents) {
+        for (const role of residents) {
           if (roles.has(role.id))
             throw new Error(`Duplicate resident ${role.id} in room ${room.id}`);
           roles.set(role.id, role.kind);
         }
         return {
           id: room.id,
-          definition_hash: hash(room),
+          definition_hash: hash({ ...room, workflow, exchanges, residents }),
           input: room.brief,
           deliverable: room.output,
           acceptance: room.acceptance,
-          stages: room.workflow.map((step) => {
+          stages: workflow.map((step) => {
             if (!roles.has(step.roleId))
               throw new Error(
                 `Unknown resident ${step.roleId} for stage ${step.id} in room ${room.id}`,
@@ -126,7 +141,7 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
             evidence: step.manualEvidence ?? "text",
             };
           }),
-          exchanges: room.exchanges.map((edge) => ({
+          exchanges: exchanges.map((edge) => ({
             target: edge.target,
             request: edge.description,
           })),
@@ -141,8 +156,13 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
 
 async function main(args) {
   if (args.length === 0) {
+    // Reject duplicate object keys at any depth, like the sibling Bull
+    // readers: JSON.parse keeps only the last duplicate, so a snapshot
+    // naming rooms twice would be assessed as the second array while a
+    // reader that keeps the first sees a different atlas than the one
+    // the acceptance register pins.
     const report = await assessBullRoomCoverage(
-      JSON.parse(await readFile(snapshot, "utf8")),
+      parseManifestJson(await readFile(snapshot, "utf8")),
     );
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
     return;
@@ -176,6 +196,21 @@ async function main(args) {
     .map(name => fileURLToPath(new URL(name, import.meta.url)));
   if (ownSources.some(sourcePath => samePath(sourcePath, args[2])))
     throw new Error('Export output must not overwrite a source file');
+  // The catalogue imports ./definitions/<name> modules (see the resolve hook
+  // below), so those files are inputs too, nested ones included.
+  const definitionsDir = join(dirname(resolve(args[1])), "definitions");
+  let definitionEntries = [];
+  try {
+    definitionEntries = readdirSync(definitionsDir, { recursive: true });
+  } catch (error) {
+    // Only a missing (or non-directory) definitions/ means none to protect;
+    // any other error must fail closed, not empty the list.
+    if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error;
+  }
+  for (const entry of definitionEntries) {
+    if (samePath(join(definitionsDir, entry), args[2]))
+      throw new Error('Export output must not overwrite an input definition');
+  }
   const catalogue = pathToFileURL(resolve(args[1]));
   const root = new URL("./", catalogue);
   const hook = registerHooks({

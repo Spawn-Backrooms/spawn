@@ -4,7 +4,7 @@ export const CREATOR_MEDIA_STORAGE_BYTES = 1024 * 1024 * 1024;
 export const CREATOR_ANALYSIS_RECORD_BYTES = 32 * 1024 * 1024;
 export const CREATOR_ANALYSIS_PENDING_BYTES = 2 * 1024 * 1024;
 
-function assertNoDuplicateObjectKeys(raw: string, code: string): void {
+export function assertNoDuplicateObjectKeys(raw: string, code: string): void {
   const stack: Array<
     | { kind: "object"; keys: Set<string>; expectKey: boolean }
     | { kind: "array" }

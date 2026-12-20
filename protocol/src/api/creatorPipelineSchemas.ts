@@ -6,7 +6,7 @@ import { z } from "zod";
 import { hasVisibleLabel as hasVisibleText } from "./visibleText";
 import { characterRequest } from "./characterMediaSchemas";
 
-export const CREATOR_LIMITS = {
+export const CREATOR_LIMITS = Object.freeze({
   nodes: 8,
   generations: 4,
   clips: 4,
@@ -16,7 +16,7 @@ export const CREATOR_LIMITS = {
   outputBytes: 64 * 1024 * 1024,
   captions: 32,
   definitionBytes: 32_768,
-} as const;
+} as const);
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/);
 const externalId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/);
 const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/);
@@ -649,7 +649,16 @@ export const creatorRunPage = z
       .max(80)
       .nullable(),
   })
-  .strict();
+  .strict()
+  // The history producer only emits a cursor when it found more rows
+  // than the page limit, so the page carrying one is never empty: an
+  // empty page with a next_cursor is an impossible pagination state
+  // that would send a reader paging past the end of the history. An
+  // empty final page (next_cursor null) stays valid.
+  .refine((value) => value.runs.length > 0 || value.next_cursor === null, {
+    path: ["next_cursor"],
+    message: "creatorRunPage.next_cursor requires a non-empty runs page",
+  });
 export type CreatorRunPage = z.infer<typeof creatorRunPage>;
 // Fresh write admission, as opposed to the shared read schema above: a
 // settled run never gets a next attempt (see
@@ -672,25 +681,40 @@ export const creatorRunWrite = creatorRun.superRefine((value, ctx) => {
         "Terminal creator run must not carry automation.next_attempt_at",
     });
   // The continuation writer only pairs a next attempt with "ready":
+  // waiting_browser waits on the user's browser for a local clip export,
   // blocked_authority, blocked_review and outcome_unknown are written
   // with next_attempt_at null and their schedule row deleted (see
   // creator-pipeline-continuation.ts), and "finished" is the settled
-  // default with no next attempt. A fresh write combining one of those
-  // states with a timestamp would be scheduled as due work by the
-  // record store even though automation says it must not run.
+  // default with no next attempt. A fresh write combining any non-ready
+  // state with a timestamp would be scheduled as due work by the record
+  // store even though automation says the server must not run it.
   if (
     value.automation.next_attempt_at !== null &&
-    (value.automation.state === "blocked_authority" ||
-      value.automation.state === "blocked_review" ||
-      value.automation.state === "outcome_unknown" ||
-      value.automation.state === "finished")
+    value.automation.state !== "ready"
   )
     ctx.addIssue({
       code: "custom",
       path: ["automation", "next_attempt_at"],
       message:
-        "Blocked, outcome-unknown or finished automation must not carry automation.next_attempt_at",
+        "Only ready automation may carry automation.next_attempt_at",
     });
+  // A completed run claims every definition node produced its output:
+  // generation nodes finish as "completed" and clip nodes as
+  // "local_output". A fresh write pairing "completed" with a waiting,
+  // live, failed or cancelled node would settle the run while one of
+  // its nodes still has no output. Retained records stay readable
+  // through creatorRun above.
+  if (value.state === "completed") {
+    value.nodes.forEach((node, index) => {
+      if (node.state !== "completed" && node.state !== "local_output")
+        ctx.addIssue({
+          code: "custom",
+          path: ["nodes", index, "state"],
+          message:
+            "Completed creator run nodes must be completed or local_output",
+        });
+    });
+  }
 });
 export const creatorProposal = z
   .object({

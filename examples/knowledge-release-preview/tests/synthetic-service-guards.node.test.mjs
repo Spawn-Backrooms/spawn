@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createSyntheticService, fixtureSource } from '../src/synthetic-service.ts';
 import { makeReleasePreviewRequest, readReleaseCatalog } from '../../../protocol/src/features/rooms/knowledgeReleasePreview.ts';
 
@@ -119,4 +120,40 @@ test('readReleaseCatalog rejects labels carrying lone surrogates, control charac
   assert.equal(
     readReleaseCatalog(catalogWith('گزارش پژوهش‌گران', 'گروه پژوهش‌گران'), fixtureSource, clock).catalogId,
     'label-guard-catalog');
+});
+
+test('a superseded concurrent preview resolving last cannot overwrite the latest releasable preview', async () => {
+  const clock = 1000;
+  const service = createSyntheticService(fixtureSource, () => clock);
+  const catalog = readReleaseCatalog(await service.port.list(fixtureSource, signal), fixtureSource, clock);
+  const firstRequest = makeReleasePreviewRequest(catalog, 'knowledge', ['workflow-1', 'knowledge-1'], clock);
+  const latestRequest = makeReleasePreviewRequest(catalog, 'template', ['workflow-1'], clock);
+
+  // Control digest completion order: the first-started preview resolves last.
+  const pending = [];
+  const realCrypto = globalThis.crypto;
+  Object.defineProperty(globalThis, 'crypto', {
+    configurable: true,
+    value: {
+      subtle: {
+        digest: (_algorithm, bytes) => new Promise(resolve => {
+          pending.push(() => resolve(createHash('sha256').update(bytes).digest()));
+        }),
+      },
+    },
+  });
+  try {
+    const first = service.port.preview(firstRequest, signal);
+    const latest = service.port.preview(latestRequest, signal);
+    assert.equal(pending.length, 2);
+    pending[1](); // latest-started preview completes first
+    const latestPreview = await latest;
+    pending[0](); // superseded preview completes afterwards
+    await assert.rejects(first, REFUSAL);
+    // The latest preview is still the releasable one.
+    service.act('release', latestPreview);
+    assert.equal(service.snapshot().phase, 'released');
+  } finally {
+    Object.defineProperty(globalThis, 'crypto', { configurable: true, value: realCrypto });
+  }
 });

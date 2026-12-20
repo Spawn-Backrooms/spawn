@@ -103,7 +103,7 @@ test('a duplicated stage id is refused before any provider effect', async () => 
   const f = fixture((manifest) => {
     manifest.native_stages.push(structuredClone(manifest.native_stages[0]));
   });
-  await assert.rejects(() => f.run(), /DUTY_STAGE_GRAPH_INVALID/);
+  await assert.rejects(() => f.run(), /Native stage ids must be unique/);
   assert.deepEqual(f.counts(), { issued: 0, fenceChecks: 0 });
 });
 

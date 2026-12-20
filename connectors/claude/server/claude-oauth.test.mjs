@@ -156,6 +156,25 @@ test("authorization server metadata keeps host fields and turns on CIMD", () => 
   assert.deepEqual(oauth.authorizationServerMetadata({}).token_endpoint_auth_methods_supported, ["none"]);
 });
 
+test("authorization server metadata never advertises the plain PKCE method", () => {
+  // The authorize endpoint refuses every code_challenge_method but S256,
+  // so a host document that still lists "plain" must not be republished
+  // as-is: a client that picks the advertised plain method would be
+  // refused at authorize time, and plain is the downgrade PKCE exists to
+  // prevent.
+  const oauth = createClaudeOAuth();
+  assert.deepEqual(
+    oauth.authorizationServerMetadata({ code_challenge_methods_supported: ["plain", "S256"] })
+      .code_challenge_methods_supported,
+    ["S256"],
+  );
+  assert.deepEqual(
+    oauth.authorizationServerMetadata({ code_challenge_methods_supported: ["plain"] })
+      .code_challenge_methods_supported,
+    ["S256"],
+  );
+});
+
 test("both resource identifiers are accepted, others are not", () => {
   const oauth = createClaudeOAuth();
   assert.ok(oauth.isAcceptedResource(MCP_URL));
@@ -540,6 +559,11 @@ test("a metadata document labelled non-JSON or non-UTF-8 is refused", async () =
     "application/json; =utf-8",
     "application/json; charset=utf-8 junk",
     'application/json; note="a; charset=iso-8859-1',
+    // Only SP/HTAB is HTTP optional whitespace (RFC 9110 5.6.3);
+    // trim() also strips VT/NBSP, reading these as JSON UTF-8.
+    "\vapplication/json",
+    "application/json; charset=\vutf-8",
+    "application/json;\u00a0charset=utf-8",
   ];
   for (const type of refused) {
     const res = new Response(JSON.stringify(hostedDoc()), { headers: { "content-type": type } });
@@ -806,6 +830,45 @@ test("the cache never outlives the shortest or a malformed max-age", async () =>
   assert.equal(await resolveTwice('private="Set-Cookie, max-age=86400', 0), 2);
 });
 
+test("the cache honours an Expires lifetime when no max-age is sent", async () => {
+  const base = Date.UTC(2026, 11, 14, 12, 0, 0);
+  const resolveTwice = async (headers, secondAt) => {
+    let clock = base;
+    const calls = [];
+    const fetch = async (url) => {
+      calls.push(url);
+      return new Response(JSON.stringify(hostedDoc()), {
+        headers: { "content-type": "application/json", ...headers },
+      });
+    };
+    const oauth = createClaudeOAuth({ fetch, now: () => clock });
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    clock = base + secondAt;
+    await oauth.resolveMetadataClient(HOSTED_ID);
+    return calls.length;
+  };
+  const expiresIn = (ms) => new Date(base + ms).toUTCString();
+  assert.equal(await resolveTwice({ expires: expiresIn(-1000) }, 0), 2);
+  assert.equal(await resolveTwice({ expires: expiresIn(0) }, 0), 2);
+  for (const expires of ["0", "not-a-date", ""]) {
+    assert.equal(await resolveTwice({ expires }, 0), 2, expires);
+  }
+  assert.equal(await resolveTwice({ expires: expiresIn(120_000) }, 0), 1);
+  assert.equal(await resolveTwice({ expires: expiresIn(120_000) }, 121_000), 2);
+  assert.equal(await resolveTwice({ expires: expiresIn(30_000) }, 29_000), 1);
+  assert.equal(await resolveTwice({ expires: expiresIn(30_000) }, 31_000), 2);
+  assert.equal(await resolveTwice({ expires: expiresIn(600_000), age: "570" }, 29_000), 1);
+  assert.equal(await resolveTwice({ expires: expiresIn(600_000), age: "570" }, 31_000), 2);
+  assert.equal(
+    await resolveTwice({ "cache-control": "max-age=600", expires: expiresIn(-1000) }, 0),
+    1,
+  );
+  assert.equal(
+    await resolveTwice({ "cache-control": "max-age=600", expires: expiresIn(-1000) }, 601_000),
+    2,
+  );
+});
+
 test("concurrent resolutions share one in-flight metadata fetch", async () => {
   // The authorize and token endpoints are reachable without a session, and
   // resolving a CIMD client_id fetches claude.ai. Without single-flight, a
@@ -921,6 +984,10 @@ test("token endpoint: CIMD clients are public, need a verifier and a matching re
   );
   await rejects(oauth.validateTokenClient({ ...base, client_secret: "s" }), "invalid_client");
   await rejects(oauth.validateTokenClient(base, new Headers({ authorization: "Basic eDp5" })), "invalid_client");
+  await rejects(oauth.validateTokenClient({ ...base, client_assertion: "eyJhbGciOiJSUzI1NiJ9.e30.signature", client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer" }), "invalid_client");
+  await rejects(oauth.validateTokenClient({ ...base, client_assertion: "" }), "invalid_client");
+  await rejects(oauth.validateTokenClient({ ...base, client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer" }), "invalid_client");
+  await rejects(oauth.validateTokenClient(base, new Headers({ authorization: "Basic" })), "invalid_client");
   await rejects(oauth.validateTokenClient({ ...base, code_verifier: "" }), "invalid_grant");
   // RFC 7636 section 4.1: a verifier is 43-128 unreserved characters. A
   // shorter one can still hash to the canonical S256 challenge the
@@ -1048,4 +1115,27 @@ test("401 challenge strips non-ASCII header values instead of throwing", async (
   assert.ok(header.includes('error="invalid_token"'));
   assert.ok(header.includes('error_description="caf  bad"'));
   assert.ok(header.includes('scope="read write"'));
+});
+
+test("the cache expiry is anchored at the fetch start, not its completion", async () => {
+  // max-age is the freshness the origin granted; a fetch that itself takes
+  // 30s of a 120s lifetime leaves 90s, not another full 120s from when the
+  // body finished arriving.
+  let clock = 0;
+  const calls = [];
+  const fetch = async (url) => {
+    calls.push(url);
+    clock += 30_000;
+    return new Response(JSON.stringify(hostedDoc()), {
+      headers: { "content-type": "application/json", "cache-control": "max-age=120" },
+    });
+  };
+  const oauth = createClaudeOAuth({ fetch, now: () => clock });
+  await oauth.resolveMetadataClient(HOSTED_ID);
+  clock = 119_000;
+  await oauth.resolveMetadataClient(HOSTED_ID);
+  assert.equal(calls.length, 1);
+  clock = 121_000;
+  await oauth.resolveMetadataClient(HOSTED_ID);
+  assert.equal(calls.length, 2);
 });

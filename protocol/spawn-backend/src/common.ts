@@ -53,9 +53,9 @@ const BLANK_RENDERING =
   /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Noncharacter_Code_Point}\uFFFC\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 export const hasVisibleText = (value: string) =>
   value.replace(BLANK_RENDERING, "").trim().length > 0;
-/** Required labels need a base beyond nonspacing/enclosing marks; Mc stays. */
+/** Required labels need a base beyond nonspacing/enclosing marks and emoji modifiers; Mc stays. */
 export const hasVisibleLabel = (value: string) =>
-  hasVisibleText(value.replace(/[\p{Mn}\p{Me}]/gu, ""));
+  hasVisibleText(value.replace(/[\p{Mn}\p{Me}\p{Emoji_Modifier}]/gu, ""));
 // White_Space stays out of the code strip: an internal space is a visible
 // separator, not an invisible disguise, and trim() already handles padding.
 const INVISIBLE_IN_CODE =
@@ -274,7 +274,10 @@ function hasCredentialUserinfo(value: string): boolean {
     const rawPassword = userinfo.slice(colon + 1);
     let password = rawPassword;
     try { password = decodeURIComponent(password); } catch { /* Keep malformed escapes literal. */ }
-    if (rawPassword.length >= 8 && !/^(?:redacted|placeholder|changeme|example)$/i.test(password)) return true;
+    // Measure the decoded password, like the placeholder check: the same
+    // short password must not become a credential only because its
+    // percent-encoding is longer than the threshold.
+    if (password.length >= 8 && !/^(?:redacted|placeholder|changeme|example)$/i.test(password)) return true;
   }
   return false;
 }

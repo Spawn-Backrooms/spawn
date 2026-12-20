@@ -69,6 +69,17 @@ test('unknown evidence kinds and contributors fail instead of being silently rec
   assert.throws(() => renderCoverageMarkdown(mutated), /unknown evidence kind: vidio/);
 });
 
+test('a duplicated room id fails instead of counting one room twice and dropping another', () => {
+  const duplicated = loadAtlas(atlas);
+  duplicated.rooms[1] = structuredClone(duplicated.rooms[0]);
+  assert.throws(
+    () => renderCoverageMarkdown(duplicated),
+    new RegExp(`duplicate room id: ${duplicated.rooms[0].id}`),
+  );
+  // Distinct ids still generate, including the sample room lookup.
+  assert.match(renderCoverageMarkdown(loadAtlas(atlas)), /FIELDNOTE-26/);
+});
+
 test('importing the generator from an inline caller does not regenerate the coverage doc', () => {
   const before = readFileSync(doc, 'utf8');
   const imported = spawnSync(process.execPath, ['--input-type=module', '-e',
@@ -88,4 +99,9 @@ test('an argument such as --help refuses instead of regenerating the coverage do
     assert.match(run.stderr, /Usage: node scripts\/generate-monid-coverage\.mjs/);
     assert.throws(() => readFileSync(output, 'utf8'), /ENOENT/);
   }
+});
+
+test('an atlas with no rooms fails with a named error, not a TypeError', () => {
+  assert.throws(() => renderCoverageMarkdown({ version: 1, rooms: [] }), /atlas has no rooms/);
+  assert.throws(() => renderCoverageMarkdown({ version: 1 }), /atlas has no rooms/);
 });

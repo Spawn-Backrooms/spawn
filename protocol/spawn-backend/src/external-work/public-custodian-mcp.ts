@@ -21,7 +21,9 @@ const publicCapabilityPage = z.strictObject({
   schema_version: z.literal("spawn.public-capabilities.v1"),
   items: z.array(z.strictObject({
     room_id: custodianRoomId,
-    name: z.string().min(1).max(200),
+    // capabilityItem publishes a name of at most 100 characters; 200
+    // UTF-16 units is that cap only when every character is astral.
+    name: z.string().min(1).max(200).refine((name) => Array.from(name).length <= 100),
     manifest_sha256: manifest.manifest_sha256.nullable(),
     campus_id: manifest.campus_id.nullable(),
     archetype: manifest.archetype.nullable(),
@@ -35,6 +37,27 @@ const publicCapabilityPage = z.strictObject({
     admission_revision: z.int().positive().nullable(),
     commission: z.enum(["quote_required", "unavailable"]),
     authorizes_charge: z.literal(false),
+  }).superRefine((item, context) => {
+    if ((item.availability === "available") !== (item.admission_revision !== null))
+      context.addIssue({
+        code: "custom",
+        path: ["admission_revision"],
+        message: "Available rooms name an admission revision; unavailable rooms name none",
+      });
+    if (
+      item.commission === "quote_required" &&
+      (item.manifest_sha256 === null ||
+        item.campus_id === null ||
+        item.archetype === null ||
+        item.declared_capabilities.length === 0 ||
+        item.skills.length === 0 ||
+        item.services.length === 0)
+    )
+      context.addIssue({
+        code: "custom",
+        path: ["commission"],
+        message: "A quote-required room names the manifest, capabilities, skills and services behind the quote",
+      });
   })).max(20),
   next_cursor: z.string().nullable(),
 });

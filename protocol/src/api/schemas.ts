@@ -285,6 +285,28 @@ export const run = z
           message: "run.state must match the latest attempt state",
         });
       }
+      // A terminal run claims the work is over, so with the complete
+      // attempt history in hand its latest attempt cannot still be
+      // queued, running or awaiting input: that attempt is outstanding
+      // work the run state says no longer exists. A truncated history
+      // (attempt_count above the listed attempts) may omit the finished
+      // attempt, so it stays readable above.
+      if (
+        attempt &&
+        (value.state === "succeeded" ||
+          value.state === "failed" ||
+          value.state === "cancelled") &&
+        (attempt.state === "queued" ||
+          attempt.state === "running" ||
+          attempt.state === "awaiting_input")
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["state"],
+          message:
+            "run.state must not be terminal while the latest attempt is unfinished",
+        });
+      }
     }
     const error =
       value.error ??
@@ -306,6 +328,8 @@ export const run = z
       attempt_id: value.attempt_id ?? attempt?.attempt_id,
       attempt_count: value.attempt_count ?? value.attempts?.length,
       error,
+      spent_micro_usd: value.spent_micro_usd ?? value.usage?.spent_micro_usd,
+      held_micro_usd: value.held_micro_usd ?? value.usage?.held_micro_usd,
       usage: {
         spent_micro_usd: value.usage?.spent_micro_usd ?? value.spent_micro_usd,
         held_micro_usd: value.usage?.held_micro_usd ?? value.held_micro_usd,
@@ -1080,14 +1104,28 @@ export const session = z.object({
       live_inference: z.boolean(),
     })
     .optional(),
-}).refine(
+}).superRefine((value, ctx) => {
   // A signed-out session names no project: project_id is the
   // authenticated principal's project, so carrying one while
   // authenticated is false attributes the session to a project it
   // never authenticated into.
-  (value) => value.authenticated || value.project_id === null,
-  {
-    path: ["project_id"],
-    message: "Unauthenticated session must not carry a project_id",
-  },
-);
+  if (value.authenticated) return;
+  if (value.project_id !== null)
+    ctx.addIssue({
+      code: "custom",
+      path: ["project_id"],
+      message: "Unauthenticated session must not carry a project_id",
+    });
+  if (value.owner_id !== undefined)
+    ctx.addIssue({
+      code: "custom",
+      path: ["owner_id"],
+      message: "Unauthenticated session must not carry an owner_id",
+    });
+  if (value.wallet_public_key !== undefined && value.wallet_public_key !== null)
+    ctx.addIssue({
+      code: "custom",
+      path: ["wallet_public_key"],
+      message: "Unauthenticated session must not carry a wallet_public_key",
+    });
+});

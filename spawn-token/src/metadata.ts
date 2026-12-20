@@ -15,6 +15,12 @@ const SUBDIVISION_FLAGS = ['gbeng', 'gbsct', 'gbwls'].map(region =>
   '\u{1f3f4}' + [...region].map(char => String.fromCodePoint(0xe0000 + char.charCodeAt(0))).join('') + '\u{e007f}');
 
 export function validateText(value: unknown, maxBytes: number, code: string, { zeroWidth = 'refuse', allowLoneSurrogate = false }: { zeroWidth?: 'refuse' | 'visible' | 'stored'; allowLoneSurrogate?: boolean } = {}): asserts value is string {
+  // Private-use characters (category Co) have no agreed glyph: they need a
+  // separately agreed font mapping the token page and wallets do not carry,
+  // so a name carrying one renders blank or as a box there and distinct
+  // names collapse to the same display. Same rule mods/check.mjs applies
+  // to catalogue text. New writes only; 'stored' re-reads keep the old rule.
+  requireCondition(typeof value !== 'string' || zeroWidth === 'stored' || !/\p{Co}/u.test(value), code);
   // Zero-width format characters are invisible, and trim() does not remove
   // U+200B, so a name of only U+200B passes the non-empty check above yet
   // displays blank; U+2060 and U+FEFF likewise let distinct names render as
@@ -33,7 +39,7 @@ export function validateText(value: unknown, maxBytes: number, code: string, { z
   // one of only U+200B, never makes its whole ledger unreadable.
   const zeroWidthOk = typeof value === 'string' && (
     zeroWidth === 'stored' ? true
-      : zeroWidth === 'visible' ? value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0
+      : zeroWidth === 'visible' ? value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0
     : !/[\u200b\u2060\ufeff]/u.test(value));
   // U+2028/U+2029 are line/paragraph separators (Zl/Zp), not controls or
   // format characters, so the regex below let them through: a new token
@@ -174,7 +180,7 @@ export function validatePublicMetadata(value: unknown): PublicMetadata {
   requireVisibleText(name,'INVALID_NAME'); requireVisibleText(symbol,'INVALID_SYMBOL');
   // Descriptions may contain tabs and newlines for ordinary multiline prose.
   requireCondition(typeof description === 'string' && !LONE_SURROGATE.test(description) && new TextEncoder().encode(description).length <= 2048
-    && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(description), 'INVALID_DESCRIPTION');
+    && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(description) && !/\p{Co}/u.test(description), 'INVALID_DESCRIPTION');
   requireVisibleText(description,'INVALID_DESCRIPTION');
   validatePublicHttps(image); validatePublicHttps(createdOn);
   if (website !== undefined) validatePublicHttps(website);
@@ -278,15 +284,23 @@ function serializeCanonical(value: unknown, seen: Set<object>, budget: { nodes: 
       }
       return `[${items.join(',')}]`;
     }
-    let proto: unknown;
     let ownKeys: (string | symbol)[];
+    let plain = false;
     try {
-      proto = Object.getPrototypeOf(value);
-      ownKeys = proto === Object.prototype ? Reflect.ownKeys(value) : [];
+      const proto: unknown = Object.getPrototypeOf(value);
+      // A plain object from another realm carries that realm's
+      // Object.prototype (whose own prototype is null), and a
+      // null-prototype object is plain JSON data too; both serialize by
+      // their own enumerable data fields below, like local plain objects.
+      // Class, Date and Map prototypes chain to a non-null
+      // Object.prototype and stay refused.
+      plain = proto === Object.prototype || proto === null ||
+        Object.getPrototypeOf(proto as object) === null;
+      ownKeys = plain ? Reflect.ownKeys(value) : [];
     } catch {
       throw new LaunchError('NON_CANONICAL_VALUE');
     }
-    requireCondition(proto === Object.prototype, 'NON_CANONICAL_VALUE');
+    requireCondition(plain, 'NON_CANONICAL_VALUE');
     const entries: [string, unknown][] = [];
     for (const key of ownKeys) {
       requireCondition(typeof key === 'string', 'NON_CANONICAL_VALUE');
@@ -324,6 +338,11 @@ const typedArraySet = typedArrayProto.set;
 export async function sha256(value: string | Uint8Array): Promise<string> {
   let bytes: Uint8Array<ArrayBuffer>;
   if (typeof value === 'string') {
+    // TextEncoder writes a lone surrogate as U+FFFD, so distinct strings
+    // (for example "\uD800" and "\uFFFD") would hash alike. Refuse text
+    // with no UTF-8 encoding, as validateText does, instead of silently
+    // colliding two different inputs onto one digest.
+    if (LONE_SURROGATE.test(value)) throw new LaunchError('INVALID_HASH_INPUT');
     bytes = new TextEncoder().encode(value);
   } else {
     try {

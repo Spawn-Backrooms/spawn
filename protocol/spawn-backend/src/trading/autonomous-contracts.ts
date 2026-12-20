@@ -65,6 +65,9 @@ export const autonomousMarketSchema = z
     (v) =>
       v.base_asset.asset_id !== v.quote_asset.asset_id &&
       v.base_asset.chain === v.quote_asset.chain &&
+      // A mint account cannot also be the program that owns the other leg.
+      v.base_asset.mint !== v.quote_asset.token_program &&
+      v.quote_asset.mint !== v.base_asset.token_program &&
       v.version_hash ===
         hash({
           market_id: v.market_id,
@@ -87,11 +90,11 @@ export function marketClassification(m: AutonomousMarket) {
       : ("token" as const);
 }
 
-export const AUTONOMOUS_STRATEGIES = [
+export const AUTONOMOUS_STRATEGIES = Object.freeze([
   "sentiment-flow.v1",
   "liquidity-recovery.v1",
   "quote-residual.v1",
-] as const;
+] as const);
 export const autonomousStrategyId = z.enum(AUTONOMOUS_STRATEGIES);
 export type AutonomousStrategyId = z.infer<typeof autonomousStrategyId>;
 export const autonomousMandateSchema = z
@@ -139,7 +142,7 @@ export const autonomousMandateSchema = z
   );
 export type AutonomousMandate = z.infer<typeof autonomousMandateSchema>;
 export const DEFAULT_AUTONOMOUS_MANDATE: AutonomousMandate =
-  autonomousMandateSchema.parse({
+  Object.freeze(autonomousMandateSchema.parse({
     version: 1,
     decision_mode: "rules",
     target_weight_bps: 5000,
@@ -163,7 +166,7 @@ export const DEFAULT_AUTONOMOUS_MANDATE: AutonomousMandate =
     max_model_calls: 0,
     max_operating_cost_usdc_micros: "0",
     expires_after_ms: 3600000,
-  });
+  }));
 export const autonomousStartSchema = z
   .object({
     expected_room_revision: z.number().int().positive(),
@@ -239,6 +242,10 @@ export const autonomousSnapshotSchema = autonomousSnapshotObject.refine(
     // Expiry before the decision stays representable for downstream refusal.
     v.event_at_ms <= v.available_at_ms &&
     v.available_at_ms <= v.decision_at_ms &&
+    // A quote expiring at or before it was observed was never live
+    // (the execution-observation projection already requires this
+    // window); expiry before the decision stays representable as stale.
+    v.quote_observed_at_ms < v.quote_expires_at_ms &&
     v.signal_observed_at_ms <= v.signal_available_at_ms &&
     v.signal_available_at_ms <= v.decision_at_ms &&
     v.quote_observed_at_ms <= v.decision_at_ms &&
@@ -367,6 +374,37 @@ export const autonomousAdmissionSchema = z
       );
     },
     "Admission deltas must name each pinned market leg once, with one fee reserve per asset",
+  )
+  .refine(
+    (v) => {
+      // Naming the legs is not enough: the bounds themselves must be the
+      // admitted trade. A buy credits exactly base_raw and debits at most
+      // quote_gross_raw + fee_quote_raw; a sell debits exactly base_raw
+      // and credits at least quote_gross_raw - fee_quote_raw. Weaker
+      // credits, larger debits, or an opposite-direction bound would let
+      // the admission authorize a different trade from the one it names.
+      const base = v.asset_deltas.find(
+        (delta) => delta.asset_id === v.market_pin.base_asset.asset_id,
+      );
+      const quote = v.asset_deltas.find(
+        (delta) => delta.asset_id === v.market_pin.quote_asset.asset_id,
+      );
+      if (!base || !quote) return true;
+      const baseRaw = BigInt(v.base_raw);
+      const quoteGross = BigInt(v.quote_gross_raw);
+      const fee = BigInt(v.fee_quote_raw);
+      return v.side === "buy"
+        ? BigInt(base.max_debit_raw) === 0n &&
+            BigInt(base.min_credit_raw) === baseRaw &&
+            BigInt(quote.max_debit_raw) === quoteGross + fee &&
+            BigInt(quote.min_credit_raw) === 0n
+        : BigInt(base.max_debit_raw) === baseRaw &&
+            BigInt(base.min_credit_raw) === 0n &&
+            BigInt(quote.max_debit_raw) === 0n &&
+            fee <= quoteGross &&
+            BigInt(quote.min_credit_raw) === quoteGross - fee;
+    },
+    "Admission delta bounds must match the admitted side, base, quote gross, and fee amounts",
   );
 export type AutonomousAdmission = z.infer<typeof autonomousAdmissionSchema>;
 

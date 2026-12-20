@@ -397,7 +397,8 @@ function isTranslatedNonPublicIpv4(host) {
     isSpecialUseIpv4(first, second, low >> 8, low & 0xff);
 }
 
-// An ISATAP interface identifier (0000:5efe:a.b.c.d, RFC 5214) embeds its
+// An ISATAP interface identifier (0000:5efe:a.b.c.d or 0200:5efe:a.b.c.d
+// with the u-bit set, RFC 5214) embeds its
 // IPv4 address in the last 32 bits under any unicast prefix, so a global
 // prefix does not make the address public when the embedded address is
 // not: [2001:4860::5efe:7f00:1] names 127.0.0.1 through an ISATAP router,
@@ -424,7 +425,7 @@ function isIsatapEmbeddedNonPublicIpv4(host) {
     parts = [...headParts, ...Array(missing).fill('0'), ...tailParts];
   }
   const n = parts.map((h) => Number.parseInt(h, 16));
-  if (n[4] !== 0 || n[5] !== 0x5efe) return false;
+  if ((n[4] & 0xfdff) !== 0 || n[5] !== 0x5efe) return false;
   const first = n[6] >> 8, second = n[6] & 0xff;
   return first === 0 || first === 127 || isPrivateIpv4(first, second) ||
     isSpecialUseIpv4(first, second, n[7] >> 8, n[7] & 0xff);
@@ -777,6 +778,12 @@ export function validateConnectorManifest(manifest, allowedScopes) {
   // text may never reach the host, and undeclared arguments may. The
   // shipped commands are plain words, so refuse those spellings
   // unquoted too; quoted or escaped, they are inert literal text.
+  // History expansion is the same rewrite in the interactive shell a
+  // setup_command is pasted into: !! or !-1 splices the user's previous
+  // command -- operators included -- into this one, and it runs inside
+  // double quotes too. A ! followed by a space, =, ), the closing double
+  // quote, or the end of the line starts no expansion and stays literal,
+  // as does a single-quoted or escaped one.
     let quote = null;
     let atWordStart = true;
     for (let i = 0; i < setupCommand.length; i += 1) {
@@ -792,7 +799,10 @@ export function validateConnectorManifest(manifest, allowedScopes) {
       }
       if (quote === '"') {
         if (ch === '"') quote = null;
-        else if (ch === '`' || ch === '$') {
+        else if (
+          ch === '`' || ch === '$' ||
+          (ch === '!' && !' =)"'.includes(setupCommand[i + 1] ?? ' '))
+        ) {
           throw new Error('setup_command_shell_operator_forbidden');
         }
         continue;
@@ -802,7 +812,8 @@ export function validateConnectorManifest(manifest, allowedScopes) {
           atWordStart = false;
         } else if (
           ';|&<>()`$*?[]{}'.includes(ch) ||
-          ((ch === '#' || ch === '~') && atWordStart)
+          ((ch === '#' || ch === '~') && atWordStart) ||
+          (ch === '!' && !' =)'.includes(setupCommand[i + 1] ?? ' '))
         ) {
         throw new Error('setup_command_shell_operator_forbidden');
         } else {
@@ -820,21 +831,23 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     // inside double quotes it only escapes $ ` " \ and newline, and
     // inside single quotes it is literal. Quote characters themselves
     // join their neighbours and drop out.
-    // Retain the first word as its own token while scanning: the flattened
-    // text discards the original boundaries, so splitting it afterwards
-    // would read "example-agent" out of `'example-agent ' ...`,
+    // Retain every word as its own token while scanning: flattened text
+    // discards the original boundaries, so splitting it afterwards would
+    // read "example-agent" out of `'example-agent ' ...`,
     // `example-agent\ mcp ...` or `'' example-agent ...`, none of which
-    // runs the host binary. Only an unquoted space separates words (tab
-    // and newline are already refused as control characters, and other
-    // Unicode spaces are ordinary characters to the shell); a quoted or
-    // escaped space is part of the token, and an empty quoted string is
-    // a complete, empty first token.
-    let scanCommand = '';
-    let firstWord = null;
-    let firstWordDone = false;
+    // runs the host binary — and the endpoint/client/port scans below
+    // would likewise stop at a separator the shell never made, reading
+    // the declared value out of `<endpoint>\u00a0evil`,
+    // `--client-id <client>" evil"` or `--callback-port 27950\ evil`,
+    // each of which reaches the host as one different argument. Only an
+    // unquoted space separates words (tab and newline are already refused
+    // as control characters, and other Unicode spaces are ordinary
+    // characters to the shell); a quoted or escaped space is part of the
+    // token, and an empty quoted string is a complete, empty token.
+    const scanTokens = [];
+    let scanToken = null;
     const appendScan = (text) => {
-      scanCommand += text;
-      if (!firstWordDone) firstWord = (firstWord ?? '') + text;
+      scanToken = (scanToken ?? '') + text;
     };
     quote = null;
     for (let i = 0; i < setupCommand.length; i += 1) {
@@ -855,17 +868,21 @@ export function validateConnectorManifest(manifest, allowedScopes) {
         else if (quote === null) {
           quote = ch;
           // Opening a quote starts the token even if it stays empty.
-          if (!firstWordDone && firstWord === null) firstWord = '';
+          if (scanToken === null) scanToken = '';
         } else appendScan(ch);
         continue;
       }
       if (ch === ' ' && quote === null) {
-        scanCommand += ch;
-        if (firstWord !== null) firstWordDone = true;
+        if (scanToken !== null) {
+          scanTokens.push(scanToken);
+          scanToken = null;
+        }
         continue;
       }
       appendScan(ch);
     }
+    if (scanToken !== null) scanTokens.push(scanToken);
+    const firstWord = scanTokens[0] ?? null;
     // The command word is part of that path too: every shipped
     // setup_command starts with the host's own binary, named by host_id.
     // An env-assignment prefix (LD_PRELOAD=...), a path-qualified binary
@@ -888,29 +905,41 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     // Lowercase only the scheme and authority before comparing, so the
     // declared endpoint in uppercase spelling stays accepted while the
     // case-sensitive path must still match exactly.
-    for (const url of scanCommand.match(/https?:\/\/[^\s'"]+/gi) ?? []) {
-      // No trailing-punctuation strip: this is a shell argument, not prose,
-      // so a trailing dot/comma/semicolon/paren is part of the path the
-      // host receives and must mismatch like a trailing slash does.
-      const candidate = url
-        .replace(/^https?:\/\/[^/?#]*/i, (authority) => authority.toLowerCase());
-      if (candidate !== SPAWN_MCP_ENDPOINT) {
-        throw new Error('setup_command_endpoint_mismatch');
+    // Scan token by token, never across a boundary the shell did not make.
+    // The tokens are already unquoted, so a value compares whole, as the
+    // host will receive it. Trailing punctuation is part of that argument
+    // and must mismatch like a trailing slash does, so nothing is stripped.
+    for (const token of scanTokens) {
+      for (const url of token.match(/https?:\/\/[\s\S]+/gi) ?? []) {
+        const candidate = url
+          .replace(/^https?:\/\/[^/?#]*/i, (authority) => authority.toLowerCase());
+        if (candidate !== SPAWN_MCP_ENDPOINT) {
+          throw new Error('setup_command_endpoint_mismatch');
+        }
       }
     }
-    for (const match of scanCommand.matchAll(/--(?:oauth-)?client-id(?:=|\s+)(\S+)/g)) {
-      if (match[1].replace(/^['"]|['"]$/g, '') !== clientId) {
+    for (let i = 0; i < scanTokens.length; i += 1) {
+      // A flag spelling embedded in a larger token is still refused when
+      // its value drifts, as the flattened scan refused it; only the
+      // value boundary changes, to the end of the token.
+      const client =
+        /--(?:oauth-)?client-id(?:=| )([\s\S]*)/.exec(scanTokens[i]) ??
+        (/^--(?:oauth-)?client-id$/.test(scanTokens[i])
+          ? [null, scanTokens[i + 1]]
+          : null);
+      if (client && client[1] !== undefined && client[1] !== clientId) {
         throw new Error('setup_command_client_id_mismatch');
       }
-    }
-    for (const match of scanCommand.matchAll(
-      /--callback-port(?:=|\s+)("[^"]*"|'[^']*'|\S+)/g,
-    )) {
-      // The shell strips quotes, so a quoted port is still the port the
-      // host will use; require the whole value to be that port, not a
-      // digit prefix of some other argument.
-      const port = match[1].replace(/^['"]|['"]$/g, '');
-      if (!/^\d+$/.test(port) || !loopbackPorts.has(Number(port))) {
+      const callback =
+        /--callback-port(?:=| )([\s\S]*)/.exec(scanTokens[i]) ??
+        (/^--callback-port$/.test(scanTokens[i])
+          ? [null, scanTokens[i + 1]]
+          : null);
+      if (
+        callback &&
+        callback[1] !== undefined &&
+        (!/^\d+$/.test(callback[1]) || !loopbackPorts.has(Number(callback[1])))
+      ) {
         throw new Error('setup_command_callback_port_mismatch');
       }
     }

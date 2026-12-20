@@ -41,6 +41,10 @@ export function referenceConversationMcpProfile(): ReferenceConversationMcpProfi
     component: "registerConversationTools",
     host_options: { fundedOrders: true },
     scopes,
-    tools: [...tools.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    // Ordinal name order, like the published catalogue: localeCompare would
+    // make the profile bytes depend on the host locale that regenerated them.
+    tools: [...tools.values()].sort((a, b) =>
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+    ),
   };
 }

@@ -90,9 +90,14 @@ const x402Schema = z.object({
       x402Version: z.number().int().positive(),
       extra: z.object({
         assetSymbol: label,
-        asset: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
+        // The zero address is no asset, and a zero window is no dispute
+        // window: neither may be published as a usable x402 kind.
+        asset: z
+          .string()
+          .regex(/^0x[0-9a-fA-F]{40}$/)
+          .refine((a) => !/^0x0{40}$/i.test(a)),
         assetDecimals: z.number().int().min(0).max(255),
-        maxWindowSeconds: z.number().int().nonnegative(),
+        maxWindowSeconds: z.number().int().positive(),
       }),
     }),
   ),
@@ -146,11 +151,19 @@ async function loadCatalog(read: typeof fetch) {
     registryChainNames.add(chain.name);
   }
   const supportedChainKeys = new Set<string>();
+  const supportedChainNames = new Set<string>();
   const supportedChainIds = new Set<number>();
   for (const chain of registry.supportedChains) {
     if (supportedChainKeys.has(chain.key))
       throw new Error("Duplicate supported chain key");
     supportedChainKeys.add(chain.key);
+    // The display name is published for every live chain, so two entries
+    // under different keys naming one chain can carry conflicting
+    // stable/gas/contract facts and both publish under that name, as
+    // duplicate registry.chains names already refuse above.
+    if (supportedChainNames.has(chain.name))
+      throw new Error("Duplicate supported chain name");
+    supportedChainNames.add(chain.name);
     // The numeric id is the chain's identity just as the key is: two
     // entries under different keys naming one chain id can carry
     // conflicting stable/gas/contract facts for the same chain, and

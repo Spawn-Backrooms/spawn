@@ -149,6 +149,14 @@ def _cues(values: object, duration: int, words: bool = False) -> None:
         ):
             _invalid()
         try:
+            # The manifest path skips policy.validate_captions, whose
+            # _utf8_text refuses a lone surrogate (a JSON "\ud800" escape
+            # in canonical_json) because the renderer writes captions to a
+            # UTF-8 ASS file. UTF-16-LE encodes a lone surrogate happily,
+            # so without this check the manifest is admitted and
+            # write_text(encoding="utf-8") crashes the render instead of
+            # a clean RENDER_EDIT_MANIFEST_INVALID refusal.
+            text.encode("utf-8")
             if len(text.encode("utf-16-le")) // 2 > (MAX_CAPTION_WORD_TEXT if words else 240):
                 _invalid()
         except UnicodeError as error:
@@ -239,14 +247,28 @@ def read_edit_manifest(envelope: object, *, source_sha256: str | None = None,
         ordered_captions = sorted(plan["captions"], key=lambda cue: (cue["from_ms"], cue["to_ms"]))
         if comparable(" ".join(value["text"] for value in ordered_captions)) != comparable(" ".join(value["text"] for value in plan["caption_words"])):
             _invalid()
-        if any(
-            not any(
-                caption["from_ms"] <= word["from_ms"]
-                and word["to_ms"] <= caption["to_ms"]
-                for caption in plan["captions"]
-            )
-            for word in plan["caption_words"]
-        ):
+        # Each word must be timed inside its OWN caption, not merely inside
+        # some caption: aggregate text equality plus any-caption containment
+        # admitted every word of the first caption displaced into the second
+        # caption's interval, so karaoke highlighted the first sentence while
+        # the second was on screen. Consume the sequential words caption by
+        # caption in time order, matching each caption's comparable text.
+        words = plan["caption_words"]
+        index = 0
+        for caption in ordered_captions:
+            target = comparable(caption["text"])
+            accumulated = ""
+            while accumulated != target:
+                if index >= len(words):
+                    _invalid()
+                word = words[index]
+                index += 1
+                if not caption["from_ms"] <= word["from_ms"] or word["to_ms"] > caption["to_ms"]:
+                    _invalid()
+                accumulated = comparable(f"{accumulated} {word['text']}")
+                if accumulated != target and not target.startswith(accumulated + " "):
+                    _invalid()
+        if index != len(words):
             _invalid()
     return plan
 

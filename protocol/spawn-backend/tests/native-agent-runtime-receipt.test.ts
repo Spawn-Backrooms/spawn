@@ -426,3 +426,47 @@ it("does not initialize the fence when an existing-session observation has no ta
   expect(() => WorkspaceSessionFence.assertExistingWorkspaceSession(observe, binding, scope, 1000)).toThrow("SESSION_FENCE_REQUIRED");
   expect(db.db.prepare("SELECT name FROM sqlite_master").all()).toEqual([]);
 });
+
+it("reads a corrupt retained result or run body as no receipt, not a raw parser error", () => {
+  const sql = fixture();
+  expect(readPrivateRunPointer(sql, input, 2)).toEqual({ run_id });
+  db.exec("UPDATE commands SET result='not-json'");
+  expect(() => readPrivateRunPointer(sql, input, 2)).toThrow(
+    "ROOM_AGENT_RUN_NOT_FOUND",
+  );
+  db.exec(
+    "UPDATE commands SET result=?",
+    JSON.stringify({ run_id }),
+  );
+  db.exec("UPDATE local_agent_runs_v1 SET body='not-json'");
+  expect(() => readPrivateRunPointer(sql, input, 2)).toThrow(
+    "ROOM_AGENT_RUN_NOT_FOUND",
+  );
+  // Duplicate members: json_extract read the first run_id, JSON.parse the
+  // last, so this body named the run here and a different run elsewhere.
+  db.exec(
+    "UPDATE local_agent_runs_v1 SET body=?",
+    '{"run_id":"' + run_id + '","room_id":"' + room +
+      '","binding_id":"' + binding +
+      '","lease_generation":2,"run_id":"local_run_' + "9".repeat(32) + '"}',
+  );
+  expect(() => readPrivateRunPointer(sql, input, 2)).toThrow(
+    "ROOM_AGENT_RUN_NOT_FOUND",
+  );
+});
+
+it("reads a corrupt retained identity or binding pin as no receipt", () => {
+  const { read } = currentOwner();
+  expect(read()).toEqual({ run_id });
+  db.exec("UPDATE workspace_identity SET body='not-json'");
+  expect(() => read()).toThrow("ROOM_AGENT_RUN_NOT_FOUND");
+});
+
+it("reads a non-object retained binding pin as no receipt", () => {
+  const { read } = currentOwner();
+  expect(read()).toEqual({ run_id });
+  db.exec("UPDATE local_agent_bindings_v1 SET body='null'");
+  expect(() => read()).toThrow("ROOM_AGENT_RUN_NOT_FOUND");
+  db.exec("UPDATE local_agent_bindings_v1 SET body='not-json'");
+  expect(() => read()).toThrow("ROOM_AGENT_RUN_NOT_FOUND");
+});
