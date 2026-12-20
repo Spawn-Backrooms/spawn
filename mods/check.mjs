@@ -376,11 +376,12 @@ async function pngCalibrationOk(type, readAt, start, length) {
   return true;
 }
 
-// Inflate IDAT without retaining pixels. Check each pass's row boundaries,
-// filter bytes and exact decoded length; ignore unused compressed tail bytes
-// as PNG decoders are required to tolerate them in the final IDAT.
-async function pngImageDataOk(readAt, size, header) {
-  const width = header.readUInt32BE(16), height = header.readUInt32BE(20);
+// Inflate one PNG image-data stream (the IDAT sequence, or one APNG
+// frame's fdAT payloads) without retaining pixels. Check each pass's row
+// boundaries, filter bytes and exact decoded length for the given frame
+// dimensions; ignore unused compressed tail bytes as PNG decoders are
+// required to tolerate them in the final chunk of the stream.
+async function pngImageDataOk(readAt, header, width, height, segments) {
   const channels = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[header[25]];
   const depths = { 0: [1, 2, 4, 8, 16], 2: [8, 16], 3: [1, 2, 4, 8], 4: [8, 16], 6: [8, 16] };
   if (!width || !height || !(depths[header[25]] ?? []).includes(header[24]) || header[28] > 1) return false;
@@ -404,15 +405,9 @@ async function pngImageDataOk(readAt, size, header) {
   if (!Number.isSafeInteger(expected) || pixelBytes > 64 * 1024 * 1024) return false;
   let pass = 0, row = 0, left = 0, total = 0;
   async function* input() {
-    for (let at = 33; at + 12 <= size;) {
-      const chunk = await readAt(at, 8), length = chunk.readUInt32BE(0);
-      if (at + 12 + length > size) throw new Error("truncated PNG chunk");
-      if (chunk.toString("latin1", 4, 8) === "IDAT") {
-        for (let p = 0; p < length; p += 65_536)
-          yield await readAt(at + 8 + p, Math.min(65_536, length - p));
-      }
-      at += 12 + length;
-    }
+    for (const segment of segments)
+      for (let p = 0; p < segment.length; p += 65_536)
+        yield await readAt(segment.offset + p, Math.min(65_536, segment.length - p));
   }
   try {
     await pipeline(Readable.from(input()), createInflate(), new Writable({
@@ -703,6 +698,10 @@ async function main() {
       let pngApngOk = true;
       let pngApngFrameHasData = false;
       let pngApngFrameUsesIdat = false;
+      const pngIdatSegments = [];
+      const pngApngFrameData = [];
+      let pngApngCurrentFrame = null;
+      let pngApngDataValid = true;
       let hasPngBadProfileChunk = false;
       let hasPngBadTextChunk = false;
       const pngSuggestedPalettes = new Set();
@@ -936,8 +935,8 @@ async function main() {
                 ) {
                   pngApngOk = false;
                 }
-                if (chunkLength === 26) {
-                  const fctl = await readAt(offset + 8, 26);
+                const fctl = chunkLength === 26 ? await readAt(offset + 8, 26) : null;
+                if (fctl) {
                   if (fctl.readUInt32BE(0) !== pngApngSequence) pngApngOk = false;
                   const frameWidth = fctl.readUInt32BE(4);
                   const frameHeight = fctl.readUInt32BE(8);
@@ -959,6 +958,10 @@ async function main() {
                     pngApngOk = false;
                   }
                 }
+                if (pngApngCurrentFrame) pngApngFrameData.push(pngApngCurrentFrame);
+                pngApngCurrentFrame = sawPngIdat && fctl
+                  ? { width: fctl.readUInt32BE(4), height: fctl.readUInt32BE(8), segments: [] }
+                  : null;
                 pngApngSequence += 1;
                 pngApngFrameHasData = false;
                 pngApngFrameUsesIdat = !sawPngIdat;
@@ -978,6 +981,8 @@ async function main() {
                 }
                 pngApngSequence += 1;
                 if (chunkLength > 4) pngApngFrameHasData = true;
+                if (pngApngCurrentFrame && chunkLength >= 4)
+                  pngApngCurrentFrame.segments.push({ offset: offset + 12, length: chunkLength - 4 });
               } else if (
                 chunkType === "IDAT" &&
                 pngApngFrameUsesIdat &&
@@ -1193,6 +1198,7 @@ async function main() {
               if (chunkType === "IDAT") {
                 if (pngIdatEnded) hasPngSplitIdat = true;
                 sawPngIdat = true;
+                pngIdatSegments.push({ offset: offset + 8, length: chunkLength });
                 if (chunkLength > 0) hasPngIdat = true;
               } else if (sawPngIdat) {
                 pngIdatEnded = true;
@@ -1200,8 +1206,18 @@ async function main() {
               offset += 12 + chunkLength;
             }
             pngChunkWalkEnd = offset;
-            if (hasPngIdat && pngChunkWalkEnd === size - 12 && !hasPngBadCriticalCrc && !hasPngSplitIdat)
-              pngPixelsValid = await pngImageDataOk(readAt, size, header);
+            if (hasPngIdat && pngChunkWalkEnd === size - 12 && !hasPngBadCriticalCrc && !hasPngSplitIdat) {
+              pngPixelsValid = await pngImageDataOk(
+                readAt, header, header.readUInt32BE(16), header.readUInt32BE(20), pngIdatSegments);
+              // An fdAT frame's payload is the same zlib image-data stream
+              // as IDAT, sized by its fcTL: garbage, truncated or
+              // wrong-sized frame data is a frame no decoder can render,
+              // however tidy the sequence numbers around it look.
+              if (pngApngCurrentFrame) pngApngFrameData.push(pngApngCurrentFrame);
+              for (const frame of pngApngFrameData)
+                if (!await pngImageDataOk(readAt, header, frame.width, frame.height, frame.segments))
+                  pngApngDataValid = false;
+            }
           }
           if (preview.name === "preview.webp")
             hasWebpImageChunk = await webpContainerOk(readAt, size, header);
@@ -1237,7 +1253,7 @@ async function main() {
         pngOffsOk &&
         pngSterCount <= 1 &&
         pngSterOk &&
-        pngApngOk &&
+        pngApngOk && pngApngDataValid &&
         (pngActlCount === 0 ||
             (pngFctlCount === pngApngFrames && pngApngFrameHasData)) &&
               (header[25] !== 3 || hasPngPlte) &&
