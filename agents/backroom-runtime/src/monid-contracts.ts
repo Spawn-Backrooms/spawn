@@ -72,11 +72,12 @@ const time = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MA
 const moneyMinor = v.pipe(v.string(), v.regex(/^(0|[1-9][0-9]{0,15})$/));
 // Short text is prose a reviewer reads (semantic acceptance, output
 // semantics, rationale, dispatch claim): a blank-rendering-only value
+// (including private-use/noncharacter code points, which have no glyph)
 // names nothing yet passed minLength(1). Refuse it with the same set
 // sibling contracts use (contracts.ts / work-preference.ts); format
 // characters embedded in visible prose still pass.
 const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu;
+  /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Co}\p{Noncharacter_Code_Point}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu;
 const shortText = (max: number) => v.pipe(v.string(), v.minLength(1), v.maxLength(max),
   v.check(value => value.isWellFormed() && value.replace(BLANK_RENDERING, '').length > 0,
     'MONID_TEXT_NOT_VISIBLE'));
