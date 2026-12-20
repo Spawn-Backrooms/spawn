@@ -158,6 +158,13 @@ def smooth_scene_camera(
             left, right = fx-pad, fx+fw+pad
             if right-left <= crop_val:
                 x = min(max(x, right-crop_val), left)
+                # After a fast move the composition interval above can miss
+                # the raw interval, or share only a sub-pixel sliver with no
+                # integer in it. The raw clamp wins then, so the integer pin
+                # must use the raw interval alone, not an intersection that
+                # skips the pin and rounds past the face.
+                if math.ceil(max(lo_bound, right - crop_val)) > math.floor(min(hi_bound, left)):
+                    lo_bound, hi_bound = 0.0, max_x
                 lo_bound = max(lo_bound, right - crop_val)
                 hi_bound = min(hi_bound, left)
             else:

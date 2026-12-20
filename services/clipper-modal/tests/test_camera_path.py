@@ -31,6 +31,30 @@ class CameraPathTest(unittest.TestCase):
         out = smooth_scene_camera([0]*40, [(500.1,0,100,100)]*40, 30, 320, 1280)
         self.assertTrue(all(316 <= x <= 465 for x in out), out)
 
+    def test_integer_crop_keeps_raw_face_bound_after_a_fast_move(self):
+        # The face jumps 300px in one frame. The smoothed composition
+        # interval for frame 2 is about [184, 199] and the raw 10%-pad
+        # interval for fx=400.3 is [355.3, 395]: they do not overlap, so
+        # the raw clamp wins at 355.3. Rounding that to 355 put the crop
+        # right edge at 455, inside the padded face edge at 455.3.
+        boxes = [(100,0,50,50), (100,0,50,50), (400.3,0,50,50)]
+        out = smooth_scene_camera([150]*3, boxes, 30, 100, 1000)
+        self.assertTrue(356 <= out[2] <= 395, out)
+
+    def test_integer_crop_keeps_raw_face_bound_when_the_overlap_holds_no_integer(self):
+        # The composition and raw intervals share only about [416.30, 416.41],
+        # which holds no integer. The pin must use the raw interval [416.3,
+        # 580.3] (417) and, mirrored, keep the left margin (459), not round to
+        # 416 or 460 past the padded face edge.
+        for xs, positions, expected in (
+            ([274, 402, 530], [344.05, 344.05, 600.3], 417),
+            ([602, 474, 346], [735.95, 735.95, 479.7], 459),
+        ):
+            with self.subTest(positions=positions):
+                boxes = [(x, 0, 200, 200) for x in positions]
+                out = smooth_scene_camera(xs, boxes, 30, 404, 1280)
+                self.assertEqual(out[-1], expected, out)
+
     def test_low_frame_rate_does_not_blend_seconds_apart(self):
         # The smoothing window is 400 ms wide. At 1-2 fps the nearest
         # neighbouring frame is already outside it, so each accepted
