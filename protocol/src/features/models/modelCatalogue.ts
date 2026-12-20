@@ -16,6 +16,8 @@ const visibleCatalogueString = z
       hasVisibleLabel(value),
     "Must contain visible text",
   );
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const modelSchema = z
   .object({
     display: providerDisplaySchema,
@@ -33,6 +35,22 @@ const modelSchema = z
     supported_parameters: z.array(visibleCatalogueString),
   })
   .superRefine((model, context) => {
+    // One modality or supported parameter listed twice is not two: input
+    // modalities compare under the same normalization executionRoute uses
+    // (blank-rendering stripped, trimmed, lowercased), so "text" and
+    // "Text\u200b" are the same entry respelled.
+    const inputModalities = model.architecture.input_modalities.map(
+      (value) => value.replace(BLANK_RENDERING, "").trim().toLowerCase(),
+    );
+    if (
+      new Set(inputModalities).size !== inputModalities.length ||
+      new Set(model.supported_parameters).size !==
+        model.supported_parameters.length
+    )
+      context.addIssue({
+        code: "custom",
+        message: "Duplicate input modality or supported parameter",
+      });
     if (
       model.display.name !== projectedOfficialName(model.name) ||
       model.display.model_selection_id !== model.id ||
@@ -50,7 +68,13 @@ export const catalogueSchema = z
     schema_version: z.literal("spawn.model-catalogue.v1"),
     fetched_at: z.string().datetime(),
     source_catalogue_sha256: z.string().regex(/^[a-f0-9]{64}$/),
-    models: z.array(modelSchema),
+    // complete: true with links.next null claims this is the whole
+    // upstream catalogue, so an empty models list is a truncated or
+    // failed fetch wearing a complete snapshot's shape, not a catalogue
+    // with nothing to offer: accepting it would replace every model
+    // choice with none. The count check below only proves the empty
+    // list agrees with total_count 0.
+    models: z.array(modelSchema).min(1),
     total_count: z.number().int().nonnegative(),
     complete: z.literal(true),
     links: z.object({ next: z.null() }),
@@ -71,8 +95,6 @@ export type ModelCatalogue = z.infer<typeof catalogueSchema>;
 // recommendations key) of only blank rendering names no model, and
 // trim() alone lets it through.
 // \p{White_Space} covers U+0085 (NEXT LINE), which trim() does not remove.
-const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const nonBlankVisible = z
   .string()
   .trim()

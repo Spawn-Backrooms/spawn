@@ -79,6 +79,16 @@ export async function routeAgentConversations(
   if (path !== "/conversations" && !path.startsWith("/conversations/"))
     return null;
   assert(ports.enabled, "EXTERNAL_CONVERSATIONS_DISABLED", 404);
+  // A fragment is never part of an HTTP request target, so one reaching this
+  // router was silently dropped by URL parsing; refuse it like an unexpected
+  // query instead of serving a different request than the caller named. A
+  // bare "#" leaves url.hash empty, so check the raw URL as well. This also
+  // covers the bull-services subroutes delegated below.
+  assert(
+    !url.hash && !request.url.includes("#"),
+    "INVALID_EXTERNAL_REQUEST",
+    422,
+  );
   if (/^\/conversations\/bull-(?:services|service-hires)(?:\/|$)/.test(path)) {
     assert(ports.bullServices, "NOT_FOUND", 404);
     return routeBullServices(

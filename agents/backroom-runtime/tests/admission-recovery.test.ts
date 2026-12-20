@@ -58,6 +58,9 @@ test('read-only Flue lookup refuses crossed original identity and malformed rece
     f.insert();
     await assert.rejects(recoverFlueAdmission(agent, f.sql, intent, async () => ({ exists: false })), /NATIVE_ADMISSION_RECOVERY_MISMATCH/);
     await assert.rejects(recoverFlueAdmission(agent, f.sql, intent, async () => ({ exists: true, uid: '' })));
+    await assert.rejects(
+      recoverFlueAdmission(agent, f.sql, intent, async () => null as never),
+      /NATIVE_ADMISSION_RECOVERY_MISMATCH/);
   } finally { f.db.close(); }
 });
 

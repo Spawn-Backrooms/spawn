@@ -21,7 +21,8 @@ function binding(value:unknown):EconomyBinding {
  onlyFields(value as object,bindingFields,'INVALID_ECONOMY_READ_REQUEST');const input=value as EconomyBinding;
  for(const field of ['economy_id','agent_id','owner_id','launch_intent_id','genesis_hash','launch_signature'] as const)validateText(input[field],160,'INVALID_ECONOMY_READ_REQUEST',{zeroWidth:'stored'});
  publicKey(input.mint_address);publicKey(input.creator_public_key);
- requireCondition((input.network==='devnet'||input.network==='mainnet-beta')&&Number.isSafeInteger(input.launch_slot)&&input.launch_slot>=0,'INVALID_ECONOMY_READ_REQUEST');return input;
+ // Slot 0 is the genesis slot and carries no transactions, so no finalized launch sits there; refuse it here as requireLedger does (see the binding note above) instead of forwarding an unproducible binding to the resolver.
+ requireCondition((input.network==='devnet'||input.network==='mainnet-beta')&&Number.isSafeInteger(input.launch_slot)&&input.launch_slot>=1,'INVALID_ECONOMY_READ_REQUEST');return input;
 }
 const noStoreHeaders={headers:{'cache-control':'no-store'}};
 function failure(status:number,code:string):Response {return Response.json({error:{code}},{status,headers:{'cache-control':'no-store'}});}

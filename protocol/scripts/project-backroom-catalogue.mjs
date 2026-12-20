@@ -29,8 +29,30 @@ function knownManifest(m) {
   requireValue(catalogueDigest(body) === manifest_sha256, "Source manifest digest mismatch");
   shape(m.custodian, ["name", "persona", "duties"]);
   requireValue(Array.isArray(m.services) && Array.isArray(m.skills) && Array.isArray(m.native_stages), "Invalid source manifest collections");
-  for (const s of m.skills) shape(s, ["skill_id", "version", "service_id", "dependency_digests"]);
+  for (const s of m.skills) {
+    shape(s, ["skill_id", "version", "service_id", "dependency_digests"]);
+    // Dependency digests bind the skill to exact dependency bytes, like
+    // the manifest digest above: a non-digest, a repeated digest or a
+    // bare string in place of the list binds nothing, so refuse it
+    // instead of projecting it verbatim.
+    requireValue(Array.isArray(s.dependency_digests) &&
+      s.dependency_digests.every((d) => typeof d === "string" && digest.test(d)) &&
+      new Set(s.dependency_digests).size === s.dependency_digests.length,
+    "Skill dependency digests must be distinct SHA-256 digests");
+  }
   for (const s of m.native_stages) shape(s, ["id", "contributor", "evidence", "roleId", "action", "roleName"], ["manualEvidence", "inputStepIds"]);
+  // inputStepIds name the earlier stages a stage consumes, in workflow
+  // order: an unknown, self, later or repeated input is a dependency no
+  // run of the published workflow can satisfy, so refuse it here instead
+  // of projecting it verbatim.
+  const stageIds = m.native_stages.map((s) => s.id);
+  for (let i = 0; i < m.native_stages.length; i++) {
+    const inputs = m.native_stages[i].inputStepIds;
+    if (inputs === undefined) continue;
+    requireValue(Array.isArray(inputs) && new Set(inputs).size === inputs.length &&
+      inputs.every((id) => stageIds.indexOf(id) >= 0 && stageIds.indexOf(id) < i),
+    "Stage inputs must name earlier stages in the same manifest");
+  }
   for (const s of m.services) {
     shape(s, ["service_id", "title", "required_inputs_schema", "permitted_outputs_and_rights",
       "expected_turnaround_sec", "base_price_micro_usd", "currency", "verification_predicate"]);
@@ -41,6 +63,15 @@ function knownManifest(m) {
     shape(s.permitted_outputs_and_rights, ["outputs", "rights_scope"]);
     shape(s.verification_predicate, ["type", "acceptance", "required_stage_ids"]);
   }
+  // Services, skills and stages are keyed by id inside a manifest (a skill
+  // binds a service_id, verification names required_stage_ids), and
+  // declared_capabilities is a set: listing one identity twice publishes
+  // two entries for one slot, so refuse duplicates within a manifest.
+  const uniqueIds = (entries, key) => new Set(entries.map((entry) => entry[key])).size === entries.length;
+  requireValue(uniqueIds(m.services, "service_id") && uniqueIds(m.skills, "skill_id") &&
+    uniqueIds(m.native_stages, "id") && Array.isArray(m.declared_capabilities) &&
+    new Set(m.declared_capabilities).size === m.declared_capabilities.length,
+  "Duplicate identity in source manifest collections");
 }
 
 /** Deterministic publication transform. The source is checked-in native JSON,

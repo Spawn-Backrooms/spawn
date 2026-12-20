@@ -109,6 +109,22 @@ class CaptionStyleTest(unittest.TestCase):
         self.assertLessEqual(x + width / 2, 684)
         self.assertLess(y, 1184)
 
+    def test_max_outline_and_shadow_stay_inside_the_safe_margin(self):
+        # The 620px layout cap leaves 36px margins only before the
+        # outline/shadow edge is added. At the admitted maximum edge
+        # (outline 10 + shadow 6) a 617.7px single-word block was
+        # placed with its right edge at 685.7px, past the 684px safe
+        # margin _group_position is meant to enforce.
+        style = {**DEFAULT_CAPTION_STYLE, "font_size": 112,
+                 "outline_width": 10, "shadow": 6}
+        group = [{"text": "WWWWW"}]
+        size, split = _group_layout(group, style)
+        x, _y = _group_position(group, style, size, split)
+        width = _caption_font(size, style["font"]).getlength(group[0]["text"])
+        edge = style["outline_width"] + style["shadow"]
+        self.assertGreaterEqual(x - width / 2 - edge, 36)
+        self.assertLessEqual(x + width / 2 + edge, 684)
+
 
 if __name__ == "__main__":
     unittest.main()

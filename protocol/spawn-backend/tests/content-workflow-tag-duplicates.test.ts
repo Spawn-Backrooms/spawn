@@ -124,4 +124,29 @@ describe("content workflow tag uniqueness", () => {
         .success,
     ).toBe(false);
   });
+
+  it("accepts tags that name different subdivision flags", () => {
+    // The England, Scotland and Wales flags are tag sequences: each
+    // renders as its own visible flag, so they are three tags, not one
+    // tag respelled with invisible characters. A stray tag character
+    // is still invisible and still folds onto the plain tag.
+    const flag = (code: string) =>
+      "\u{1f3f4}" +
+      [...code].map((c) => String.fromCodePoint(0xe0000 + c.codePointAt(0)!)).join("") +
+      "\u{e007f}";
+    expect(
+      contentWorkflowSaveCommand.safeParse(
+        makeSave([flag("gbeng"), flag("gbsct"), flag("gbwls"), "\u{1f3f4}"]),
+      ).success,
+    ).toBe(true);
+    expect(
+      contentWorkflowSaveCommand.safeParse(
+        makeSave([flag("gbeng"), `${flag("gbeng")}\u200b`]),
+      ).success,
+    ).toBe(false);
+    expect(
+      contentWorkflowSaveCommand.safeParse(makeSave(["hero", "hero\u{e0061}"]))
+        .success,
+    ).toBe(false);
+  });
 });

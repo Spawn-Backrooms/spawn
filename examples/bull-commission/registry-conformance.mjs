@@ -149,7 +149,7 @@ export function checkRegistry({ registry, catalogs, recipeIndex, project, trade,
   }
   sameSet(Object.keys(catalogs ?? {}), dealChains, 'deal catalogs');
   const pairs = registry.connectivity.crossChain;
-  check(Array.isArray(pairs) && pairs.every(p => p.status === 'live' && p.a !== p.b &&
+  check(Array.isArray(pairs) && pairs.every(p => p?.status === 'live' && p.a !== p.b &&
     keys.includes(p.a) && keys.includes(p.b) && typeof p.assets === 'string' && p.assets.length > 0), 'bridge pairs');
   sameSet(pairs.map(p => [p.a, p.b].sort().join(':')), bridgePins, 'bridge pair inventory');
   // Other routes are stable-only; the mixed EVM pair has native ETH support.
@@ -202,7 +202,8 @@ export function checkRegistry({ registry, catalogs, recipeIndex, project, trade,
   // Upstream planner lists NEAR for connectivity; deal settlement still requires
   // an independently qualified deal rail, never a planner's chain name.
   sameSet(trade?.chains, keys, 'token trade planner chains');
-  check(Array.isArray(x402?.kinds), 'x402 supported kinds');
+  check(Array.isArray(x402?.kinds) && x402.kinds.every(k =>
+    k !== null && typeof k === 'object' && !Array.isArray(k)), 'x402 supported kinds');
   const bullKinds = x402.kinds.filter(k => k.scheme === 'bull-agreement');
   check(bullKinds.length === 1 && bullKinds[0].network === 'eip155:8453' &&
     bullKinds[0].x402Version === 2 && bullKinds[0].extra?.assetSymbol === 'USDC' &&

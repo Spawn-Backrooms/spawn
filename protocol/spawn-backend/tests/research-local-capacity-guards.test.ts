@@ -116,4 +116,35 @@ describe("research-local-capacity input and table guards", () => {
       db.close();
     }
   });
+  it("rejects coercible non-string kinds instead of crashing on the SQL bind", () => {
+    const { db, sql } = makeDb();
+    try {
+      // Object.hasOwn coerces its key, so an array, a String object, or a
+      // toString object naming a real kind used to pass validateScope and
+      // then crash raw ("Unknown named parameter") when bound as a SQL
+      // parameter -- in prepare, only after the capacity tables and the
+      // generation row had already been written.
+      const coercible = [
+        ["outbox"],
+        new String("outbox"),
+        { toString: () => "outbox" },
+        { toString: () => { throw new Error("kind boom"); } },
+      ];
+      for (const kind of coercible) {
+        expect(() => prepareLocalResearchCapacity(sql, [[kind as never, "ns-a"]]))
+          .toThrow("RESEARCH_CAPACITY_SCOPE");
+        expect(() => localResearchCapacity(sql, kind as never, "ns-a", 1000))
+          .toThrow("RESEARCH_CAPACITY_SCOPE");
+      }
+      // A refused scope leaves no capacity state behind.
+      expect(db.prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'research_capacity%'",
+      ).all()).toEqual([]);
+      // The sound string kind still prepares and counts.
+      prepareLocalResearchCapacity(sql, [["outbox", "ns-a"]]);
+      expect(localResearchCapacity(sql, "outbox", "ns-a", 1000)).toBe(0);
+    } finally {
+      db.close();
+    }
+  });
 });

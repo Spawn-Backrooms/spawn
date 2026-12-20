@@ -14,6 +14,7 @@ function cases(register,schema,validate){
  }
  test("missing profile",x=>x.profiles.pop(),false);
  test("duplicate profile",x=>x.profiles.push(x.profiles[0]),false);
+ for(const field of ["workflow","inputs","outputs","acceptance"])test("duplicate "+field+" entry",x=>x.profiles[0][field].push(x.profiles[0][field][0]),false);
  test("missing room kind",x=>x.declared_room_kinds.pop(),false);
  test("unknown field/private payload",x=>x.profiles[0].private_notes="sentinel",false);
  test("source pin mismatch",x=>x.common.source_contract.commit="0".repeat(40),false);
@@ -162,6 +163,9 @@ function cases(register,schema,validate){
  test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
  test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
  test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
+ test("evidence cannot be observed after the as_of snapshot date", x => {
+  observed(x); x.as_of = "2026-11-29";
+ }, false);
  return result;
 }
 const result=cases(register,schema,validate);
