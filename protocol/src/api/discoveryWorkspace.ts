@@ -101,9 +101,13 @@ export function discoveryEvidenceValidity(
       validity.set(step.id, "pending");
       continue;
     }
-    const evidence = artifacts.find((artifact) => artifact.artifact_id === receipt.artifactId);
-    validity.set(step.id, evidence && evidence.status === "accepted" &&
-      evidence.revision >= receipt.artifactRevision && evidence.content_hash === receipt.contentHash &&
+    // The list may carry several revisions of one artifact; the receipt is
+    // valid when any of them is the accepted evidence it names, whatever
+    // order the revisions arrive in.
+    const evidence = artifacts.find((artifact) => artifact.artifact_id === receipt.artifactId &&
+      artifact.status === "accepted" && artifact.revision >= receipt.artifactRevision &&
+      artifact.content_hash === receipt.contentHash);
+    validity.set(step.id, evidence &&
       step.inputStepIds.every((id) => validity.get(id) === "valid") ? "valid" : "invalid");
   }
   return validity;
