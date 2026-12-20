@@ -747,7 +747,11 @@ function png(bytes: Uint8Array): Measurement {
                 : length === 1 && bytes[start] <= 1),
           );
         } else {
-          requireValue(!palette && !dataStarted);
+          requireValue(
+            !palette &&
+              !dataStarted &&
+              (type === "sBIT" || !hdrExif.has("cICP")),
+          );
           if (type === "gAMA") requireValue(length === 4);
           else if (type === "cHRM") requireValue(length === 32);
           else if (type === "sRGB")
@@ -813,7 +817,12 @@ function png(bytes: Uint8Array): Measurement {
           requireValue(!palette);
           if (type === "cICP")
             requireValue(
-              length === 4 && bytes[start + 2] === 0 && bytes[start + 3] <= 1,
+              length === 4 &&
+                bytes[start + 2] === 0 &&
+                bytes[start + 3] <= 1 &&
+                !["gAMA", "cHRM", "sRGB", "iCCP"].some((chunk) =>
+                  singletons.has(chunk),
+                ),
             );
           else if (type === "cLLI") requireValue(length === 8);
           else
