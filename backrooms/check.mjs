@@ -10,6 +10,7 @@ import { constants, realpathSync } from "node:fs";
 import { lstat, open, readdir } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { nameDisguise } from "../protocol/spawn-backend/src/name-disguise.mjs";
 import { hasCredentialUserinfo, labelledKey, SECRET_PATTERNS } from "../protocol/spawn-backend/src/secret-patterns.mjs";
 import { isCliEntry } from "../examples/bull-commission/cli-entry.mjs";
 
@@ -260,8 +261,11 @@ function checkIdentifierOperators(errors, where, value) {
 // set mods/check.mjs refuses in mod names.
 // (U+200C/U+200D stay allowed: real scripts and emoji sequences need them.)
 function checkInvisibleFormatCharacters(errors, where, value) {
-  if (typeof value === "string")
-    check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+  if (typeof value !== "string") return;
+  check(errors, where, !/[\u00ad\u034f\u180e\u206a-\u206f\ufff9-\ufffb\u{13430}-\u{1343F}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value), "must not contain invisible format characters");
+  // Only when nothing above already explains what is wrong with the value.
+  const disguise = errors.some((error) => error.startsWith(`${where}: `)) ? null : nameDisguise(value);
+  check(errors, where, disguise === null, `must not ${disguise}`);
 }
 // Names, headings, labels and ids are single-line catalogue text: a
 // newline or line/paragraph separator breaks the listing onto a new line

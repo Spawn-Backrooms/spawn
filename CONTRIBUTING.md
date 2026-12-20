@@ -89,6 +89,7 @@ Always distinguish five separate states in PRs and issues: **draft PR**, **merge
 
 - Never commit credentials, private keys, wallet seed phrases, bearer tokens or live RPC URLs. Push protection and secret scanning are on.
 - Adding a secret pattern? All checkers share `protocol/spawn-backend/src/secret-patterns.mjs`. Its general rule already refuses `label_<long random run>` for any service, so add a line only for a key shape that `labelledKey` misses, and check that it passes Solana addresses, signatures, hashes and ordinary names.
+- Look-alike letters and hidden characters in names? All checkers share `protocol/spawn-backend/src/name-disguise.mjs`. It already covers every alphabet, so a new script needs no new code. Extend it only for a disguise its tests miss, keep the real names in those tests passing, and copy the change to `spawn-token/src/name-disguise.ts`.
 - Don't add fonts, images, models or other assets unless you made them or their license allows redistribution. Record third-party material in the package's `THIRD_PARTY_NOTICES.md`.
 - Dependency changes need `npm audit` and a notices update.
 - Keep honest status labels. Don't describe a connector, host or flow as working unless you verified it, and say how.

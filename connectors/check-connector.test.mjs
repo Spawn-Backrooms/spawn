@@ -441,6 +441,10 @@ function scanTree(setup) {
       fileURLToPath(new URL('../protocol/spawn-backend/src/secret-patterns.mjs', import.meta.url)),
       join(sharedDir, 'secret-patterns.mjs'),
     );
+    copyFileSync(
+      fileURLToPath(new URL('../protocol/spawn-backend/src/name-disguise.mjs', import.meta.url)),
+      join(sharedDir, 'name-disguise.mjs'),
+    );
     const entryDir = join(root, 'examples', 'bull-commission');
     mkdirSync(entryDir, { recursive: true });
     copyFileSync(
@@ -2044,4 +2048,11 @@ test('rejects a labeled password assignment in manifest text, like the sibling c
       setup_command,
     );
   }
+});
+
+test('rejects a display_name that disguises itself', () => {
+  for (const display_name of ['\u0410gent Example', 'Ag\u24d4nt', 'Agent\ufe0f'])
+    assert.throws(() => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES), /display_name_invalid/, JSON.stringify(display_name));
+  for (const display_name of ['Агент Example', 'Example エージェント'])
+    assert.doesNotThrow(() => validateConnectorManifest(makeManifest({ display_name }), ALLOWED_SCOPES), display_name);
 });

@@ -1,3 +1,4 @@
+import { identityDisguise } from './name-disguise.js';
 import type { PublicMetadata } from './types.js';
 export class LaunchError extends Error { constructor(public readonly code: string) { super(code); this.name = 'LaunchError'; } }
 export function requireCondition(condition: unknown, code: string): asserts condition { if (!condition) throw new LaunchError(code); }
@@ -82,6 +83,12 @@ export function requireVisibleText(value: string, code: string): void {
   requireCondition(value.replace(BLANK_RENDERING, '').trim().length > 0, code);
 }
 /** Syntactic public URL gate. Storage must separately verify public DNS, content type, immutability and fetchability. */
+/** For a name or id being chosen now: refuses look-alike letters and hidden
+ * characters. Anything copied or re-read from an existing launch, receipt or
+ * economy must skip this, so records written before the rule keep working. */
+export function requirePlainName(value: string, code: string): void {
+  requireCondition(identityDisguise(value) === null, code);
+}
 export function validatePublicHttps(value: unknown, maxBytes = 2048): asserts value is string {
   const host = validatedLaunchHost(value, maxBytes, true);
   // RFC 2606 reserves the .example TLD. Second-level names such as example.com remain valid.
@@ -178,6 +185,7 @@ export function validatePublicMetadata(value: unknown): PublicMetadata {
   const { name, symbol, description, image, showName, createdOn, website } = snapshot;
   validateText(name,32,'INVALID_NAME'); validateText(symbol,13,'INVALID_SYMBOL');
   requireVisibleText(name,'INVALID_NAME'); requireVisibleText(symbol,'INVALID_SYMBOL');
+  requirePlainName(name,'INVALID_NAME'); requirePlainName(symbol,'INVALID_SYMBOL');
   // Descriptions may contain tabs and newlines for ordinary multiline prose.
   requireCondition(typeof description === 'string' && !LONE_SURROGATE.test(description) && new TextEncoder().encode(description).length <= 2048
     && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(description) && !/[\p{Co}\p{Noncharacter_Code_Point}]/u.test(description), 'INVALID_DESCRIPTION');

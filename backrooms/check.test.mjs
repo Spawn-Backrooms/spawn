@@ -97,7 +97,7 @@ function copyBackrooms(to) {
   cpSync(here, to, { recursive: true });
   const checker = join(to, "check.mjs");
   let source = readFileSync(checker, "utf8");
-  for (const shared of ["../protocol/spawn-backend/src/secret-patterns.mjs", "../examples/bull-commission/cli-entry.mjs"]) {
+  for (const shared of ["../protocol/spawn-backend/src/secret-patterns.mjs", "../protocol/spawn-backend/src/name-disguise.mjs", "../examples/bull-commission/cli-entry.mjs"]) {
     assert.ok(source.includes(shared));
     source = source.replace(shared, new URL(shared, import.meta.url).href);
   }
@@ -612,7 +612,7 @@ test("template text rejects zero-width format characters", () => {
   template.purpose = "Neon\uFEFFRoom";
   const errors = checkTemplate(template, "test", "proposed");
   assert.equal(errors.filter((error) => error.includes("must not contain control characters")).length, 3);
-  template.name = "Neon\u200DRoom";
+  template.name = "Family \u{1f468}\u200D\u{1f469} Room";
   template.description = "A test room.";
   template.purpose = "Answer questions.";
   assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
@@ -2037,4 +2037,15 @@ test("a connection string carrying a password in URL userinfo is rejected", () =
     template.description = prose;
     assert.deepEqual(checkTemplate(template, "test", "proposed"), [], prose);
   }
+});
+
+test("names and ids must not disguise themselves; prose may quote them", () => {
+  const room = videoTemplate([{ shot_id: "intro-N\u0435on", description: "A sign reads N\u0435on.", duration_seconds: null }]);
+  room.name = "N\u0435on Room";
+  assert.deepEqual(checkTemplate(room, "test", "proposed"), [
+    "test.name: must not mix alphabets in one word",
+    "test.config.shots[0].shot_id: must not mix alphabets in one word",
+  ]);
+  room.name = "Неон Neon 東京"; room.config.shots[0].shot_id = "intro";
+  assert.deepEqual(checkTemplate(room, "test", "proposed"), []);
 });

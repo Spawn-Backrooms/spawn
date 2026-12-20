@@ -2,6 +2,7 @@
 import { constants } from 'node:fs';
 import { lstat, open, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { identityDisguise } from '../protocol/spawn-backend/src/name-disguise.mjs';
 import { isCliEntry } from '../examples/bull-commission/cli-entry.mjs';
 
 const groups = {
@@ -64,7 +65,7 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // the plain one; mods/check.mjs refuses \p{Co} in catalogue text for the
 // same reason. (Tag characters U+E0001/U+E0020-U+E007F are already refused
 // below; variation selectors U+E0100-U+E01EF are not private-use and stay.)
-const visibleString = v => string(v) && v.isWellFormed() && !/\p{Co}/u.test(v) &&
+const visibleString = v => string(v) && v.isWellFormed() && identityDisguise(v) === null && !/\p{Co}/u.test(v) &&
   !/\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(v) &&
   !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u206a-\u206f\u{e0001}\u{e0020}-\u{e007f}]/u.test(v) &&
   v.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0;
