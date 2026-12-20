@@ -153,17 +153,26 @@ export interface NativeToolRequest {
   tool_version: typeof TOOL_VERSION;
   evidence_ref: string;
 }
+// Tool and summary text is replayed to the funded model over the UTF-8
+// wire, so it must have a UTF-8 encoding: TextEncoder replaces a lone
+// surrogate with U+FFFD, and distinct evidence texts differing only in
+// lone-surrogate code units would reach the model as the same bytes the
+// wire hash was not taken over -- the same refusal sha256() and the
+// binding message already apply. Empty or blank-rendering evidence stays
+// valid; only text that cannot survive encoding is refused.
+const replayableText = v.pipe(v.string(), v.maxLength(32_768),
+  v.check(value => value.isWellFormed()));
 export const toolResultSchema = v.strictObject({
   version: v.literal('spawn.native-read-result.v1'),
   operation_id: identifier,
   evidence_ref: identifier,
-  text: v.pipe(v.string(), v.maxLength(32_768)),
+  text: replayableText,
 });
 export type NativeReadResult = v.InferOutput<typeof toolResultSchema>;
 export const summaryResultSchema = v.strictObject({
   version: v.literal('spawn.native-summary-result.v1'),
   operation_id: identifier,
-  text: v.pipe(v.string(), v.maxLength(32_768)),
+  text: replayableText,
 });
 
 /** Implemented by native authority, never by Flue's telemetry or token counter. */
