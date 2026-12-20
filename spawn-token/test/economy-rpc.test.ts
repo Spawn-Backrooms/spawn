@@ -91,8 +91,9 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
   it('refuses fee transactions beyond Solana wire bounds on account keys and instruction data', async () => {
     const withKeys = (count: number) => {
       const keys = Array.from({ length: count }, () => Keypair.generate().publicKey);
-      const balances = Array.from({ length: count }, () => 1);
-      const tx = baseTransaction({ preBalances: balances, postBalances: balances });
+      const balances = Array.from({ length: count }, () => 100_000);
+      const postBalances = balances.map((balance, index) => (index === 0 ? balance - 5000 : balance));
+      const tx = baseTransaction({ preBalances: balances, postBalances });
       tx.transaction.message.getAccountKeys = () => ({
         length: count,
         get: (index: number) => keys[index],
@@ -200,7 +201,7 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
 
     for (const [fee, signatures] of [[5000, ['sig1']], [12345, ['sig1']], [10000, ['sig1', 'sig2']]] as const) {
       const adapter = createEconomyRpcAdapter({
-        getTransaction: async () => baseTransaction({ fee, signatures }),
+        getTransaction: async () => baseTransaction({ fee, signatures, postBalances: [100_000 - fee, 1] }),
       } as unknown as Connection);
       await expect(adapter.getFeeTransaction('sig')).resolves.toMatchObject({ network_fee_lamports: String(fee) });
     }
@@ -261,5 +262,43 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
       },
     } as unknown as Connection);
     await expect(atBounds.getFeeTransaction('sig')).resolves.toMatchObject({ slot: 42 });
+  });
+});
+
+describe('createEconomyRpcAdapter balance conservation', () => {
+  const adapterFor = (overrides: Parameters<typeof baseTransaction>[0]) =>
+    createEconomyRpcAdapter({ getTransaction: async () => baseTransaction(overrides) } as unknown as Connection);
+
+  it('accepts balance sheets whose net change is exactly the fee', async () => {
+    // Payer funds a 100-lamport transfer and the 5000 fee: net change -5000.
+    const transfer = await adapterFor({ postBalances: [94_900, 101] }).getFeeTransaction('sig');
+    expect(transfer?.network_fee_lamports).toBe('5000');
+    expect(transfer?.balances.map((balance) => balance.post_lamports)).toEqual(['94900', '101']);
+    // A larger fee with the matching debit conserves too.
+    await expect(adapterFor({ fee: 6000, postBalances: [93_900, 101] }).getFeeTransaction('sig')).resolves.not.toBeNull();
+  });
+
+  it('rejects balance sheets that invent or hide lamports', async () => {
+    // Inflated recipient post: a 100-lamport credit funded by nothing.
+    await expect(adapterFor({ postBalances: [95_000, 101] }).getFeeTransaction('sig')).rejects.toMatchObject({ code: 'MALFORMED_TRANSACTION_MESSAGE' });
+    // Deflated payer post: 100 lamports destroyed beyond the fee.
+    await expect(adapterFor({ postBalances: [94_900, 1] }).getFeeTransaction('sig')).rejects.toMatchObject({ code: 'MALFORMED_TRANSACTION_MESSAGE' });
+    // Fee misstated by one lamport in either direction.
+    await expect(adapterFor({ fee: 6000 }).getFeeTransaction('sig')).rejects.toMatchObject({ code: 'MALFORMED_TRANSACTION_MESSAGE' });
+    await expect(adapterFor({ fee: 5001 }).getFeeTransaction('sig')).rejects.toMatchObject({ code: 'MALFORMED_TRANSACTION_MESSAGE' });
+    // Zero fee cannot cover a net debit.
+    await expect(adapterFor({ fee: 0 }).getFeeTransaction('sig')).rejects.toMatchObject({ code: 'MALFORMED_TRANSACTION_MESSAGE' });
+  });
+
+  it('keeps existing refusals ahead of the conservation check', async () => {
+    // Unsafe balances still fail as unsafe, not as non-conserving.
+    await expect(adapterFor({ postBalances: [94_900, Number.MAX_SAFE_INTEGER + 1] }).getFeeTransaction('sig')).rejects.toMatchObject({ code: 'UNSAFE_RPC_LAMPORT_AMOUNT' });
+    // Malformed inner instructions still fail first.
+    await expect(
+      adapterFor({
+        postBalances: [95_000, 101],
+        innerInstructions: [{ index: -1, instructions: [{ programIdIndex: 1, accounts: [0], data: '11' }] }],
+      }).getFeeTransaction('sig'),
+    ).rejects.toMatchObject({ code: 'MALFORMED_INNER_INSTRUCTION' });
   });
 });

@@ -153,8 +153,26 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
      });
     });
    }
-   return {slot,signatures:signatures as string[],fee_payer:account(0),meta_err:metaErr,network_fee_lamports:networkFee,instructions,inner_instructions,
-    balances:Array.from({length:keys.length},(_,index)=>({address:account(index),pre_lamports:safe(preBalances[index]!),post_lamports:safe(postBalances[index]!)}))};
+   const feePayer=account(0);
+   const balances=Array.from({length:keys.length},(_,index)=>({address:account(index),pre_lamports:safe(preBalances[index]!),post_lamports:safe(postBalances[index]!)}));
+   // Lamports are conserved by the Solana runtime: across the accounts a
+   // transaction touches, the only lamports destroyed are the network fee.
+   // Rent is collected when accounts are loaded, before the pre-balances
+   // snapshot, and instruction execution can only move lamports between
+   // accounts (creating or closing an account moves lamports, it does not
+   // mint or burn them), so this also holds for a failed transaction, where
+   // only the fee is deducted. preBalances/postBalances are aligned to
+   // these account keys (their lengths are bound above), so a balance sheet
+   // whose net change is not exactly the fee cannot come from a landed
+   // transaction: it either invents lamports a recipient is then credited
+   // with, or hides lamports a recipient was debited. Checked after every
+   // existing refusal above, so error precedence is unchanged. Sum in
+   // BigInt: each balance is a safe integer, but a forged key count could
+   // push a Number sum past 2^53 and round a mismatch away.
+   let netChange=0n;
+   for(const balance of balances)netChange+=BigInt(balance.post_lamports)-BigInt(balance.pre_lamports);
+   requireCondition(netChange===-BigInt(networkFee),'MALFORMED_TRANSACTION_MESSAGE');
+   return {slot,signatures:signatures as string[],fee_payer:feePayer,meta_err:metaErr,network_fee_lamports:networkFee,instructions,inner_instructions,balances};
   }
  };
 }
