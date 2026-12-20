@@ -1,3 +1,4 @@
+import { nameDisguise } from "../../../../protocol/spawn-backend/src/name-disguise.mjs";
 function utcTime(value) {
  if (typeof value !== "string") return null;
  const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d+))?(?:Z|\+00:00)$/.exec(value);
@@ -52,7 +53,7 @@ export function validate(data,schema,at=new Date().toISOString()){
  // a lone mark renders nothing, while an accented letter (e + U+0301)
  // stays visible. U+200C/U+200D stay allowed inside visible text: real
  // scripts and emoji sequences need them.
- const identity=(value)=>typeof value==="string"&&value===value.trim()&&value===value.normalize("NFC")&&
+ const identity=(value)=>typeof value==="string"&&value===value.trim()&&value===value.normalize("NFC")&&nameDisguise(value)===null&&
   !/[^\S ]|\s{2,}/u.test(value)&&
   !/[\p{Co}\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;

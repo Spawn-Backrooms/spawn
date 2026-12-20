@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { Readable, Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createInflate } from "node:zlib";
+import { nameDisguise } from "../protocol/spawn-backend/src/name-disguise.mjs";
 import { hasCredentialUserinfo, labelledKey, SECRET_PATTERNS } from "../protocol/spawn-backend/src/secret-patterns.mjs";
 import { isCliEntry } from "../examples/bull-commission/cli-entry.mjs";
 
@@ -222,6 +223,9 @@ export function checkManifest(m, at = "mod.json") {
   // one display. U+FFF9-U+FFFB are refused just above.
   if (typeof m.name === "string" && /[\ufff0-\ufff8\ufffc-\uffff]/u.test(m.name))
     errors.push(`${at}.name: no Specials characters`);
+  // Only when nothing above already explains what is wrong with the name.
+  const disguise = typeof m.name === "string" && !errors.some((error) => error.startsWith(`${at}.name: `)) && nameDisguise(m.name);
+  if (disguise) errors.push(`${at}.name: must not ${disguise}`);
   text(errors, `${at}.description`, m.description, 200, { allowWordBreak: true });
   if (typeof m.description === "string") {
     // Emoji tag sequences are meaningful flags, not invisible padding.

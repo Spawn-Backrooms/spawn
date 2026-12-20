@@ -445,9 +445,9 @@ test('blank-rendering-only opaque references are refused', async t => {
     data.manifest.source.repository = value;
     await assert.rejects(data.inspect(), /invalid_manifest/, JSON.stringify(value));
   }
-  // A joiner inside visible text stays valid: the report is produced
+  // A joiner that shapes a Persian word stays valid: the report is produced
   // (with consent gaps, since the scope changed), not refused.
-  data.manifest.source.repository = 'repo\u200dname';
+  data.manifest.source.repository = '\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645';
   const report = await data.inspect();
   assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
 });
@@ -486,4 +486,12 @@ test('private-use, noncharacter and lone-mark opaque references are refused', as
   data.manifest.source.repository = 'repo\uE000name';
   const report = await data.inspect();
   assert.equal(report.schema_version, 'spawn.bull-pilot-package-report.v1');
+});
+
+test('a reference that disguises itself is refused', async t => {
+  const data = await fixture(t);
+  data.manifest.source.repository = 'r\u0435po-name';
+  await assert.rejects(data.inspect(), /invalid_manifest/);
+  data.manifest.source.repository = 'репо-name';
+  await data.inspect();
 });

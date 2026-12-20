@@ -931,9 +931,9 @@ test('a blank-rendering identity or set entry does not bind a capture', () => {
   const blankCapability = structuredClone(contract);
   blankCapability.tools[0].required_host_capability = '\u3164';
   assert.throws(() => checkCatalog(capture, blankCapability), /contract_invalid/);
-  // A joiner inside a visible identifier still binds.
+  // A joiner that shapes an emoji still binds.
   const joined = structuredClone(capture);
-  joined.before.owner_id = 'fixture\u200downer';
+  joined.before.owner_id = 'family \u{1f468}\u200d\u{1f469} owner';
   joined.after = structuredClone(joined.before);
   assert.equal(checkCatalog(joined, contract).overallMatch, true);
   for (const spoof of ['fixture\u{e0061}_owner', 'fixture\u2028_owner', 'fixture\u2029_owner', 'fixture\u206a_owner', 'fixture\u206f_owner']) {
@@ -1081,9 +1081,9 @@ test('embedded invisible or control characters do not bind an identity', () => {
     room.after = structuredClone(room.before);
     assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/, JSON.stringify(spoof));
   }
-  // Joiners inside a visible identifier still bind (see blank test above).
+  // A joiner that shapes a Persian word still binds.
   const joined = structuredClone(capture);
-  joined.before.owner_id = 'fixture\u200cowner';
+  joined.before.owner_id = '\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645';
   joined.after = structuredClone(joined.before);
   assert.equal(checkCatalog(joined, contract).overallMatch, true);
 });
@@ -1166,7 +1166,7 @@ test('CLI still compares when it is reached through a hard link', () => {
   const allScopes = [...new Set(REAL_CONTRACT.tools.flatMap(t => t.required_scopes))].sort();
   withTempDir(dir => {
     // Linked beside the real layout, so its relative import still resolves.
-    for (const shared of ['examples', 'agents']) {
+    for (const shared of ['examples', 'agents', 'protocol']) {
       symlinkSync(fileURLToPath(new URL(`../${shared}`, import.meta.url)), join(dir, shared), 'dir');
     }
     mkdirSync(join(dir, 'connectors'));
@@ -1205,5 +1205,15 @@ test('CLI still runs once for an uppercase FILE: URL entry when preloaded', () =
     assert.equal(result.status, 2, entry + ': ' + result.stderr);
     assert.equal(result.stderr.split('"reason":"usage_error"').length - 1, 1,
       entry + ': ' + result.stderr);
+  }
+});
+
+test('an identity that disguises itself does not bind', () => {
+  const { contract, capture } = fixture();
+  for (const [owner_id, accepted] of [['fixtur\u0435-owner', false], ['fixture\u200downer', false], ['фикстура-owner', true]]) {
+    const next = structuredClone(capture);
+    next.before.owner_id = owner_id; next.after = structuredClone(next.before);
+    if (accepted) assert.equal(checkCatalog(next, contract).overallMatch, true);
+    else assert.throws(() => checkCatalog(next, contract), /identity_binding_missing/);
   }
 });

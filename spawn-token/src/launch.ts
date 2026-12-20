@@ -1,7 +1,7 @@
 import { ComputeBudgetProgram, PublicKey, Transaction } from '@solana/web3.js';
 import { PUMP_SDK, PUMP_PROGRAM_ID, pumpIdl } from '@pump-fun/pump-sdk';
 import { TOKEN_2022_PROGRAM_ID } from '@solana/spl-token';
-import { LaunchError, canonicalJson, cloneStructured, isRecord, sha256, requireCondition, requireVisibleText, validateText, validatePublicHttps, validateStoredLaunchUri } from './metadata.js';
+import { LaunchError, canonicalJson, cloneStructured, isRecord, sha256, requireCondition, requireVisibleText, requirePlainName, validateText, validatePublicHttps, validateStoredLaunchUri } from './metadata.js';
 import type { LaunchInput, LaunchRpc, Clock, PreparedLaunch, Quote, LaunchReview, Lamports } from './types.js';
 export const OFFICIAL_PUMP_PROGRAM = '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P';
 export const TOKEN_PROGRAM = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
@@ -80,6 +80,11 @@ function validateInput(input:LaunchInput,mode:'new'|'receipt'):void {
   // it here instead of letting a prepared launch carry it to simulation.
   requireCondition(safe.wallet_public_key !== OFFICIAL_PUMP_PROGRAM && safe.wallet_public_key !== TOKEN_PROGRAM && safe.mint_address !== OFFICIAL_PUMP_PROGRAM && safe.mint_address !== TOKEN_PROGRAM,'INVALID_MINT_OR_WALLET');
   validateText(safe.name,32,'INVALID_NAME'); validateText(safe.symbol,13,'INVALID_SYMBOL');
+  if(mode==='new'){
+    // agent_id names an agent that already exists, so it is not judged here.
+    requirePlainName(safe.intent_id,'INVALID_INTENT');
+    requirePlainName(safe.name,'INVALID_NAME'); requirePlainName(safe.symbol,'INVALID_SYMBOL');
+  }
   if(mode==='receipt')validateStoredLaunchUri(safe.metadata_uri);
   else validatePublicHttps(safe.metadata_uri,200);
   requireCondition(typeof safe.metadata_hash === 'string' && /^sha256:[0-9a-f]{64}$/.test(safe.metadata_hash),'INVALID_METADATA_HASH');

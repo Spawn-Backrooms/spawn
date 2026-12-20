@@ -3,6 +3,7 @@ import { constants } from 'node:fs';
 import { lstat, open, readdir, readFile, stat as statPath } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { domainToASCII, domainToUnicode, fileURLToPath } from 'node:url';
+import { identityDisguise, nameDisguise } from '../protocol/spawn-backend/src/name-disguise.mjs';
 import { labelledKey, SECRET_PATTERNS } from '../protocol/spawn-backend/src/secret-patterns.mjs';
 import { isCliEntry } from '../examples/bull-commission/cli-entry.mjs';
 
@@ -129,6 +130,7 @@ function assertBoundedString(v, minLen, maxLen, reason) {
 
 function assertVisibleString(value, minLen, maxLen, reason) {
   const text = assertBoundedString(value, minLen, maxLen, reason);
+  if (nameDisguise(text) !== null) throw new Error(reason);
   // Ignore invisible characters only for this check. Joiners in visible
   // text must remain intact for emoji sequences and shaped scripts.
   if (!text.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu, '').trim()) {
@@ -707,6 +709,7 @@ export function validateConnectorManifest(manifest, allowedScopes) {
       120,
       'verified_host_version_invalid',
     );
+    if (identityDisguise(verifiedHostVersion) !== null) throw new Error('verified_host_version_invalid');
     assertNoSecrets(verifiedHostVersion, 'verified_host_version_contains_secret');
   }
   if (status === 'verified') {

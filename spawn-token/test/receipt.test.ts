@@ -16,8 +16,8 @@ const api=candidate as unknown as {
 // Public synthetic test vector keys with fake genesis. Never network-used or user credentials.
 const wallet=Keypair.fromSeed(new Uint8Array(32).fill(17)),mint=Keypair.fromSeed(new Uint8Array(32).fill(19));
 const account=(data:Buffer,owner:PublicKey):AccountInfo<Buffer>=>({data,owner,executable:false,lamports:2000000,rentEpoch:0});
-const fixture=async(overrides:Partial<ReceiptRpc>={},metadata_uri=input.metadata_uri,curveCreator:PublicKey=wallet.publicKey,quoteMint:PublicKey=PublicKey.default)=>{
- const launch=await prepareLaunch({...input,metadata_uri,wallet_public_key:wallet.publicKey.toBase58(),mint_address:mint.publicKey.toBase58()},rpc(),clock);
+const fixture=async(overrides:Partial<ReceiptRpc>={},metadata_uri=input.metadata_uri,curveCreator:PublicKey=wallet.publicKey,quoteMint:PublicKey=PublicKey.default,name=input.name)=>{
+ const launch=await prepareLaunch({...input,name,metadata_uri,wallet_public_key:wallet.publicKey.toBase58(),mint_address:mint.publicKey.toBase58()},rpc(),clock);
  const tx=Transaction.from(Buffer.from(launch.unsigned_transaction_base64,'base64'));tx.partialSign(wallet,mint);
  const signature=bs58.encode(tx.signature!);
  const mintData=Buffer.alloc(166);MintLayout.encode({mintAuthorityOption:0,mintAuthority:PublicKey.default,supply:1000000000000000n,decimals:6,isInitialized:true,freezeAuthorityOption:0,freezeAuthority:PublicKey.default},mintData);mintData[165]=1;
@@ -134,4 +134,17 @@ it('reconciles a finalized .example creation without reopening new signing or li
   expect(api.receiptLinkDecision(result.receipt,{...result.receipt})).toBe('duplicate');
   expect(()=>api.receiptLinkDecision(result.receipt)).toThrow('UNVERIFIED_RECEIPT');
  }
+});
+
+// Design by @murtapiah1980-ops: a launch made before a name rule must still reconcile.
+it('reconciles and links a launch whose look-alike name predates the rule, without reopening signing',async()=>{
+ const name='N\u0435on Karaoke';
+ await expect(prepareLaunch({...input,name},rpc(),clock)).rejects.toMatchObject({code:'INVALID_NAME'});
+ const before=vi.spyOn(metadata,'requirePlainName').mockImplementation(()=>{});
+ const f=await fixture({},input.metadata_uri,wallet.publicKey,PublicKey.default,name).finally(()=>before.mockRestore());
+ await expect(validatePreparedLaunch(f.launch)).rejects.toMatchObject({code:'INVALID_NAME'});
+ const result=await api.verifyLaunchReceipt(f.launch,f.signature,f.provider,clock);
+ if(result.status!=='finalized')throw new Error('not finalized');
+ expect(api.receiptLinkDecision(result.receipt)).toBe('new');
+ expect(api.receiptLinkDecision(result.receipt,{...result.receipt})).toBe('duplicate');
 });

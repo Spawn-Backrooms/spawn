@@ -1,5 +1,5 @@
 import {PublicKey} from '@solana/web3.js';
-import {LaunchError,cloneStructured,canonicalJson,requireCondition,validateText} from '../metadata.js';
+import {LaunchError,cloneStructured,canonicalJson,requireCondition,requirePlainName,validateText} from '../metadata.js';
 import type {VerifiedReceipt,Lamports} from '../types.js';
 import type {EconomyAssociationInput,EconomyBinding,EconomyPolicyInput,EconomyPolicy,EconomyProposal,EvaluatedEconomyProposal,FeeRecipient} from './types.js';
 const actions=['report','propose_fee_claim','propose_fee_setup','propose_treasury_spend'];
@@ -56,6 +56,8 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  const inputSnapshot=cloneStructured(input,'UNKNOWN_ASSOCIATION_FIELD');
  onlyFields(inputSnapshot,['economy_id','agent_id','owner_id','launch_intent_id'],'UNKNOWN_ASSOCIATION_FIELD');
  for(const field of ['economy_id','agent_id','owner_id','launch_intent_id'] as const)validateText(inputSnapshot[field],160,'INVALID_ECONOMY_ID');
+ // Only a new economy_id is chosen here: the agent, owner and launch ids already exist elsewhere, and a retry repeats a stored one.
+ if(!existingSnapshot.some(item=>item.economy_id===inputSnapshot.economy_id))requirePlainName(inputSnapshot.economy_id,'INVALID_ECONOMY_ID');
  requireCondition(launch!==null&&typeof launch==='object'&&!Array.isArray(launch),'INVALID_LAUNCH_RECEIPT');
  const launchSnapshot=cloneStructured(launch,'INVALID_LAUNCH_RECEIPT');
  requireCondition(launchSnapshot.status==='finalized','UNFINALIZED_LAUNCH');requireCondition(inputSnapshot.launch_intent_id===launchSnapshot.intent_id,'LAUNCH_INTENT_MISMATCH');
@@ -237,7 +239,9 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
  requireCondition(proposal!==null&&typeof proposal==='object'&&!Array.isArray(proposal),'UNKNOWN_PROPOSAL_FIELD');
  const proposalSnapshot=cloneStructured(proposal,'UNKNOWN_PROPOSAL_FIELD');
  onlyFields(proposalSnapshot,['proposal_id','agent_id','owner_id','economy_id','policy_version','action','requested_lamports','reason'],'UNKNOWN_PROPOSAL_FIELD');
- validateText(proposalSnapshot.proposal_id,160,'INVALID_PROPOSAL_ID');validateText(proposalSnapshot.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(proposalSnapshot.requested_lamports);
+ validateText(proposalSnapshot.proposal_id,160,'INVALID_PROPOSAL_ID');
+ if(!auditSnapshot.some(entry=>entry.proposal.proposal_id===proposalSnapshot.proposal_id))requirePlainName(proposalSnapshot.proposal_id,'INVALID_PROPOSAL_ID');
+ validateText(proposalSnapshot.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(proposalSnapshot.requested_lamports);
  // A verdict is meant to be recorded, and recordEconomyProposal validates
  // action (strict text) and policy_version (safe integer above zero)
  // before appending. Nothing here validated either field, so an action
@@ -318,7 +322,9 @@ export function recordEconomyProposal(audit:readonly EvaluatedEconomyProposal[],
  // agent_id, owner_id and economy_id are copies of the stored binding ids, which a binding
  // written before #1048 may hold with U+200B/U+2060/U+FEFF; proposal_id, action and both reasons stay strict.
  onlyFields(itemSnapshot.proposal,['proposal_id','agent_id','owner_id','economy_id','policy_version','action','requested_lamports','reason'],'UNKNOWN_PROPOSAL_FIELD');
- validateText(itemSnapshot.proposal.proposal_id,160,'INVALID_PROPOSAL_ID');validateText(itemSnapshot.proposal.agent_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});validateText(itemSnapshot.proposal.owner_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});validateText(itemSnapshot.proposal.economy_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});requireCondition(Number.isSafeInteger(itemSnapshot.proposal.policy_version)&&itemSnapshot.proposal.policy_version>0,'INVALID_EVALUATED_PROPOSAL');validateText(itemSnapshot.proposal.action,160,'INVALID_EVALUATED_PROPOSAL');validateText(itemSnapshot.proposal.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(itemSnapshot.proposal.requested_lamports);
+ validateText(itemSnapshot.proposal.proposal_id,160,'INVALID_PROPOSAL_ID');
+ if(!auditSnapshot.some(entry=>entry.proposal.proposal_id===itemSnapshot.proposal.proposal_id))requirePlainName(itemSnapshot.proposal.proposal_id,'INVALID_PROPOSAL_ID');
+ validateText(itemSnapshot.proposal.agent_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});validateText(itemSnapshot.proposal.owner_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});validateText(itemSnapshot.proposal.economy_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});requireCondition(Number.isSafeInteger(itemSnapshot.proposal.policy_version)&&itemSnapshot.proposal.policy_version>0,'INVALID_EVALUATED_PROPOSAL');validateText(itemSnapshot.proposal.action,160,'INVALID_EVALUATED_PROPOSAL');validateText(itemSnapshot.proposal.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(itemSnapshot.proposal.requested_lamports);
  if(itemSnapshot.status==='eligible_human_review'){
   requireCondition(!isBlockReason(itemSnapshot.reason),'INVALID_EVALUATED_PROPOSAL');
   requireCondition(actions.includes(itemSnapshot.proposal.action),'INVALID_EVALUATED_PROPOSAL');

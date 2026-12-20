@@ -18,7 +18,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 // run from a temporary folder needs to know where they really are.
 function copyChecker(to) {
   let source = readFileSync(join(here, "check.mjs"), "utf8");
-  for (const shared of ["../protocol/spawn-backend/src/secret-patterns.mjs", "../examples/bull-commission/cli-entry.mjs"]) {
+  for (const shared of ["../protocol/spawn-backend/src/secret-patterns.mjs", "../protocol/spawn-backend/src/name-disguise.mjs", "../examples/bull-commission/cli-entry.mjs"]) {
     assert.ok(source.includes(shared));
     source = source.replace(shared, new URL(shared, import.meta.url).href);
   }
@@ -285,7 +285,7 @@ test("rejects unassigned code points in name and description", () => {
   }
   // Assigned letters from the same blocks, and other scripts, stay valid.
   const m = structuredClone(validStyle);
-  m.name = "Neon \u0b85\u0d85\uaa00\u13a0 Karaoke";
+  m.name = "Neon \u0b85 \u0d85 \uaa00 \u13a0 Karaoke";
   m.description = "Greek \u03b1, Cyrillic \u0436, CJK \u4e2d, Hangul \ud55c, Hebrew \u05d0, Arabic \u0627.";
   assert.deepEqual(checkManifest(m), []);
   // The prose exceptions are assigned characters, not Cn: a description
@@ -555,7 +555,7 @@ test("CLI runs when invoked through a hard link", () => {
   try {
     const dir = join(root, "mods");
     mkdirSync(dir);
-    for (const shared of ["protocol/spawn-backend/src/secret-patterns.mjs", "examples/bull-commission/cli-entry.mjs"]) {
+    for (const shared of ["protocol/spawn-backend/src/secret-patterns.mjs", "protocol/spawn-backend/src/name-disguise.mjs", "examples/bull-commission/cli-entry.mjs"]) {
       mkdirSync(dirname(join(root, shared)), { recursive: true });
       copyFileSync(join(here, "..", shared), join(root, shared));
     }
@@ -2706,4 +2706,11 @@ test("rejects a connection string carrying a password in URL userinfo", () => {
     manifest.description = prose;
     assert.deepEqual(checkManifest(manifest), [], prose);
   }
+});
+
+test("a mod name must not disguise itself", () => {
+  for (const name of ["N\u0435on", "Neon\u0c15", "N\u24d4on", "Neon\ufe0f"])
+    assert.match(checkManifest({ ...validStyle, name }).join("\n"), /\.name: must not (?:mix|contain hidden)/, JSON.stringify(name));
+  for (const name of ["Неон Neon", "東京タワー", "Café x²"])
+    assert.deepEqual(checkManifest({ ...validStyle, name, description: "Written N\u0435on on the sign" }), [], name);
 });

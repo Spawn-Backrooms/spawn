@@ -53,7 +53,7 @@ describe('a new launch needs a visible token name and symbol',()=>{
  it('validatePreparedLaunch refuses a new launch prepared before the rule; historical reads still accept it',async()=>{
   // Build the stored launch with the pre-rule prepareLaunch (visible check off).
   vi.resetModules();
-  vi.doMock('../src/metadata.js',async importOriginal=>({...await importOriginal<typeof import('../src/metadata.js')>(),requireVisibleText:()=>{}}));
+  vi.doMock('../src/metadata.js',async importOriginal=>({...await importOriginal<typeof import('../src/metadata.js')>(),requireVisibleText:()=>{},requirePlainName:()=>{}}));
   const legacy=await (await import('../src/launch.js')).prepareLaunch({...input,name:'ㅤ',symbol:'⠀'},rpc(),clock);
   vi.doUnmock('../src/metadata.js');
   vi.resetModules();

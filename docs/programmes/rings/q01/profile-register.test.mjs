@@ -178,6 +178,16 @@ function cases(register,schema,validate){
   x.profiles[0].reviewer = "caf\u00e9-reviewer";
   for (const e of x.evidence) e.reviewer = "caf\u00e9-reviewer";
  }, true);
+ test("a look-alike letter cannot disguise the reviewer", x => {
+  ready(x);
+  x.profiles[0].reviewer = "r\u0435viewer";
+  for (const e of x.evidence) e.reviewer = "r\u0435viewer";
+ }, false);
+ test("a reviewer named in another alphabet stays valid", x => {
+  ready(x);
+  x.profiles[0].reviewer = "Ревизор one";
+  for (const e of x.evidence) e.reviewer = "Ревизор one";
+ }, true);
  return result;
 }
 const result=cases(register,schema,validate);
