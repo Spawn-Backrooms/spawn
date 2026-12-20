@@ -913,6 +913,21 @@ test('bounded read returns the identity of the same handle it read', async () =>
   }
 });
 
+test('bounded read refuses a FIFO instead of blocking on open', { skip: process.platform === 'win32' }, async () => {
+  // A FIFO swapped in after the lstat check must reach the isFile refusal:
+  // without O_NONBLOCK the open itself blocks until a writer appears, so
+  // the CLI would hang rather than exit 2. A FIFO present from the start
+  // pins the refusal; the swap race is what the flag closes.
+  const dir = mkdtempSync(join(tmpdir(), 'check-catalog-fifo-'));
+  try {
+    const fifo = join(dir, 'capture.json');
+    execFileSync('mkfifo', [fifo]);
+    await assert.rejects(readRegularFileBoundedWithIdentity(fifo, 1024), /file_not_regular/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('interlinear annotation and Egyptian format controls do not bind an identity', () => {
   // U+FFF9-U+FFFB and U+13430-U+1343F render as nothing yet are not
      // Default_Ignorable_Code_Point, so the visible-text strip never removes
