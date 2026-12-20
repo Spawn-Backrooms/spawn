@@ -50,7 +50,7 @@ describe('stored eligible reservations together fit the reserved cap', () => {
    ['blocked','RESERVED_BUDGET_EXCEEDED'],
   ]);
   expect(economyTreasuryReport(createEconomyLedger(binding,policy),audit)).toMatchObject({proposal_count:2,blocked_proposal_count:1});
-  expect(evaluate(audit).reason).toBe('RESERVED_BUDGET_EXCEEDED');
+  expect(evaluate(audit,'5').reason).toBe('RESERVED_BUDGET_EXCEEDED');
  });
 
  it('keeps a legacy over-cap audit readable and leaves it no reserved budget',()=>{

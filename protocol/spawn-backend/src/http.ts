@@ -17,6 +17,15 @@ export function success(
   // keeping no-store unless the caller set a cache policy themselves.
   const merged = new Headers(headers);
   if (!merged.has("cache-control")) merged.set("cache-control", "no-store");
+  // 204/205/304 are null-body statuses: Response.json with a body throws
+  // TypeError, so a handler answering success(data, 204) crashed instead
+  // of returning the no-content response it asked for.
+  if (status === 204 || status === 205 || status === 304) {
+    return new Response(null, {
+      status,
+      headers: { "cache-control": "no-store", ...headers },
+    });
+  }
   return Response.json(
     { data, request_id: id("request") },
     { status, headers: merged },
@@ -36,6 +45,7 @@ export function failure(e: unknown): Response {
 export async function jsonBody(request: Request): Promise<unknown> {
   if (!isJsonMediaType(request.headers.get("content-type")))
     throw new DomainError("JSON_REQUIRED", 415);
+
   try {
     // Read through the bounded reader the rest of the backend uses: the cap
     // trips while streaming instead of after request.text() has already

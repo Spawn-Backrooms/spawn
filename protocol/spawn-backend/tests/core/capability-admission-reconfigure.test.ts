@@ -78,12 +78,15 @@ describe("capability admission reconfigure", () => {
           quoted_brief: "Review supplied evidence",
         },
       });
-    const inbox = () =>
-      bus.run(targetBinding, {
+    const inbox = async () => {
+      const result = await bus.run(targetBinding, {
         action: "inbox",
         room_id: pin.room_id,
         cursor: 0,
       });
+      if (!("items" in result)) throw new Error("inbox expected");
+      return result;
+    };
 
     await expect(configure("enable", 0)).resolves.toMatchObject({
       enabled: true,

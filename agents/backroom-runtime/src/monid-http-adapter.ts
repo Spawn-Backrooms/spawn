@@ -45,7 +45,7 @@ export const MONID_ADAPTER_VERSION = 'spawn.monid-http-adapter.v1' as const;
 /** Revision of this adapter + its pinned API snapshot. Bump on any change.
  * Digest recipe: docs/monid-http-adapter.md, "Adapter revision". */
 export const MONID_ADAPTER_REVISION =
-  'sha256:9b44c385ed96ed7755421f48e7971664262cef5e1a05a31dac32b651b7d58d3f' as const;
+  'sha256:4298cc94ddbfddaf9ec1b773b9112ee1ff63c005975f84d0dffce6882a9c0479' as const;
 export const MONID_KNOWN_ADAPTER_VERSIONS = [MONID_ADAPTER_VERSION] as const;
 
 /** Run lifecycle statuses, exactly as the Monid API returns them (case-sensitive). */
@@ -91,7 +91,11 @@ export type MonidPriceKind = v.InferOutput<typeof monidPriceKindSchema>;
 const identifier = v.pipe(v.string(), v.regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/));
 const digest = v.pipe(v.string(), v.regex(/^sha256:[a-f0-9]{64}$/));
 const moneyMinor = v.pipe(v.string(), v.regex(/^(0|[1-9][0-9]{0,15})$/));
-const shortText = (max: number) => v.pipe(v.string(), v.minLength(1), v.maxLength(max));
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Cf}\u2800]/gu;
+const shortText = (max: number) => v.pipe(v.string(), v.minLength(1), v.maxLength(max),
+  v.check(value => value.replace(BLANK_RENDERING, '').length > 0,
+    'MONID_TEXT_NOT_VISIBLE'));
 const longText = (max: number) => v.pipe(v.string(), v.maxLength(max));
 
 function isRealCalendarTimestamp(value: string): boolean {
@@ -460,8 +464,18 @@ export const monidRunResultSchema = v.variant('kind', [
     output: v.optional(v.unknown()),
     costMinor: v.optional(moneyMinor),
     currency: v.optional(v.literal('USD')),
-    billedUnits: v.optional(v.pipe(v.number(), v.minValue(0))),
-    resultCount: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
+    // Billed units are a finite quantity: a provider body of 1e999 parses
+    // to Infinity, which passes minValue(0) and would serialize back to
+    // null, so require finiteness like the discover score above.
+    billedUnits: v.optional(v.pipe(v.number(), v.minValue(0), v.check((value: number) => Number.isFinite(value), 'INVALID_MONID_BILLED_UNITS'))),
+    resultCount: v.optional(
+      v.pipe(
+        v.number(),
+        v.integer(),
+        v.minValue(0),
+        v.maxValue(Number.MAX_SAFE_INTEGER),
+      ),
+    ),
     stoppable: v.literal(false),
     rawRun: v.unknown(),
   }),
@@ -686,6 +700,12 @@ export class MonidHttpAdapter {
     // reads as "nothing matched" and ends paging that never happened).
     if (json['total'] < json['items'].length) {
       throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', 'Monid discover response total is smaller than its items page.');
+    }
+    // total counts every matching endpoint, so it cannot be smaller than
+    // the page already returned: {cards: 2, total: 0} would hand callers
+    // an impossible pagination state.
+    if (json['total'] < json['items'].length) {
+      throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', 'Monid discover total is smaller than the returned page.');
     }
     const cards: MonidDiscoveredEndpoint[] = [];
     const seen = new Set<string>();
@@ -1233,8 +1253,7 @@ export class MonidHttpAdapter {
     try {
       response = await withTimeout(this.transport(request), this.timeoutMs, 'Monid request timed out.');
     } catch (error) {
-      if (error instanceof MonidAdapterError) throw error;
-      throw new MonidAdapterError('MONID_TRANSPORT_ERROR', `Monid transport failed: ${error instanceof Error ? error.message : 'unknown'}.`);
+      throw transportFailure(error);
     }
     const headers: Record<string, string> = {};
     for (const [key, value] of Object.entries(response.headers ?? {})) headers[key.toLowerCase()] = value;
@@ -1272,6 +1291,24 @@ export class MonidHttpAdapter {
       retryAfterSeconds,
       providerError: providerError ?? envelope,
     });
+  }
+}
+
+/**
+ * Normalize a transport failure to the typed transport error. The
+ * rejection value comes from the injected transport, so inspecting it
+ * must never throw: a hostile value (a revoked Proxy, a throwing
+ * message getter) escaping this normalization would reach callers as a
+ * raw TypeError instead of MONID_TRANSPORT_ERROR. Adapter errors pass
+ * through untouched; anything unreadable reports as unknown.
+ */
+function transportFailure(error: unknown): MonidAdapterError {
+  try {
+    if (error instanceof MonidAdapterError) return error;
+    const detail = error instanceof Error ? error.message : 'unknown';
+    return new MonidAdapterError('MONID_TRANSPORT_ERROR', `Monid transport failed: ${detail}.`);
+  } catch {
+    return new MonidAdapterError('MONID_TRANSPORT_ERROR', 'Monid transport failed: unknown.');
   }
 }
 
@@ -1325,7 +1362,10 @@ function extractRequiredFields(bodySchema: unknown): string[] {
 function retryAfterFrom(headers: Record<string, string>): number | undefined {
   const raw = headers['retry-after'];
   if (raw === undefined) return undefined;
-  const value = raw.trim();
+  // Only SP/HTAB is HTTP optional whitespace (RFC 9110 section 5.6.3).
+  // trim() also strips VT/FF/NBSP/BOM and friends, so a malformed
+  // "\v0" read as a zero-second wait instead of naming no wait at all.
+  const value = raw.replace(/^[ \t]+|(?<![ \t])[ \t]+$/g, '');
   // Delay-seconds is a bare non-negative integer (RFC 9110 section 10.2.3):
   // parseInt would also read "30abc" and "2.9" as a wait the server never sent.
   if (/^\d+$/.test(value)) {

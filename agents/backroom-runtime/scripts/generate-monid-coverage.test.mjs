@@ -5,7 +5,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { contributionForStage, effectsForEvidence, loadAtlas, renderCoverageMarkdown } from './generate-monid-coverage.mjs';
+import { contributionForStage, coverageSummary, effectsForEvidence, loadAtlas, renderCoverageMarkdown } from './generate-monid-coverage.mjs';
 
 const script = fileURLToPath(new URL('./generate-monid-coverage.mjs', import.meta.url));
 const atlas = fileURLToPath(new URL('../../../backrooms/catalogue/bull-atlas.v1.json', import.meta.url));
@@ -120,4 +120,20 @@ test('an argument such as --help refuses instead of regenerating the coverage do
 test('an atlas with no rooms fails with a named error, not a TypeError', () => {
   assert.throws(() => renderCoverageMarkdown({ version: 1, rooms: [] }), /atlas has no rooms/);
   assert.throws(() => renderCoverageMarkdown({ version: 1 }), /atlas has no rooms/);
+});
+
+test('a self or unknown exchange target is not a directed peer exchange', () => {
+  const self = loadAtlas(atlas);
+  self.rooms[1].exchanges.push({ target: self.rooms[1].id, request: 'fixture' });
+  assert.throws(() => renderCoverageMarkdown(self), /exchanges with itself, not a peer/);
+
+  const unknown = loadAtlas(atlas);
+  unknown.rooms[1].exchanges.push({ target: 'NOPE-99', request: 'fixture' });
+  assert.throws(() => renderCoverageMarkdown(unknown), /unknown exchange target: NOPE-99/);
+
+  const native = loadAtlas(atlas);
+  const before = coverageSummary(native).exchanges;
+  native.rooms[1].exchanges.push({ target: native.native_targets[0].id, request: 'fixture' });
+  assert.equal(coverageSummary(native).exchanges, before + 1);
+  assert.match(renderCoverageMarkdown(native), /Directed peer exchanges/);
 });

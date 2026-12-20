@@ -8,6 +8,11 @@ import {
   nativeResearchConversation, type NativeResearchAuthority,
 } from '../src/native-research-contract.ts';
 import { NativeResearchBridge } from '../src/research-bridge.ts';
+import {
+  PRIVATE_AGENT_OWNER, PRIVATE_AGENT_PROTOCOL, privateAgentConversation,
+  type PrivateAgentAuthority,
+} from '../src/private-agent-contract.ts';
+import { PrivateAgentBridge } from '../src/private-agent-bridge.ts';
 import { fixtureBinding } from './native-fixture.ts';
 
 // Abort has two effects: stop the native run and abort the conversation.
@@ -61,5 +66,34 @@ test('NativeResearchBridge.abort still aborts the conversation when native stop 
   };
   const bridge = new NativeResearchBridge(native, () => conversation);
   await assert.rejects(bridge.abort(selector), /NATIVE_RESEARCH_STOP_FAILED/);
+  assert.deepEqual(calls, ['stop', 'conv.abort']);
+});
+
+test('PrivateAgentBridge.abort still aborts the conversation when native stop throws', async () => {
+  const selector = {
+    owner_id: 'owner', project_id: 'project', room_id: 'room',
+    run_id: 'run', run_epoch: 1,
+  };
+  const payload = {
+    version: PRIVATE_AGENT_PROTOCOL, runtime_owner: PRIVATE_AGENT_OWNER,
+    selector, owner_hash: await sha256('owner'), binding_ref: 'binding',
+    conversation_id: privateAgentConversation(selector),
+    delivery_key: 'delivery', deadline_ms: 2_000_000,
+  };
+  const binding = { ...payload, binding_hash: await sha256(canonicalJson(payload)) };
+  const calls: string[] = [];
+  const native = {
+    resolve: async () => binding, resolveConversation: async () => binding,
+    admitted: async () => {}, admission: async () => null,
+    execute: async () => { throw new Error('unused'); },
+    stop: async () => { calls.push('stop'); throw new Error('PRIVATE_AGENT_STOP_FAILED'); },
+  } as unknown as PrivateAgentAuthority;
+  const conversation: RuntimeConversation = {
+    dispatch: async () => ({ submissionId: 'sub_1', acceptedAt: '2026-11-12T00:00:00.000Z', uid: 'uid_1' }),
+    read: async () => ({}),
+    abort: async () => { calls.push('conv.abort'); },
+  };
+  const bridge = new PrivateAgentBridge(native, () => conversation);
+  await assert.rejects(bridge.abort(selector), /PRIVATE_AGENT_STOP_FAILED/);
   assert.deepEqual(calls, ['stop', 'conv.abort']);
 });

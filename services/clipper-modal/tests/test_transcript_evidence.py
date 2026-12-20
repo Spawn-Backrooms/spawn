@@ -14,6 +14,15 @@ def normalized(raw, duration_ms=1_800_000):
 
 
 class TranscriptEvidenceTest(unittest.TestCase):
+    def test_language_label_rejects_noncharacters(self):
+        # Noncharacters are category Cn, so the Cf/control guards miss
+        # them: a label of only U+FFFE passed as visible text, and an
+        # embedded one made distinct labels render the same.
+        for language in ("\ufffe", "\ufdd0", "en\uffff", "e\U0001fffex", "en\ufdef"):
+            with self.subTest(language=language), self.assertRaisesRegex(PolicyError, "TRANSCRIPT_LANGUAGE_INVALID"):
+                normalized({"language": language, "segments": []})
+        self.assertEqual(normalized({"language": "en", "segments": []})["language"], "en")
+
     def test_language_label_rejects_control_and_bidi_characters(self):
         for language in ("en\u202eevil", "en\nx", "en\x7f"):
             with self.subTest(language=language), self.assertRaisesRegex(PolicyError, "TRANSCRIPT_LANGUAGE_INVALID"):

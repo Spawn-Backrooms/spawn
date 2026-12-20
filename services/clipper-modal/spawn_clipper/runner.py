@@ -380,12 +380,24 @@ def _refused_language_label(language: str) -> bool:
     need) makes distinct labels render as the same label. Private-use
     characters (category Co) are the same: no assigned glyph or meaning
     in an identifier-like label.
+    Unicode noncharacters are category Cn, so the Cf check misses them;
+    they are permanently reserved, never interchange text.
+    An unassigned code point (Cn) is no character at all and likewise
+    displays as nothing alone and collides embedded.
     """
     return _refused_transcript_text(language) or any(
         ord(char) < 0x20
         or char in "\u2028\u2029\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0\u034f"
         or (unicodedata.category(char) == "Cf" and char not in "\u200c\u200d")
         or unicodedata.category(char) == "Co"
+        or 0xFDD0 <= ord(char) <= 0xFDEF
+        or (ord(char) & 0xFFFF) >= 0xFFFE
+        or (
+            unicodedata.category(char) == "Cn"
+            and not 0xFDD0 <= ord(char) <= 0xFDEF
+            and ord(char) & 0xFFFE != 0xFFFE
+            and not 0xFFF0 <= ord(char) <= 0xFFFD
+        )
         for char in language
     )
 
@@ -1218,6 +1230,7 @@ def _encode_vertical(source: Path, output: Path, clip: dict, width: int, height:
         clip = compiled_render_clip(clip)
     framing = clip.get("framing", "manual")
     crop = clip.get("crop") or {"x": 0.3, "y": 0, "width": 0.4, "height": 1}
+
     captions = Path(output).with_suffix(".ass")
     captions.write_text(_ass(
         clip.get("captions") or [], clip.get("caption_words"),
@@ -1274,8 +1287,8 @@ def _encode_vertical(source: Path, output: Path, clip: dict, width: int, height:
     cx, cy = float(crop["x"]), float(crop["y"])
     cw, ch = float(crop["width"]), float(crop["height"])
     crop_filter = (
-        f"crop=w='max(2,min(in_w,trunc(in_w*{cw!r})))'"
-        f":h='max(2,min(in_h,trunc(in_h*{ch!r})))'"
+        f"crop=w='min(in_w,max(2,trunc(in_w*{cw!r})))'"
+        f":h='min(in_h,max(2,trunc(in_h*{ch!r})))'"
         f":x='max(0,min(in_w-out_w,trunc(in_w*{cx!r})))'"
         f":y='max(0,min(in_h-out_h,trunc(in_h*{cy!r})))'"
     )
@@ -1428,10 +1441,37 @@ def _words_match_captions(captions: list, words: list, duration_ms: int) -> bool
         start = _coerce_ms(caption.get("from_ms"))
         end = _coerce_ms(caption.get("to_ms"))
         return (start is None, start or 0, end is None, end or 0)
-    caption_text = " ".join(
-        str(caption.get("text") or "") for caption in sorted(captions, key=caption_order)
-    )
-    return normalize(caption_text) == normalize(" ".join(word["text"] for word in words))
+    ordered = sorted(captions, key=caption_order)
+    caption_text = " ".join(str(caption.get("text") or "") for caption in ordered)
+    if normalize(caption_text) != normalize(" ".join(word["text"] for word in words)):
+        return False
+    # Text alone does not bind the words to the captions they transcribe:
+    # read_edit_manifest refuses caption words timed outside their captions,
+    # and displaced legacy metadata would otherwise move the reviewed caption
+    # to the word times instead of keeping sentence timing. Consume each
+    # caption's normalized words in order, so a word bunched into some other
+    # caption is still outside the caption it transcribes.
+    remaining = [normalize(word["text"]).split() for word in words]
+    index = 0
+    for caption in ordered:
+        expected = normalize(str(caption.get("text") or "")).split()
+        if not expected:
+            continue
+        start = _coerce_ms(caption.get("from_ms"))
+        end = _coerce_ms(caption.get("to_ms"))
+        if start is None or end is None:
+            return False
+        while expected:
+            if index >= len(words):
+                return False
+            tokens = remaining[index]
+            if not tokens or tokens != expected[:len(tokens)]:
+                return False
+            if not (start <= words[index]["from_ms"] and words[index]["to_ms"] <= end):
+                return False
+            expected = expected[len(tokens):]
+            index += 1
+    return index == len(words)
 
 
 _CAPTION_FONTS = {

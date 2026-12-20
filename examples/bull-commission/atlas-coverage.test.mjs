@@ -121,6 +121,9 @@ test('projection rejects duplicate room, stage and native-target ids and unknown
     [[room()], [['target-1', 'room-1'], ['target-1', 'room-1']], /Duplicate native target target-1/],
     [[room()], [['room-1', 'room-1']], /Duplicate native target room-1/],
     [[room()], [['target-1', 'native-1'], ['target-2', 'native-1']], /Duplicate native target room native-1/],
+    // Two target ids naming one native room claim the same installed
+    // room twice; the coverage schema requires room ids unique.
+    [[room()], [['target-1', 'native-1'], ['target-2', 'native-1']], /Duplicate native target room native-1/],
     [[room({ exchanges: [{ target: 'nowhere', description: 'hi' }] })], [], /Unknown exchange target nowhere/],
     [[room({ exchanges: [{ target: 'target-1', description: 'hi' }, { target: 'target-1', description: 'again' }] })],
       [['target-1', 'native-1']], /Duplicate exchange target target-1/],
@@ -359,4 +362,63 @@ test('projection retains stages and exchanges from one-shot iterables', t => {
   assert.deepEqual(projected.rooms[0].stages, [{ id: 'stage-1', contributor: 'agent', evidence: 'text' }]);
   assert.deepEqual(projected.rooms[0].exchanges, [{ target: 'target-1', request: 'hi' }]);
   assert.equal(same, true);
+});
+
+test('projection rejects blank-rendering room, stage, exchange and native-target text', t => {
+  // The coverage schema requires visible text in these name fields, so a
+  // blank one is an atlas assessBullRoomCoverage then rejects generically;
+  // the projection must refuse it here naming the field.
+  const home = mkdtempSync(join(tmpdir(), 'bull-atlas-blank-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const importer = join(home, 'importer.mjs');
+  const room = (overrides = {}) => ({
+    id: 'room-1', residents: [{ id: 'resident-1', kind: 'agent' }],
+    brief: 'brief', output: 'output', acceptance: 'acceptance',
+    workflow: [{ id: 'stage-1', roleId: 'resident-1' }], exchanges: [],
+    ...overrides,
+  });
+  const cases = [
+    [[room({ brief: '' })], [], /visible text in room room-1 brief/],
+    [[room({ output: '\u2800' })], [], /visible text in room room-1 output/],
+    [[room({ acceptance: '  ' })], [], /visible text in room room-1 acceptance/],
+    [[room({ workflow: [{ id: '', roleId: 'resident-1' }] })], [], /visible text in stage id/],
+    [[room({ exchanges: [{ target: 'target-1', description: '  ' }] })],
+      [['target-1', 'native-1']], /visible text in exchange request/],
+    [[room()], [['target-1', '']], /visible text in native target target-1 room_id/],
+    [[room()], [['', 'native-1']], /visible text in native target id/],
+  ];
+  for (const [rooms, targets, pattern] of cases) {
+    writeFileSync(importer,
+      `const { projectBullCatalogue } = await import(${JSON.stringify(new URL('./atlas-coverage.mjs', import.meta.url).href)});\n` +
+      `projectBullCatalogue(${JSON.stringify(rooms)}, ${JSON.stringify(targets)});\n`);
+    const result = run(importer);
+    assert.equal(result.status, 1, pattern.source);
+    assert.match(result.stderr, pattern);
+  }
+});
+
+test('projection refuses a stage evidence outside the coverage enum', t => {
+  const home = mkdtempSync(join(tmpdir(), 'bull-atlas-evidence-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const importer = join(home, 'importer.mjs');
+  const room = manualEvidence => ({
+    id: 'room-1', residents: [{ id: 'resident-1', kind: 'agent' }],
+    brief: 'brief', output: 'output', acceptance: 'acceptance',
+    workflow: [{ id: 'stage-1', roleId: 'resident-1', manualEvidence }],
+    exchanges: [],
+  });
+  for (const bad of ['screenshot', 'TEXT', '', 7]) {
+    writeFileSync(importer,
+      `const { projectBullCatalogue } = await import(${JSON.stringify(new URL('./atlas-coverage.mjs', import.meta.url).href)});\n` +
+      `projectBullCatalogue([${JSON.stringify(room(bad))}], []);\n`);
+    const result = run(importer);
+    assert.equal(result.status, 1, JSON.stringify(bad));
+    assert.match(result.stderr, /Unknown stage evidence/);
+  }
+  writeFileSync(importer,
+    `const { projectBullCatalogue } = await import(${JSON.stringify(new URL('./atlas-coverage.mjs', import.meta.url).href)});\n` +
+    `process.stdout.write(projectBullCatalogue([${JSON.stringify(room('record'))}], []).rooms[0].stages[0].evidence);\n`);
+  const ok = run(importer);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(ok.stdout, 'record');
 });

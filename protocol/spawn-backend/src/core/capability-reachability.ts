@@ -203,6 +203,58 @@ export function publicAdmissions(sql: SqlLike, raw: unknown) {
     .map((pin) => admitted(sql, pin));
 }
 
+// Retained rows are written only by this authority, so text that no longer
+// parses, or no longer matches the exact shape this authority writes, is
+// corruption: fail closed with a typed code instead of leaking a raw
+// SyntaxError or returning a committed-looking result, and never read
+// corruption as absence.
+const retainedSendReceipt = z.strictObject({
+  state: z.literal("committed"),
+  request_id: reference,
+  authorizes_charge: z.literal(false),
+  audit: z.strictObject({
+    used: z.strictObject({
+      room_id: room,
+      service_id: service,
+      manifest_sha256: z
+        .string()
+        .regex(/^[a-f0-9]{64}$/)
+        .nullable(),
+      admission_revision: revision,
+    }),
+    crossed_digest: digest,
+    rights_scope: z.literal("inquiry_only"),
+    authorizing_principal_id: z.string().min(1),
+  }),
+});
+const retainedConfigureReceipt = z.strictObject({
+  state: z.literal("committed"),
+  enabled: z.boolean(),
+  admission_revision: revision,
+});
+const retainedMessage = z.strictObject({
+  request_id: reference,
+  service_id: service,
+  quoted_brief: brief,
+  rights_scope: z.literal("inquiry_only"),
+  authorizes_charge: z.literal(false),
+  received_at_ms: z.int().nonnegative(),
+});
+type SendReceipt = z.infer<typeof retainedSendReceipt>;
+type ConfigureReceipt = z.infer<typeof retainedConfigureReceipt>;
+type RetainedMessage = z.infer<typeof retainedMessage>;
+function retained<T>(text: string, schema: z.ZodType<T>, code: string): T {
+  let value: unknown = null;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    value = null;
+  }
+  const parsed = schema.safeParse(value);
+  assert(parsed.success, code, 503);
+  return parsed.data;
+}
+
 function prior(sql: SqlLike, original: string, command?: Write) {
   if (!table(sql, "capability_receipts")) return;
   const [r] = rows<{ request_hash: string; receipt: string }>(
@@ -213,7 +265,16 @@ function prior(sql: SqlLike, original: string, command?: Write) {
   if (!r) return;
   if (command)
     assert(r.request_hash === hash(command), "IDEMPOTENCY_CONFLICT", 409);
-  return JSON.parse(r.receipt);
+  // A retained row under a configure original holds a configure receipt;
+  // send originals (and status, which shares the send bucket) hold send
+  // receipts. Any other shape is corruption, not a replayable result.
+  return command?.action === "configure"
+    ? retained(
+        r.receipt,
+        retainedConfigureReceipt,
+        "CAPABILITY_RECEIPT_CORRUPT",
+      )
+    : retained(r.receipt, retainedSendReceipt, "CAPABILITY_RECEIPT_CORRUPT");
 }
 
 // This journal shares the session actor. Bound total retained originals,
@@ -228,12 +289,12 @@ function requireJournalSpace(sql: SqlLike, withdrawingActive: boolean) {
   assert(last.n < 200_000, "CAPABILITY_JOURNAL_FULL", 503);
 }
 
-function record(
+function record<T>(
   sql: SqlLike,
   original: string,
   command: Write,
-  receipt: unknown,
-) {
+  receipt: T,
+): T {
   sql.exec(
     "CREATE TABLE IF NOT EXISTS capability_receipts(original TEXT PRIMARY KEY,request_hash TEXT NOT NULL,receipt TEXT NOT NULL)",
   );
@@ -269,7 +330,15 @@ function lineage(
     "CAPABILITY_PARENT_DENIED",
     403,
   );
-  const ids = z.array(room).min(2).max(16).parse(JSON.parse(row.chain));
+  let chain: unknown = null;
+  try {
+    chain = JSON.parse(row.chain);
+  } catch {
+    chain = null;
+  }
+  const parsed = z.array(room).min(2).max(16).safeParse(chain);
+  assert(parsed.success, "CAPABILITY_PARENT_DENIED", 403);
+  const ids = parsed.data;
   assert(
     ids.at(-1) === source && new Set(ids).size === ids.length,
     "CAPABILITY_PARENT_DENIED",
@@ -297,7 +366,11 @@ function inbox(sql: SqlLike, target: ReceiverPin, cursor: number) {
       )
     : [];
   return {
-    items: records.slice(0, 20).map((x) => JSON.parse(x.message)),
+    items: records
+      .slice(0, 20)
+      .map((x) =>
+        retained(x.message, retainedMessage, "CAPABILITY_INBOX_CORRUPT"),
+      ),
     next_cursor: records.length > 20 ? String(records[19].sequence) : null,
   };
 }
@@ -308,7 +381,7 @@ function deliver(
   principal: Principal,
   target: ReceiverPin,
   now: number,
-) {
+): SendReceipt {
   const body = command.body;
   const sender = capabilityScope(principal);
   const generation = admitted(sql, target);
@@ -328,7 +401,7 @@ function deliver(
   assert(chain.length < 16, "CAPABILITY_DEPTH", 409);
   // Keep the entire recipient DTO separate from the source journal and lineage.
   const request_id = id("inquiry");
-  const message = {
+  const message: RetainedMessage = {
     request_id,
     service_id: body.service_id,
     quoted_brief: body.quoted_brief,
@@ -383,10 +456,19 @@ function deliver(
 // An entry exists only while this single AuthVault instance has an uncommitted
 // command in flight. No other object writes its receipts. After eviction only
 // committed transactions survive. Transport failures are never absence proofs.
+type CapabilityResult =
+  | SendReceipt
+  | ConfigureReceipt
+  | { state: "unknown" | "confirmed_absent"; authorizes_charge: false }
+  | { enabled: boolean; admission_revision: number }
+  | { items: RetainedMessage[]; next_cursor: string | null };
 export class CapabilityReachability {
   private pending = new Map<string, string>();
   constructor(private host: Authority) {}
-  async run(binding: CoreSessionBinding, raw: unknown) {
+  async run(
+    binding: CoreSessionBinding,
+    raw: unknown,
+  ): Promise<CapabilityResult> {
     const command = capabilityCommand.parse(raw);
     const { sql } = this.host;
     const authorized = <T>(fn: (p: Principal) => T) =>
@@ -567,7 +649,7 @@ export class CapabilityReachability {
             generation,
             target ? hash(target) : null,
           );
-          return record(sql, original, command, {
+          return record<ConfigureReceipt>(sql, original, command, {
             state: "committed",
             enabled: !!target,
             admission_revision: generation,

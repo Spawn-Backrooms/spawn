@@ -3,6 +3,7 @@ import {PublicKey} from '@solana/web3.js';
 import {feeSharingConfigPda} from '@pump-fun/pump-sdk';
 import {NATIVE_MINT} from '@solana/spl-token';
 import {buildUnsignedEconomyPlan,createEconomyPolicy} from '../src/index.js';
+import {sameRecipientAllocations} from '../src/economy/pump.js';
 import type {EconomyBinding,EconomyChainState} from '../src/economy/types.js';
 import {WALLET,MINT} from './fixtures.js';
 
@@ -63,5 +64,37 @@ describe('distribute_creator_fees validates observed sharing config shareholders
   ['with an unknown shareholder field',{...observed,shareholders:[{address:PLATFORM,share_bps:2000,extra:true},{address:WALLET,share_bps:8000}]},'UNKNOWN_RECIPIENT_FIELD'],
  ])('rejects a sharing config %s with %s',async(_name,sharing,code)=>{
   await expect(distribute(sharing)).rejects.toMatchObject({name:'LaunchError',code});
+ });
+
+ it('plans distribution when the on-chain shareholders hold the policy allocation in another order',async()=>{
+  // A config created outside SPAWN can list the same address -> share_bps
+  // allocation in a different order, and with the admin revoked setup can
+  // never rewrite it into policy order. Order is not allocation identity:
+  // the plan must follow the on-chain order its instruction accounts use.
+  const reversed={...observed,admin_revoked:true,shareholders:[{address:WALLET,share_bps:8000},{address:PLATFORM,share_bps:2000}]};
+  const plan=await distribute(reversed);
+  expect(plan.action).toBe('distribute_creator_fees');
+  expect(plan.recipient_shares).toEqual(reversed.shareholders);
+  expect(plan.instructions).toHaveLength(1);
+ });
+
+ it('still refuses distribution when the on-chain allocation itself differs',async()=>{
+  const different={...observed,admin_revoked:true,shareholders:[{address:WALLET,share_bps:7000},{address:PLATFORM,share_bps:3000}]};
+  await expect(distribute(different)).rejects.toMatchObject({name:'LaunchError',code:'ONCHAIN_SHARE_POLICY_MISMATCH'});
+ });
+});
+
+describe('sameRecipientAllocations is self-guarding against duplicated addresses',()=>{
+ it('refuses a list that repeats one recipient and omits another, on either side',()=>{
+  const a={address:PLATFORM,share_bps:5000},b={address:WALLET,share_bps:5000};
+  expect(sameRecipientAllocations([b,b],[a,b])).toBe(false);
+  expect(sameRecipientAllocations([a,b],[b,b])).toBe(false);
+  expect(sameRecipientAllocations([b,a],[a,b])).toBe(true);
+ });
+ it('refuses a malformed entry instead of throwing on it',()=>{
+  const a={address:PLATFORM,share_bps:5000},b={address:WALLET,share_bps:5000};
+  expect(sameRecipientAllocations([null,b] as never,[a,b])).toBe(false);
+  expect(sameRecipientAllocations([a,b],[null,b] as never)).toBe(false);
+  expect(sameRecipientAllocations([{share_bps:5000},b] as never,[a,b])).toBe(false);
  });
 });

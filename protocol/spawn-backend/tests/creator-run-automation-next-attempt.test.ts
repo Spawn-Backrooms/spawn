@@ -163,6 +163,23 @@ describe("creatorRun automation next_attempt_at", () => {
         records.put("run", "room_1", "run_1", stored(state)),
       ).toThrow("CREATOR_RECORD_INVALID");
     }
+    // A next attempt with no automation state at all is not "ready"
+    // either: the schema defaults a missing automation object to
+    // finished, and put() schedules purely from the timestamp, so
+    // admitting this would schedule work no state ever authorised.
+    expect(() =>
+      records.put("run", "room_1", "run_1", {
+        run: {
+          run_id: "run_1",
+          pipeline_id: "pipe_1",
+          room_id: "room_1",
+          revision: 1,
+          state: "running",
+          cancellation_pending: false,
+          automation: { next_attempt_at: NEXT },
+        },
+      }),
+    ).toThrow("CREATOR_RECORD_INVALID");
     expect(creatorContinuationNextAt(sql, scope)).toBeNull();
     // A ready automation still schedules.
     records.put("run", "room_1", "run_1", stored("ready"));

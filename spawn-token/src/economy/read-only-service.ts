@@ -145,7 +145,7 @@ function splitMediaTypeParams(header:string):string[]|null {
 }
 // Only SP/HTAB is HTTP optional whitespace (RFC 9110 section 5.6.3);
 // trim() also strips VT/FF/NBSP/BOM, reading a malformed label as JSON.
-const trimOws=(value:string)=>value.replace(/^[ \t]+|[ \t]+$/g,'');
+const trimOws=(value:string)=>value.replace(/^[ \t]+|(?<![ \t])[ \t]+$/g,'');
 function requestLabelsPlainJson(request:Request):boolean {
  let contentType:unknown,contentEncoding:unknown;
  try{contentType=request.headers?.get('content-type');contentEncoding=request.headers?.get('content-encoding');}catch{return false;}

@@ -221,3 +221,25 @@ for (const [tier, seconds, effective, account, guardrail, expected] of tierCases
       : { status: 'deny', reason: 'unqualified_destination' });
   });
 }
+
+// The schema makes credential_ref nullable on every edge and the host owns
+// credential resolution, so an inference edge naming none stays qualified.
+test('an inference edge may name no credential reference', () => {
+  const f = disclosureFixture();
+  f.snapshot.plan.edges[0].credential_ref = null;
+  alignMainEdge(f);
+  assert.deepEqual(check(f), { status: 'match' });
+});
+test('an external inference edge may name no credential reference', () => {
+  const f = disclosureFixture();
+  f.context.mode = f.snapshot.plan.mode = 'external_host';
+  for (const q of f.snapshot.qualifications) q.scope.mode = 'external_host';
+  for (const [i, edge] of f.snapshot.plan.edges.entries()) {
+    if (edge.channel !== 'openrouter') continue;
+    edge.channel = 'external_inference'; edge.openrouter_group = null; edge.credential_ref = null;
+    f.snapshot.qualifications[i].subject = structuredClone(edge); f.snapshot.qualifications[i].openrouter = null;
+  }
+  f.observed = structuredClone(f.snapshot.plan);
+  assert.deepEqual(check(f), { status: 'match' });
+});
+

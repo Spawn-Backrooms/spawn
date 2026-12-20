@@ -16,6 +16,7 @@ export const autonomousTime = z
   .nonnegative()
   .max(Number.MAX_SAFE_INTEGER);
 export const autonomousRaw = stockRawAmountSchema;
+
 const visibleText = (max: number) =>
   z
     .string()

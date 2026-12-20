@@ -1,6 +1,6 @@
 import { createWalletBridge,isPreSigningFailure } from './wallet.js';
 import { validatePreparedLaunch } from './launch.js';
-import { LaunchError, cloneStructured, isRecord, requireCondition } from './metadata.js';
+import { LaunchError, cloneStructured, isRecord, requireCondition, requireVisibleText } from './metadata.js';
 import type { PreparedLaunch,WalletAdapter,LaunchRpc,Clock,ClientMintSigner,LaunchReview,WalletSubmission } from './types.js';
 export interface BackendLaunchEnvelope {
   intent_id:string; agent_id:string; agent_version:number; state:string;
@@ -22,6 +22,16 @@ export interface FrontendWalletBridge {
   reviewAndSubmit(intent:BackendLaunchEnvelope):Promise<{transaction_signature:string;outcome:'submitted'|'unknown'}>;
 }
 const UNAVAILABLE_REASON='A connected wallet with explicit transaction signing and supported network is required';
+// A public key or network name made only of blank-rendering characters
+// (zero-width format characters, lone combining marks, blank fillers)
+// renders as nothing and can never match a prepared launch, so it does
+// not make a wallet available; trim() alone leaves all of those standing.
+// A supported-networks list with no visible string entry (for example
+// [123]) likewise names no network the launch check could ever match.
+function hasVisibleText(value:unknown):boolean {
+  if (typeof value!=='string') return false;
+  try { requireVisibleText(value,'BLANK_RENDERING_TEXT'); return true; } catch { return false; }
+}
 function readWalletSnapshot(wallet:unknown):{available:true;publicKey:string;supportedNetworks:readonly unknown[]}|{available:false;reason:string} {
   try {
     if (!isRecord(wallet)) return {available:false,reason:UNAVAILABLE_REASON};
@@ -29,7 +39,7 @@ function readWalletSnapshot(wallet:unknown):{available:true;publicKey:string;sup
     const signTransaction=adapter.signTransaction;
     const publicKey=adapter.public_key;
     const supportedNetworks=adapter.supported_networks;
-    if (typeof signTransaction==='function' && typeof publicKey==='string' && publicKey.trim().length>0 && Array.isArray(supportedNetworks) && supportedNetworks.length>0) {
+    if (typeof signTransaction==='function' && hasVisibleText(publicKey) && Array.isArray(supportedNetworks) && supportedNetworks.some(hasVisibleText)) {
       return {available:true,publicKey,supportedNetworks};
     }
   } catch {

@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { lstat, open, readdir, readFile, stat as statPath } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { realpathSync, statSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { domainToASCII, domainToUnicode, fileURLToPath, pathToFileURL } from 'node:url';
 import { labelledKey, SECRET_PATTERNS } from '../protocol/spawn-backend/src/secret-patterns.mjs';
 
 export const CONNECTOR_SCHEMA_VERSION = 'spawn.connector-manifest.v1';
@@ -488,10 +488,22 @@ function isReservedHttpsHost(hostname) {
   // prefix (example.x, example.c0m, example.co-m), names a TLD that
   // cannot exist either. Digit-bearing subdomains stay valid.
   const labels = host.split('.');
+  // An xn-- label is only an A-label when it actually decodes: the URL
+  // parser leaves a bogus one like xn--a untouched (it is not valid
+  // punycode for any U-label), so the label grammar above accepts a host
+  // that can never be registered or carry a publicly trusted certificate.
+  // Require the decode/re-encode round trip to reproduce the label, which
+  // also refuses non-canonical encodings IDNA mapping would rewrite.
+  const invalidPunycodeLabel = labels.some((label) => {
+    if (!label.startsWith('xn--')) return false;
+    const decoded = domainToUnicode(label);
+    return decoded === label || domainToASCII(decoded) !== label;
+  });
   const invalidDnsName =
     !host.startsWith('[') &&
     !/^\d+\.\d+\.\d+\.\d+$/.test(host) &&
     (host.length > 253 ||
+      invalidPunycodeLabel ||
       labels.some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) ||
       !/^(?:[a-z]{2,}|xn--[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)$/.test(labels.at(-1)));
   return (
@@ -860,14 +872,28 @@ export function validateConnectorManifest(manifest, allowedScopes) {
     // The tokens are already unquoted, so a value compares whole, as the
     // host will receive it. Trailing punctuation is part of that argument
     // and must mismatch like a trailing slash does, so nothing is stripped.
+    let namesEndpoint = false;
     for (const token of scanTokens) {
-      for (const url of token.match(/https?:\/\/[\s\S]+/gi) ?? []) {
+      for (const url of token.match(/(?:https?|wss?|ftp|file|ssh|gopher):\/\/[\s\S]+/gi) ?? []) {
         const candidate = url
-          .replace(/^https?:\/\/[^/?#]*/i, (authority) => authority.toLowerCase());
+          .replace(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i, (authority) => authority.toLowerCase());
         if (candidate !== SPAWN_MCP_ENDPOINT) {
           throw new Error('setup_command_endpoint_mismatch');
         }
+        namesEndpoint = true;
       }
+    }
+    // A command that names no endpoint at all would register whatever the
+    // host defaults to, so the declared endpoint must be spelled out.
+    if (!namesEndpoint) throw new Error('setup_command_endpoint_mismatch');
+    // A known scheme without "//" (https:evil.example.com, data:, file:) and
+    // a network-path reference (//evil.example.com) still name a destination,
+    // and neither is the declared endpoint. Checked at a word or flag-value
+    // boundary, so --scope rooms:read_selected stays ordinary text.
+    if (scanTokens.some((token) =>
+      /(?:^|[\s=])(?:https?|wss?|ftp|file|data|blob|ssh|gopher):(?!\/\/)/i.test(token) ||
+      /(?:^|[\s=])\/\/[^\s'"]/.test(token))) {
+      throw new Error('setup_command_endpoint_mismatch');
     }
     for (let i = 0; i < scanTokens.length; i += 1) {
       // A flag spelling embedded in a larger token is still refused when
@@ -997,6 +1023,65 @@ export async function readConnectorFileBounded(filePath) {
   }
 }
 
+/**
+ * A shipped mcp.json is the config the host actually reads — Cursor never
+ * opens connector.json, and its README sends users to mcp.json for the
+ * scopes requested. Pin it to the manifest the same way setup_command is
+ * pinned above: the one server entry must name the declared endpoint,
+ * client id and exactly the manifest's scopes, or the package connects
+ * the user somewhere (or with permissions) the manifest never declared
+ * while --all still passes.
+ */
+async function validateSiblingMcpConfig(manifestPath, manifest, result) {
+  const configPath = join(dirname(manifestPath), 'mcp.json');
+  let stat;
+  try {
+    stat = await lstat(configPath);
+  } catch (err) {
+    if (err?.code === 'ENOENT') return;
+    throw err;
+  }
+  if (!stat.isFile()) throw new Error('mcp_config_not_regular');
+  const config = await readConnectorFileBounded(configPath);
+  const servers = isPlainObject(config) ? readOwn(config, 'mcpServers', 'mcp_config_invalid') : null;
+  if (
+    !isPlainObject(config) ||
+    Object.keys(config).length !== 1 ||
+    !isPlainObject(servers) ||
+    Object.keys(servers).length !== 1
+  ) {
+    throw new Error('mcp_config_invalid');
+  }
+  const server = servers[Object.keys(servers)[0]];
+  if (!isPlainObject(server) || Object.keys(server).some((k) => k !== 'url' && k !== 'auth')) {
+    throw new Error('mcp_config_invalid');
+  }
+  if (readOwn(server, 'url', 'mcp_config_endpoint_mismatch') !== SPAWN_MCP_ENDPOINT) {
+    throw new Error('mcp_config_endpoint_mismatch');
+  }
+  const auth = readOwn(server, 'auth', 'mcp_config_invalid');
+  if (
+    !isPlainObject(auth) ||
+    Object.keys(auth).some((k) => k !== 'CLIENT_ID' && k !== 'scopes')
+  ) {
+    throw new Error('mcp_config_invalid');
+  }
+  if (readOwn(auth, 'CLIENT_ID', 'mcp_config_client_id_mismatch') !== result.client_id) {
+    throw new Error('mcp_config_client_id_mismatch');
+  }
+  const scopes = readOwn(auth, 'scopes', 'mcp_config_scopes_mismatch');
+  const declared = manifest.requested_scopes;
+  if (
+    !Array.isArray(scopes) ||
+    scopes.length !== declared.length ||
+    new Set(scopes).size !== scopes.length ||
+    scopes.some((scope) => typeof scope !== 'string' || !declared.includes(scope)) ||
+    declared.some((scope) => !scopes.includes(scope))
+  ) {
+    throw new Error('mcp_config_scopes_mismatch');
+  }
+}
+
 async function discoverConnectorFiles(connectorsDir) {
   const entries = await readdir(connectorsDir, { withFileTypes: true });
   const files = [];
@@ -1073,6 +1158,7 @@ async function main() {
   for (const [target, expectedHostId] of targets) {
     const manifest = await readConnectorFileBounded(target);
     const result = validateConnectorManifest(manifest, allowedScopes);
+    await validateSiblingMcpConfig(target, manifest, result);
     if (scanAll && expectedHostId !== null && result.host_id !== expectedHostId) {
       throw new Error(`connector_host_id_mismatch:${expectedHostId}`);
     }

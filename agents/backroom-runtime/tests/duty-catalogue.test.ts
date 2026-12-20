@@ -214,3 +214,14 @@ test('prototype names are not special modes or archetype runners', async () => {
     /UNSUPPORTED_BACKROOM_ARCHETYPE:constructor/,
   );
 });
+
+test('an archetype naming an Object.prototype member is unsupported, not inherited', async () => {
+  const provider = createDefaultArchetypeProvider();
+  for (const archetype of ['toString', 'constructor', 'hasOwnProperty', '__proto__']) {
+    await assert.rejects(
+      provider.executeStage({ manifest: { archetype } } as never),
+      new RegExp(`UNSUPPORTED_BACKROOM_ARCHETYPE:${archetype}`),
+      archetype,
+    );
+  }
+});

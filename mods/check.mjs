@@ -16,8 +16,8 @@ import { createInflate } from "node:zlib";
 import { labelledKey, SECRET_PATTERNS } from "../protocol/spawn-backend/src/secret-patterns.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-export const KINDS = ["caption-style", "clip-recipe"];
-export const LICENSES = ["Apache-2.0", "MIT", "CC0-1.0", "CC-BY-4.0"];
+export const KINDS = Object.freeze(["caption-style", "clip-recipe"]);
+export const LICENSES = Object.freeze(["Apache-2.0", "MIT", "CC0-1.0", "CC-BY-4.0"]);
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const COLOR = /^#[0-9A-Fa-f]{6}$/;
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
@@ -563,11 +563,16 @@ async function webpContainerOk(readAt, size, header) {
       // RFC 9649 permits readers to use the first ICCP/EXIF/XMP chunk
       // and ignore subsequent copies. Only the first ICCP must precede
       // image data; duplicate metadata cannot change the selected profile.
+      // ICCP is a reconstruction/colour-correction chunk, so it also
+      // precedes ANIM and ALPH in the mandated order (VP8X, ICCP, ANIM,
+      // ALPH, image): a first profile arriving after either is out of
+      // order even though no image chunk has been seen yet. Metadata
+      // and unknown chunks may still appear out of order.
       counts[type]++;
       if (counts[type] === 1 && length === 0) return false;
       if (counts[type] === 1 && type === "XMP " && !await webpXmpOk(readAt, at + 8, length))
         return false;
-      if (counts[type] === 1 && type === "ICCP" && (imageCount || frameCount)) return false;
+      if (counts[type] === 1 && type === "ICCP" && (imageCount || frameCount || animCount || alpha)) return false;
     } else if (type === "ALPH") {
       if (animated || alpha || imageCount || !await alphaOk(at + 8, length, ...canvas)) return false;
       alpha = true;

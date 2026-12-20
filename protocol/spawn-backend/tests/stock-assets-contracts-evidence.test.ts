@@ -206,4 +206,23 @@ describe("stock control profile permanent delegate", () => {
     ).toBeNull();
     expect(stockControlProfileProblem(profile)).toBeNull();
   });
+
+  it("refuses a MetadataPointer extension that points at no metadata account", () => {
+    expect(
+      stockControlProfileProblem({
+        ...profile,
+        extensions: ["MetadataPointer"],
+        metadata_pointer_authority: KEY,
+      }),
+    ).toBe("STOCK_METADATA_POINTER_UNAVAILABLE");
+    expect(
+      stockControlProfileProblem({
+        ...profile,
+        extensions: ["MetadataPointer"],
+        metadata_pointer_authority: KEY,
+        metadata_address: OTHER_KEY,
+      }),
+    ).toBeNull();
+    expect(stockControlProfileProblem(profile)).toBeNull();
+  });
 });

@@ -34,9 +34,49 @@ function assertValidPublicKey(value:unknown,code:string):void {
   try{key=new PublicKey(value);}catch{throw new LaunchError(code);}
   requireCondition(key.toBase58()===value && !key.equals(PublicKey.default),code);
 }
-function validateVerifiedReceipt(value:unknown,mode:'new'|'replay'):asserts value is VerifiedReceipt {
+const RECEIPT_FIELDS = ['intent_id','parameters_hash','message_hash','transaction_signature','network','genesis_hash','slot','verified_at','wallet_public_key','creator_public_key','mint_address','metadata_uri','metadata_hash','pump_program','token_program','decimals','bonding_curve_address','status'] as const;
+const RECEIPT_FIELD_SET = new Set<string>(RECEIPT_FIELDS);
+// verifyLaunchReceipt returns a plain object literal carrying exactly the
+// receipt fields above as enumerable data properties, and a stored receipt
+// row parses back to the same plain shape. Snapshot the caller's object
+// through its descriptors, as launch input validation does, so the checks
+// below and the identity comparison in receiptLinkDecision read one
+// consistent receipt: a forged object carrying extra fields was previously
+// accepted as a verified receipt, and a getter that changed mint_address
+// between validation and the identity comparison could link as a duplicate
+// of a receipt it never validated as.
+function snapshotVerifiedReceipt(value:unknown):VerifiedReceipt {
   requireCondition(value !== null && typeof value === 'object' && !Array.isArray(value),'UNVERIFIED_RECEIPT');
-  const r=value as VerifiedReceipt;
+  let proto: unknown;
+  let protoParent: unknown = null;
+  let ownKeys: (string | symbol)[];
+  try {
+    proto = Object.getPrototypeOf(value);
+    if (proto !== null && proto !== Object.prototype) {
+      protoParent = Object.getPrototypeOf(proto);
+    }
+    ownKeys = Reflect.ownKeys(value);
+  } catch {
+    throw new LaunchError('UNVERIFIED_RECEIPT');
+  }
+  requireCondition(proto === Object.prototype || proto === null || protoParent === null, 'UNVERIFIED_RECEIPT');
+  requireCondition(ownKeys.length === RECEIPT_FIELDS.length, 'UNVERIFIED_RECEIPT');
+  const snapshot: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+  for (const key of ownKeys) {
+    requireCondition(typeof key === 'string' && RECEIPT_FIELD_SET.has(key), 'UNVERIFIED_RECEIPT');
+    let descriptor: PropertyDescriptor | undefined;
+    try {
+      descriptor = Object.getOwnPropertyDescriptor(value, key);
+    } catch {
+      throw new LaunchError('UNVERIFIED_RECEIPT');
+    }
+    requireCondition(descriptor !== undefined && descriptor.enumerable === true && 'value' in descriptor, 'UNVERIFIED_RECEIPT');
+    snapshot[key] = descriptor.value;
+  }
+  return snapshot as unknown as VerifiedReceipt;
+}
+function validateVerifiedReceipt(value:unknown,mode:'new'|'replay'):VerifiedReceipt {
+  const r=snapshotVerifiedReceipt(value);
   requireCondition(r.status==='finalized','UNVERIFIED_RECEIPT');
   requireCondition(r.network==='mainnet-beta'||r.network==='devnet','UNVERIFIED_RECEIPT');
   // Hold a stored receipt to the shapes verifyLaunchReceipt can produce:
@@ -82,6 +122,7 @@ function validateVerifiedReceipt(value:unknown,mode:'new'|'replay'):asserts valu
   requireCondition(r.mint_address!==r.pump_program&&r.mint_address!==r.token_program,'UNVERIFIED_RECEIPT');
   // verifyLaunchReceipt checks the create_v2 curve key against this PDA and records exactly it.
   requireCondition(r.bonding_curve_address===bondingCurvePda(new PublicKey(r.mint_address)).toBase58(),'UNVERIFIED_RECEIPT');
+  return r;
 }
 /** Runs only against backend-controlled RPC and immutable stored intents. Expired signed messages may still finalize. */
 export async function verifyLaunchReceipt(launch:PreparedLaunch,signature:string,rpc:ReceiptRpc,clock:Clock={now:()=>new Date()}):Promise<ReceiptResult>{
@@ -189,9 +230,9 @@ export async function verifyLaunchReceipt(launch:PreparedLaunch,signature:string
 export function receiptLinkDecision(receipt:VerifiedReceipt,existing?:VerifiedReceipt):'new'|'duplicate'{
   // Only a match against an existing receipt can return duplicate. The
   // identity comparison below includes the complete original metadata URI.
-  validateVerifiedReceipt(receipt,existing===undefined?'new':'replay');
+  const validated=validateVerifiedReceipt(receipt,existing===undefined?'new':'replay');
   if(existing===undefined)return 'new';
-  validateVerifiedReceipt(existing,'replay');
+  const validatedExisting=validateVerifiedReceipt(existing,'replay');
   const identity=(r:VerifiedReceipt)=>({intent_id:r.intent_id,parameters_hash:r.parameters_hash,message_hash:r.message_hash,transaction_signature:r.transaction_signature,network:r.network,genesis_hash:r.genesis_hash,mint_address:r.mint_address,wallet_public_key:r.wallet_public_key,metadata_uri:r.metadata_uri,metadata_hash:r.metadata_hash,creator_public_key:r.creator_public_key,slot:r.slot,pump_program:r.pump_program,token_program:r.token_program,decimals:r.decimals,bonding_curve_address:r.bonding_curve_address});
-  requireCondition(canonicalJson(identity(receipt))===canonicalJson(identity(existing)),'TOKEN_LINK_CONFLICT');return 'duplicate';
+  requireCondition(canonicalJson(identity(validated))===canonicalJson(identity(validatedExisting)),'TOKEN_LINK_CONFLICT');return 'duplicate';
 }

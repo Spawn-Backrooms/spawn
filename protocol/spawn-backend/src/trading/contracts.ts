@@ -39,7 +39,17 @@ export const paperStrategyDefinition = z
     preset: z.enum(["index-allocation.v1", "owner-paper.v1"]),
     accounting_version: z.literal(ACCOUNTING_VERSION),
     instrument: paperInstrument,
-    prompt: z.string().max(8192).refine(noSecrets).nullable(),
+    prompt: z
+      .string()
+      .max(8192)
+      .refine(noSecrets)
+      // A prompt of only blank rendering instructs nothing while
+      // rendering as an empty strategy note; null spells no prompt.
+      .refine(
+        hasVisibleLabel,
+        "Prompt must contain visible text",
+      )
+      .nullable(),
     target_weight_bps: bps,
     lower_weight_bps: bps.refine((v) => v > 0),
     upper_weight_bps: bps,
@@ -75,12 +85,31 @@ export const paperStrategyDefinition = z
       s.upper_weight_bps <= s.max_position_bps &&
       s.max_position_bps < 10000 &&
       s.max_order_bps > 0 &&
+      // A daily turnover cap below one max order can never
+      // admit the order size the strategy elsewhere allows.
+      s.daily_turnover_bps >= s.max_order_bps &&
+      // One order may not exceed the position cap it builds
+      // toward: the autonomous mandate already requires the
+      // same ordering of its order and position caps.
+      s.max_order_bps <= s.max_position_bps &&
       s.daily_turnover_bps > 0 &&
       // settle() re-checks the decision snapshot's mark at the fill
       // observation time (at least decision + latency), while the mark
       // was observed no later than the decision: latency beyond the
       // mark age makes every fill fail the freshness check.
       s.simulation_latency_ms <= s.mark_max_age_ms,
+  )
+  .refine(
+    // Retries are calls beyond the first read: a data budget that
+    // allows retries but no calls at all can never spend one, and
+    // the budget check counts 1 + retry_count against max_calls.
+    (s) =>
+      s.data_budget.max_retries === 0 ||
+      s.data_budget.max_calls > s.data_budget.max_retries,
+    {
+      path: ["data_budget", "max_calls"],
+      message: "a data budget allowing retries must allow more calls than retries",
+    },
   );
 export type PaperStrategyDefinition = z.infer<typeof paperStrategyDefinition>;
 export interface PaperStrategy {
@@ -229,7 +258,22 @@ export const paperQuoteObservation = z
   .refine(
     (q) =>
       q.observed_at_ms <= q.available_at_ms &&
-      q.available_at_ms <= q.valid_until_ms,
+      // A quote valid only until the instant it becomes
+      // available was never usable: decide() treats expiry at
+      // the decision as expired, so the live window must be
+      // non-empty. Expiry before a later decision stays
+      // representable as stale.
+      q.available_at_ms < q.valid_until_ms,
+  )
+  .refine(
+    // quoteCash credits a sell gross minus both fees, and
+    // quoteFailure refuses nonpositive proceeds: a sell quote whose
+    // fees reach the gross can never settle for a positive credit.
+    (q) =>
+      q.side !== "sell" ||
+      BigInt(q.trading_fee_usdc_micros) + BigInt(q.execution_fee_usdc_micros) <
+        BigInt(q.gross_usdc_micros),
+    "A sell quote fees must stay below its gross",
   );
 export type PaperQuoteObservation = z.infer<typeof paperQuoteObservation>;
 export const paperReplayCommand = z

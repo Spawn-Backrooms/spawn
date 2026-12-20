@@ -555,6 +555,165 @@ class ImporterHelpersTest(unittest.TestCase):
             self.assertEqual(caught.exception.code, "IMPORT_URL_INVALID")
             redirect_response.close.assert_called_once()
 
+    def test_fetch_direct_slow_drip_hits_total_deadline(self):
+        # The read timeout is per-read, so a server dripping one chunk
+        # just inside it holds an import container (max_containers=2)
+        # until the 40-minute function timeout kills the worker with no
+        # terminal row. A total deadline must fail the fetch typed.
+        import tempfile
+        import time
+        from pathlib import Path
+        from unittest import mock
+
+        import httpx
+
+        from spawn_clipper import importer
+
+        now = [0.0]
+
+        def drip():
+            for _ in range(3):
+                now[0] += 700.0
+                yield b"x" * 65_536
+
+        response = mock.MagicMock(status_code=200, headers={})
+        response.iter_bytes.return_value = drip()
+        with (
+            tempfile.TemporaryDirectory() as tmpdir,
+            mock.patch.object(importer, "resolve_public", return_value=["93.184.216.34"]),
+            mock.patch.object(httpx.Client, "send", return_value=response),
+            mock.patch.object(time, "monotonic", side_effect=lambda: now[0]),
+        ):
+            with self.assertRaises(PolicyError) as caught:
+                importer._fetch_direct("https://cdn.example.com/talk.mp4", Path(tmpdir) / "out.mp4")
+            self.assertEqual(caught.exception.code, "IMPORT_FETCH_FAILED")
+            response.close.assert_called_once()
+
+    def test_fetch_direct_header_drip_hits_total_deadline(self):
+        # The deadline must also cover the response-header phase: a
+        # server dripping header bytes just inside the per-read timeout
+        # keeps client.send blocked past the total budget, and the
+        # per-chunk check never runs. The send must be bounded by the
+        # remaining budget and the deadline rechecked as soon as send
+        # returns, before any body byte is read.
+        import tempfile
+        import time
+        from pathlib import Path
+        from unittest import mock
+
+        import httpx
+
+        from spawn_clipper import importer
+
+        now = [0.0]
+
+        def resolve(_host):
+            now[0] = 1150.0  # 50s of the 1200s budget left at send time
+            return ["93.184.216.34"]
+
+        def send(_request, stream=False):
+            now[0] = 1300.0  # headers only complete past the deadline
+            return response
+
+        response = mock.MagicMock(status_code=200, headers={})
+        response.iter_bytes.return_value = [b"x" * 65_536]
+        with (
+            tempfile.TemporaryDirectory() as tmpdir,
+            mock.patch.object(importer, "resolve_public", side_effect=resolve),
+            mock.patch.object(httpx.Client, "send", side_effect=send),
+            mock.patch.object(httpx, "Client", wraps=httpx.Client) as client_cls,
+            mock.patch.object(time, "monotonic", side_effect=lambda: now[0]),
+        ):
+            with self.assertRaises(PolicyError) as caught:
+                importer._fetch_direct("https://cdn.example.com/talk.mp4", Path(tmpdir) / "out.mp4")
+            self.assertEqual(caught.exception.code, "IMPORT_FETCH_FAILED")
+            response.close.assert_called_once()
+            response.iter_bytes.assert_not_called()
+            timeout = client_cls.call_args.kwargs["timeout"]
+            self.assertLessEqual(timeout.read, 50.0)
+
+    def test_fetch_direct_small_drip_watchdog_closes_response(self):
+        # From the start of the budget: iter_bytes(65_536) buffers small
+        # drips without yielding, so the per-chunk deadline check never
+        # runs. A watchdog must close the response at the deadline and
+        # the interrupted read must fail typed, well before the drip ends.
+        import tempfile
+        import threading
+        import time
+        from pathlib import Path
+        from unittest import mock
+
+        import httpx
+
+        from spawn_clipper import importer
+
+        closed = threading.Event()
+
+        class DripStream(httpx.SyncByteStream):
+            def __iter__(self):
+                for _ in range(40):
+                    if closed.is_set():
+                        raise httpx.ReadError("response closed at deadline")
+                    time.sleep(0.05)
+                    yield b"x"  # far below the 64 KiB iter_bytes buffer
+
+            def close(self):
+                closed.set()
+
+        response = httpx.Response(200, stream=DripStream())
+        started = time.monotonic()
+        with (
+            tempfile.TemporaryDirectory() as tmpdir,
+            mock.patch.object(importer, "DIRECT_FETCH_DEADLINE_SECONDS", 0.3),
+            mock.patch.object(importer, "resolve_public", return_value=["93.184.216.34"]),
+            mock.patch.object(httpx.Client, "send", return_value=response),
+        ):
+            with self.assertRaises(PolicyError) as caught:
+                importer._fetch_direct("https://cdn.example.com/talk.mp4", Path(tmpdir) / "out.mp4")
+            self.assertEqual(caught.exception.code, "IMPORT_FETCH_FAILED")
+            self.assertTrue(closed.is_set())
+            self.assertLess(time.monotonic() - started, 1.5)
+
+    def test_fetch_direct_header_drip_from_budget_start_watchdog_closes_client(self):
+        # From the start of the budget the per-read timeout is still
+        # 120s, so a header drip just inside it is not bounded by
+        # read=min(120, remaining). The watchdog must close the client
+        # at the total deadline while send is still blocked on headers.
+        import tempfile
+        import threading
+        import time
+        from pathlib import Path
+        from unittest import mock
+
+        import httpx
+
+        from spawn_clipper import importer
+
+        client_closed = threading.Event()
+
+        def send(_request, stream=False):
+            # Headers never complete; only the watchdog closing the
+            # client interrupts this. The wait cap keeps a regression
+            # from hanging the suite instead of failing it.
+            if not client_closed.wait(3.0):
+                raise AssertionError("send was not interrupted at the deadline")
+            raise httpx.ReadError("client closed at deadline")
+
+        started = time.monotonic()
+        with (
+            tempfile.TemporaryDirectory() as tmpdir,
+            mock.patch.object(importer, "DIRECT_FETCH_DEADLINE_SECONDS", 0.3),
+            mock.patch.object(importer, "resolve_public", return_value=["93.184.216.34"]),
+            mock.patch.object(httpx.Client, "send", side_effect=send),
+            mock.patch.object(httpx.Client, "close", side_effect=client_closed.set) as close,
+        ):
+            with self.assertRaises(PolicyError) as caught:
+                importer._fetch_direct("https://cdn.example.com/talk.mp4", Path(tmpdir) / "out.mp4")
+            self.assertEqual(caught.exception.code, "IMPORT_FETCH_FAILED")
+            self.assertTrue(client_closed.is_set())
+            close.assert_called()
+            self.assertLess(time.monotonic() - started, 1.5)
+
     def test_fetch_direct_refuses_redirect_to_platform_host(self):
         import tempfile
         from pathlib import Path

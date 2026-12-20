@@ -120,6 +120,38 @@ describe("research-thread-transport stored rows", () => {
     }
   });
 
+  it("does not lease a cancelled request again when its thread row is missing", () => {
+    const { db, transport, advance } = makeTransport();
+    try {
+      const sent = transport.append(request(), "sub");
+      expect(transport.next("sub")?.delivery_id).toBe(sent.delivery_id);
+      transport.append(cancel(), "sub");
+      db.prepare("DELETE FROM research_thread_v1").run();
+      advance(30_001);
+      expect(() => transport.next("sub")).toThrow("RESEARCH_THREAD_CORRUPT");
+      expect(transport.status(sent.delivery_id, "sub")).toMatchObject({ state: "leased", attempts: 1 });
+    } finally {
+      db.close();
+    }
+  });
+
+  it("does not retry a blocked request when its thread row is missing", () => {
+    const { db, transport, advance } = makeTransport();
+    try {
+      const sent = transport.append(request(), "sub");
+      transport.next("sub");
+      transport.append(cancel(), "sub");
+      advance(30_001);
+      expect(transport.next("sub")).toBeNull();
+      expect(transport.status(sent.delivery_id, "sub").state).toBe("blocked");
+      db.prepare("DELETE FROM research_thread_v1").run();
+      expect(() => transport.retry(sent.delivery_id, "sub")).toThrow("RESEARCH_THREAD_CORRUPT");
+      expect(transport.status(sent.delivery_id, "sub")).toMatchObject({ state: "blocked", attempts: 1 });
+    } finally {
+      db.close();
+    }
+  });
+
   it("still blocks the cancelled request when the thread row is sound", () => {
     const { db, transport, advance } = makeTransport();
     try {

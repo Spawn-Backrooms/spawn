@@ -72,4 +72,16 @@ describe("generated native and reference-host MCP catalogue", () => {
     expect(() => composePublishedMcpCatalogue(scopesNotList as never))
       .toThrow("INVALID_NATIVE_MCP_TOOL");
   });
+
+  it("lists a duplicated scope once, in auth and in a tool's required scopes", () => {
+    const duplicated = structuredClone(native);
+    duplicated.auth.scopes.push(duplicated.auth.scopes[0]);
+    const scoped = duplicated.tools.find(tool => tool.required_scopes.length > 0)!;
+    const originalScopes = [...scoped.required_scopes];
+    scoped.required_scopes.push(scoped.required_scopes[0]);
+    const result = composePublishedMcpCatalogue(duplicated);
+    expect(result.auth.scopes).toEqual(native.auth.scopes);
+    expect(result.tools.find(tool => tool.name === scoped.name)!.required_scopes)
+      .toEqual(originalScopes);
+  });
 });

@@ -27,7 +27,7 @@ const LONE_SURROGATE =
 export const roomCreateNameSchema = z.string()
   .refine((value) => bytes(value) <= 400).refine(noSecrets)
   .trim().min(1).refine((value) => Array.from(value).length <= 100)
-  .refine(hasVisibleLabel, "Must contain visible text");
+  .refine(hasVisibleLabel, "Must contain visible text")
   .refine(
     (value) => !NAME_SPOOF.test(value) && !LONE_SURROGATE.test(value),
     "Room name must not contain control, bidi or lone-surrogate characters",

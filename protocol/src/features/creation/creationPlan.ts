@@ -2,6 +2,7 @@ import { z } from "zod";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import type { RoomRoleName } from "../../api/roomTypes";
+import { hasVisibleLabel } from "../../api/visibleText";
 import { researchConfigForWrite } from "../../api/roomSchemas";
 import { modelUsable, utf8Bytes } from "../agents/validation";
 import { noSecrets as noKnownSecrets } from "../../../spawn-backend/src/common";
@@ -26,7 +27,19 @@ const key = z
   .string()
   .regex(/^[a-zA-Z0-9_-]{1,80}$/)
   .refine(noKnownSecrets);
-const ref = z.string().min(1).max(160).refine(noKnownSecrets);
+// A reference names a model route, shot, lineage source or scope, so
+// min(1) alone admits a value of only private-use/noncharacter or other
+// blank-rendering code points, which renders as nothing and names no
+// target; require a visible label like the other identifier schemas.
+const ref = z.string().min(1).max(160).refine(noKnownSecrets).refine(hasVisibleLabel);
+// A shot id is an identifier, not prose: padding around it names the
+// same shot. Keeping the padding made "shot-1" and " shot-1 " two
+// distinct shots in the duplicate check below, so one shot could be
+// listed twice under spellings that read as the same id, and the
+// padded spelling digested as a different draft. Trim before the
+// bounds so a blank id is still refused and the 160 cap measures the
+// id itself; unpadded drafts parse and digest byte-identically.
+const shotId = z.string().trim().min(1).max(160).refine(noKnownSecrets).refine(hasVisibleLabel);
 const positive = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 const text = (max: number) =>
@@ -87,7 +100,7 @@ const config = z.discriminatedUnion("kind", [
         .array(
           z
             .object({
-              shot_id: ref,
+              shot_id: shotId,
               description: text(4096),
               duration_seconds: z.number().min(0.1).max(600).nullable(),
             })

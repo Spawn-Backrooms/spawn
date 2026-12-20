@@ -187,9 +187,62 @@ export async function selectResearchOriginal(binding: NativeResearchBinding, cal
     if (error instanceof Error && /^NATIVE_[A-Z_]+$/.test(error.message)) throw error;
     throw new Error('NATIVE_RESEARCH_SINGLE_CALL_REQUIRED');
   }
+  // getCurrentTools replays toolsAdded/toolsRemoved raw: a hostile
+  // iterable yields tools without bound (each retained before the
+  // length check below) and accessor names are read through getters.
+  // Snapshot the tool lists the way every other caller-supplied
+  // surface here is read — dense own-data arrays and own-data fields,
+  // keyed by the snapshotted roles — and replay plain copies.
+  // The replay below accepts exactly one current tool, so cap the
+  // total snapshotted entries far above any roster that could replay
+  // to it: each list is charged against the cap before its per-item
+  // loop runs, and an over-cap list is refused without reading a
+  // single item.
+  const MAX_SNAPSHOTTED_TOOLS = 512;
+  let toolBudget = MAX_SNAPSHOTTED_TOOLS;
+  const toolMessages: TranscriptContext['messages'] = [];
+  try {
+    for (let i = 0; i < snapshotMessages.length; i++) {
+      if (roles[i] !== 'system') { toolMessages.push(snapshotMessages[i]); continue; }
+      const message = snapshotMessages[i] as object;
+      const copy: Record<string, unknown> = { role: 'system' };
+      for (const key of ['toolsRemoved', 'toolsAdded'] as const) {
+        const desc = Object.getOwnPropertyDescriptor(message, key);
+        if (desc === undefined) continue;
+        requireCondition('value' in desc && desc.enumerable, 'NATIVE_RESEARCH_TOOL_NOT_QUALIFIED');
+        requireCondition(Array.isArray(desc.value), 'NATIVE_RESEARCH_TOOL_NOT_QUALIFIED');
+        const count = desc.value.length;
+        requireCondition(count <= toolBudget, 'NATIVE_RESEARCH_TOOL_NOT_QUALIFIED');
+        toolBudget -= count;
+        const items: unknown[] = [];
+        for (let j = 0; j < count; j++) {
+          const itemDesc = Object.getOwnPropertyDescriptor(desc.value, String(j));
+          requireCondition(itemDesc !== undefined && 'value' in itemDesc && itemDesc.enumerable,
+            'NATIVE_RESEARCH_TOOL_NOT_QUALIFIED');
+          const item = itemDesc.value as unknown;
+          requireCondition(item !== null && typeof item === 'object' && !Array.isArray(item),
+            'NATIVE_RESEARCH_TOOL_NOT_QUALIFIED');
+          readOwnData(item, 'name', 'NATIVE_RESEARCH_TOOL_NOT_QUALIFIED');
+          if (key === 'toolsAdded') {
+            readOwnData(item, 'description', 'NATIVE_RESEARCH_TOOL_NOT_QUALIFIED');
+            readOwnData(item, 'parameters', 'NATIVE_RESEARCH_TOOL_NOT_QUALIFIED');
+          }
+          // Keep the prototype and any extra field, so the exact descriptor
+          // comparison below still refuses them.
+          items.push(Object.create(Object.getPrototypeOf(item),
+            Object.getOwnPropertyDescriptors(item)));
+        }
+        copy[key] = items;
+      }
+      toolMessages.push(copy as TranscriptContext['messages'][number]);
+    }
+  } catch (error) {
+    if (error instanceof Error && /^NATIVE_[A-Z_]+$/.test(error.message)) throw error;
+    throw new Error('NATIVE_RESEARCH_TOOL_NOT_QUALIFIED');
+  }
   let tools: ReturnType<typeof getCurrentTools>;
   try {
-    tools = getCurrentTools(snapshotMessages);
+    tools = getCurrentTools(toolMessages);
   } catch {
     throw new Error('NATIVE_RESEARCH_TOOL_NOT_QUALIFIED');
   }

@@ -590,6 +590,12 @@ def windows_from_transcript(
         # clips[:max_clips] slice turns a negative cap into "all but the
         # last N", returning clips the caller capped away.
         return []
+    # A non-positive cap asks for no clips. Without this, the final
+    # clips[:max_clips] slice read a negative cap as "all but the
+    # last" and suggested clips nobody asked for; _from_shorts
+    # already refuses a non-positive cap the same way.
+    if max_clips <= 0:
+        return []
     clips: list[dict] = []
     start = None
     last_end = None
@@ -614,6 +620,11 @@ def windows_from_transcript(
         except (TypeError, ValueError, OverflowError):
             return (1, 0, 0)
     ordered = sorted(segments, key=segment_order)
+    # An exact repeat of a segment (same span, same text) is the same
+    # speech listed twice; covered_until only dedupes repeats that land
+    # after a flush, so a repeat inside the first window was appended
+    # again and its text doubled in the caption.
+    seen_segments: set[tuple[int, int, str]] = set()
     def append_usable(window_start: int, speech_end: int) -> None:
         nonlocal covered_until
         clip = _window(window_start, speech_end, texts, duration_ms)
@@ -641,6 +652,10 @@ def windows_from_transcript(
             # The segment's speech lies entirely inside a clip already
             # suggested; suggesting it again would only duplicate it.
             continue
+        segment_key = (seg_start, seg_end, text)
+        if segment_key in seen_segments:
+            continue
+        seen_segments.add(segment_key)
         if start is None:
             start = max(seg_start, covered_until)
         if seg_end - start > 45_000 and last_end is not None:
@@ -779,7 +794,7 @@ def moment_picker(env: dict[str, str] | None = None) -> tuple[str, bool]:
         # or host-less value cannot be that picker, so fall back like an
         # unparseable base instead of recording local_llm (and an
         # audio_left_infra verdict) for it.
-        if parsed.scheme not in ("http", "https") or not host or any(
+        if parsed.scheme not in ("http", "https") or not host or "%" in host or any(
             not label for label in host.removesuffix(".").split(".")
         ):
             return "transcript_windows_no_llm", False
@@ -917,14 +932,17 @@ def has_visible_text(text: str) -> bool:
     U+180B-U+180D/U+180F), so text made only of those passes a non-empty
     check yet displays as nothing. Mn/Me combining marks are the same:
     a lone mark has no base character to render on, so text of only
-    combining marks is blank even though the marks are not Cf. They stay
+    combining marks is blank even though the marks are not Cf. Private-use
+    characters (category Co) are the same: they have no standard glyph,
+    so text of only those burns a blank/tofu subtitle line. They stay
     allowed inside visible text (word-break hints, joiners in real
     scripts, marks on a base); only a value with no visible character
-    at all is refused.
+    at all is refused. Unassigned code points (Cn, noncharacters too) have no
+    glyph either.
     """
     return any(
         not char.isspace()
-        and unicodedata.category(char) not in ("Cf", "Mn", "Me")
+        and unicodedata.category(char) not in ("Cf", "Mn", "Me", "Co", "Cn")
         and char not in "\u034f\u115f\u1160\u17b4\u17b5\u180b\u180c\u180d\u180f\u2800\u3164\uffa0"
         and not 0xFE00 <= ord(char) <= 0xFE0F
         and not 0xE0100 <= ord(char) <= 0xE01EF

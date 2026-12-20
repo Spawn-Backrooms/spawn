@@ -218,6 +218,14 @@ export function stockControlProfileProblem(
     profile.permanent_delegate === null
   )
     return "STOCK_PERMANENT_DELEGATE_UNAVAILABLE";
+  // A MetadataPointer that names no metadata account points at nothing:
+  // the profile claims the extension, yet no metadata can be resolved
+  // through it, so admission evidence built on it names no metadata.
+  if (
+    profile.extensions.includes("MetadataPointer") &&
+    profile.metadata_address === null
+  )
+    return "STOCK_METADATA_POINTER_UNAVAILABLE";
   return null;
 }
 export const stockMintControlProfileSchema =
@@ -243,6 +251,13 @@ const distinctMintAndProgram = (value: {
   identity: { mint: string };
   token_program: string;
 }) => value.identity.mint !== value.token_program;
+const multiplierMatchesObservation = (value: {
+  multiplier: StockMultiplierSchedule;
+  observed_at_ms: number;
+}) =>
+  value.multiplier.active.effective_from_ms <= value.observed_at_ms &&
+  (value.multiplier.pending === null ||
+    value.multiplier.pending.effective_from_ms > value.observed_at_ms);
 const evidenceKind = z.enum(["rpc_finalized", "synthetic_fixture"]);
 const chainObservation = {
   ...timing,
@@ -325,6 +340,34 @@ export const stockIssuerEvidenceSchema = z
   .refine(distinctMintAndProgram, "Asset mint must differ from token_program");
 export type StockIssuerEvidence = z.infer<typeof stockIssuerEvidenceSchema>;
 
+/** The multiplier is the Token-2022 ScaledUiAmountConfig value: a mint
+ * without that extension has an implicit multiplier of exactly 1 and no
+ * pending change can exist, so a schedule naming any other value would
+ * scale every quantity by a factor the chain never applied. A unit
+ * ratio need not be normalized (2/2 is still 1). */
+function multiplierMatchesExtensions(value: {
+  control_profile: { extensions: string[] };
+  multiplier: StockMultiplierSchedule;
+}): boolean {
+  if (value.control_profile.extensions.includes("ScaledUiAmountConfig"))
+    return true;
+  const unit = (ratio: ExactRatio) => ratio.numerator === ratio.denominator;
+  return (
+    unit(value.multiplier.active.value) &&
+    (value.multiplier.pending === null || unit(value.multiplier.pending.value))
+  );
+}
+
+function pausedNeedsPausableConfig(value: {
+  transfers_paused: boolean;
+  control_profile: { extensions: string[] };
+}): boolean {
+  return (
+    !value.transfers_paused ||
+    value.control_profile.extensions.includes("PausableConfig")
+  );
+}
+
 /** Already decoded from a coherent finalized account batch by a trusted adapter. No RPC happens here. */
 export const stockMintEvidenceSchema = z
   .object({
@@ -342,7 +385,19 @@ export const stockMintEvidenceSchema = z
   })
   .strict()
   .refine(orderedTimes)
-  .refine(distinctMintAndProgram, "Asset mint must differ from token_program");
+  .refine(distinctMintAndProgram, "Asset mint must differ from token_program")
+  .refine(
+    multiplierMatchesObservation,
+    "Multiplier schedule must match the observation time",
+  )
+  .refine(
+    pausedNeedsPausableConfig,
+    "Paused transfers require the PausableConfig extension",
+  )
+  .refine(
+    multiplierMatchesExtensions,
+    "A non-unit multiplier requires the ScaledUiAmountConfig extension",
+  );
 export type StockMintEvidence = z.infer<typeof stockMintEvidenceSchema>;
 
 /** QuoteControl is conditional on the admission source, in evidence and in
@@ -422,7 +477,19 @@ export const verifiedStockIdentitySchema = z
   .object(verifiedIdentityFields)
   .strict()
   .refine(orderedTimes)
-  .refine(distinctMintAndProgram, "Asset mint must differ from token_program");
+  .refine(distinctMintAndProgram, "Asset mint must differ from token_program")
+  .refine(
+    multiplierMatchesObservation,
+    "Multiplier schedule must match the observation time",
+  )
+  .refine(
+    pausedNeedsPausableConfig,
+    "Paused transfers require the PausableConfig extension",
+  )
+  .refine(
+    multiplierMatchesExtensions,
+    "A non-unit multiplier requires the ScaledUiAmountConfig extension",
+  );
 export type VerifiedStockIdentity = z.infer<typeof verifiedStockIdentitySchema>;
 export const stockInstrumentSnapshotSchema = z
   .object({
@@ -433,12 +500,24 @@ export const stockInstrumentSnapshotSchema = z
   .refine(orderedTimes)
   .refine(distinctMintAndProgram, "Asset mint must differ from token_program")
   .refine(
+    multiplierMatchesObservation,
+    "Multiplier schedule must match the observation time",
+  )
+  .refine(
     (value) => value.pump_admission.observed_slot === value.observed_slot,
     "Mint and Pump admission must share a finalized slot",
   )
   .refine(
     (value) => value.pump_admission.admission_account !== value.identity.mint,
     "Pump admission account must differ from the mint",
+  )
+  .refine(
+    pausedNeedsPausableConfig,
+    "Paused transfers require the PausableConfig extension",
+  )
+  .refine(
+    multiplierMatchesExtensions,
+    "A non-unit multiplier requires the ScaledUiAmountConfig extension",
   );
 export type StockInstrumentSnapshot = z.infer<
   typeof stockInstrumentSnapshotSchema

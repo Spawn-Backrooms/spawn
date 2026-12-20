@@ -4,15 +4,19 @@ import { canonicalJson, requireCondition, type AcceptedWorkPreference } from './
 /** The preference is quoted data inside the ordinary user task. It supplies no system instructions or tools. */
 // Blank-rendering means nothing remains once default-ignorable code points
 // (zero-width/format/bidi controls, variation selectors, Hangul fillers),
-// white space, C0/C1 controls, the braille blank U+2800, and the invisible
-// format controls outside Default_Ignorable (interlinear annotation
-// anchors U+FFF9-U+FFFB, Egyptian format controls U+13430-U+1343F) are
+// white space, C0/C1 controls, format controls (Cf -- including the ones
+// outside Default_Ignorable such as U+0600 ARABIC NUMBER SIGN, interlinear
+// annotation anchors U+FFF9-U+FFFB and Egyptian format controls
+// U+13430-U+1343F, as protocol/src/api/visibleText.ts treats them), and
+// the braille blank U+2800 are
 // removed -- the same set sibling #1507 guards. Mn/Me combining marks are
 // stripped too: a lone mark has no base character to render on, so a value
 // of only combining marks is blank even though they are not
 // Default_Ignorable -- the same lone-mark rule the conversation-negotiation
-// visible-text check applies. Visible text containing such characters (ZWJ
-// emoji, newlines, marks on a base) still passes; only an all-invisible
+// visible-text check applies. Private-use code points (\p{Co}) are stripped
+// too: they have no assigned glyph, so a task or preference of only
+// private-use characters renders as no readable text. Visible text
+// containing such characters (ZWJ emoji, newlines, marks on a base) still passes; only an all-invisible
 // string is refused.
 // Private-use (\p{Co}), noncharacter and object-replacement code points
 // have no glyph of their own either -- the same blank-rendering set

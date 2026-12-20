@@ -209,6 +209,27 @@ class TranscriptLanguageGuardTest(unittest.TestCase):
                 self.assertEqual(legacy["language"], "unknown")
                 self.assertEqual(len(legacy["segments"]), 1)
 
+    def test_unassigned_language_label_v1_falls_back_like_v2_refuses(self):
+        # Paired v1/v2: an unassigned code point (category Cn) is no
+        # character at all, so a label of only those displays as nothing
+        # and an embedded one makes distinct labels render the same. It
+        # is not Cf/Mn/Me, so both guards retained it.
+        segment = {"start": 0, "end": 1, "text": "hello"}
+        for bad_language in ("\u0378", "\u0530", "e\u0378n", "en\u0530"):
+            with self.subTest(language=bad_language):
+                with self.assertRaises(PolicyError) as caught:
+                    normalize_transcript(
+                        {"language": bad_language, "segments": [segment]},
+                        10_000,
+                        _transcript_words,
+                    )
+                self.assertEqual(caught.exception.code, "TRANSCRIPT_LANGUAGE_INVALID")
+                legacy = _transcript(
+                    {"language": bad_language, "segments": [segment]}, 10_000
+                )
+                self.assertEqual(legacy["language"], "unknown")
+                self.assertEqual(len(legacy["segments"]), 1)
+
     def test_combining_mark_on_a_visible_language_label_stays_allowed(self):
         result = normalize_transcript(
             {"language": "e\u0301n", "segments": []},

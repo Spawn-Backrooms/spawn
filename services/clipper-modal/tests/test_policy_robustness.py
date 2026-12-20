@@ -17,6 +17,14 @@ class MalformedTranscriptSegmentTest(unittest.TestCase):
         clips = windows_from_transcript(segments, 60_000, 3)
         self.assertEqual([(c["in_ms"], c["out_ms"]) for c in clips], [(0, 8_000)])
 
+    def test_non_positive_max_clips_suggests_nothing(self):
+        segments = [
+            {"start_ms": 0, "end_ms": 8_000, "text": "Hello world"},
+            {"start_ms": 20_000, "end_ms": 28_000, "text": "Second moment"},
+        ]
+        self.assertEqual(windows_from_transcript(segments, 60_000, 0), [])
+        self.assertEqual(windows_from_transcript(segments, 60_000, -1), [])
+
 
 if __name__ == "__main__":
     unittest.main()

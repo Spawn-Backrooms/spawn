@@ -44,6 +44,12 @@ describe("a stock instrument snapshot pump admission account must differ from it
     expect(stockInstrumentSnapshotSchema.safeParse(snapshot({ pump_admission: { source: "global" as const, admission_account: "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W", quote_control: null, initial_virtual_quote_reserves: "1000", observed_slot: 100, evidence_ref: "ref-pump" } })).success).toBe(false);
   });
   it("keeps a paused snapshot with a distinct pump admission evidence ref", () => {
-    expect(stockInstrumentSnapshotSchema.safeParse(snapshot({ transfers_paused: true })).success).toBe(true);
+    expect(stockInstrumentSnapshotSchema.safeParse(snapshot({
+      transfers_paused: true,
+      control_profile: {
+        ...profile, extensions: ["PausableConfig"],
+        pausable_authority: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      },
+    })).success).toBe(true);
   });
 });

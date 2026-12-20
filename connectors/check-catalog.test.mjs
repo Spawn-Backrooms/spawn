@@ -936,7 +936,7 @@ test('a blank-rendering identity or set entry does not bind a capture', () => {
   joined.before.owner_id = 'fixture\u200downer';
   joined.after = structuredClone(joined.before);
   assert.equal(checkCatalog(joined, contract).overallMatch, true);
-  for (const spoof of ['fixture\u{e0061}_owner', 'fixture\u206a_owner', 'fixture\u206f_owner']) {
+  for (const spoof of ['fixture\u{e0061}_owner', 'fixture\u2028_owner', 'fixture\u2029_owner', 'fixture\u206a_owner', 'fixture\u206f_owner']) {
     const spoofed = structuredClone(capture);
     spoofed.before.owner_id = spoof;
     spoofed.after = structuredClone(spoofed.before);
@@ -1028,6 +1028,30 @@ test('interlinear annotation and Egyptian format controls do not bind an identit
   }
 });
 
+test('private-use characters do not bind an identity', () => {
+  // Private-use characters need a separately agreed font mapping the
+  // capture does not carry: a PUA-only owner_id binds a capture whose
+  // authority was never identified, and "fixture<U+E000>owner" binds as a
+  // distinct owner that renders as the plain identity. mods/check.mjs
+  // refuses \p{Co} in catalogue text for the same reason. Covers the BMP
+  // and both supplementary private-use planes.
+  const { contract, capture } = fixture();
+  for (const blank of ['\uE000', '\uF8FF', '\u{F0000}', '\u{10FFFD}']) {
+    const blankOwner = structuredClone(capture);
+    blankOwner.before.owner_id = blank;
+    blankOwner.after = structuredClone(blankOwner.before);
+    assert.throws(() => checkCatalog(blankOwner, contract), /identity_binding_missing/, JSON.stringify(blank));
+    const blankRoom = structuredClone(capture);
+    blankRoom.before.room_ids = [blank];
+    blankRoom.after = structuredClone(blankRoom.before);
+    assert.throws(() => checkCatalog(blankRoom, contract), /identity_sets_invalid/, JSON.stringify(blank));
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${blank}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/, JSON.stringify(blank));
+  }
+});
+
 test('embedded invisible or control characters do not bind an identity', () => {
   // visibleString only refused values made *only* of blank-rendering
   // characters. Embedded in visible text, the purely invisible format
@@ -1112,4 +1136,23 @@ test('CLI runs exactly once when a suffixed instance is preloaded or entered', (
     assert.equal(result.stdout, '', args.join(' '));
     assert.deepEqual(result.stderr.trim().split('\n'), ['{"status":"comparison_refused","reason":"usage_error"}'], args.join(' '));
   }
+});
+
+test('a gated feature-group tool is expected only when its host capability is observed', () => {
+  const gated = fixture();
+  gated.contract.tools.find(tool => tool.name === 'spawn_identity').required_host_capability = 'identity_gate';
+  for (const page of gated.capture.pages) {
+    page.tools = page.tools.filter(tool => tool.name !== 'spawn_identity');
+  }
+  const absent = run(gated);
+  assert.deepEqual(absent.features.assigned_work.missing, []);
+  assert.equal(absent.features.assigned_work.matches, true);
+  assert.equal(absent.overallMatch, true);
+
+  const leaked = fixture();
+  leaked.contract.tools.find(tool => tool.name === 'spawn_identity').required_host_capability = 'identity_gate';
+  const present = run(leaked);
+  assert.deepEqual(present.features.assigned_work.outsideCapability, ['spawn_identity']);
+  assert.equal(present.features.assigned_work.matches, false);
+  assert.equal(present.overallMatch, false);
 });

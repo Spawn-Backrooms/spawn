@@ -4,7 +4,7 @@ import {
   researchSourceSchema,
 } from "../src/trading/trusted-research-contracts";
 
-const BLANK = ["", "   ", "\u200b", "\u2800", "\u0085", "\u0007", "\uFFF9", "\u{13430}"];
+const BLANK = ["", "   ", "\u200b", "\u2800", "\u0085", "\u0007", "\uFFF9", "\u{13430}", "\uE000", "\uF8FF", "\uFDD0", "\uFFFE", "\u{1FFFE}"];
 const hash = `sha256:${"a".repeat(64)}`;
 const semantic = {
   kind: "semantic" as const,

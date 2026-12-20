@@ -49,7 +49,7 @@ export function bullRetryAt(header: string | null, now: number): number {
   // trim() also strips VT/FF/NBSP/BOM and friends, so a malformed
   // "\v0" read as a zero-second wait and erased the 429 cooldown
   // instead of taking the one-hour fallback below.
-  const trimmed = header === null ? null : header.replace(/^[ \t]+|[ \t]+$/g, "");
+  const trimmed = header === null ? null : header.replace(/^[ \t]+|(?<![ \t])[ \t]+$/g, "");
   if (trimmed !== null && /^\d+$/.test(trimmed)) {
     const seconds = Number(trimmed);
     return add(now, seconds * 1000);

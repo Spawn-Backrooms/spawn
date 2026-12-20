@@ -72,7 +72,14 @@ const path = v => {
 // are one file on NTFS/APFS yet lowercased to distinct keys, so the key
 // folds through uppercase as well. Retained reads keep the exact-spelling
 // key below.
-const portablePaths = {validate:path,key:v=>v.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g,"").normalize("NFC").toLowerCase().toUpperCase().toLowerCase().normalize("NFC")};
+// Bidi controls, C1 controls and line separators let a selected file pass as
+// another name (extension spoofing). Fresh admission refuses them; retained
+// reads keep the old grammar, and other ignorable characters are only compared.
+const freshPath = v => {
+  path(v);
+  check(!/[\u0080-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(v));
+};
+const portablePaths = {validate:freshPath,key:v=>v.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g,"").normalize("NFC").toLowerCase().toUpperCase().toLowerCase().normalize("NFC")};
 const retainedPaths = {validate:retainedPath,key:v=>v};
 function source(v, paths) {
   if (v?.kind === "file") {
@@ -242,7 +249,8 @@ export function parseEnvelope(raw) {
 // A payload reason/text is the human-readable message the other room reads:
 // one made only of blank-rendering characters (zero-width/default-ignorable,
 // Braille blank, interlinear annotation anchors, Egyptian format controls,
-// lone combining marks) renders as nothing, the same visible-text rule
+// lone combining marks, private-use code points, which have
+// no assigned glyph) renders as nothing, the same visible-text rule
 // conversation-negotiation applies to its body. Fresh admission only:
 // retained envelopes keep the previous grammar so a stored original stays
 // readable. Embedded format controls or marks inside visible prose stay
@@ -256,7 +264,7 @@ export function parseEnvelope(raw) {
 // one made only of them also passed the strip above, since noncharacters
 // are neither default-ignorable nor marks. Refuse both anywhere in fresh
 // payload text; retained envelopes keep the previous grammar.
-const BLANK_RENDERING=/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu;
+const BLANK_RENDERING=/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Co}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu;
 const hasVisibleText=v=>typeof v==="string"&&v.replace(BLANK_RENDERING,"").trim().length>0;
 const FORBIDDEN_PAYLOAD_CHARS=/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]|\p{Noncharacter_Code_Point}/u;
 const isReadablePayloadText=v=>hasVisibleText(v)&&!FORBIDDEN_PAYLOAD_CHARS.test(v);

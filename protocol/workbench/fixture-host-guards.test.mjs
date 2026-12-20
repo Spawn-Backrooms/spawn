@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -82,4 +82,42 @@ test('the exported fixture scopes cannot be rewritten into one another', () => {
   assert.throws(() => { A.project_ref = B.project_ref; }, TypeError);
   assert.throws(() => { A.room_ref = B.room_ref; }, TypeError);
   assert.deepEqual({ ...A }, { project_ref: 'project-a', room_ref: 'room-a' });
+});
+
+test('openFixtureWorkbench refuses an empty or non-string dir and unknown options before creating any store', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spawn-fixture-dir-'));
+  try {
+    // An empty dir would join to bare filenames in the process cwd; a
+    // typo'd option would silently run at the default capacity.
+    for (const badDir of ['', undefined, null, 42]) {
+      assert.throws(() => openFixtureWorkbench(badDir), /FIXTURE_OPTIONS/);
+    }
+    for (const badOptions of [{ capcity: 2 }, { capacity: 2, typo: true }, { [Symbol('capacity')]: 2 }]) {
+      assert.throws(() => openFixtureWorkbench(dir, badOptions), /FIXTURE_OPTIONS/);
+    }
+    // The refused opens created nothing: the same directory still opens.
+    assert.deepEqual(readdirSync(dir), []);
+    const host = openFixtureWorkbench(dir, { capacity: 2 });
+    host.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a research envelope minted after the fixture clock advances is not already expired', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spawn-fixture-clock-'));
+  const host = openFixtureWorkbench(dir);
+  try {
+    // The clock starts at 1000 and only moves forward; a fixed expiry of
+    // 1000000 made every envelope minted at or past that time expired at
+    // creation, so the authority refused it as unauthorized.
+    host.advance(999000);
+    assert.equal(host.now(), 1000000);
+    const envelope = host.research(A, C, 'late-thread');
+    assert.ok(envelope.expires_at_ms > host.now());
+    assert.equal(envelope.expires_at_ms, host.now() + 999000);
+  } finally {
+    host.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

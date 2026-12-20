@@ -12,7 +12,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/stock-assets/contracts.ts",
-      "git_blob_sha1": "0e4d8ac7c544915435e81a57b97dec7098129a1d"
+      "git_blob_sha1": "4ec2387284bcfa3343df85ce673d48297e819db5"
     },
     {
       "path": "protocol/spawn-backend/src/stock-assets/xstocks.ts",
@@ -20,11 +20,11 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/autonomous-contracts.ts",
-      "git_blob_sha1": "90c48df8343e261c21e4f1ed1fe1e5db15d54bfb"
+      "git_blob_sha1": "dc1b6cad974f1656836f94102ca78aea119548ce"
     },
     {
       "path": "protocol/spawn-backend/src/trading/causal/controls-domain.ts",
-      "git_blob_sha1": "99ad98f12b98facc0e6200c54cf0b6e796db37ff"
+      "git_blob_sha1": "8dd5e6814782d7a51a508356d9ebd6c4d12c3f15"
     },
     {
       "path": "protocol/spawn-backend/src/trading/causal/domain.ts",
@@ -32,7 +32,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/contracts.ts",
-      "git_blob_sha1": "b44db045e23dcc2ceefd9bd1a38d2b7b9ceb9ca1"
+      "git_blob_sha1": "eeff7c9797df19eef8dea009c335ac8f0dc36de6"
     },
     {
       "path": "protocol/spawn-backend/src/trading/fixtures.ts",
@@ -44,11 +44,11 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/historical-clock.mjs",
-      "git_blob_sha1": "d5434055dc81b83363a05ac78f563272f38383c8"
+      "git_blob_sha1": "730159cbb79ea8dab4ec67355f852ecbe9422a66"
     },
     {
       "path": "protocol/spawn-backend/src/trading/historical-evaluation-contracts.ts",
-      "git_blob_sha1": "afb58a3ab49d7e6b05fcc6b3ba8b9eaa902b710d"
+      "git_blob_sha1": "a4cad2b87675cfb5f062597fbf5cd2c679cdf3be"
     },
     {
       "path": "protocol/spawn-backend/src/trading/historical-evaluation-kernel.ts",
@@ -72,11 +72,11 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/paper.ts",
-      "git_blob_sha1": "9863ff3290c0911533808fe83415f56a0f9d40a3"
+      "git_blob_sha1": "f3379d8db23a9a3719d0eee032a71d53ede732e7"
     },
     {
       "path": "protocol/spawn-backend/src/trading/policy.ts",
-      "git_blob_sha1": "ea05f3423c58446c3d7f07e6e4c63359ff66c15b"
+      "git_blob_sha1": "bd9b93075d3def2faa21fb594254d69434da755f"
     },
     {
       "path": "protocol/spawn-backend/src/trading/research-resolution.ts",
@@ -84,7 +84,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/trusted-research-contracts.ts",
-      "git_blob_sha1": "f66293047e0ae7f356b5e0174b61d96ebcaf9d10"
+      "git_blob_sha1": "ee4c3e07f06ecc99ed3fce1506ef5bc954916c10"
     },
     {
       "path": "protocol/spawn-backend/src/trading/trusted-research-fixtures.ts",
@@ -92,7 +92,7 @@
     },
     {
       "path": "protocol/spawn-backend/tests/historical-clock.test.mjs",
-      "git_blob_sha1": "43be10bdbc72c362523acdb7e3ebfbd759ce4a54"
+      "git_blob_sha1": "69d5f828ad308190ea2d4ff60a611fbd8caea170"
     },
     {
       "path": "protocol/spawn-backend/tests/markets-causal-oracle.test.mjs",
@@ -112,7 +112,7 @@
     },
     {
       "path": "protocol/spawn-backend/tests/trading-paper-kernel.test.ts",
-      "git_blob_sha1": "f1b7ba2597f3a3c7fe4f1c6bc0cd3bd89d34e52d"
+      "git_blob_sha1": "039e22c21e16d2fafeea6a6f6a0546baf530fdaf"
     }
   ],
   "adaptations": [
