@@ -69,7 +69,7 @@ async function runWithRetainedSummary(summary: string) {
   };
   let first = true;
   const journal: DutyStageJournal = {
-    async acquire(stage) {
+    async acquire(stage: DutyStage) {
       if (first) {
         first = false;
         return { kind: 'completed', receipt: await retainedAgentReceipt(stage, summary) };
