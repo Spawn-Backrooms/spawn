@@ -72,6 +72,26 @@ describe("durable exact Base sign-only mandates", () => {
     expect(mandates.signOnlyAuthority(subject,scope.grantId).allows(request)).toBe(true);
   });
 
+  it("refuses a stored mandate pin carrying two values for one field", () => {
+    mandates.retain(subject, scope.grantId, request);
+    expect(mandates.signOnlyAuthority(subject, scope.grantId).allows(request)).toBe(true);
+    const row = authoritySql.db.prepare("SELECT pin FROM bull_base_sign_only_mandates_v1 WHERE grant_id=?")
+      .get(scope.grantId) as { pin: string };
+    // A foreign wallet/role first, the pinned values spelled last
+    // (escaped): JSON.parse collapses to the pinned pin, so the schema,
+    // hash(raw) === hash(pin), pin_digest and scope bindings all pass.
+    const pin = JSON.parse(row.pin);
+    const dupPin = '{"role":"seller","scope":{"wallet":"' + terms.payee + '",' +
+      JSON.stringify(pin.scope).slice(1, -1) + '},' + row.pin.slice(1, -1) +
+      ',"rol\\u0065":"' + pin.role + '"}';
+    expect(JSON.parse(dupPin)).toEqual(pin);
+    authoritySql.exec("UPDATE bull_base_sign_only_mandates_v1 SET pin=? WHERE grant_id=?", dupPin, scope.grantId);
+    expect(mandates.verifiedScope(subject, scope.grantId, request)).toBeNull();
+    expect(mandates.signOnlyAuthority(subject, scope.grantId).allows(request)).toBe(false);
+    expect(() => mandates.retain(subject, scope.grantId, request))
+      .toThrow("BULL_WALLET_MANDATE_CORRUPT");
+  });
+
   it("rejects another subject, owner, installation, host, epoch, wallet, enrollment and approval", () => {
     mandates.retain(subject,scope.grantId,request);
     const allow = mandates.signOnlyAuthority(subject,scope.grantId), initial = scope;

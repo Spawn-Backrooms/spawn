@@ -515,6 +515,33 @@ async function pngCompressedTextOk(readAt, offset, length, utf8) {
   } catch { return false; }
 }
 
+// An iCCP profile is zlib-compressed ICC data: inflate it (bounded, never
+// retaining more than the 40 header bytes checked) and require a readable
+// ICC header -- at least the 128-byte header, its size word naming the
+// decompressed length, and the "acsp" signature at offset 36. A truncated
+// or garbage stream behind a well-formed profile name is not a profile a
+// colour reader can apply.
+async function pngIccpProfileOk(readAt, start, length) {
+  let total = 0;
+  const head = [];
+  async function* input() {
+    for (let at = 0; at < length; at += 65_536)
+      yield await readAt(start + at, Math.min(65_536, length - at));
+  }
+  try {
+    await pipeline(Readable.from(input()), createInflate(), new Writable({
+      write(bytes, _encoding, done) {
+        if (total < 40) head.push(bytes.subarray(0, 40 - total));
+        total += bytes.length;
+        done(total > 134_217_728 ? new Error("ICC profile too large") : undefined);
+      },
+    }));
+  } catch { return false; }
+  const header = Buffer.concat(head);
+  return total >= 128 && header.readUInt32BE(0) === total &&
+    header.toString("ascii", 36, 40) === "acsp";
+}
+
 function webpDimensions(type, bytes) {
   if (type === "VP8L") {
     const packed = bytes.readUInt32LE(1);
@@ -1014,6 +1041,9 @@ async function main() {
                       (b, i, a) =>
                         (b >= 32 && b <= 126 || b >= 161) &&
                         !(b === 32 && (i === 0 || i === a.length - 1 || a[i - 1] === 32)),
+                    ) &&
+                    await pngIccpProfileOk(
+                      readAt, offset + 8 + iccpNameEnd + 2, chunkLength - iccpNameEnd - 2,
                     ));
                 const sbitOk =
                   chunkType !== "sBIT" ||
@@ -1042,7 +1072,15 @@ async function main() {
                 const data = await readAt(offset + 8, Math.min(chunkLength, 24));
                 let shapeOk;
                 if (chunkType === "cICP")
-                  shapeOk = chunkLength === 4 && data.length >= 4 && data[2] === 0 && data[3] <= 1;
+                  // Colour primaries and transfer characteristics are H.273
+                  // code points: values outside the defined sets (1, 2, 4-12
+                  // and 22 for primaries; 1, 2 and 4-18 for transfer) are
+                  // reserved, so a preview naming one has no defined colour
+                  // interpretation, like an sRGB intent above 3.
+                  shapeOk = chunkLength === 4 && data.length >= 4 &&
+                    [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 22].includes(data[0]) &&
+                    (data[1] === 1 || data[1] === 2 || (data[1] >= 4 && data[1] <= 18)) &&
+                    data[2] === 0 && data[3] <= 1;
                 else if (chunkType === "cLLI")
                   // MaxCLL is the brightest pixel and MaxFALL the brightest
                   // frame average, in the same unit: an average above the

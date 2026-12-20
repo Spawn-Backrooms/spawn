@@ -157,6 +157,10 @@ export function validateProjection(data, { requireReconciled = false } = {}) {
       // observed inside it; exactly at the end (or before the window) is fine.
       if (updatedAt !== null && endedAt !== null) check(updatedAt <= endedAt, `${repository.repository}#${pr.number}: updated_at after observation window`);
       unique(pr.files, `${repository.repository}#${pr.number} changed files`);
+      // GitHub assignees are a set of logins, and logins are case-insensitive:
+      // a snapshot listing one assignee twice (even respelled by case) is not
+      // a state GitHub can return, like the duplicate files refused above.
+      unique(pr.assignees.map((assignee) => assignee.toLowerCase()), `${repository.repository}#${pr.number} assignees`);
     }
   }
   // Each tracker names its own repository's issue, like a unit's canonical
@@ -173,6 +177,7 @@ export function validateProjection(data, { requireReconciled = false } = {}) {
   for (const unit of data.units) {
     check(new RegExp(`^https://github\\.com/${unit.repository}/issues/[1-9]\\d*$`).test(unit.issue_url), `${unit.id}: canonical issue repository mismatch`);
     unique(unit.depends_on, `${unit.id} dependencies`);
+    unique(unit.github_assignees.map((assignee) => assignee.toLowerCase()), `${unit.id} assignees`);
     ownerValid(unit.accountable_owner, unit.id);
     for (const dep of unit.depends_on) check(units.has(dep), `${unit.id}: unknown dependency ${dep}`);
   }

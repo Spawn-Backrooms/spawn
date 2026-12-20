@@ -281,6 +281,12 @@ export class ResearchThreadTransport {
       require(same(p.coordinator,e.source)||same(p.coordinator,e.target),'RESEARCH_COORDINATOR');
       this.#wire.parseEnvelope(e);
       this.#gate('receive',subject,p);require(e.expires_at_ms>this.#clock(),'RESEARCH_EXPIRED');
+      // Mirror the append() thread bound at the recipient: a fresh packet
+      // past it cannot come from a sequencer, and accepting one would leave
+      // its sequence as the inbox chain head, refusing every later packet
+      // the thread can still legitimately produce. Retained replays above
+      // keep returning their original receipt.
+      require(e.sequence<=MAX_THREAD+Number(stopsWork(e.payload.kind)),'RESEARCH_SEQUENCE');
       const lastRow=this.#one('SELECT id,seq,packet FROM research_inbox_v1 WHERE ns=? AND coordinator=? AND thread=? ORDER BY seq DESC LIMIT 1',this.#ns,key(p.coordinator),e.thread_id);
       const last=lastRow?{id:lastRow.id,seq:lastRow.seq,kind:this.#stored(lastRow.packet).envelope.payload.kind}:null;
       require((last?.id??null)===p.previous_delivery_id && (!last||last.seq<e.sequence),'RESEARCH_INBOX_ORDER');

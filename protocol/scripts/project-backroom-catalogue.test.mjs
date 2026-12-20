@@ -53,25 +53,6 @@ test("rejects new private fields and corrupt source hashes before projection", (
   assert.throws(() => projectBackroomCatalogue(duplicateSite), /Duplicate room or site/);
 });
 
-test("rejects a manifest listing one service, skill, stage or capability twice", () => {
-  // Each duplicate is repinned with a recomputed manifest digest, so only
-  // the repeated identity can refuse it: services, skills and stages are
-  // keyed by id inside a manifest, and declared_capabilities is a set.
-  for (const mutate of [
-    (m) => m.services.push(structuredClone(m.services[0])),
-    (m) => m.skills.push(structuredClone(m.skills[0])),
-    (m) => m.native_stages.push(structuredClone(m.native_stages[0])),
-    (m) => m.declared_capabilities.push(m.declared_capabilities[0]),
-  ]) {
-    const source = nativeFixture();
-    const manifest = source.manifests.find((m) => m.native_stages.length > 0);
-    mutate(manifest);
-    const { manifest_sha256, ...payload } = manifest;
-    manifest.manifest_sha256 = catalogueDigest(payload);
-    assert.throws(() => projectBackroomCatalogue(source), /Duplicate identity/);
-  }
-});
-
 test("rejects stage inputs naming no earlier stage in the same manifest", () => {
   // Each case is repinned with a recomputed manifest digest, so only the
   // input reference can refuse it: inputStepIds are the earlier stages a
@@ -91,6 +72,25 @@ test("rejects stage inputs naming no earlier stage in the same manifest", () => 
   }
 });
 
+test("rejects a manifest listing one service, skill, stage or capability twice", () => {
+  // Each duplicate is repinned with a recomputed manifest digest, so only
+  // the repeated identity can refuse it: services, skills and stages are
+  // keyed by id inside a manifest, and declared_capabilities is a set.
+  for (const mutate of [
+    (m) => m.services.push(structuredClone(m.services[0])),
+    (m) => m.skills.push(structuredClone(m.skills[0])),
+    (m) => m.native_stages.push(structuredClone(m.native_stages[0])),
+    (m) => m.declared_capabilities.push(m.declared_capabilities[0]),
+  ]) {
+    const source = nativeFixture();
+    const manifest = source.manifests.find((m) => m.native_stages.length > 0);
+    mutate(manifest);
+    const { manifest_sha256, ...payload } = manifest;
+    manifest.manifest_sha256 = catalogueDigest(payload);
+    assert.throws(() => projectBackroomCatalogue(source), /Duplicate identity/);
+  }
+});
+
 test("rejects skill dependency digests that bind no exact dependency bytes", () => {
   // Each case is repinned with a recomputed manifest digest, so only the
   // dependency list can refuse it.
@@ -105,6 +105,24 @@ test("rejects skill dependency digests that bind no exact dependency bytes", () 
     const { manifest_sha256, ...payload } = manifest;
     manifest.manifest_sha256 = catalogueDigest(payload);
     assert.throws(() => projectBackroomCatalogue(source), /dependency digests must be distinct/);
+  }
+  const automatic = nativeFixture(); automatic.manifests[0].automatic_runs = true;
+  const { manifest_sha256: stale, ...automaticBody } = automatic.manifests[0];
+  automatic.manifests[0].manifest_sha256 = catalogueDigest(automaticBody);
+  assert.throws(() => projectBackroomCatalogue(automatic), /Invalid source manifest profile/);
+  // A recomputed manifest digest does not make an off-profile manifest
+  // publishable: visibility and the definition/registry bindings are
+  // checked against the published profile, not just carried through.
+  for (const mutate of [
+    (m) => { m.visibility_default = "public"; },
+    (m) => { m.definition_sha256 = "not-a-digest"; },
+    (m) => { m.registry_room_sha256 = 123; },
+  ]) {
+    const offProfile = nativeFixture();
+    mutate(offProfile.manifests[0]);
+    const { manifest_sha256: _old, ...payload } = offProfile.manifests[0];
+    offProfile.manifests[0].manifest_sha256 = catalogueDigest(payload);
+    assert.throws(() => projectBackroomCatalogue(offProfile), /Invalid source manifest profile/);
   }
 });
 

@@ -118,6 +118,18 @@ test('readQuoteJson refuses duplicate object keys in a quote response', async ()
   );
 });
 
+test('readQuoteJson refuses a bound that cannot bound the body', async () => {
+  // NaN and Infinity compare false against every size, so either one would
+  // silently turn the bounded reader into an unbounded buffer.
+  for (const badBound of [NaN, Infinity, -Infinity, -1, 1.5, '1024', null]) {
+    await assert.rejects(
+      () => readQuoteJson(new Response('{}'), badBound),
+      /response bound must be a non-negative integer/,
+      `accepted maxBytes=${badBound}`,
+    );
+  }
+});
+
 test('readQuoteJson refuses a BOM-prefixed quote response', async () => {
   // The sibling Bull readers preserve a BOM and reject it as invalid JSON;
   // stripping it here accepted a quote body every other reader refuses.

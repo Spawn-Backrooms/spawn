@@ -1,5 +1,5 @@
 import { Transaction } from "ethers/transaction";
-import { assert, DomainError, hash, rows, type SqlLike } from "../common";
+import { assert, DomainError, hash, rows, type SqlLike, parseStoredJson } from "../common";
 import {
   observeBaseBullAttestation, prepareBaseBullAttestation, prepareBaseBullAttestationRequest,
   snapshotBaseBullAttestationGas,
@@ -46,7 +46,7 @@ function saved(sql: SqlLike, id: string) {
   const row = rows<Row>(sql, "SELECT * FROM bull_attestation_wallet_requests WHERE order_id=?", id)[0];
   if (!row) return null;
   try {
-    const request = JSON.parse(row.body) as BullBaseAttestationRequest;
+    const request = parseStoredJson(row.body) as BullBaseAttestationRequest;
     if ((Object.keys(request).length !== REQUEST_FIELDS.size ||
       Object.keys(request).some((key) => !REQUEST_FIELDS.has(key))))
       throw Error();
@@ -71,7 +71,7 @@ function saved(sql: SqlLike, id: string) {
       if (!signed.isSigned() || signed.hash !== row.tx_hash || signed.serialized !== row.signed ||
         signed.unsignedSerialized !== request.unsigned_transaction || signed.from?.toLowerCase() !== row.sender) throw Error();
     }
-    const receipt: BaseBullAttestationReceipt | null = row.receipt === null ? null : JSON.parse(row.receipt);
+    const receipt: BaseBullAttestationReceipt | null = row.receipt === null ? null : parseStoredJson(row.receipt) as BaseBullAttestationReceipt;
     if (row.receipt !== null && (!row.tx_hash || !receipt ||
       (Object.keys(receipt).length !== RECEIPT_FIELDS.size ||
       Object.keys(receipt).some((key) => !RECEIPT_FIELDS.has(key))) ||

@@ -24,7 +24,16 @@ function knownManifest(m) {
   shape(m, ["schema_version", "room_id", "site", "campus_id", "source_kind", "native_target_room_id",
     "definition_sha256", "registry_room_sha256", "archetype", "visibility_default", "automatic_runs",
     "custodian", "services", "skills", "native_stages", "declared_capabilities", "manifest_sha256"], ["video_tool"]);
-  requireValue(m.schema_version === "spawn.backroom-manifest.v1" && digest.test(m.manifest_sha256), "Invalid source manifest profile");
+  requireValue(m.schema_version === "spawn.backroom-manifest.v1" && digest.test(m.manifest_sha256) &&
+    m.automatic_runs === false, "Invalid source manifest profile");
+  // The published profile is private-by-default with digest bindings (all
+  // 111 manifests): a source manifest flipping visibility_default to
+  // "public", or carrying a non-digest definition/registry hash, would
+  // otherwise project verbatim under a top level that still claims the
+  // safe profile. definition_sha256 is null on 5 of the 111 manifests.
+  requireValue(m.visibility_default === "private" &&
+    (m.definition_sha256 === null || digest.test(m.definition_sha256)) &&
+    digest.test(m.registry_room_sha256), "Invalid source manifest profile");
   const { manifest_sha256, ...body } = m;
   requireValue(catalogueDigest(body) === manifest_sha256, "Source manifest digest mismatch");
   shape(m.custodian, ["name", "persona", "duties"]);
