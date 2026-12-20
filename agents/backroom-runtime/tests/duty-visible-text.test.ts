@@ -109,3 +109,21 @@ test('visible text with attached combining marks still executes', async () => {
   assert.equal(result.stage_receipts[0].contributor, 'human');
   assert.equal(result.stage_receipts[0].checks_passed, true);
 });
+
+// A lone surrogate is in none of the blank-rendering classes, so it
+// survived the strip and counted as visible evidence, yet it is not
+// renderable, well-formed text.
+test('human evidence containing a lone surrogate is rejected', async () => {
+  await assert.rejects(
+    runDuty({ submission: { content: '\uD800' } }),
+    /HUMAN_SUBMISSION_INVALID/,
+  );
+  await assert.rejects(
+    runDuty({ submission: { content: 'Evidence \uDC00 reviewed.' } }),
+    /HUMAN_SUBMISSION_INVALID/,
+  );
+  await assert.rejects(
+    runDuty({ submission: { submitted_by: '\uD800' } }),
+    /HUMAN_SUBMISSION_INVALID/,
+  );
+});
