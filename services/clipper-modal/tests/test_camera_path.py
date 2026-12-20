@@ -41,6 +41,20 @@ class CameraPathTest(unittest.TestCase):
         out = smooth_scene_camera([150]*3, boxes, 30, 100, 1000)
         self.assertTrue(356 <= out[2] <= 395, out)
 
+    def test_integer_crop_keeps_raw_face_bound_when_the_overlap_holds_no_integer(self):
+        # The composition and raw intervals share only about [416.30, 416.41],
+        # which holds no integer. The pin must use the raw interval [416.3,
+        # 580.3] (417) and, mirrored, keep the left margin (459), not round to
+        # 416 or 460 past the padded face edge.
+        for xs, positions, expected in (
+            ([274, 402, 530], [344.05, 344.05, 600.3], 417),
+            ([602, 474, 346], [735.95, 735.95, 479.7], 459),
+        ):
+            with self.subTest(positions=positions):
+                boxes = [(x, 0, 200, 200) for x in positions]
+                out = smooth_scene_camera(xs, boxes, 30, 404, 1280)
+                self.assertEqual(out[-1], expected, out)
+
     def test_missing_data_and_invalid_input(self):
         self.assertEqual(_interpolate_boxes([None,(1,2,3,4),None,(100,2,3,4)]),[None,(1,2,3,4),None,(100,2,3,4)])
         self.assertEqual(smooth_scene_camera([1,2],[],30,320,1280),[1,2])
