@@ -11,10 +11,10 @@
     "protocol/spawn-backend/tests/research-local-capacity.test.mjs": "a33358cfe58bb35226301aad03f42612c868ab7c"
   },
   "fullFiles": {
-    "protocol/spawn-backend/src/core/private-engineering-automation.mjs": "0060d67e669e811887ffa091b1e736595f8e5cf6",
+    "protocol/spawn-backend/src/core/private-engineering-automation.mjs": "8ca73a435ada343a9ad50ff38a9f9e5112a07578",
     "protocol/spawn-backend/src/core/private-engineering-coordination.mjs": "9ae44a8aa0ff1272a2970926fa3f54a1718f54b9",
     "protocol/spawn-backend/src/core/research-cross-workspace.mjs": "3f7f057abc8d2f3709bcb41c6f1e868e25291e54",
-    "protocol/spawn-backend/src/core/research-file-handoff.mjs": "43768fa714b82903a5e41f8851641496a4f5ac1a",
+    "protocol/spawn-backend/src/core/research-file-handoff.mjs": "853db915b2b7d3542beecbd7ae0906533c9faeb1",
     "protocol/spawn-backend/src/core/research-git-handoff.mjs": "84fd3c66010cd081f4a88744fd7946818bd50997",
     "protocol/spawn-backend/src/core/research-participation-authority.mjs": "2ab37aaa864aa6c8a6325e0f08af9ed7f5bee57e",
     "protocol/spawn-backend/src/core/research-private-release.mjs": "13b6e2932641da2c3d2c934d08c18a3fed30effe",

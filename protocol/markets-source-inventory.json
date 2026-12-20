@@ -8,7 +8,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/stock-assets/contracts.ts",
-      "git_blob_sha1": "38d72dcafc3be363e10bbf89d5e5ae0e6541f094"
+      "git_blob_sha1": "0e4d8ac7c544915435e81a57b97dec7098129a1d"
     },
     {
       "path": "protocol/spawn-backend/src/stock-assets/xstocks.ts",
@@ -24,7 +24,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/causal/domain.ts",
-      "git_blob_sha1": "9801984ec37ff8e123c4dac5a8654f1ece9dd6a1"
+      "git_blob_sha1": "8e8ff0430866934b36050e1f855c915bae1a2f43"
     },
     {
       "path": "protocol/spawn-backend/src/trading/contracts.ts",
@@ -48,7 +48,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/historical-evaluation-kernel.ts",
-      "git_blob_sha1": "7560bbbc7454b98253ec0d3afdecc2c18ce02001"
+      "git_blob_sha1": "7dc042268d93b7191aed466befd5f8c437f3b9b5"
     },
     {
       "path": "protocol/spawn-backend/src/trading/offline-boundary.d.mts",
@@ -76,7 +76,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/research-resolution.ts",
-      "git_blob_sha1": "82f3b9d355ea9ab7506aaad186c9f29a25c80211"
+      "git_blob_sha1": "ef328803c2daa963ee72afecf4aa553aabffcb64"
     },
     {
       "path": "protocol/spawn-backend/src/trading/trusted-research-contracts.ts",
