@@ -215,4 +215,14 @@ with tempfile.TemporaryDirectory() as tmp:
     try:builder.load_json(deep)
     except ValueError:pass
     else:raise AssertionError('deeply nested export accepted by load_json')
+    # The depth refusal must not depend on the decoder's recursion limit
+    # (Python 3.14 parses deep nesting): a merely 200-deep export, far
+    # beyond any valid art/receipt shape, is refused too, while brackets
+    # inside a string value do not count toward the depth.
+    deep200=tmp/'deep200-receipt.json';deep200.write_text('['*200+']'*200)
+    try:builder.load_json(deep200)
+    except ValueError:pass
+    else:raise AssertionError('200-deep export accepted by load_json')
+    bracketed=tmp/'bracketed-receipt.json';bracketed.write_text('{"a":"'+'['*200+'"}')
+    assert builder.load_json(bracketed)=={'a':'['*200}
 print('PASS exact final-source and explicit post-QA-fix packages, canonical ZIP, source hashes, retained two receipts, local final-byte tests and expanded provenance/argument rejection cases; no authenticity assertion')
