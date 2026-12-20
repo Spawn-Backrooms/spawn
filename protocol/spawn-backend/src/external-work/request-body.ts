@@ -104,6 +104,15 @@ export function isJsonMediaType(header: string | null): boolean {
   }
   return true;
 }
+// RFC 9110 section 8.4.1: "identity" is the no-transformation coding, so a
+// body labelled with it (alone or repeated in the coding list) is the plain
+// representation and can be read as-is; any real coding still refuses.
+function isIdentityContentEncoding(header: string | null): boolean {
+  if (header === null) return true;
+  return header
+    .split(",")
+    .every((coding) => /^[ \t]*identity[ \t]*$/i.test(coding));
+}
 export async function boundedBytes(
   request: Pick<Request, "headers" | "body">,
   max: number,
@@ -114,7 +123,7 @@ export async function boundedBytes(
     500,
   );
   assert(
-    !request.headers.get("content-encoding"),
+    isIdentityContentEncoding(request.headers.get("content-encoding")),
     "ENCODED_BODY_REJECTED",
     415,
   );
