@@ -223,6 +223,16 @@ function validateRequiredStages(
   }
 }
 
+// The blank-rendering set validateNonEmptyInput applies to the brief:
+// a retained agent receipt whose summary renders as nothing (ZWSP,
+// braille blank, lone combining marks) must not verify as completed
+// work. Minting-side agent summaries are covered by open #5426/#2657;
+// this guards the retained-receipt path they do not touch.
+function hasVisibleSummaryText(value: string): boolean {
+  return typeof value === 'string' &&
+    value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, '').length > 0;
+}
+
 function validateNonEmptyInput(value: string): string {
   // \S alone admits a brief, materials note or request id made only of
   // blank-rendering characters (zero-width/format controls, the braille
@@ -395,6 +405,7 @@ async function retainedReceiptValid(
       receipt.evidence_kind !== (stage.manualEvidence ?? stage.evidence) ||
       canonicalJson(receipt.input_stage_ids) !== canonicalJson(inputStageIds) ||
       typeof receipt.summary !== 'string' || !receipt.summary.trim() ||
+      (!manual && !hasVisibleSummaryText(receipt.summary)) ||
       typeof receipt.checks_passed !== 'boolean' ||
       typeof receipt.artifact_sha256 !== 'string' ||
       !/^[a-f0-9]{64}$/.test(receipt.artifact_sha256)
