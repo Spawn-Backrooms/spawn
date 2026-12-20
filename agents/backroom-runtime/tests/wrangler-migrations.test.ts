@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
+import { fileURLToPath, URL } from 'node:url';
 
 // Flue generates a Durable Object binding per agent, but it does not generate
 // wrangler migrations: every agent's SQLite class must be named in
@@ -17,16 +18,16 @@ function classNameFor(agentName: string): string {
 
 test('wrangler migrations cover every agent SQLite class', () => {
   const agentsDir = new URL('../src/agents/', import.meta.url);
-  const agentNames = readdirSync(agentsDir)
+  const agentNames = readdirSync(fileURLToPath(agentsDir))
     .filter(name => name.endsWith('.ts'))
     .flatMap(name => {
-      const source = readFileSync(new URL(name, agentsDir), 'utf8');
+      const source = readFileSync(fileURLToPath(new URL(name, agentsDir)), 'utf8');
       return [...source.matchAll(/\.agentName = '([^']+)'/g)].map(match => match[1]);
     });
   assert.ok(agentNames.length > 0, 'expected at least one agent');
 
   const config = JSON.parse(
-    readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'),
+    readFileSync(fileURLToPath(new URL('../wrangler.jsonc', import.meta.url)), 'utf8'),
   ) as { migrations?: { new_sqlite_classes?: string[] }[] };
   const migrated = new Set(
     (config.migrations ?? []).flatMap(migration => migration.new_sqlite_classes ?? []),
