@@ -566,6 +566,181 @@ describe("research experiment attempt ledger refusals", () => {
   });
 });
 
+describe("research experiment re-listed economic fact refusals", () => {
+  /** Re-list the fixture human entry under fresh ids with the given money. */
+  function relistedHuman(reason: string): ResearchExperimentRecord {
+    const record = fixture();
+    const relisted = structuredClone(
+      record.resources.entries.find((item) => item.category === "human")!,
+    );
+    relisted.entry_id = "human-relisted";
+    relisted.economic_fact_id = "fact-human-relisted";
+    relisted.money = { kind: "not_applicable", reason };
+    record.resources.entries.push(relisted);
+    return record;
+  }
+
+  /** Re-list generation-1's receipt under fresh ids as an estimate. */
+  function relistedEstimate(): ResearchExperimentRecord {
+    const record = fixture();
+    const relisted = structuredClone(record.resources.entries[1]);
+    relisted.entry_id = "generation-1-relisted";
+    relisted.economic_fact_id = "fact-generation-1-relisted";
+    if (relisted.money.kind === "external_cost")
+      relisted.money = { ...relisted.money, basis: "estimated" };
+    record.resources.entries.push(relisted);
+    return record;
+  }
+
+  it("refuses one economic fact re-listed under a respelled unresolved-money reason", () => {
+    const record = relistedHuman(
+      "Human effort is recorded  in\tmilliseconds; this fixture does not impute a cash valuation.",
+    );
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses the re-listing when its reason carries an invisible format character", () => {
+    const record = relistedHuman(
+      "Human effort is recorded\u200b in milliseconds; this fixture does not impute a cash valuation.",
+    );
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses an unknown-money fact re-listed under a respelled reason", () => {
+    const record = fixture();
+    record.resources.entries.find((item) => item.category === "storage")!.money =
+      { kind: "unknown", reason: "Storage bill unresolved." };
+    const relisted = structuredClone(
+      record.resources.entries.find((item) => item.category === "storage")!,
+    );
+    relisted.entry_id = "storage-relisted";
+    relisted.economic_fact_id = "fact-storage-relisted";
+    relisted.money = { kind: "unknown", reason: "Storage  bill\tunresolved." };
+    record.resources.entries.push(relisted);
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("refuses the same receipt re-listed as an estimate", () => {
+    const record = relistedEstimate();
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses the estimated re-listing under an alias evidence reference", () => {
+    const record = relistedEstimate();
+    const relisted = record.resources.entries[record.resources.entries.length - 1];
+    if (relisted.money.kind === "external_cost")
+      relisted.money = {
+        ...relisted.money,
+        evidence: { ...relisted.money.evidence, ref: "cost-generation-1-alias", version: "relisted-v1" },
+      };
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses a respelled re-listing under an alias source reference", () => {
+    const record = relistedHuman(
+      "Human effort is recorded  in milliseconds; this fixture does not impute a cash valuation.",
+    );
+    const relisted = record.resources.entries[record.resources.entries.length - 1];
+    relisted.source = { ...relisted.source, ref: "source-human-alias", version: "relisted-v1" };
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses an incomplete ledger before a re-listed fact", () => {
+    const record = relistedEstimate();
+    record.attempts = record.attempts.filter((item) => item.attempt_id !== "attempt-2");
+    expect(refusal(register(record))).toBe("RESEARCH_ATTEMPT_LEDGER_INCOMPLETE");
+  });
+
+  it("accepts a second receipt for the same amount under its own source", () => {
+    const record = fixture();
+    const second = structuredClone(record.resources.entries[1]);
+    second.entry_id = "generation-1-second";
+    second.economic_fact_id = "fact-generation-1-second";
+    second.attempt_id = "attempt-2";
+    second.source = { ...second.source, sha256: `sha256:${"a".repeat(64)}` };
+    if (second.money.kind === "external_cost")
+      second.money = { ...second.money, evidence: { ...second.money.evidence, sha256: `sha256:${"b".repeat(64)}` } };
+    record.resources.entries.push(second);
+    expect(refusal(record)).toBe("accepted");
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.full_actual_external_micro_usd).toBe("1002100");
+    expect(summary.usage.input_tokens).toBe("1500");
+  });
+
+  it("accepts the same source split across two attempts with split amounts", () => {
+    const record = fixture();
+    const split = structuredClone(record.resources.entries[1]);
+    split.entry_id = "generation-1-split";
+    split.economic_fact_id = "fact-generation-1-split";
+    split.attempt_id = "attempt-2";
+    split.usage = [{ unit: "input_tokens", amount: "50" }];
+    if (split.money.kind === "external_cost")
+      split.money = { ...split.money, micro_usd: "50" };
+    record.resources.entries.push(split);
+    expect(refusal(record)).toBe("accepted");
+    expect(summarizeResearchExperiment(record).full_actual_external_micro_usd).toBe("1002050");
+  });
+
+  it("accepts an estimated entry carrying its own estimate artifact", () => {
+    const record = relistedEstimate();
+    const relisted = record.resources.entries[record.resources.entries.length - 1];
+    if (relisted.money.kind === "external_cost")
+      relisted.money = {
+        ...relisted.money,
+        evidence: { ...relisted.money.evidence, sha256: `sha256:${"d".repeat(64)}` },
+      };
+    expect(refusal(record)).toBe("accepted");
+    const summary = summarizeResearchExperiment(record);
+    expect(summary.estimated_external_micro_usd_subtotal).toBe("100");
+    expect(summary.full_actual_external_micro_usd).toBeNull();
+  });
+
+  it("accepts a second human fact under its own source and reason", () => {
+    const record = relistedHuman("Second reviewer effort; no cash valuation imputed.");
+    const relisted = record.resources.entries[record.resources.entries.length - 1];
+    relisted.source = { ...relisted.source, sha256: `sha256:${"c".repeat(64)}` };
+    expect(refusal(record)).toBe("accepted");
+    expect(summarizeResearchExperiment(record).usage.human_ms).toBe("120000");
+  });
+
+  it("accepts a reason differing only by case", () => {
+    const record = relistedHuman(
+      "human effort is recorded in milliseconds; this fixture does not impute a cash valuation.",
+    );
+    expect(refusal(record)).toBe("accepted");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(true);
+  });
+
+  it("refuses an exact re-listing under fresh entry and fact ids", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[1]),
+      entry_id: "generation-1-relisted",
+      economic_fact_id: "fact-generation-1-relisted",
+    });
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("leaves a fact re-bound to a second attempt to the attempt-binding partition", () => {
+    const record = fixture();
+    record.resources.entries.push({
+      ...structuredClone(record.resources.entries[1]),
+      entry_id: "generation-1-relisted",
+      economic_fact_id: "fact-generation-1-relisted",
+      attempt_id: "attempt-2",
+    });
+    expect(refusal(record)).toBe("accepted");
+  });
+});
+
 describe("research experiment decisive finding refusals", () => {
   it("refuses a positive finding whose interval never rises above zero under higher_is_better", () => {
     const record = fixture();

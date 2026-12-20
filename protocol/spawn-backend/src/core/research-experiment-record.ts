@@ -5,6 +5,7 @@ import {
   RESEARCH_RESOURCE_CATEGORIES,
   researchExperimentRecord,
   researchPreregistration,
+  resourceTextKey,
   type ResearchExperimentRecord,
   type ResearchPreregistration,
 } from "../../../src/api/researchExperimentSchemas";
@@ -549,6 +550,43 @@ export function validateResearchExperimentRecord(
     ]);
     assert(!facts.has(fact), "RESEARCH_DUPLICATE_ECONOMIC_FACT", 422);
     facts.add(fact);
+  }
+  // One economic fact listed twice under two minted identities is
+  // still one fact when the second listing respells the
+  // unresolved-money reason or re-states the same receipt as an
+  // estimate: the summary sums usage and money over every entry,
+  // so a re-listed fact counts the same tokens, human effort or
+  // amount twice, and an estimated re-listing of an observed
+  // receipt also turns a complete actual total incomplete. Fact
+  // identity is the attempt binding, category, scope, the
+  // knowledge artifact digest, the usage rows, the money and the
+  // source digest, with artifact identity by content digest; an
+  // unresolved reason is compared under the resource text fold,
+  // so a respelled reason names the same recorded outcome, and
+  // the observed/estimated basis is a claim about the same
+  // receipt rather than a second receipt, so it does not separate
+  // the entries. A genuinely separate receipt, a split amount, or
+  // the same fact bound to a second attempt stays accepted. An
+  // exact re-listing under fresh entry and fact ids repeats the
+  // same content definition, so it is refused here as well: no
+  // other layer refuses it, and the summary would sum it twice.
+  const respelledFacts = new Set<string>();
+  for (const entry of record.resources.entries) {
+    const money = entry.money;
+    const usage = entry.usage.map((item) => [item.unit, item.amount])
+      .sort((a, b) => compareIds(a[0], b[0]) || compareIds(a[1], b[1]));
+    const content = JSON.stringify([
+      entry.attempt_id, entry.category, entry.scope,
+      entry.knowledge_artifact?.sha256 ?? null, usage, money.kind,
+      money.kind === "external_cost"
+        ? [money.micro_usd, money.evidence.sha256]
+        : money.kind === "internal_transfer" || money.kind === "subsidy"
+          ? [money.micro_usd, money.evidence.sha256]
+          : [resourceTextKey(money.reason)],
+      entry.source.sha256,
+    ]);
+    assert(!respelledFacts.has(content), "RESEARCH_DUPLICATE_ECONOMIC_FACT", 422);
+    respelledFacts.add(content);
   }
   for (const entry of record.resources.entries) {
     assert(entry.attempt_id === null || attempts.has(entry.attempt_id), "RESEARCH_RESOURCE_ATTEMPT", 422);
