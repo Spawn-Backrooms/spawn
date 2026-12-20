@@ -6,13 +6,23 @@ const events = ["agreement.created", "agreement.action_needed", "agreement.ready
 const chains = ["base", "robinhood", "arc", "elysium", "solana"] as const;
 type Hint = { event: typeof events[number]; chain: typeof chains[number]; agreementId: string };
 
-function validHint(raw: unknown): raw is Hint {
-  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return false;
-  const v = raw as Record<string, unknown>;
-  if (Object.keys(v).length !== 3 || !Object.hasOwn(v, "event") || !Object.hasOwn(v, "chain") || !Object.hasOwn(v, "agreementId") ||
-      !events.includes(v.event as Hint["event"]) || !chains.includes(v.chain as Hint["chain"]) ||
-      typeof v.agreementId !== "string") return false;
-  return v.chain === "solana" ? /^[1-9A-HJ-NP-Za-km-z]{32,44}(:\d{1,20})?$/.test(v.agreementId) : /^[1-9]\d{0,77}$/.test(v.agreementId);
+// Snapshot the untrusted hint once: the values validated here must be the
+// exact values later looked up, so a flipping accessor cannot swap in an
+// unvalidated chain or agreement reference after the allowlist checks, and
+// a throwing accessor or proxy trap is just another malformed hint.
+function parseHint(raw: unknown): Hint | null {
+  try {
+    if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const v = raw as Record<string, unknown>;
+    if (Object.keys(v).length !== 3 || !Object.hasOwn(v, "event") || !Object.hasOwn(v, "chain") || !Object.hasOwn(v, "agreementId")) return null;
+    const event = v.event, chain = v.chain, agreementId = v.agreementId;
+    if (!events.includes(event as Hint["event"]) || !chains.includes(chain as Hint["chain"]) ||
+        typeof agreementId !== "string") return null;
+    const valid = chain === "solana" ? /^[1-9A-HJ-NP-Za-km-z]{32,44}(:\d{1,20})?$/.test(agreementId) : /^[1-9]\d{0,77}$/.test(agreementId);
+    return valid ? { event: event as Hint["event"], chain: chain as Hint["chain"], agreementId } : null;
+  } catch {
+    return null;
+  }
 }
 function ms(n: number) {
   if (!Number.isSafeInteger(n) || n < 0) throw new RangeError("Invalid Bull recovery clock or interval");
@@ -70,8 +80,9 @@ export class BullRecoveryRuntime {
    * never expose this internal result to a public caller. */
   async hint(raw: unknown, now: number, arm: Arm) {
     ms(now);
-    if (!validHint(raw)) return "ignored" as const;
-    const original = this.source.lookupAgreement(raw.chain, raw.agreementId);
+    const hint = parseHint(raw);
+    if (!hint) return "ignored" as const;
+    const original = this.source.lookupAgreement(hint.chain, hint.agreementId);
     if (!original || original.disposition !== "eligible") return "ignored" as const;
     const result = this.queue.wake(original.orderId, original.roomId, now);
     await arm(this.nextWakeAt(now));
