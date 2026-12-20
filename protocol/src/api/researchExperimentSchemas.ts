@@ -1067,7 +1067,10 @@ export const researchExperimentRecord = z.object({
     // not_applicable money beside recorded usage, or, beside
     // recorded coverage, in experiment scope while inherited
     // knowledge-production cost alone carries generation money --
-    // the same scope exclusion for production serving evidence. A
+    // the same scope exclusion for production serving evidence, and
+    // an attempt of unknown dispatch (unknown outcome, no recorded
+    // start) carrying provider, serving or native evidence without
+    // bound or shared generation substance under recorded coverage. A
     // record parsed through the schema alone must not
     // accept any of those either; each issue is tagged with the domain
     // code so the parse boundary keeps the typed refusal.
@@ -1217,6 +1220,92 @@ export const researchExperimentRecord = z.object({
         message:
           "Real provider evidence requires generation cost coverage",
         params: { researchCode: "RESEARCH_PROVIDER_COST_UNACCOUNTED" },
+      });
+    // Mirror the domain validator's unknown-dispatch refusals: an
+    // attempt with unknown outcome, no recorded start and a provider,
+    // serving or native evidence class has unknown dispatch, and
+    // unknown dispatch remains unknown, so recorded generation
+    // coverage must not carry it without bound or shared generation
+    // substance while experiment generation accounting exists.
+    const generationUnits = new Set([
+      "input_tokens", "output_tokens", "cpu_ms", "gpu_ms", "wall_ms", "requests",
+    ]);
+    const positiveAmount = (amount: string): boolean =>
+      /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
+    const generationEntries = value.resources.entries.filter(
+      (item) =>
+        item.category === "generation" &&
+        item.scope === "experiment" &&
+        item.money.kind !== "internal_transfer" &&
+        item.money.kind !== "subsidy",
+    );
+    const unknownDispatchUnaccounted = (evidenceClass: string): boolean =>
+      value.attempts.some(
+        (attempt) =>
+          attempt.status === "unknown" &&
+          attempt.started_at === null &&
+          attempt.evidence_classes.some((item) => item === evidenceClass) &&
+          !generationEntries.some(
+            (item) =>
+              (item.attempt_id === null ||
+                item.attempt_id === attempt.attempt_id) &&
+              (item.usage.some(
+                (usage) =>
+                  generationUnits.has(usage.unit) &&
+                  positiveAmount(usage.amount),
+              ) ||
+                (item.money.kind === "external_cost" &&
+                  positiveAmount(item.money.micro_usd)) ||
+                item.money.kind === "unknown"),
+          ),
+      );
+    const moneyAccountingExists = generationEntries.some(
+      (item) => item.money.kind === "external_cost" || item.money.kind === "unknown",
+    );
+    const presenceAccountingExists = generationEntries.some(
+      (item) =>
+        item.usage.length > 0 ||
+        item.money.kind === "external_cost" ||
+        item.money.kind === "unknown",
+    );
+    if (
+      generationIndex !== -1 &&
+      value.resources.coverage[generationIndex]!.status === "recorded" &&
+      moneyAccountingExists &&
+      unknownDispatchUnaccounted("real_provider")
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["resources", "coverage", generationIndex, "status"],
+        message:
+          "Unknown provider dispatch requires bound or shared generation substance under recorded coverage",
+        params: { researchCode: "RESEARCH_PROVIDER_COST_UNACCOUNTED" },
+      });
+    if (
+      generationIndex !== -1 &&
+      value.resources.coverage[generationIndex]!.status === "recorded" &&
+      moneyAccountingExists &&
+      unknownDispatchUnaccounted("production_serving")
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["resources", "coverage", generationIndex, "status"],
+        message:
+          "Unknown serving dispatch requires bound or shared generation substance under recorded coverage",
+        params: { researchCode: "RESEARCH_SERVING_COST_UNACCOUNTED" },
+      });
+    if (
+      generationIndex !== -1 &&
+      value.resources.coverage[generationIndex]!.status === "recorded" &&
+      presenceAccountingExists &&
+      unknownDispatchUnaccounted("native_execution")
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["resources", "coverage", generationIndex, "status"],
+        message:
+          "Unknown native dispatch requires bound or shared generation substance under recorded coverage",
+        params: { researchCode: "RESEARCH_NATIVE_GENERATION_UNACCOUNTED" },
       });
     const servingGenerationAccounted = value.resources.entries.some(
       (item) =>
