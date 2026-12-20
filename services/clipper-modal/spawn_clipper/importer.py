@@ -358,6 +358,71 @@ def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_durat
         def error(self, _msg):
             pass
 
+    # The 1 GiB cap covers everything downloaded into scratch, but
+    # yt-dlp's max_filesize does not enforce that total: it is checked
+    # per file (a bv+ba pair can each stay under it while together
+    # passing it) and its HTTP downloader only compares it with the
+    # Content-Length header, so a chunked or understated length is
+    # downloaded uncounted and only refused after it lands. Count the
+    # actual progress bytes instead, keeping each file's running total
+    # (repeated events for one file are that total, not new bytes), and
+    # abort as soon as the formats together pass the cap -- the same
+    # counting _fetch_direct does on its own stream. A finished file's
+    # bytes are banked and its name freed: a second download under the
+    # same filename (both formats sharing an extension, or a restart
+    # whose count drops back) is new bytes on top of the first, not a
+    # replacement of its running total. Hooks run on
+    # fragment-download threads, so the tally is locked.
+    downloaded: dict[str, int] = {}
+    banked = 0
+    downloaded_lock = threading.Lock()
+
+    def _cap_downloaded_bytes(status: object) -> None:
+        nonlocal banked
+        if not isinstance(status, dict):
+            return
+        name = status.get("filename") or status.get("tmpfilename")
+        count = status.get("downloaded_bytes")
+        if count is None and status.get("status") == "finished":
+            count = status.get("total_bytes")
+        if (
+            not isinstance(name, str)
+            or isinstance(count, bool)
+            or not isinstance(count, int)
+            or count < 0
+        ):
+            return
+        with downloaded_lock:
+            if status.get("status") == "finished":
+                # Progress may have been reported under the .part name
+                # while the finished event carries the final name (or
+                # the reverse); bank the largest count seen for this
+                # file once, under whichever spelling arrived.
+                final = count
+                for key in (name, name + ".part", name.removesuffix(".part")):
+                    final = max(final, downloaded.pop(key, 0))
+                banked += final
+            elif count < downloaded.get(name, 0):
+                # The count dropped: something restarted and abandoned
+                # bytes that already crossed the network. A whole-file
+                # restart reports a fresh count far below the previous
+                # total, and the whole previous total was abandoned. A
+                # fragmented download instead reports one cumulative
+                # count across its fragments, so one fragment
+                # restarting drops it by only that fragment's partial
+                # bytes; banking the whole previous total there would
+                # count every completed fragment twice and abort a
+                # download far under the cap. Bank the previous total
+                # only when the count fell below half of it, otherwise
+                # bank just the drop.
+                previous = downloaded[name]
+                banked += previous if count * 2 < previous else previous - count
+                downloaded[name] = count
+            elif count > downloaded.get(name, 0):
+                downloaded[name] = count
+            if banked + sum(downloaded.values()) > MAX_IMPORT_DOWNLOAD_BYTES:
+                raise PolicyError("IMPORT_TOO_LARGE")
+
     options = {
         "allowed_extractors": [re.escape(name) for name in extractors],
         "noplaylist": True,
@@ -367,6 +432,7 @@ def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_durat
         "outtmpl": {"default": str(root / "download.%(ext)s")},
         "paths": {"home": str(root), "temp": str(root)},
         "max_filesize": MAX_IMPORT_DOWNLOAD_BYTES,
+        "progress_hooks": [_cap_downloaded_bytes],
         "noprogress": True,
         "quiet": True,
         "no_warnings": True,
