@@ -71,6 +71,7 @@ export const SECRET_PATTERNS = Object.freeze([
   /\baccess-(?:production|sandbox|development)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/,
   /\b[A-Za-z0-9_-]{24,28}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27,}\b/,
   /\baccess_token\$(?:production|sandbox)\$[0-9a-fA-F]{16}\$[0-9a-fA-F]{32}\b/,
+  /\bsec-c-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i,
   /\bEAAA[A-Za-z0-9_-]{22,60}(?![A-Za-z0-9_-])/,
   /\bLTAI[A-Za-z0-9]{20}\b/,
   /\bSCW[A-Z0-9]{17}\b/,
