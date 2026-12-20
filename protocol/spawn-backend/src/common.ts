@@ -1,4 +1,5 @@
 import { sha256 } from "@noble/hashes/sha2.js";
+import { SECRET_PATTERNS } from "./secret-patterns.mjs";
 /** Caller-facing error fields that may differ from internal retry semantics. */
 export interface PublicErrorEnvelope {
   retryable?: boolean;
@@ -282,63 +283,6 @@ function hasCredentialUserinfo(value: string): boolean {
   return false;
 }
 
-const PROVIDER_SECRET_PATTERNS: readonly RegExp[] = [
-  /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/i,
-  /\bwhsec_[A-Za-z0-9]{16,}/,
-  /\bhooks\.slack(?:-gov)?\.com\/services\/T[A-Z0-9]{8,}\/B[A-Z0-9]{8,}\/[A-Za-z0-9]{20,}\b/i,
-  /\b(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/[0-9]{17,20}\/[A-Za-z0-9_-]{50,}\b/i,
-  /\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43,}\b/,
-  /\b\d{8,10}:[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])/,
-  /\bhf_[A-Za-z0-9]{34,}/,
-  /\bgsk_[A-Za-z0-9]{52,}/,
-  /\bglpat-[A-Za-z0-9_-]{20,}/,
-  /\bshpat_[0-9a-fA-F]{32,}/,
-  /\bpypi-[A-Za-z0-9_-]{50,}/,
-  /\bdo[opr]_v1_[0-9a-f]{64,}/,
-  /\bdckr_(?:pat|oat)_[A-Za-z0-9_-]{20,}/,
-  /\bnpm_[A-Za-z0-9]{36}(?![A-Za-z0-9])/,
-  /\blin_api_[A-Za-z0-9]{20,}/,
-  /\bpat[A-Za-z0-9]{14}\.[0-9a-f]{64}/,
-  /\bpscale_(?:tkn|oauth|pw)_[A-Za-z0-9][A-Za-z0-9_=-]{31,}/,
-  /\bPMAK-[0-9a-fA-F]{24}-[0-9a-fA-F]{34}\b/,
-  /\bsbp_[a-z0-9_-]{40}\b/,
-  /\bglsa_[A-Za-z0-9]{32}_[0-9a-fA-F]{8}\b/,
-  /\brzp_(?:live|test)_[A-Za-z0-9]{14}\b/,
-  /\bsntry[su]_[A-Za-z0-9_=-]{40,}/,
-  /\bsq0(?:atp|csp)-[A-Za-z0-9_-]{22,}/,
-  /\bdp\.(?:pt|st(?:\.[a-z0-9_-]{2,35})?|ct|scim|audit|sa|sc)\.[A-Za-z0-9]{40,44}\b/,
-  /\br8_[A-Za-z0-9_-]{37}(?![A-Za-z0-9_-])/,
-  /\bpplx-[A-Za-z0-9]{48}\b/,
-  /\bre_[A-Za-z0-9]{32}\b/,
-  /\bhv[sbr]\.[A-Za-z0-9_-]{24,}/,
-  /\bxai-[A-Za-z0-9]{48,}\b/,
-  /\bHRKU-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/,
-  /\bpul-[0-9a-f]{40}(?![0-9a-f])/,
-  /\bCCIP(?:AT|RJ)_[A-Za-z0-9]{22}_[0-9a-f]{40}(?![0-9a-f])/i,
-  /\bcsk-[A-Za-z0-9]{40,}\b/,
-  /\bpcsk_[A-Za-z0-9_-]{40,}\b/,
-  /\bops_eyJ(?=[A-Za-z0-9_+\/.=-]{100,})[A-Za-z0-9_+\/=-]+(?:\.[A-Za-z0-9_+\/=-]+)*/,
-  /\bfigd_[A-Za-z0-9_-]{40,}\b/,
-  /\bntn_[A-Za-z0-9]{40,}\b/,
-  /\blsv2_(?:pt|sk)_[A-Za-z0-9_]{32,}\b/,
-  /(?<![A-Za-z0-9])rnd_[A-Za-z0-9]{20,}/,
-  /(?<![A-Za-z0-9])tvly-[A-Za-z0-9][A-Za-z0-9_-]{19,}/,
-  /(?<![A-Za-z0-9])NRAK-[A-Za-z0-9]{27,}/,
-  /\bnfp_[A-Za-z0-9]{32,}\b/,
-  /\bgb_pat_[A-Za-z0-9]{20,}/,
-  /\bduffel_(?:live|test)_[A-Za-z0-9_-]{20,}/,
-  /\bshippo_(?:live|test)_[A-Za-z0-9_-]{20,}/,
-  /\bpersona_(?:sandbox|production)_[A-Za-z0-9_-]{20,}/,
-  /\bcreem_(?:test_|live_)?[A-Za-z0-9]{20,}/,
-  /\bloops_ak_[A-Za-z0-9]{48}_[A-Za-z0-9]{6}\b/,
-  /\bory_(?:pat|apikey|wak)_[A-Za-z0-9_-]{20,}/,
-  /\bunkey_[A-Za-z0-9_-]{20,}/,
-  /\bnyk_v[01]_[A-Za-z0-9_-]{20,}/,
-  /\bAPP_USR-\d{9,}-\d{6}-[A-Za-z0-9]{16,}-\d+\b/,
-  /\bIST\.eyJ[A-Za-z0-9_-]{20,}/,
-  /\bmlsn\.[A-Za-z0-9_-]{20,}/,
-];
-
 export function noSecrets(s: string): boolean {
   if (typeof s !== "string") return false;
 // The credential shapes below mirror the SECRET list the mods and
@@ -393,7 +337,7 @@ export function noSecrets(s: string): boolean {
     // AWS key-id clause above applies. A labeled api_key= value is
     // already refused by the label clause; the bare key was not.
     !/\bAIza[0-9A-Za-z_-]{35}/.test(s) &&
-    PROVIDER_SECRET_PATTERNS.every((pattern) => !pattern.test(s))
+    SECRET_PATTERNS.every((pattern) => !pattern.test(s))
   );
 }
 

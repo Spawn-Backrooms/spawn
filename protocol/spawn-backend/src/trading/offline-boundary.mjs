@@ -1,6 +1,7 @@
 // Offline boundary regression. Static defense-in-depth, not a JS sandbox.
 export const marketFiles = Object.freeze([
   "common.ts",
+  "secret-patterns.mjs",
   "stock-assets/amounts.ts",
   "stock-assets/contracts.ts",
   "stock-assets/xstocks.ts",
