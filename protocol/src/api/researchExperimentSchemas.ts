@@ -1250,7 +1250,9 @@ export const researchExperimentRecord = z.object({
     // practice task or was exposed to the holdout, a decisive
     // finding without a complete comparison or the frozen sample size,
     // or a decisive finding whose own uncertainty interval lies entirely
-    // on the side opposite the claim for the endpoint direction.
+    // on the side opposite the claim for the endpoint direction,
+    // and a closed not_evaluated finding whose ledger holds an
+    // evaluable comparison on both conditions.
     // A record parsed through the schema alone must not accept any of
     // those either; each issue is tagged with the domain code so the
     // parse boundary keeps the typed refusal.
@@ -1403,6 +1405,42 @@ export const researchExperimentRecord = z.object({
               },
             });
         }
+      }
+      if (value.record_status === "closed" && analysis.finding === "not_evaluated") {
+        const evaluableConditions = new Set<string>();
+        for (const attempt of value.attempts) {
+          const assignment = assignmentsById.get(attempt.assignment_id);
+          if (!assignment || assignment.eligibility !== "eligible") continue;
+          if (
+            assignment.condition_id !== endpoint.control_condition_id &&
+            assignment.condition_id !== endpoint.treatment_condition_id
+          )
+            continue;
+          if (
+            attempt.measurements.find(
+              (item) => item.endpoint_id === analysis.endpoint_id,
+            )?.observation.status !== "observed"
+          )
+            continue;
+          if (
+            plan.phase === "confirmatory" &&
+            (tasksById.get(attempt.task_id)?.split !== "heldout" ||
+              attempt.holdout_exposure !== "unexposed")
+          )
+            continue;
+          evaluableConditions.add(assignment.condition_id);
+        }
+        if (
+          evaluableConditions.has(endpoint.control_condition_id) &&
+          evaluableConditions.has(endpoint.treatment_condition_id)
+        )
+          ctx.addIssue({
+            code: "custom",
+            path: ["analyses", i, "finding"],
+            message:
+              "A closed record with an evaluable comparison on both conditions must not report not_evaluated",
+            params: { researchCode: "RESEARCH_EVALUABLE_NOT_EVALUATED" },
+          });
       }
     }
   });
