@@ -187,3 +187,11 @@ it("requires the current placement policy even with the same physical layout", (
   for (const eligibility of [undefined, "earlier-policy"])
     expect(() => privateBayInput("POST", "fixture-key", { ...command, eligibility })).toThrow("PRIVATE_BAY_VERSION_CHANGED");
 });
+
+it("lists a repeated room entry once, as the one room it names", () => {
+  const { authority, observe } = fixture();
+  authority.rooms = [room(1), { ...room(1), name: "Same room, second listing" }, room(2)];
+  const snapshot = observe();
+  expect(snapshot.rooms.map((r) => r.room_id)).toEqual([room(1).room_id, room(2).room_id]);
+  expect(snapshot.rooms[0]?.name).toBe("Synthetic room 1");
+});

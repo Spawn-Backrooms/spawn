@@ -704,6 +704,10 @@ def _non_overlapping_captions(captions: list[dict]) -> list[dict]:
     transcript text is dropped. When the joined text would exceed the
     admission cap, the union interval is instead partitioned between
     the voices in start order, keeping each text whole and untruncated.
+    Each voice's slice is proportional to how long it speaks: equal
+    slices would show a short voice that starts near the end of the
+    union seconds before it speaks, and cut a long voice off halfway
+    through its own interval.
     Non-overlapping rows keep their exact intervals and text.
     """
     ordered = sorted(
@@ -731,11 +735,27 @@ def _non_overlapping_captions(captions: list[dict]) -> list[dict]:
                 {"start_ms": start, "end_ms": end, "text": truncate_caption_text(joined)}
             )
             continue
+        durations = [
+            max(1, row["end_ms"] - row["start_ms"]) for row in group
+        ]
+        total_duration = sum(durations)
+        boundaries = [start]
+        elapsed = 0
+        for index, duration in enumerate(durations[:-1], start=1):
+            elapsed += duration
+            boundary = start + (end - start) * elapsed // total_duration
+            boundaries.append(
+                min(
+                    max(boundary, boundaries[-1] + 1),
+                    end - (len(group) - index),
+                )
+            )
+        boundaries.append(end)
         for index, row in enumerate(group):
             result.append(
                 {
-                    "start_ms": start + (end - start) * index // len(group),
-                    "end_ms": start + (end - start) * (index + 1) // len(group),
+                    "start_ms": boundaries[index],
+                    "end_ms": boundaries[index + 1],
                     "text": row["text"],
                 }
             )
@@ -1349,7 +1369,18 @@ def _ass_literal(text: str) -> str:
     text = " ".join(text.split())
     # Non-whitespace controls (NUL, BEL, DEL, ...) survive split() and would
     # be written raw into the .ass file, where a NUL can truncate parsing.
-    text = "".join(ch for ch in text if unicodedata.category(ch) != "Cc")
+    # Bidi embedding, override and isolate controls survive split() too:
+    # admission refuses them (policy._caption_text_invalid) because they can
+    # make the burned-in caption display differently from the reviewed text,
+    # so strip the same set here instead of writing it into the .ass file.
+    # Joiners stay: real scripts and emoji sequences need them.
+    text = "".join(
+        ch
+        for ch in text
+        if unicodedata.category(ch) != "Cc"
+        and not 0x202A <= ord(ch) <= 0x202E
+        and not 0x2066 <= ord(ch) <= 0x2069
+    )
     return text.translate(str.maketrans({"\\": "＼", "{": "｛", "}": "｝"}))
 
 
@@ -1417,7 +1448,14 @@ def _group_layout(group: list[dict], style: dict = DEFAULT_CAPTION_STYLE) -> tup
     texts = [_display_word(word["text"], style) for word in group]
     size = style["font_size"]
     font = _caption_font(size, style["font"])
-    if font.getlength(" ".join(texts)) <= 620:
+    # _group_position keeps the complete block, outline and shadow
+    # included, inside 36px safe margins on the 720px-wide canvas.
+    # The usual 620px cap only leaves room for that edge up to 14px;
+    # at the admitted maximum (outline 10 + shadow 6) it placed the
+    # right edge past the margin, so fit to the margin instead.
+    edge = style["outline_width"] + style["shadow"]
+    limit = min(620, 720 - 72 - 2 * edge)
+    if font.getlength(" ".join(texts)) <= limit:
         return size, None
     breaks = list(range(1, len(texts))) or [None]
     def width(at, face):
@@ -1426,7 +1464,7 @@ def _group_layout(group: list[dict], style: dict = DEFAULT_CAPTION_STYLE) -> tup
     split = min(breaks, key=lambda at: width(at, font))
     # Legacy sentence captions may contain a single 240-character URL/token.
     # Keep fitting below the normal word size floor rather than place it offscreen.
-    while size > 1 and width(split, _caption_font(size, style["font"])) > 620:
+    while size > 1 and width(split, _caption_font(size, style["font"])) > limit:
         size -= 1
     return size, split
 

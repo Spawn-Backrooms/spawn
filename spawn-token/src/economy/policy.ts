@@ -59,7 +59,10 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  requireCondition(launch!==null&&typeof launch==='object'&&!Array.isArray(launch),'INVALID_LAUNCH_RECEIPT');
  const launchSnapshot=cloneStructured(launch,'INVALID_LAUNCH_RECEIPT');
  requireCondition(launchSnapshot.status==='finalized','UNFINALIZED_LAUNCH');requireCondition(inputSnapshot.launch_intent_id===launchSnapshot.intent_id,'LAUNCH_INTENT_MISMATCH');
- requireCondition(Number.isSafeInteger(launchSnapshot.slot)&&launchSnapshot.slot>=0,'INVALID_LAUNCH_SLOT');publicKey(launchSnapshot.mint_address);publicKey(launchSnapshot.creator_public_key);
+ // Slot 0 is the genesis slot and carries no transactions, so a finalized
+ // launch receipt can never name it: verifyLaunchReceipt records the slot of
+ // the finalized signature status, which must carry the create_v2 transaction.
+ requireCondition(Number.isSafeInteger(launchSnapshot.slot)&&launchSnapshot.slot>=1,'INVALID_LAUNCH_SLOT');publicKey(launchSnapshot.mint_address);publicKey(launchSnapshot.creator_public_key);
  requireCondition(['mainnet-beta','devnet'].includes(launchSnapshot.network),'INVALID_LAUNCH_RECEIPT');
  validateText(launchSnapshot.genesis_hash,160,'INVALID_LAUNCH_RECEIPT');
  validateText(launchSnapshot.transaction_signature,160,'INVALID_LAUNCH_RECEIPT');
@@ -253,13 +256,19 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
  // id is not that case: recordEconomyProposal would refuse it with
  // PROPOSAL_CONFLICT, so block it here instead of returning an eligible
  // verdict whose reserved total silently drops the recorded reservation.
- // A stored proposal that cannot be canonicalized is not identical either.
+ // The same applies when the recorded verdict itself differs: a proposal
+ // first blocked while its policy awaited owner approval cannot become the
+ // eligible entry for that id after approval, because recording is
+ // idempotent only for the exact stored entry and would refuse the new
+ // verdict as a conflict. Only replaying that exact eligible verdict stays
+ // eligible. A stored proposal that cannot be canonicalized is not
+ // identical either.
  if(!reason){
   const previous=auditSnapshot.find(item=>item.proposal.proposal_id===proposalSnapshot.proposal_id);
   if(previous){
    let identical=false;
    try{identical=canonicalJson(previous.proposal)===canonicalJson(proposalSnapshot);}catch{identical=false;}
-   if(!identical)reason='PROPOSAL_CONFLICT';
+   if(!identical||previous.status!=='eligible_human_review'||previous.reason!=='HUMAN_REVIEW_REQUIRED')reason='PROPOSAL_CONFLICT';
   }
  }
  const reserved=auditSnapshot.filter(item=>item.status==='eligible_human_review'&&item.proposal.economy_id===bindingSnapshot.economy_id&&item.proposal.policy_version===normalizedPolicy.version&&item.proposal.proposal_id!==proposalSnapshot.proposal_id).reduce((sum,item)=>sum+lamports(item.proposal.requested_lamports),0n);

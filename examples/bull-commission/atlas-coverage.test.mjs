@@ -307,7 +307,11 @@ test('export refuses to overwrite the exporter sources', t => {
   const alias = join(home, 'alias.mjs');
   symlinkSync(command, alias);
   const plan = fileURLToPath(new URL('./plan.mjs', import.meta.url));
-  for (const output of [command, alias, plan]) {
+  const coverage = fileURLToPath(new URL(
+    '../../protocol/spawn-backend/src/external-work/bull-room-coverage.ts', import.meta.url));
+  const common = fileURLToPath(new URL(
+    '../../protocol/spawn-backend/src/common.ts', import.meta.url));
+  for (const output of [command, alias, plan, coverage, common]) {
     const before = readFileSync(output, 'utf8');
     const result = run(command, '--export', input, output);
     assert.equal(result.status, 1, output);

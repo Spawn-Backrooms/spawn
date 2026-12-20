@@ -71,7 +71,8 @@ export function createEconomyStateResolver(connection:EconomyStateConnection,gen
     const binding=structuredClone(input);
     if(!supported)return null;
     requireCondition((binding.network==='mainnet-beta'||binding.network==='devnet')&&typeof genesis[binding.network]==='string'&&genesis[binding.network]===binding.genesis_hash&&!!binding.genesis_hash,'NETWORK_GENESIS_MISMATCH');
-    requireCondition(Number.isSafeInteger(binding.launch_slot)&&binding.launch_slot>=0,'INVALID_LAUNCH_SLOT');
+    // Slot 0 is the genesis slot and carries no transactions, so no finalized launch sits there and no producible binding names it; a slot-0 binding would also make the minContextSlot floor and the snapshot freshness check below vacuous.
+    requireCondition(Number.isSafeInteger(binding.launch_slot)&&binding.launch_slot>=1,'INVALID_LAUNCH_SLOT');
     const mint=new PublicKey(publicKey(binding.mint_address)),creator=publicKey(binding.creator_public_key);
     requireCondition(creator!==holderRewardsPda(mint).toBase58(),'UNSUPPORTED_HOLDER_REWARD_CREATOR');
     const curveAddress=bondingCurvePda(mint),poolAddress=canonicalPumpPoolPda(mint),sharingAddress=feeSharingConfigPda(mint);
