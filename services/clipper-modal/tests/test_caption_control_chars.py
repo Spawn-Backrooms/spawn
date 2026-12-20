@@ -14,6 +14,16 @@ class CaptionControlCharsTest(unittest.TestCase):
         self.assertNotIn("\x07", output)
         self.assertIn("Hello world", output)
 
+    def test_bidi_controls_are_stripped_from_ass_text(self):
+        self.assertEqual(_ass_literal("Hello\u202e world\u2066"), "Hello world")
+        output = _ass(
+            [{"from_ms": 0, "to_ms": 1000, "text": "Hello\u202e world\u2069"}],
+            duration_ms=1000,
+        )
+        self.assertNotIn("\u202e", output)
+        self.assertNotIn("\u2069", output)
+        self.assertIn("Hello world", output)
+
     def test_joiner_and_emoji_are_preserved(self):
         self.assertEqual(_ass_literal("a\u200db"), "a\u200db")
 
