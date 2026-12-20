@@ -79,4 +79,16 @@ describe("catalogue model visible fields", () => {
       ).toBe(false);
     }
   });
+
+  it("refuses a blank-rendering model or display name", () => {
+    for (const blank of BLANK) {
+      if (!blank) continue;
+      // The projection check compares display.name with the projected
+      // model name, so a pair of identical blank names satisfied it and
+      // the catalogue listed a model with no visible name at all.
+      const value = catalogue({ name: blank });
+      (value.models[0]!.display as Record<string, unknown>).name = blank;
+      expect(catalogueSchema.safeParse(value).success).toBe(false);
+    }
+  });
 });
