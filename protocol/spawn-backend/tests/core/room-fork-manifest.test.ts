@@ -67,6 +67,14 @@ describe("public fork selection", () => {
     });
   });
 
+  it("refuses a missing selection with the typed incomplete error", () => {
+    for (const bad of [null, undefined, [], "UNKNOWN-99", 42]) {
+      expect(() =>
+        forkDependencies(bad as unknown as BackroomManifest),
+      ).toThrow("FORK_DEPENDENCY_INCOMPLETE");
+    }
+  });
+
   it("isolates the approved release and public definitions from child edits", () => {
     const m = resolve();
     const child = forkDependencies(m);
