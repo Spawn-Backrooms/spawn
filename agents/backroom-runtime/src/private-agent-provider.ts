@@ -34,6 +34,30 @@ import {
   privateAgentReceiptSchema,
 } from './private-agent-schemas.ts';
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+const DATE_LABEL_PATTERN = /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) ([1-9][0-9]?), ([0-9]{4})$/;
+
+// The date suffix is the one part of the sealed prompt allowed to
+// change, so it must still be a date: a shape-only check accepted
+// `Xyz, Abc 99, 2026`, `Sat, Feb 30, 2026` and a weekday that does
+// not match the day, qualifying a prompt Flue never rendered. The
+// research wire validates the same suffix as a real calendar date.
+function isValidCalendarDateLabel(value: string): boolean {
+  const match = DATE_LABEL_PATTERN.exec(value);
+  if (!match) return false;
+  const [, weekday, month, dayText, yearText] = match;
+  const monthIndex = MONTHS.indexOf(month as typeof MONTHS[number]);
+  const day = Number(dayText);
+  const year = Number(yearText);
+  const date = new Date(0);
+  date.setUTCFullYear(year, monthIndex, day);
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === monthIndex &&
+    date.getUTCDate() === day &&
+    WEEKDAYS[date.getUTCDay()] === weekday;
+}
+
 export function privateAgentProvider(
   authority: () => PrivateAgentAuthority,
 ): Provider {
@@ -81,9 +105,7 @@ export function privateAgentProvider(
       requireCondition(
         typeof system === 'string' &&
           system.startsWith(prefix) &&
-          /^[A-Za-z]{3}, [A-Za-z]{3} [0-9]{1,2}, [0-9]{4}$/.test(
-            system.slice(prefix.length),
-          ),
+          isValidCalendarDateLabel(system.slice(prefix.length)),
         'PRIVATE_ROOM_RUNTIME_PROMPT_CHANGED',
       );
       const messages = context.messages.filter(
