@@ -275,11 +275,10 @@ export const content = z.discriminatedUnion("type", [
     findings: z.array(
       z.object({
         claim: s,
-        citation_context_ids: z
-          .array(id)
-          .refine((ids) => new Set(ids).size === ids.length, {
-            message: "Duplicate context_id in citation_context_ids",
-          }),
+        // The backend can store a finding that cites one context twice.
+        // This schema reads stored rooms, so refusing the repeat here
+        // would make the whole room unreadable (#955, #768).
+        citation_context_ids: z.array(id),
       }),
     ),
   }),
