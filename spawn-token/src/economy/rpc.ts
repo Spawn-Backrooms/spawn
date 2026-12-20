@@ -153,8 +153,46 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
      });
     });
    }
-   return {slot,signatures:signatures as string[],fee_payer:account(0),meta_err:metaErr,network_fee_lamports:networkFee,instructions,inner_instructions,
-    balances:Array.from({length:keys.length},(_,index)=>({address:account(index),pre_lamports:safe(preBalances[index]!),post_lamports:safe(postBalances[index]!)}))};
+   const feePayer=account(0);
+   const balances=Array.from({length:keys.length},(_,index)=>({address:account(index),pre_lamports:safe(preBalances[index]!),post_lamports:safe(postBalances[index]!)}));
+   // The writable flags copied into the instruction DTOs above are only
+   // checked to be booleans, never bound to the message header counts
+   // that produce them. A landed transaction's account keys are ordered
+   // writable signers, readonly signers, writable unsigned, readonly
+   // unsigned (lookup-loaded writable keys, then readonly ones, follow
+   // the static keys), the signer count is the signature count, and
+   // the fee payer is a writable signer because the runtime sanitize
+   // step requires numReadonlySignedAccounts < numRequiredSignatures.
+   // So the writable flags must form a writable prefix of the signer
+   // region (length at least one), a writable prefix of the static
+   // unsigned region, then exactly the loaded writable keys. A message
+   // whose flags break that shape (a readonly fee payer, a writable
+   // signer after a readonly one, a writable key in the readonly
+   // tail) cannot come from a landed transaction. Checked after every
+   // existing refusal above, in the return statement's original
+   // evaluation order, so error precedence is unchanged.
+   const signerCount=signatures.length;
+   requireCondition(signerCount<=keys.length,'MALFORMED_TRANSACTION_MESSAGE');
+   const loaded=meta.loadedAddresses as {writable?:unknown;readonly?:unknown}|undefined;
+   let loadedWritableCount=0;
+   let loadedReadonlyCount=0;
+   if(loaded!=null){
+    requireCondition(typeof loaded==='object'&&Array.isArray(loaded.writable)&&Array.isArray(loaded.readonly),'MALFORMED_TRANSACTION_MESSAGE');
+    loadedWritableCount=(loaded.writable as unknown[]).length;
+    loadedReadonlyCount=(loaded.readonly as unknown[]).length;
+   }
+   const staticCount=keys.length-loadedWritableCount-loadedReadonlyCount;
+   requireCondition(staticCount>=signerCount,'MALFORMED_TRANSACTION_MESSAGE');
+   let writableSignerCount=0;
+   while(writableSignerCount<signerCount&&flag(message.isAccountWritable(writableSignerCount)))writableSignerCount++;
+   requireCondition(writableSignerCount>=1,'MALFORMED_TRANSACTION_MESSAGE');
+   for(let index=writableSignerCount;index<signerCount;index++)requireCondition(!flag(message.isAccountWritable(index)),'MALFORMED_TRANSACTION_MESSAGE');
+   let writableStaticEnd=signerCount;
+   while(writableStaticEnd<staticCount&&flag(message.isAccountWritable(writableStaticEnd)))writableStaticEnd++;
+   for(let index=writableStaticEnd;index<staticCount;index++)requireCondition(!flag(message.isAccountWritable(index)),'MALFORMED_TRANSACTION_MESSAGE');
+   for(let index=staticCount;index<staticCount+loadedWritableCount;index++)requireCondition(flag(message.isAccountWritable(index)),'MALFORMED_TRANSACTION_MESSAGE');
+   for(let index=staticCount+loadedWritableCount;index<keys.length;index++)requireCondition(!flag(message.isAccountWritable(index)),'MALFORMED_TRANSACTION_MESSAGE');
+   return {slot,signatures:signatures as string[],fee_payer:feePayer,meta_err:metaErr,network_fee_lamports:networkFee,instructions,inner_instructions,balances};
   }
  };
 }

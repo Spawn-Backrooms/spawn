@@ -5,34 +5,37 @@ import { LaunchError } from '../src/metadata.js';
 
 function baseTransaction(overrides: {
   slot?: number;
-  fee?: unknown;
-  signatures?: unknown;
   preBalances?: unknown;
   postBalances?: unknown;
   innerInstructions?: unknown;
+  signatures?: string[];
+  keyCount?: number;
+  isAccountWritable?: (index: number) => boolean;
+  loadedAddresses?: unknown;
+  fee?: number;
 } = {}) {
-  const payer = Keypair.generate().publicKey;
-  const program = Keypair.generate().publicKey;
+  const keyCount = overrides.keyCount ?? 2;
+  const keys = Array.from({ length: keyCount }, () => Keypair.generate().publicKey);
   return {
     slot: overrides.slot ?? 42,
     transaction: {
       signatures: 'signatures' in overrides ? overrides.signatures : ['sig1'],
       message: {
         getAccountKeys: () => ({
-          length: 2,
-          get: (index: number) => (index === 0 ? payer : index === 1 ? program : undefined),
+          length: keyCount,
+          get: (index: number) => keys[index],
         }),
         compiledInstructions: [
-          { programIdIndex: 1, accountKeyIndexes: [0], data: new Uint8Array([1, 2, 3]) },
+          { programIdIndex: keyCount - 1, accountKeyIndexes: [0], data: new Uint8Array([1, 2, 3]) },
         ],
-        isAccountSigner: (index: number) => index === 0,
-        isAccountWritable: (index: number) => index === 0,
+        isAccountSigner: (index: number) => index < (overrides.signatures ?? ['sig1']).length,
+        isAccountWritable: overrides.isAccountWritable ?? ((index: number) => index === 0),
       },
     },
     meta: {
       err: null,
       fee: 'fee' in overrides ? overrides.fee : 5000,
-      loadedAddresses: undefined,
+      loadedAddresses: overrides.loadedAddresses,
       preBalances: 'preBalances' in overrides ? overrides.preBalances : [100_000, 1],
       postBalances: 'postBalances' in overrides ? overrides.postBalances : [95_000, 1],
       innerInstructions: overrides.innerInstructions,
@@ -229,6 +232,85 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
       },
     } as unknown as Connection);
     await expect(emptySignatures.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'INVALID_TRANSACTION_SIGNATURES' });
+  });
+
+  it('binds the writable flags to the message header counts', async () => {
+    const balances = (keyCount: number) => ({
+      preBalances: Array.from({ length: keyCount }, () => 100_000),
+      postBalances: Array.from({ length: keyCount }, (_, index) => (index === 0 ? 95_000 : 100_000)),
+    });
+    const forged: Array<Parameters<typeof baseTransaction>[0]> = [
+      // fee payer marked readonly: the runtime sanitize step requires
+      // numReadonlySignedAccounts < numRequiredSignatures
+      { isAccountWritable: () => false },
+      // writable signer after a readonly signer
+      { keyCount: 4, signatures: ['sig1', 'sig2', 'sig3'], isAccountWritable: (index: number) => index === 0 || index === 2, fee: 15_000, ...balances(4) },
+      // writable key after a readonly unsigned key, no lookups loaded
+      { keyCount: 3, isAccountWritable: (index: number) => index !== 1, ...balances(3) },
+      // writable key in the readonly tail
+      { keyCount: 4, isAccountWritable: (index: number) => index !== 2, ...balances(4) },
+      // lookup-loaded writable key marked readonly
+      {
+        keyCount: 4,
+        isAccountWritable: (index: number) => index === 0,
+        loadedAddresses: { writable: [Keypair.generate().publicKey], readonly: [Keypair.generate().publicKey] },
+        ...balances(4),
+      },
+      // lookup-loaded readonly key marked writable
+      {
+        keyCount: 4,
+        isAccountWritable: (index: number) => index !== 1,
+        loadedAddresses: { writable: [Keypair.generate().publicKey], readonly: [Keypair.generate().publicKey] },
+        ...balances(4),
+      },
+      // more signatures than account keys
+      { signatures: ['sig1', 'sig2', 'sig3'], isAccountWritable: () => true, fee: 15_000 },
+      // loaded counts leave fewer static keys than signers
+      {
+        keyCount: 3,
+        signatures: ['sig1', 'sig2'],
+        isAccountWritable: () => true,
+        fee: 10_000,
+        loadedAddresses: { writable: [Keypair.generate().publicKey, Keypair.generate().publicKey], readonly: [] },
+        ...balances(3),
+      },
+      // malformed loadedAddresses cannot bind the loaded regions
+      { loadedAddresses: 'loaded' },
+    ];
+    for (const overrides of forged) {
+      const adapter = createEconomyRpcAdapter({
+        getTransaction: async () => baseTransaction(overrides),
+      } as unknown as Connection);
+      await expect(adapter.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'MALFORMED_TRANSACTION_MESSAGE' });
+    }
+    const valid: Array<Parameters<typeof baseTransaction>[0]> = [
+      // readonly second signer, writable unsigned, readonly unsigned
+      { keyCount: 4, signatures: ['sig1', 'sig2'], isAccountWritable: (index: number) => index === 0 || index === 2, fee: 10_000, ...balances(4) },
+      // every key writable
+      { keyCount: 3, isAccountWritable: () => true, ...balances(3) },
+      // lookup-loaded writable then readonly after the static keys
+      {
+        keyCount: 5,
+        isAccountWritable: (index: number) => index === 0 || index === 1 || index === 3,
+        loadedAddresses: { writable: [Keypair.generate().publicKey], readonly: [Keypair.generate().publicKey] },
+        ...balances(5),
+      },
+    ];
+    for (const overrides of valid) {
+      const adapter = createEconomyRpcAdapter({
+        getTransaction: async () => baseTransaction(overrides),
+      } as unknown as Connection);
+      await expect(adapter.getFeeTransaction('sig')).resolves.toMatchObject({ network_fee_lamports: String(overrides.fee ?? 5000) });
+    }
+    // Existing refusals keep precedence over the writable binding.
+    const unsafeFee = createEconomyRpcAdapter({
+      getTransaction: async () => baseTransaction({ isAccountWritable: () => false, fee: -1 }),
+    } as unknown as Connection);
+    await expect(unsafeFee.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'UNSAFE_RPC_LAMPORT_AMOUNT' });
+    const incomplete = createEconomyRpcAdapter({
+      getTransaction: async () => baseTransaction({ isAccountWritable: () => false, preBalances: [100_000] }),
+    } as unknown as Connection);
+    await expect(incomplete.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'INCOMPLETE_TRANSACTION_BALANCES' });
   });
 
   it('refuses top-level instruction and account-index counts no 1,232-byte transaction can carry', async () => {
