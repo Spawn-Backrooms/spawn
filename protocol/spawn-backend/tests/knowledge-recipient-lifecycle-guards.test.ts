@@ -19,6 +19,8 @@ const HEX_A = "a".repeat(64);
 const HEX_B = "b".repeat(64);
 const HEX_C = "c".repeat(64);
 const HEX_D = "d".repeat(64);
+const HEX_E = "e".repeat(64);
+const HEX_F = "f".repeat(64);
 const PIN_A: SourcePin = { releaseDigest: HEX_A, revisionDigest: HEX_A };
 const PIN_B: SourcePin = { releaseDigest: HEX_B, revisionDigest: HEX_B };
 const PIN_C: SourcePin = { releaseDigest: HEX_C, revisionDigest: HEX_C };
@@ -270,6 +272,46 @@ test("a pre-acceptance retraction of one genesis source leaves the rest reviewab
   await expect(
     applyRecipientCommand(port, SCOPE, reviewCmd("review-2", HEX_D, 1, [PIN_B])),
   ).resolves.toEqual({ state: "reviewed", candidate: HEX_D });
+});
+
+test("a candidate overwritten as pending is fenced by the next pre-acceptance correction", async () => {
+  const { port, read } = memoryPort(initialRecipientState(HEX_A, [PIN_A]));
+  await applyRecipientCommand(port, SCOPE, correctionCmd("notice-1", PIN_A, "superseded", PIN_B));
+  // Two candidates are reviewed against the amended genesis; the second
+  // overwrites the first as pending. Returning to the first before any
+  // correction is still allowed, so it is not retired yet.
+  await expect(
+    applyRecipientCommand(port, SCOPE, reviewCmd("review-1", HEX_D, 1, [PIN_B])),
+  ).resolves.toEqual({ state: "reviewed", candidate: HEX_D });
+  await expect(
+    applyRecipientCommand(port, SCOPE, reviewCmd("review-2", HEX_E, 1, [PIN_B])),
+  ).resolves.toEqual({ state: "reviewed", candidate: HEX_E });
+  await expect(
+    applyRecipientCommand(port, SCOPE, reviewCmd("review-3", HEX_D, 1, [PIN_B])),
+  ).resolves.toEqual({ state: "reviewed", candidate: HEX_D });
+  await expect(
+    applyRecipientCommand(port, SCOPE, reviewCmd("review-4", HEX_E, 1, [PIN_B])),
+  ).resolves.toEqual({ state: "reviewed", candidate: HEX_E });
+
+  await expect(
+    applyRecipientCommand(port, SCOPE, correctionCmd("notice-2", PIN_B, "superseded", PIN_C)),
+  ).resolves.toEqual({ state: "correction_recorded", quarantined: true });
+  // Both candidates built from PIN_B are retired, not only the pending one:
+  // the overwritten HEX_D must not be re-presented with the amended sources.
+  expect(read().retiredCandidates).toEqual([HEX_A, HEX_D, HEX_E]);
+  for (const [id, stale] of [["review-d", HEX_D], ["review-e", HEX_E]] as const) {
+    await expect(
+      applyRecipientCommand(port, SCOPE, reviewCmd(id, stale, 2, [PIN_C])),
+    ).resolves.toEqual({ state: "refused", reason: "invalid" });
+  }
+  // A candidate rebuilt from the replacement is still reviewable and accepted.
+  await expect(
+    applyRecipientCommand(port, SCOPE, reviewCmd("review-f", HEX_F, 2, [PIN_C])),
+  ).resolves.toEqual({ state: "reviewed", candidate: HEX_F });
+  await expect(
+    applyRecipientCommand(port, SCOPE, acceptCmd("accept-1", HEX_F, 2, HEX_B)),
+  ).resolves.toEqual({ state: "accepted", revision: HEX_B });
+  expect(recipientLocalReuse(read())).toBe(HEX_B);
 });
 
 test("a candidate fenced by a second pre-acceptance supersede stays refused", async () => {
