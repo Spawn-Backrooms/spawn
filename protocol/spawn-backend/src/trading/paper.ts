@@ -309,6 +309,17 @@ export function settleDecision(
   parsePaper(historicalPaperReplayCommand, originalAttempt.input);
   assert(originalAttempt.input.expected_strategy_version === originalAttempt.strategy.version,
     "TRADING_ATTEMPT_STRATEGY_MISMATCH", 409);
+  // The portfolio must be the attempt's own: settling a hold/refused attempt
+  // (no reservation to bind it) into another strategy's or instrument's
+  // portfolio would advance that portfolio and attach the ledger event to
+  // it. A same-strategy version update while pending stays allowed.
+  assert(
+    original.strategy.strategy_id === originalAttempt.strategy.strategy_id &&
+      hash(original.instrument) ===
+        hash(originalAttempt.strategy.definition.instrument),
+    "TRADING_ATTEMPT_PORTFOLIO_MISMATCH",
+    409,
+  );
   assert(
     originalAttempt.status === "pending",
     "TRADING_ATTEMPT_ALREADY_TERMINAL",
