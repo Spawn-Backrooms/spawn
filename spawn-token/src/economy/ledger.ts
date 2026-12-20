@@ -37,6 +37,20 @@ function requireReceiptAmounts(receipt:FinalizedFeeReceipt):void{
  // arithmetic, and counting it would invent lamports no distribution paid.
  requireCondition(received<=MAX_LAMPORTS&&platform<=MAX_LAMPORTS&&distributed<=MAX_LAMPORTS&&dust<=MAX_LAMPORTS&&platform<=received&&received+dust===distributed,'INCONSISTENT_FEE_AMOUNTS');
 }
+// verifyEconomyFeeReceipt counts a platform credit only for the policy's
+// platform recipient, so under a policy naming no platform recipient the
+// platform amount it records is always zero. A receipt claiming a platform
+// credit under such a policy is not one the verifier produced, and counting
+// it would credit lamports to a recipient that does not exist. A zero
+// platform amount stays admissible. Stored ledgers written before #101
+// stored a falsy platform_recipient (''/false/0) for "no recipient" and
+// their writer admitted platform credits under that reading, so the stored
+// re-read below does not re-judge their receipts against this rule; only a
+// new receipt, and a stored receipt under an explicitly null recipient the
+// current writer stores, is held to it.
+function requirePlatformCredit(receipt:FinalizedFeeReceipt,policy:EconomyPolicy):void{
+ if(policy.platform_recipient===null)requireCondition(lamports(receipt.platform_received_lamports)===0n,'INCONSISTENT_FEE_AMOUNTS');
+}
 export function validateBinding(binding:unknown,{zeroWidth='refuse'}:{zeroWidth?:'refuse'|'visible'|'stored'}={}):EconomyBinding{
  onlyFields(binding as object,['economy_id','agent_id','owner_id','launch_intent_id','network','genesis_hash','mint_address','creator_public_key','launch_signature','launch_slot'],'INVALID_ECONOMY_BINDING');
  const b=binding as EconomyBinding;
@@ -97,10 +111,11 @@ function requireLedger(ledger:unknown):ValidatedLedgerSnapshot{
  // have refused is reported as the invalid ledger it is. A stored receipt keeps
  // the policy version it was admitted under: only a new receipt is compared with
  // the policy now in force, so a version change leaves earlier receipts readable.
+ const legacyFalsyRecipient=stored.platform_recipient!=null&&!stored.platform_recipient;
  const receipts=cloneStructured(rawReceipts,'INVALID_ECONOMY_LEDGER') as FinalizedFeeReceipt[];
  const ids=new Set<string>(),sources=new Set<string>();
  for(const receipt of receipts){
-  try{requireReceiptRecord(receipt,binding,{zeroWidth:'stored'});requireReceiptAmounts(receipt);}
+  try{requireReceiptRecord(receipt,binding,{zeroWidth:'stored'});requireReceiptAmounts(receipt);if(!legacyFalsyRecipient&&receipt.policy_version===policy.version)requirePlatformCredit(receipt,policy);}
   catch(error){
    if(error instanceof LaunchError)throw new LaunchError('INVALID_ECONOMY_LEDGER');
    throw error;
@@ -161,6 +176,7 @@ export function reconcileEconomyFee(ledger:EconomyLedger,receipt:FinalizedFeeRec
  }
  requireCondition(candidateReceipt.policy_version===snapshot.normalizedPolicy.version,'FEE_IDENTITY_MISMATCH');
  requireReceiptAmounts(candidateReceipt);
+ requirePlatformCredit(candidateReceipt,snapshot.normalizedPolicy);
  requireCondition(!snapshot.receipts.some(item=>sourceCoordinate(item)===sourceCoordinate(candidateReceipt)),'FEE_SOURCE_ALREADY_ACCOUNTED');
  return frozen({binding:snapshot.binding,policy:snapshot.storedPolicy,receipts:[...snapshot.receipts.map(item=>frozen(item)),frozen(candidateReceipt)]});
 }
