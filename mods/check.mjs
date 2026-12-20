@@ -81,6 +81,7 @@ const SECRET = [
   /\bAPP_USR-\d{9,}-\d{6}-[A-Za-z0-9]{16,}-\d+\b/,
   /\bIST\.eyJ[A-Za-z0-9_-]{20,}/,
   /\bmlsn\.[A-Za-z0-9_-]{20,}/,
+  /\b00D[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?![A-Za-z0-9._-]{40,}/,
   // HTTP auth scheme names are case-insensitive (RFC 9110 section 11.1),
   // so a lowercase bearer token is the same credential, and an
   // Authorization Basic value is the credential common.ts noSecrets
