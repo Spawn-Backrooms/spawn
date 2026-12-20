@@ -411,6 +411,16 @@ test('fulfilled residual_acceptance rejects whitespace-only and duplicate eviden
   rejects(dup, /residual acceptance evidence: duplicate value/);
 });
 
+test('open residual_acceptance rejects whitespace-only and duplicate evidence_refs', () => {
+  const blank = copy();
+  blank.historical_records[0].residual_acceptance = { state: 'open', evidence_refs: ['   '] };
+  rejects(blank, /residual acceptance has no evidence/);
+
+  const dup = copy();
+  dup.historical_records[0].residual_acceptance = { state: 'unreconciled', evidence_refs: ['ref-1', 'ref-1'] };
+  rejects(dup, /residual acceptance evidence: duplicate value/);
+});
+
 test('the CLI rejects a projection file that is not valid UTF-8', (t) => {
   // mods/check.mjs reads mod.json with a fatal decoder (#353); a lossy read here turned
   // each invalid byte into U+FFFD inside a free-text field and reported a valid projection.
