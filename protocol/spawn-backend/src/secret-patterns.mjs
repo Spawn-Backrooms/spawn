@@ -111,6 +111,7 @@ export const SECRET_PATTERNS = Object.freeze([
   /-----BEGIN OpenVPN Static key V1-----/,
   /\b[0-9a-f]{24}:[0-9a-f]{64}\b/,
   /\bcs[0-9a-f]{20,}\b/,
+  /(?<![A-Za-z0-9_-])00(?=[A-Za-z0-9_-]{40}(?![A-Za-z0-9_-]))(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[a-z])(?=[A-Za-z0-9_-]*[A-Z])[A-Za-z0-9_-]{40}(?![A-Za-z0-9_-])/,
   /\bskey_(?:test_|live_)?[A-Za-z0-9]{16,}/,
   // Lengths, digits or mixed case below keep Solana addresses, constants and dotted names out.
   /\bBSA[A-Za-z0-9_-]{25,37}(?![A-Za-z0-9_-])/,
