@@ -513,6 +513,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_RECORDED_RESOURCE_ZERO: [5, 2],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
       RESEARCH_SERVING_COST_UNACCOUNTED: [6, 1],
+      RESEARCH_NATIVE_GENERATION_UNACCOUNTED: [6, 2],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
       RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
       RESEARCH_ANALYSIS_DROPPED_ATTEMPT: [8, 1],
@@ -786,6 +787,35 @@ export function validateResearchExperimentRecord(
     assert(generationCoverage?.status !== "not_applicable" &&
       (generationCoverage?.status !== "recorded" || generationAccounted),
       "RESEARCH_SERVING_COST_UNACCOUNTED", 422);
+  }
+  if (record.attempts.some((item) => item.evidence_classes.includes("native_execution"))) {
+    // Native execution is generation performed on the native runtime:
+    // a started native attempt's generation is accounted only by an
+    // experiment-scope generation entry bound to it (or shared) that
+    // records substance -- positive generation-dimension usage, a
+    // positive external amount, or unknown money. An entry recording
+    // only zero amounts accounts presence without consumption, and no
+    // bound entry at all accounts even less: either way the
+    // attempt executed generation yet books zero compute, and
+    // inherited knowledge-production substance elsewhere in the
+    // category cannot carry it, or the summary would report a
+    // complete actual total excluding the native generation.
+    const generationCoverage = record.resources.coverage.find((item) => item.category === "generation");
+    const generationUnits = new Set(["input_tokens", "output_tokens", "cpu_ms", "gpu_ms", "wall_ms", "requests"]);
+    const positiveAmount = (amount: string): boolean =>
+      /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
+    const nativeEntries = record.resources.entries.filter((item) => item.category === "generation" &&
+      item.scope === "experiment" &&
+      item.money.kind !== "internal_transfer" && item.money.kind !== "subsidy");
+    const recordsSubstance = (item: (typeof nativeEntries)[number]): boolean =>
+      item.usage.some((usage) => generationUnits.has(usage.unit) && positiveAmount(usage.amount)) ||
+      (item.money.kind === "external_cost" && positiveAmount(item.money.micro_usd)) ||
+      item.money.kind === "unknown";
+    const unaccounted = record.attempts.some((attempt) =>
+      attempt.started_at !== null && attempt.evidence_classes.includes("native_execution") &&
+      !nativeEntries.some((item) => (item.attempt_id === null || item.attempt_id === attempt.attempt_id) && recordsSubstance(item)));
+    assert(generationCoverage?.status !== "recorded" || !unaccounted,
+      "RESEARCH_NATIVE_GENERATION_UNACCOUNTED", 422);
   }
   unique(record.analyses.map((item) => item.endpoint_id), "RESEARCH_DUPLICATE_ANALYSIS");
   if (record.record_status === "closed")

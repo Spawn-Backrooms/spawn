@@ -1067,7 +1067,9 @@ export const researchExperimentRecord = z.object({
     // not_applicable money beside recorded usage, or, beside
     // recorded coverage, in experiment scope while inherited
     // knowledge-production cost alone carries generation money --
-    // the same scope exclusion for production serving evidence. A
+    // the same scope exclusion for production serving evidence, and
+    // native execution evidence whose started attempts are accounted
+    // only by generation entries recording zero amounts. A
     // record parsed through the schema alone must not
     // accept any of those either; each issue is tagged with the domain
     // code so the parse boundary keeps the typed refusal.
@@ -1217,6 +1219,57 @@ export const researchExperimentRecord = z.object({
         message:
           "Real provider evidence requires generation cost coverage",
         params: { researchCode: "RESEARCH_PROVIDER_COST_UNACCOUNTED" },
+      });
+    const nativeGenerationUnits = new Set([
+      "input_tokens",
+      "output_tokens",
+      "cpu_ms",
+      "gpu_ms",
+      "wall_ms",
+      "requests",
+    ]);
+    const nativePositiveAmount = (amount: string): boolean =>
+      /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
+    const nativeEntries = value.resources.entries.filter(
+      (item) =>
+        item.category === "generation" &&
+        item.scope === "experiment" &&
+        item.money.kind !== "internal_transfer" &&
+        item.money.kind !== "subsidy",
+    );
+    const nativeRecordsSubstance = (
+      item: (typeof nativeEntries)[number],
+    ): boolean =>
+      item.usage.some(
+        (usage) =>
+          nativeGenerationUnits.has(usage.unit) &&
+          nativePositiveAmount(usage.amount),
+      ) ||
+      (item.money.kind === "external_cost" &&
+        nativePositiveAmount(item.money.micro_usd)) ||
+      item.money.kind === "unknown";
+    const nativeUnaccounted = value.attempts.some(
+      (attempt) =>
+        attempt.started_at !== null &&
+        attempt.evidence_classes.includes("native_execution") &&
+        !nativeEntries.some(
+          (item) =>
+            (item.attempt_id === null ||
+              item.attempt_id === attempt.attempt_id) &&
+            nativeRecordsSubstance(item),
+        ),
+    );
+    if (
+      generationIndex !== -1 &&
+      value.resources.coverage[generationIndex]!.status === "recorded" &&
+      nativeUnaccounted
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["resources", "coverage", generationIndex, "status"],
+        message:
+          "Native execution evidence requires generation entries recording positive consumption or cost",
+        params: { researchCode: "RESEARCH_NATIVE_GENERATION_UNACCOUNTED" },
       });
     const servingGenerationAccounted = value.resources.entries.some(
       (item) =>
