@@ -327,7 +327,13 @@ export function recordCreatorContinuationFailure(
     review ||
     stored.run.nodes.some((node) => node.state === "outcome_unknown")
       ? null
-      : now + Math.min(300_000, 30_000 * 2 ** Math.min(attempts - 1, 4));
+      : // Saturate at the last representable time: creatorContinuations
+        // refuses a clock past MAX_TIME_MS, so a due time beyond it could
+        // never become due and the retry would be stranded forever.
+        Math.min(
+          MAX_TIME_MS,
+          now + Math.min(300_000, 30_000 * 2 ** Math.min(attempts - 1, 4)),
+        );
   stored.run.automation = {
     state: authority
       ? "blocked_authority"
