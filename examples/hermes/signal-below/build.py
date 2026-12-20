@@ -139,7 +139,10 @@ def refuse_output_overwrite(output, inputs):
         require(not same,'output must not overwrite an input or source file')
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--mode',choices=['fixture','candidate','export-source'],required=True);p.add_argument('--art',type=Path);p.add_argument('--art-receipt',type=Path);p.add_argument('--qa-receipt',type=Path);p.add_argument('--qa-source',type=Path);p.add_argument('--fix-report',type=Path);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
+    # allow_abbrev=False: --mod/--out must not be silently accepted as
+    # --mode/--output, or a truncated flag builds a package the caller
+    # never spelled.
+    p=argparse.ArgumentParser(allow_abbrev=False);p.add_argument('--mode',choices=['fixture','candidate','export-source'],required=True);p.add_argument('--art',type=Path);p.add_argument('--art-receipt',type=Path);p.add_argument('--qa-receipt',type=Path);p.add_argument('--qa-source',type=Path);p.add_argument('--fix-report',type=Path);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
     if bool(a.qa_source) != bool(a.fix_report): p.error('post-QA fixes require both --qa-source and --fix-report')
     if a.qa_source and a.mode != 'candidate': p.error('post-QA fixes require candidate mode')
     fixture_inputs=[HERE/'fixture-art.json',HERE/'fixture-art-receipt.json',HERE/'fixture-qa-receipt.json']
