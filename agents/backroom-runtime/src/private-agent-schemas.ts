@@ -32,7 +32,12 @@ const bindingSchema = v.strictObject({
   binding_hash: digest,
   conversation_id: v.string(),
   delivery_key: identifier,
-  deadline_ms: v.pipe(v.number(), v.integer(), v.minValue(1)),
+  deadline_ms: v.pipe(
+    v.number(),
+    v.integer(),
+    v.minValue(1),
+    v.maxValue(Number.MAX_SAFE_INTEGER),
+  ),
 });
 // An admission is the same receipt the native and research bridges
 // record: it must name a submission and an instance and carry a real
