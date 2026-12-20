@@ -106,7 +106,7 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
     const maxKeys = createEconomyRpcAdapter({
       getTransaction: async () => withKeys(256),
     } as unknown as Connection);
-    const maxDto = await maxKeys.getFeeTransaction('sig');
+    const maxDto = await maxKeys.getFeeTransaction('sig1');
     expect(maxDto?.balances).toHaveLength(256);
 
     const withData = (length: number) => {
@@ -123,7 +123,7 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
     const maxData = createEconomyRpcAdapter({
       getTransaction: async () => withData(1232),
     } as unknown as Connection);
-    const maxDataDto = await maxData.getFeeTransaction('sig');
+    const maxDataDto = await maxData.getFeeTransaction('sig1');
     expect(maxDataDto?.instructions[0]?.data_base64).toBe(Buffer.from(new Uint8Array(1232).fill(7)).toString('base64'));
   });
 
@@ -202,7 +202,7 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
       const adapter = createEconomyRpcAdapter({
         getTransaction: async () => baseTransaction({ fee, signatures }),
       } as unknown as Connection);
-      await expect(adapter.getFeeTransaction('sig')).resolves.toMatchObject({ network_fee_lamports: String(fee) });
+      await expect(adapter.getFeeTransaction('sig1')).resolves.toMatchObject({ network_fee_lamports: String(fee) });
     }
   });
 
@@ -229,6 +229,45 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
       },
     } as unknown as Connection);
     await expect(emptySignatures.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'INVALID_TRANSACTION_SIGNATURES' });
+  });
+
+  it('binds the returned transaction to the requested signature', async () => {
+    const adapterFor = (mutate?: (tx: ReturnType<typeof baseTransaction>) => void) =>
+      createEconomyRpcAdapter({
+        getTransaction: async () => {
+          const tx = baseTransaction();
+          mutate?.(tx);
+          return tx;
+        },
+      } as unknown as Connection);
+
+    // The fixture transaction carries first signature 'sig1': asking for
+    // it resolves, asking for anything else refuses instead of serving
+    // this transaction as another signature's observation.
+    await expect(adapterFor().getFeeTransaction('sig1')).resolves.toMatchObject({ signatures: ['sig1'] });
+    await expect(adapterFor().getFeeTransaction('sig')).rejects.toMatchObject({ code: 'INVALID_TRANSACTION_SIGNATURES' });
+    await expect(adapterFor().getFeeTransaction('SIG1')).rejects.toMatchObject({ code: 'INVALID_TRANSACTION_SIGNATURES' });
+
+    // Only the first signature is the transaction identity: a
+    // multi-signer transaction resolves under its first signature and
+    // refuses under a later one.
+    const multiSigner = (tx: ReturnType<typeof baseTransaction>) => {
+      tx.transaction.signatures = ['sig1', 'sig2'];
+    };
+    await expect(adapterFor(multiSigner).getFeeTransaction('sig1')).resolves.toMatchObject({ signatures: ['sig1', 'sig2'] });
+    await expect(adapterFor(multiSigner).getFeeTransaction('sig2')).rejects.toMatchObject({ code: 'INVALID_TRANSACTION_SIGNATURES' });
+
+    // Existing refusals keep precedence over the identity binding: an
+    // unsafe fee and incomplete balances refuse with their own codes
+    // even when the signature also mismatches.
+    const unsafeFee = (tx: ReturnType<typeof baseTransaction>) => {
+      tx.meta.fee = 1.5;
+    };
+    await expect(adapterFor(unsafeFee).getFeeTransaction('sig')).rejects.toMatchObject({ code: 'UNSAFE_RPC_LAMPORT_AMOUNT' });
+    const incomplete = createEconomyRpcAdapter({
+      getTransaction: async () => baseTransaction({ preBalances: undefined }),
+    } as unknown as Connection);
+    await expect(incomplete.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'INCOMPLETE_TRANSACTION_BALANCES' });
   });
 
   it('refuses top-level instruction and account-index counts no 1,232-byte transaction can carry', async () => {
@@ -260,6 +299,6 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
         return tx;
       },
     } as unknown as Connection);
-    await expect(atBounds.getFeeTransaction('sig')).resolves.toMatchObject({ slot: 42 });
+    await expect(atBounds.getFeeTransaction('sig1')).resolves.toMatchObject({ slot: 42 });
   });
 });

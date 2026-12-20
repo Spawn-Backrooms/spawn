@@ -153,8 +153,27 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
      });
     });
    }
-   return {slot,signatures:signatures as string[],fee_payer:account(0),meta_err:metaErr,network_fee_lamports:networkFee,instructions,inner_instructions,
-    balances:Array.from({length:keys.length},(_,index)=>({address:account(index),pre_lamports:safe(preBalances[index]!),post_lamports:safe(postBalances[index]!)}))};
+   const feePayer=account(0);
+   const balances=Array.from({length:keys.length},(_,index)=>({address:account(index),pre_lamports:safe(preBalances[index]!),post_lamports:safe(postBalances[index]!)}));
+   // The signatures above are checked to be non-empty strings, never
+   // bound to the signature that was asked for. A transaction's
+   // identity is its first signature (the fee payer's), and
+   // getTransaction returns the transaction carrying that identity,
+   // so a response whose first signature differs from the requested
+   // one is a different transaction being served as this one's
+   // observation: its fee payer, balances, and instructions would be
+   // read as evidence about the requested signature. web3.js does
+   // not compare them (Connection.getTransaction only shape-checks
+   // the RPC result and converts the message), and the read-only
+   // /economy/transaction route serves this DTO directly, so the
+   // binding belongs here. Only the first signature binds: a
+   // finalized multi-signer transaction legitimately carries more,
+   // and the receipt verifier separately requires exactly one for
+   // the planned distributions it credits. Checked after every
+   // existing refusal above, in the return statement's original
+   // evaluation order, so error precedence is unchanged.
+   requireCondition(signatures[0]===signature,'INVALID_TRANSACTION_SIGNATURES');
+   return {slot,signatures:signatures as string[],fee_payer:feePayer,meta_err:metaErr,network_fee_lamports:networkFee,instructions,inner_instructions,balances};
   }
  };
 }
