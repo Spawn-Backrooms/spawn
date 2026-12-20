@@ -62,6 +62,15 @@ test('workbench check CLI refuses a truncated upstream pin inventory', () => {
     assert.throws(() => run({ files: {}, fullFiles: {} }, ['--all', '--verify-upstream']), incomplete);
     const seven = Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['pinned-' + i + '.mjs', '0'.repeat(40)]));
     assert.throws(() => run({ files: seven }, ['--all', '--verify-upstream']), incomplete);
+    // A fullFiles list that repeats a direct pin and adds a thirteenth
+    // entry merges back up to 19 keys, but it is not the documented
+    // 7 + 12 profile: one full-profile blob is missing and the repeated
+    // pin shadows the direct hash.
+    const overlapping = {
+      'pinned-0.mjs': '1'.repeat(40),
+      ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['full-' + i + '.mjs', '0'.repeat(40)])),
+    };
+    assert.throws(() => run({ files: seven, fullFiles: overlapping }, ['--all', '--verify-upstream']), incomplete);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

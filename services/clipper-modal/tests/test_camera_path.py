@@ -20,6 +20,29 @@ class CameraPathTest(unittest.TestCase):
             out=smooth_scene_camera([0]*40,[face]*40,30,320,1280)
             self.assertTrue(all(0<=x<=960 for x in out))
 
+    def test_integer_crop_stays_inside_fractional_face_bounds(self):
+        # Composition pad is 35 for a 100px face in a 320 crop, so the
+        # feasible interval for fx=500.9 is [315.9, 465.9]: rounding the
+        # clamped 465.9 up to 466 would clip the padded face edge.
+        out = smooth_scene_camera([960]*40, [(500.9,0,100,100)]*40, 30, 320, 1280)
+        self.assertTrue(all(316 <= x <= 465 for x in out), out)
+        # The mirror bound: fx=500.1 gives [315.1, 465.1], and rounding
+        # the clamped 315.1 down to 315 would clip the other edge.
+        out = smooth_scene_camera([0]*40, [(500.1,0,100,100)]*40, 30, 320, 1280)
+        self.assertTrue(all(316 <= x <= 465 for x in out), out)
+
+    def test_low_frame_rate_does_not_blend_seconds_apart(self):
+        # The smoothing window is 400 ms wide. At 1-2 fps the nearest
+        # neighbouring frame is already outside it, so each accepted
+        # position stands on its own instead of being pulled halfway
+        # toward positions a second or more away.
+        xs = [0, 100, 0]
+        self.assertEqual(smooth_scene_camera(xs, [None] * 3, 1, 320, 1280), xs)
+        self.assertEqual(smooth_scene_camera(xs, [None] * 3, 2, 320, 1280), xs)
+        # At 5 fps the neighbours sit exactly on the window edge and
+        # smoothing still applies.
+        self.assertNotEqual(smooth_scene_camera(xs, [None] * 3, 5, 320, 1280), xs)
+
     def test_missing_data_and_invalid_input(self):
         self.assertEqual(_interpolate_boxes([None,(1,2,3,4),None,(100,2,3,4)]),[None,(1,2,3,4),None,(100,2,3,4)])
         self.assertEqual(smooth_scene_camera([1,2],[],30,320,1280),[1,2])

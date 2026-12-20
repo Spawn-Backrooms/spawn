@@ -260,9 +260,33 @@ export function hashResearchAssignmentManifest(record: Pick<ResearchExperimentRe
       );
       attempts.push({ attempt_id, assignment_id, task_id });
     }
+    // Order independence must cover the whole entry, not only its id:
+    // sorting by id alone leaves entries that share an id in caller
+    // order (Array.prototype.sort is stable), so the same manifest
+    // permuted hashed differently and a frozen manifest could read as
+    // changed. Break id ties on the remaining fields.
+    const compareAttemptIds = (a: string[], b: string[]): number => {
+      for (let i = 0; i < Math.min(a.length, b.length); i++) {
+        const order = compareIds(a[i], b[i]);
+        if (order) return order;
+      }
+      return a.length - b.length;
+    };
     return hash({
-      assignments: assignments.sort((a, b) => compareIds(a.assignment_id, b.assignment_id)),
-      attempts: attempts.sort((a, b) => compareIds(a.attempt_id, b.attempt_id)),
+      assignments: assignments.sort(
+        (a, b) =>
+          compareIds(a.assignment_id, b.assignment_id) ||
+          compareIds(a.unit_id, b.unit_id) ||
+          compareIds(a.lineage_id, b.lineage_id) ||
+          compareIds(a.condition_id, b.condition_id) ||
+          compareAttemptIds(a.attempt_ids, b.attempt_ids),
+      ),
+      attempts: attempts.sort(
+        (a, b) =>
+          compareIds(a.attempt_id, b.attempt_id) ||
+          compareIds(a.assignment_id, b.assignment_id) ||
+          compareIds(a.task_id, b.task_id),
+      ),
     });
   } catch {
     throw new DomainError("RESEARCH_RECORD_INVALID", 422);
@@ -343,12 +367,16 @@ export function validateResearchExperimentRecord(
       RESEARCH_ATTEMPT_OUTSIDE_REGISTRATION: [3, 9],
       RESEARCH_ATTEMPT_TIME_ORDER: [3, 10],
       RESEARCH_RESOURCE_ATTEMPT: [4, 0],
-      RESEARCH_INHERITED_COST_BINDING: [4, 1],
-      RESEARCH_TRANSFER_DUPLICATES_USAGE: [4, 2],
-      RESEARCH_HUMAN_EFFORT_MISSING: [4, 3],
+      RESEARCH_UNSTARTED_RESOURCE_USAGE: [4, 1],
+      RESEARCH_INHERITED_COST_BINDING: [4, 2],
+      RESEARCH_TRANSFER_DUPLICATES_USAGE: [4, 3],
+      RESEARCH_HUMAN_EFFORT_MISSING: [4, 4],
+      RESEARCH_HUMAN_EFFORT_MISFILED: [4, 4],
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
+      RESEARCH_RECORDED_RESOURCE_ZERO: [5, 2],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
+      RESEARCH_SERVING_COST_UNACCOUNTED: [6, 1],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
       RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
       RESEARCH_ANALYSIS_DROPPED_ATTEMPT: [8, 1],
@@ -358,6 +386,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_CONFIRMATORY_HOLDOUT_INVALID: [8, 5],
       RESEARCH_COMPARISON_INCOMPLETE: [8, 6],
       RESEARCH_CONFIRMATORY_SAMPLE_INCOMPLETE: [8, 7],
+      RESEARCH_DECISIVE_FINDING_CONTRADICTED: [8, 8],
     };
     const tagged = parsed.error.issues.map((issue) => {
       const params = (
@@ -406,6 +435,45 @@ export function validateResearchExperimentRecord(
   unique(expectedAttempts, "RESEARCH_ATTEMPT_ASSIGNED_TWICE");
   const attempts = new Map(record.attempts.map((item) => [item.attempt_id, item]));
   assert(sameMembers([...attempts.keys()], expectedAttempts), "RESEARCH_ATTEMPT_LEDGER_INCOMPLETE", 422);
+  // One execution listed twice under two attempt ids is still one
+  // execution: the ledger must contain exactly the manifest attempts,
+  // each recording its own run, so a second listing of the same task,
+  // status, evidence and measurements under a fresh attempt id must
+  // not stand as another independent unit -- or as the other side of
+  // the comparison -- in an analysis. Execution identity is
+  // everything the attempt records about its run -- task, status,
+  // holdout exposure, evidence classes, evidence digests, native
+  // references and measurements -- with artifact identity by content
+  // digest, so an alias reference or version label over the same
+  // evidence does not split one execution into two. The attempt and
+  // assignment ids are the minted identities and do not separate the
+  // entries; the status reason is a label for the recorded outcome.
+  // Timestamps describe the run rather than evidence it, so they do
+  // not separate the entries either. An attempt that has not started
+  // records no execution yet, so planned repeats of one task stay
+  // accepted, as does a genuine rerun carrying its own evidence.
+  // Placed after the ledger completeness assert so a repeated
+  // attempt id and an incomplete ledger keep their refusals.
+  const executions = new Set<string>();
+  for (const attempt of record.attempts) {
+    const carriesExecution = attempt.started_at !== null &&
+      (attempt.evidence.length > 0 ||
+        attempt.measurements.some((item) => item.observation.status === "observed"));
+    if (!carriesExecution) continue;
+    const execution = JSON.stringify([
+      attempt.task_id, attempt.status, attempt.holdout_exposure,
+      [...attempt.evidence_classes].sort(),
+      attempt.evidence.map((item) => item.sha256).sort(),
+      attempt.native_references.map((item) => [item.kind, item.artifact.sha256])
+        .sort((a, b) => compareIds(a[0], b[0]) || compareIds(a[1], b[1])),
+      attempt.measurements.map((item) => item.observation.status === "observed"
+        ? [item.endpoint_id, "observed", item.observation.value, item.observation.evidence.sha256]
+        : [item.endpoint_id, "missing", item.observation.reason.trim()])
+        .sort((a, b) => compareIds(String(a[0]), String(b[0]))),
+    ]);
+    assert(!executions.has(execution), "RESEARCH_DUPLICATE_ATTEMPT", 422);
+    executions.add(execution);
+  }
   const assignments = new Map(record.assignments.map((item) => [item.assignment_id, item]));
   const conditions = new Set(plan.conditions.map((item) => item.condition_id));
   const tasks = new Map(plan.tasks.map((item) => [item.task_id, item]));
@@ -419,6 +487,11 @@ export function validateResearchExperimentRecord(
     assert(sameMembers(attempt.measurements.map((item) => item.endpoint_id), [...endpoints.keys()]),
       "RESEARCH_MEASUREMENT_COVERAGE", 422);
     unique(attempt.evidence_classes, "RESEARCH_DUPLICATE_EVIDENCE_CLASS");
+    unique(attempt.evidence.map((item) => JSON.stringify([item.ref, item.sha256, item.version])),
+      "RESEARCH_DUPLICATE_EVIDENCE");
+    unique(attempt.native_references.map((item) => JSON.stringify(
+      [item.kind, item.artifact.ref, item.artifact.sha256, item.artifact.version])),
+      "RESEARCH_DUPLICATE_NATIVE_REFERENCE");
     assert(record.evidence_mode === "synthetic"
       ? attempt.evidence_classes.every((item) => item === "synthetic")
       : !attempt.evidence_classes.includes("synthetic"), "RESEARCH_EVIDENCE_MODE_MISMATCH", 422);
@@ -446,8 +519,50 @@ export function validateResearchExperimentRecord(
     "RESEARCH_RESOURCE_COVERAGE", 422);
   unique(record.resources.entries.map((item) => item.entry_id), "RESEARCH_DUPLICATE_RESOURCE_ENTRY");
   unique(record.resources.entries.map((item) => item.economic_fact_id), "RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  // One economic fact listed twice under two minted identities is
+  // still one fact: a second receipt for the same cost must not mint
+  // a new identity, or the summary sums the same receipt twice into
+  // a complete actual total. Fact identity is everything the entry
+  // records -- attempt binding, category, scope, the knowledge
+  // artifact digest, the usage rows, the money (amount, basis and
+  // evidence digest, or the unresolved reason) and the source
+  // digest -- with artifact identity by content digest, so an alias
+  // reference or version label over the same receipt does not split
+  // one fact into two. A genuinely separate receipt, a different
+  // amount, or the same receipt split across two attempts stays
+  // accepted. Text is compared trimmed, mirroring the schema trim.
+  const facts = new Set<string>();
+  for (const entry of record.resources.entries) {
+    const money = entry.money;
+    const fact = JSON.stringify([
+      entry.attempt_id, entry.category, entry.scope,
+      entry.knowledge_artifact?.sha256 ?? null,
+      entry.usage.map((item) => [item.unit, item.amount])
+        .sort((a, b) => compareIds(a[0], b[0]) || compareIds(a[1], b[1])),
+      money.kind,
+      money.kind === "external_cost"
+        ? [money.micro_usd, money.basis, money.evidence.sha256]
+        : money.kind === "internal_transfer" || money.kind === "subsidy"
+          ? [money.micro_usd, money.evidence.sha256]
+          : [money.reason.trim()],
+      entry.source.sha256,
+    ]);
+    assert(!facts.has(fact), "RESEARCH_DUPLICATE_ECONOMIC_FACT", 422);
+    facts.add(fact);
+  }
   for (const entry of record.resources.entries) {
     assert(entry.attempt_id === null || attempts.has(entry.attempt_id), "RESEARCH_RESOURCE_ATTEMPT", 422);
+    // Usage is consumption by the bound attempt: an attempt that never
+    // started consumed nothing, so usage bound to it would book phantom
+    // consumption (and its observed cost) into the complete actual
+    // total. Shared or preparatory consumption belongs on a null
+    // attempt_id entry; money-only entries (for example a no-show fee)
+    // and usage on unknown attempts (dispatch may have happened) stay
+    // accepted.
+    const boundAttempt = entry.attempt_id === null ? undefined : attempts.get(entry.attempt_id);
+    assert(boundAttempt === undefined ||
+      !((boundAttempt.status === "planned" || boundAttempt.status === "not_started") && entry.usage.length > 0),
+      "RESEARCH_UNSTARTED_RESOURCE_USAGE", 422);
     assert(entry.scope !== "inherited_knowledge_production" ||
       (entry.knowledge_artifact !== null && entry.attempt_id === null), "RESEARCH_INHERITED_COST_BINDING", 422);
     unique(entry.usage.map((item) => item.unit), "RESEARCH_DUPLICATE_USAGE_UNIT");
@@ -456,6 +571,12 @@ export function validateResearchExperimentRecord(
       assert(entry.usage.length === 0, "RESEARCH_TRANSFER_DUPLICATES_USAGE", 422);
     if (entry.category === "human" && !financialAnnotation) assert(entry.usage.some((item) => item.unit === "human_ms"),
       "RESEARCH_HUMAN_EFFORT_MISSING", 422);
+    // The pairing runs both ways: actual human effort belongs in a
+    // separate human entry, so human_ms filed under another category
+    // would let human coverage declare the effort not applicable
+    // while the summary still reports the human_ms consumption.
+    assert(entry.category === "human" || !entry.usage.some((item) => item.unit === "human_ms"),
+      "RESEARCH_HUMAN_EFFORT_MISFILED", 422);
   }
   for (const coverage of record.resources.coverage) {
     const entries = record.resources.entries.filter((item) => item.category === coverage.category &&
@@ -468,6 +589,21 @@ export function validateResearchExperimentRecord(
       item.usage.length > 0 || item.money.kind === "external_cost");
     assert(coverage.status !== "recorded" || recordedEntries.length > 0, "RESEARCH_RECORDED_RESOURCE_MISSING", 422);
     assert(coverage.status !== "not_applicable" || entries.length === 0, "RESEARCH_RESOURCE_NOT_APPLICABLE", 422);
+    // Presence is not substance: usage and money amounts are canonical
+    // non-negative integer strings, so entries whose usage amounts are
+    // all zero and whose external amount (if any) is zero record no
+    // consumption and no cost. Alone they cannot back "recorded"
+    // coverage -- generation entries priced at zero with no usage
+    // would otherwise account provider, serving or native generation
+    // while the summary reports a complete actual total excluding it.
+    // Positive usage beside not_applicable money (honest zero-cost
+    // work) and a positive amount without usage rows remain recorded
+    // substance, and zero entries under unknown coverage stay
+    // accepted with no complete total.
+    assert(coverage.status !== "recorded" || entries.some((item) =>
+      item.usage.some((usage) => usage.amount !== "0") ||
+      (item.money.kind === "external_cost" && item.money.micro_usd !== "0")),
+      "RESEARCH_RECORDED_RESOURCE_ZERO", 422);
   }
   if (record.attempts.some((item) => item.evidence_classes.includes("real_provider"))) {
     // Real provider generation cannot be declared away entry by entry:
@@ -480,6 +616,24 @@ export function validateResearchExperimentRecord(
     assert(generationCoverage?.status !== "not_applicable" &&
       (generationCoverage?.status !== "recorded" || generationAccounted),
       "RESEARCH_PROVIDER_COST_UNACCOUNTED", 422);
+  }
+  if (record.attempts.some((item) => item.evidence_classes.includes("production_serving"))) {
+    // Production serving is generation performed by the serving path:
+    // declaring generation not applicable, at coverage level or entry
+    // by entry through not_applicable money beside recorded usage,
+    // would report a complete actual total excluding the serving
+    // generation the attempts' evidence claims happened. The per-entry
+    // money check is deliberately stricter than the real_provider rule
+    // above: a serving entry is the generation being served, so its own
+    // money must account it, while provider cost is accounted at
+    // coverage level against the provider bill. A self-hosted serving
+    // setup with no external spend records external_cost 0 or unknown.
+    const generationCoverage = record.resources.coverage.find((item) => item.category === "generation");
+    const generationAccounted = record.resources.entries.some((item) => item.category === "generation" &&
+      (item.money.kind === "external_cost" || item.money.kind === "unknown"));
+    assert(generationCoverage?.status !== "not_applicable" &&
+      (generationCoverage?.status !== "recorded" || generationAccounted),
+      "RESEARCH_SERVING_COST_UNACCOUNTED", 422);
   }
   unique(record.analyses.map((item) => item.endpoint_id), "RESEARCH_DUPLICATE_ANALYSIS");
   if (record.record_status === "closed")
@@ -524,6 +678,28 @@ export function validateResearchExperimentRecord(
       assert(analysis.uncertainty.lower <= analysis.uncertainty.upper && analysis.estimate !== null &&
         analysis.uncertainty.lower <= analysis.estimate && analysis.estimate <= analysis.uncertainty.upper,
       "RESEARCH_UNCERTAINTY_INTERVAL", 422);
+    if ((analysis.finding === "positive" || analysis.finding === "negative") &&
+      analysis.uncertainty.kind === "interval") {
+      // A decisive finding is a claim about which side of no effect the
+      // comparison landed on, read through the endpoint direction. When
+      // the record's own interval lies entirely on the opposite side --
+      // a positive finding whose interval never rises above zero under
+      // higher_is_better, or never falls below zero under
+      // lower_is_better, and the mirror for a negative finding -- the
+      // interval contradicts the finding on the record's own terms, and
+      // the summary would still report the decisive finding. An interval
+      // straddling zero stays accepted: whether it is decisive is the
+      // prespecified decision rule's call, and no estimate is recomputed
+      // from measurements here.
+      const reachesFavorable = endpoint.direction === "higher_is_better"
+        ? analysis.uncertainty.upper > 0
+        : analysis.uncertainty.lower < 0;
+      const reachesUnfavorable = endpoint.direction === "higher_is_better"
+        ? analysis.uncertainty.lower < 0
+        : analysis.uncertainty.upper > 0;
+      assert(analysis.finding === "positive" ? reachesFavorable : reachesUnfavorable,
+        "RESEARCH_DECISIVE_FINDING_CONTRADICTED", 422);
+    }
   }
   return record;
 }

@@ -12,6 +12,7 @@ MP4 to a SPAWN-signed upload URL. It never publishes and never uses cookies.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import hashlib
 import hmac
 import ipaddress
@@ -21,6 +22,7 @@ import os
 import re
 import unicodedata
 from pathlib import Path
+from types import MappingProxyType
 from urllib.parse import quote_from_bytes, unquote_to_bytes, urlparse
 
 import httpx
@@ -39,12 +41,17 @@ MAX_CAPTION_WORD_TEXT = 64
 MAX_CAPTION_TEXT = 240
 # Keep aligned with creatorCaptionStyle in the shared Worker/frontend schema.
 # A chosen style is a complete snapshot, never a partial patch to render defaults.
-DEFAULT_CAPTION_STYLE = {
+# The default itself is read-only: it is the shared fallback every render
+# without a chosen style reads, so one caller writing through the export
+# (or through a function default bound to it) must not rewrite the style
+# every later render in the process uses. Callers edit a copy, as the
+# tests already do with {**DEFAULT_CAPTION_STYLE, ...}.
+DEFAULT_CAPTION_STYLE = MappingProxyType({
     "enabled": True, "font": "sans", "font_size": 80,
     "text_color": "#FFFFFF", "highlight_color": "#4CFFA9", "outline_color": "#000000",
     "outline_width": 5, "shadow": 2, "x_pct": 50, "y_pct": 56.25,
     "words_per_group": 3, "uppercase": True, "animation": "pop", "animation_ms": 80,
-}
+})
 SIGNATURE_SKEW_SECONDS = 300
 SUGGESTION_VERSION = "spawn-clip-suggestion-v1"
 
@@ -331,6 +338,14 @@ def assert_public_addresses(addresses: list[str]) -> None:
                 isinstance(address, ipaddress.IPv4Address)
                 and int(address) >> 8 == 0xC05863
             )
+            # ORCHIDv2 2001:20::/28 (RFC 7343) is non-routable identifier
+            # space, yet ipaddress reports it as global and neither
+            # private nor reserved, like 3fff::/20 above; it never names
+            # a public import host.
+            or (
+                isinstance(address, ipaddress.IPv6Address)
+                and int(address) >> 100 == 0x2001002
+            )
             or address.is_private
             or address.is_unspecified
         ):
@@ -509,6 +524,8 @@ def refuse_publish_environment(env: dict[str, str] | None = None) -> None:
     billing = current.get("BILLING_ENABLED", "")
     if billing not in ("", "0", "false"):
         raise PolicyError("BILLING_DISABLED")
+    if current.get("SOCIAL_PUBLISH", "") not in ("", "0", "false"):
+        raise PolicyError("SOCIAL_PUBLISH_DISABLED")
     for name in ("UPLOAD_POST_API_KEY", "FAL_KEY", "ELEVENLABS_API_KEY"):
         if current.get(name):
             raise PolicyError("SOCIAL_PUBLISH_DISABLED")
@@ -533,17 +550,20 @@ def _split_long_segments(segments: list[dict], duration_ms: int):
         if not isinstance(segment, dict):
             yield segment
             continue
-        try:
-            seg_start = int(segment.get("start_ms"))
-            seg_end = int(segment.get("end_ms"))
-        except (TypeError, ValueError, OverflowError):
+        if (
+            type(segment.get("start_ms")) is not int
+            or type(segment.get("end_ms")) is not int
+            or not isinstance(segment.get("text"), str)
+        ):
             yield segment
             continue
+        seg_start = segment["start_ms"]
+        seg_end = segment["end_ms"]
         if (
             seg_end <= seg_start
             or seg_start < 0
             or seg_end > duration_ms
-            or not str(segment.get("text") or "").strip()
+            or not segment["text"].strip()
         ):
             continue
         if seg_end - seg_start <= MAX_CLIP_MS:
@@ -565,6 +585,11 @@ def windows_from_transcript(
 
     This is not a virality score. OpenShorts still supplies the transcript.
     """
+    if max_clips <= 0:
+        # A non-positive cap asks for no clips. Without this the final
+        # clips[:max_clips] slice turns a negative cap into "all but the
+        # last N", returning clips the caller capped away.
+        return []
     clips: list[dict] = []
     start = None
     last_end = None
@@ -576,6 +601,19 @@ def windows_from_transcript(
     # next window starts there instead of re-suggesting covered speech
     # in an overlapping clip.
     covered_until = 0
+    # Grouping below is a single chronological pass: a segment listed after
+    # a later burst would otherwise be folded into that burst's window (its
+    # text captioned over speech it does not belong to) and its own range
+    # never suggested. Sort by the same start/end the loop reads, keeping
+    # malformed entries last for the loop's existing skip rules.
+    def segment_order(segment: object) -> tuple[int, int, int]:
+        if not isinstance(segment, dict):
+            return (1, 0, 0)
+        try:
+            return (0, int(segment.get("start_ms")), int(segment.get("end_ms")))
+        except (TypeError, ValueError, OverflowError):
+            return (1, 0, 0)
+    ordered = sorted(segments, key=segment_order)
     def append_usable(window_start: int, speech_end: int) -> None:
         nonlocal covered_until
         clip = _window(window_start, speech_end, texts, duration_ms)
@@ -583,19 +621,20 @@ def windows_from_transcript(
             clips.append(clip)
             covered_until = clip["out_ms"]
 
-    for segment in _split_long_segments(segments, duration_ms):
+    for segment in _split_long_segments(ordered, duration_ms):
         # A transcript can carry a null/string entry among valid segments.
         # Skip it instead of aborting planning with AttributeError.
         if not isinstance(segment, dict):
             continue
-        try:
-            seg_start = int(segment.get("start_ms"))
-            seg_end = int(segment.get("end_ms"))
-        except (TypeError, ValueError, OverflowError):
-            # Non-finite numeric values (Infinity/NaN) raise OverflowError or
-            # ValueError here; one malformed segment must not abort planning.
+        if (
+            type(segment.get("start_ms")) is not int
+            or type(segment.get("end_ms")) is not int
+            or not isinstance(segment.get("text"), str)
+        ):
             continue
-        text = str(segment.get("text") or "").strip()
+        seg_start = segment["start_ms"]
+        seg_end = segment["end_ms"]
+        text = segment["text"].strip()
         if seg_end <= seg_start or seg_start < 0 or seg_end > duration_ms or not text:
             continue
         if seg_end <= covered_until:
@@ -639,6 +678,8 @@ def truncate_caption_text(text: str, limit: int = MAX_CAPTION_TEXT) -> str:
     the character that would cross the limit, so a surrogate pair is
     never split.
     """
+    while text and not has_visible_text(text[0]):
+        text = text[1:]
     units = 0
     for index, char in enumerate(text):
         units += 2 if ord(char) > 0xFFFF else 1
@@ -665,6 +706,18 @@ def _is_local_host(host: str) -> bool:
     (127.1, 0x7f000001, a bare integer) that getaddrinfo still resolves to
     loopback, so those are parsed by hand below.
     """
+    if not host.isascii():
+        # The HTTP client IDNA-encodes a non-ASCII host before connecting,
+        # and nameprep folds fullwidth letters/digits and the ideographic
+        # full stop onto ASCII: a fullwidth "localhost", "127。0。0。1"
+        # and "sub。localhost" all reach this machine, so judging the
+        # raw spelling recorded audio as leaving the infra for a picker
+        # that never left it. Judge the encoded form the client dials;
+        # a host IDNA cannot encode keeps its raw spelling.
+        try:
+            host = host.encode("idna").decode("ascii")
+        except UnicodeError:
+            pass
     host = host.removesuffix(".")
     # RFC 6761: *.localhost names resolve to loopback.
     if host == "localhost" or host.endswith(".localhost"):
@@ -677,7 +730,7 @@ def _is_local_host(host: str) -> bool:
         mapped = getattr(address, "ipv4_mapped", None)
         if mapped is not None:
             address = mapped
-        return address.is_loopback or address.is_unspecified
+        return address.is_loopback or address.is_unspecified or (address.version == 4 and address.packed[0] == 0)
     parts = host.split(".")
     if len(parts) > 4:
         return False
@@ -698,12 +751,12 @@ def _is_local_host(host: str) -> bool:
     if values[-1] >= 256 ** (5 - len(values)):
         return False
     first_octet = values[0] if len(values) > 1 else values[0] >> 24
-    return first_octet == 127 or all(value == 0 for value in values)
+    return first_octet in (0, 127)
 
 
 def moment_picker(env: dict[str, str] | None = None) -> tuple[str, bool]:
     current = env if env is not None else dict(os.environ)
-    if current.get("GEMINI_API_KEY"):
+    if current.get("GEMINI_API_KEY", "").strip():
         return "gemini", True
     base = current.get("LLM_BASE_URL", "")
     if base:
@@ -726,7 +779,9 @@ def moment_picker(env: dict[str, str] | None = None) -> tuple[str, bool]:
         # or host-less value cannot be that picker, so fall back like an
         # unparseable base instead of recording local_llm (and an
         # audio_left_infra verdict) for it.
-        if parsed.scheme not in ("http", "https") or not host:
+        if parsed.scheme not in ("http", "https") or not host or any(
+            not label for label in host.removesuffix(".").split(".")
+        ):
             return "transcript_windows_no_llm", False
         # Loopback has more spellings than 127.0.0.1 and ::1: the whole
         # 127.0.0.0/8 range, IPv4-mapped IPv6, unspecified addresses,
@@ -880,11 +935,17 @@ def has_visible_text(text: str) -> bool:
 def _caption_text_invalid(text: str) -> bool:
     # Caption text is burned into the render; a bidi override can make the
     # displayed caption read differently from the reviewed request. The ASS
-    # literal collapses tab/newline/CR, so those stay allowed.
+    # literal collapses tab/newline/CR, so those stay allowed. TAG
+    # characters (U+E0000-U+E007F) render as nothing at all, so a caption
+    # carrying them displays differently from the reviewed bytes and two
+    # visually identical captions can carry different invisible payloads;
+    # they have no caption use, unlike the ZWNJ/ZWJ/ZWSP word-break hints
+    # has_visible_text deliberately allows inside visible text.
     return any((ord(char) < 0x20 and char not in "\t\n\r")
                or 0x7F <= ord(char) <= 0x9F
                or 0x202A <= ord(char) <= 0x202E
-               or 0x2066 <= ord(char) <= 0x2069 for char in text)
+               or 0x2066 <= ord(char) <= 0x2069
+               or 0xE0000 <= ord(char) <= 0xE007F for char in text)
 
 
 def validate_captions(captions: object, duration_ms: int) -> None:
@@ -920,7 +981,7 @@ def validate_captions(captions: object, duration_ms: int) -> None:
 
 def validate_caption_style(style: object) -> dict:
     """No arbitrary font paths, ASS fragments, CSS, or unbounded layout values."""
-    if not isinstance(style, dict) or set(style) != set(DEFAULT_CAPTION_STYLE):
+    if not isinstance(style, Mapping) or set(style) != set(DEFAULT_CAPTION_STYLE):
         raise PolicyError("REQUEST_INVALID")
     for key in ("enabled", "uppercase"):
         if type(style[key]) is not bool:

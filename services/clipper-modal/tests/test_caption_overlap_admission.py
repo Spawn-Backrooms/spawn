@@ -91,6 +91,25 @@ class CaptionOverlapAdmissionTest(unittest.TestCase):
             {"from_ms": 1500, "to_ms": 3000, "text": "b" * 200},
         ])
 
+    def test_partitioned_voices_keep_a_share_proportional_to_speaking_time(self):
+        # A long voice spanning the whole clip and a short voice that
+        # only speaks in the last second: equal slices would show the
+        # short voice from 5000 ms, four seconds before it speaks, and
+        # cut the long voice off halfway. The partition must follow
+        # speaking time instead (10000 ms vs 1000 ms of the union).
+        transcript = {"segments": [
+            {"start_ms": 0, "end_ms": 10000, "text": "a" * 200},
+            {"start_ms": 9000, "end_ms": 10000, "text": "b" * 200},
+        ]}
+        captions = _captions_between(transcript, 0, 10000)
+        rows = [{"from_ms": caption["start_ms"], "to_ms": caption["end_ms"],
+                 "text": caption["text"]} for caption in captions]
+        validate_captions(rows, 10000)
+        self.assertEqual(rows, [
+            {"from_ms": 0, "to_ms": 9090, "text": "a" * 200},
+            {"from_ms": 9090, "to_ms": 10000, "text": "b" * 200},
+        ])
+
     def test_caption_cap_counts_rows_after_overlap_merge(self):
         # The 32-row admission cap applies to the serialized track, so
         # two overlapping voices that merge into one row must not spend

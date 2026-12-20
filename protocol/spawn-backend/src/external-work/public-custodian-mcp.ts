@@ -3,6 +3,7 @@ import { z } from "zod";
 import { assert, hash } from "../common";
 import { capabilityQuerySchema } from "../core/capability-directory";
 import { backroomManifestSchema } from "../core/platform-room-seed-manifest";
+import { portfolioLimit } from "../core/portfolio-ledger";
 import { custodianQuestionSchema, custodianRoomId, custodianView } from "../core/room-custodian";
 import { publicBackroomRpc } from "../public-backroom-reader";
 import type { ExternalPrincipal } from "./contracts";
@@ -21,7 +22,9 @@ const publicCapabilityPage = z.strictObject({
   schema_version: z.literal("spawn.public-capabilities.v1"),
   items: z.array(z.strictObject({
     room_id: custodianRoomId,
-    name: z.string().min(1).max(200),
+    // capabilityItem publishes a name of at most 100 characters; 200
+    // UTF-16 units is that cap only when every character is astral.
+    name: z.string().min(1).max(200).refine((name) => Array.from(name).length <= 100),
     manifest_sha256: manifest.manifest_sha256.nullable(),
     campus_id: manifest.campus_id.nullable(),
     archetype: manifest.archetype.nullable(),
@@ -30,11 +33,48 @@ const publicCapabilityPage = z.strictObject({
     services: z.array(manifest.services.element.pick({
       service_id: true, title: true, base_price_micro_usd: true, currency: true,
     }).extend({ terms: z.literal("planning_defaults") })),
-    verified_portfolio_count: z.int().nonnegative(),
+    // capabilityItem counts entries of a Custodian snapshot, which holds at
+    // most portfolioLimit entries (room-custodian snapshotSchema).
+    verified_portfolio_count: z.int().nonnegative().max(portfolioLimit),
     availability: z.enum(["available", "unavailable"]),
     admission_revision: z.int().positive().nullable(),
     commission: z.enum(["quote_required", "unavailable"]),
     authorizes_charge: z.literal(false),
+  }).superRefine((item, context) => {
+    if ((item.availability === "available") !== (item.admission_revision !== null))
+      context.addIssue({
+        code: "custom",
+        path: ["admission_revision"],
+        message: "Available rooms name an admission revision; unavailable rooms name none",
+      });
+    if (
+      item.commission === "quote_required" &&
+      (item.manifest_sha256 === null ||
+        item.campus_id === null ||
+        item.archetype === null ||
+        item.declared_capabilities.length === 0 ||
+        item.skills.length === 0 ||
+        item.services.length === 0)
+    )
+      context.addIssue({
+        code: "custom",
+        path: ["commission"],
+        message: "A quote-required room names the manifest, capabilities, skills and services behind the quote",
+      });
+  }).superRefine((item, context) => {
+    // One room listing the same capability, skill or service twice is one
+    // entry repeated, not two: the manifest schema already refuses duplicate
+    // declared capabilities, skill ids and service ids, so a directory page
+    // carrying them is not a projection of any valid manifest.
+    if (
+      new Set(item.declared_capabilities).size !== item.declared_capabilities.length ||
+      new Set(item.skills.map((skill) => skill.skill_id)).size !== item.skills.length ||
+      new Set(item.services.map((service) => service.service_id)).size !== item.services.length
+    )
+      context.addIssue({
+        code: "custom",
+        message: "Duplicate capability, skill or service in public capability item",
+      });
   })).max(20),
   next_cursor: z.string().nullable(),
 });

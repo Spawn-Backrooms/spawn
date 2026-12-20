@@ -89,7 +89,9 @@ export const researchReplySchema = v.pipe(
   v.strictObject({
     version: v.literal('spawn.native-research-model-result.v2'), binding_hash: digest,
     wire_sha256: digest, operation_id: identifier, provenance: v.literal('synthetic_native'),
-    output: v.pipe(v.string(), v.minLength(1), v.maxLength(65536)), output_hash: digest, capture_hash: digest,
+    output: v.pipe(v.string(), v.minLength(1), v.maxLength(65536),
+      v.check(value => value.isWellFormed() &&
+        value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, '').length > 0)), output_hash: digest, capture_hash: digest,
     input_tokens: nonNegativeSafeInteger,
     output_tokens: nonNegativeSafeInteger,
     accounting: v.picklist(['settled', 'held']),
@@ -154,7 +156,11 @@ export async function parseResearchBinding(
   requireCondition(Object.prototype.hasOwnProperty.call(ownBinding, 'selector'), 'NATIVE_RESEARCH_BINDING_CHANGED');
   ownBinding.selector = snapshotOwnDataObject(ownBinding.selector);
   const schema = allowLegacyDateLabel ? retainedResearchBindingSchema : researchBindingSchema;
-  const binding = v.parse(schema, ownBinding);
+  // A schema-invalid binding is a binding-changed condition like every
+  // other failure here; do not leak the raw ValibotError to callers.
+  const parsed = v.safeParse(schema, ownBinding);
+  requireCondition(parsed.success, 'NATIVE_RESEARCH_BINDING_CHANGED');
+  const binding = parsed.output;
   const { binding_hash, wire_sha256: _wire, ...basis } = binding;
   requireCondition(binding_hash === await sha256(canonicalJson(basis)) &&
     binding.conversation_id === nativeResearchConversation(binding.selector), 'NATIVE_RESEARCH_BINDING_CHANGED');

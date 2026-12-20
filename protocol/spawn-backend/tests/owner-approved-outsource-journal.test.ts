@@ -7,6 +7,7 @@ import {
   type OutsourceActor,
   type OutsourceJournalHost,
 } from "../src/core/owner-approved-outsource-journal";
+import { outsourceStatus } from "../src/core/owner-approved-outsource-contracts";
 import { current, request } from "./owner-approved-outsource-fixture";
 
 const stores: TestSql[] = [];
@@ -276,4 +277,109 @@ it("confirms the exact persisted decision instead of relying on a connection's p
         s.startsWith("SELECT") && s.includes("decision_key=? AND body_hash=?"),
     ),
   ).toBe(true);
+});
+
+it("scopes a decision key to its proposal, so one key can decide two proposals", async () => {
+  const f = setup();
+  const first = await f.open().run(propose);
+  // A second, unrelated proposal for a different quote in the same room.
+  f.authority.quote.commission_id = "quote_b";
+  const second = await f.open().run({
+    ...propose,
+    request: {
+      ...request,
+      commission_id: "quote_b",
+      idempotency_key: "request-two",
+    },
+  });
+  expect(second.proposal_id).not.toBe(first.proposal_id);
+  const cancel = (receipt: typeof first) => ({
+    action: "cancel",
+    room_id,
+    proposal_id: receipt.proposal_id,
+    request_hash: receipt.request_hash,
+    expected_revision: receipt.revision,
+    idempotency_key: "decide_1",
+  });
+  expect(await f.open().run(cancel(first))).toMatchObject({
+    status: "cancelled",
+    revision: 2,
+  });
+  // Reusing the same decision key on the second proposal is a new
+  // decision, not a replay or a conflict with the first one.
+  expect(await f.open().run(cancel(second))).toMatchObject({
+    status: "cancelled",
+    revision: 2,
+  });
+  // Exact replays of each decision still return their own receipt.
+  expect(await f.open().run(cancel(first))).toMatchObject({
+    proposal_id: first.proposal_id,
+    status: "cancelled",
+  });
+  expect(await f.open().run(cancel(second))).toMatchObject({
+    proposal_id: second.proposal_id,
+    status: "cancelled",
+  });
+});
+
+it("refuses a corrupt or twice-spelled retained journal body as a typed mismatch", async () => {
+  const malformed = await queued();
+  malformed.sql.exec(
+    "UPDATE owner_outsource_v1 SET body=? WHERE id=?",
+    "{not json",
+    malformed.receipt.proposal_id,
+  );
+  await expect(malformed.open().run(malformed.status)).rejects.toThrow(
+    "OUTSOURCE_JOURNAL_MISMATCH",
+  );
+
+  const duplicated = await queued();
+  const [stored] = rows<{ body: string }>(
+    duplicated.sql,
+    "SELECT body FROM owner_outsource_v1 WHERE id=?",
+    duplicated.receipt.proposal_id,
+  );
+  // The last-wins reading is the original approval_required record, so its
+  // hash still matches body_hash; only the duplicate member is corrupt.
+  duplicated.sql.exec(
+    "UPDATE owner_outsource_v1 SET body=? WHERE id=?",
+    '{"status":"cancelled",' + stored.body.slice(1),
+    duplicated.receipt.proposal_id,
+  );
+  await expect(duplicated.open().run(duplicated.status)).rejects.toThrow(
+    "OUTSOURCE_JOURNAL_MISMATCH",
+  );
+
+  const shapeless = await queued();
+  shapeless.sql.exec(
+    "UPDATE owner_outsource_v1 SET body=?,body_hash=? WHERE id=?",
+    "null",
+    hash(null),
+    shapeless.receipt.proposal_id,
+  );
+  await expect(shapeless.open().run(shapeless.status)).rejects.toThrow(
+    "OUTSOURCE_JOURNAL_MISMATCH",
+  );
+});
+
+it("reports revision 1 only before the owner decides, and revision 2 after", async () => {
+  const pending = await queued();
+  const seen = [pending.receipt];
+  pending.tick(4000);
+  seen.push(await pending.open().run(pending.status));
+  const cancelled = await queued();
+  seen.push(await cancelled.open().run(cancelled.cancel));
+  const approved = await queued();
+  approved.who(owner);
+  seen.push(await approved.open().run(approved.approve));
+  expect(seen.map((s) => [s.revision, s.status])).toEqual([
+    [1, "approval_required"], [1, "expired"], [2, "cancelled"], [2, "accepted"],
+  ]);
+  for (const status of seen) expect(outsourceStatus.safeParse(status).success).toBe(true);
+  const [receipt] = seen;
+  for (const [revision, status] of [
+    [2, "approval_required"], [1, "cancelled"], [1, "issued"], [1, "accepted"],
+    [1, "delivered"], [1, "failed"], [3, "accepted"],
+  ] as const)
+    expect(outsourceStatus.safeParse({ ...receipt, revision, status }).success).toBe(false);
 });

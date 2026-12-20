@@ -7,28 +7,28 @@ import {
 } from "./trusted-research-contracts";
 
 export const HISTORICAL_IMPLEMENTATION = "historical-evaluation-kernel.v4";
-export const HISTORICAL_ARMS = ["sentiment-flow", "price-flow-only", "quote-residual",
-  "delayed-residual", "earlier-semantic-donor", "training-average-exposure"] as const;
+export const HISTORICAL_ARMS = Object.freeze(["sentiment-flow", "price-flow-only", "quote-residual",
+  "delayed-residual", "earlier-semantic-donor", "training-average-exposure"] as const);
 export type HistoricalArm = typeof HISTORICAL_ARMS[number];
-export const HISTORICAL_STRESSES = [
-  { id: "fee1-min-delay500", fee_multiplier: 1, minimum_delay_ms: 500 },
-  { id: "fee2-min-delay2000", fee_multiplier: 2, minimum_delay_ms: 2000 },
-] as const;
+export const HISTORICAL_STRESSES = Object.freeze([
+  Object.freeze({ id: "fee1-min-delay500", fee_multiplier: 1, minimum_delay_ms: 500 } as const),
+  Object.freeze({ id: "fee2-min-delay2000", fee_multiplier: 2, minimum_delay_ms: 2000 } as const),
+] as const);
 export const HISTORICAL_LIMITS = Object.freeze({
   cells: 48, decisions: 64, samples: 32, assets: 8, record_bytes: 8192,
   attempt_bytes: 3072, inference_bytes: 384 * 1024, refusal_bytes: 16 * 1024,
   slot_bytes: 2 * 1024 * 1024, total_work: 20_000_000, chunk_work: 4096,
   replicates: 1999, tail_size: 52, minimum_units: 20,
 });
-export const HISTORICAL_FIXED_RISK = {
+export const HISTORICAL_FIXED_RISK = Object.freeze({
   target_weight_bps: 5000, max_position_bps: 6000, max_order_bps: 2500,
-  daily_turnover_bps: 10000, daily_loss_bps: 500, minimum_order_value: { numerator: "25", denominator: "1" },
+  daily_turnover_bps: 10000, daily_loss_bps: 500, minimum_order_value: Object.freeze({ numerator: "25", denominator: "1" } as const),
   max_spread_bps: 100, max_impact_bps: 100, max_slippage_bps: 50, max_all_in_cost_bps: 100,
-} as const;
-export const HISTORICAL_FIXED_SUCCESS = {
-  minimum_coverage_bps: 10000, minimum_mean_effect: { numerator: "1", denominator: "10000" },
+} as const);
+export const HISTORICAL_FIXED_SUCCESS = Object.freeze({
+  minimum_coverage_bps: 10000, minimum_mean_effect: Object.freeze({ numerator: "1", denominator: "10000" } as const),
   drawdown_rule: "sentiment-not-worse-than-every-control", family_rule: "all-ten-final-contrasts",
-} as const;
+} as const);
 export const HISTORICAL_FAMILY = HISTORICAL_STRESSES.flatMap(stress =>
   HISTORICAL_ARMS.slice(1).map(control => `${stress.id}:sentiment-flow-minus-${control}`));
 
@@ -295,10 +295,267 @@ export const historicalAttemptSchema = z.object({
     return false;
   if (attempt.outcome === "held" &&
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
+  // A rational-limit refusal beside completed valuation
+  // survives only when costing completed, which
+  // needs an accepted execution record and delay.
+  if (["HISTORICAL_RATIONAL_LIMIT"].includes(attempt.reason) &&
+    attempt.valuation_complete &&
+    attempt.actual_delay_ms === null) return false;
+  // A research-refusal refusal beside completed valuation
+  // survives only when costing completed, which
+  // needs an accepted execution record and delay.
+  if (["RESEARCH_FIRST_AVAILABILITY_UNKNOWN", "RESEARCH_EVIDENCE_EXPIRED",
+     "RESEARCH_REQUIRED_GAP", "RESEARCH_ASSET_EVIDENCE_UNAVAILABLE",
+     "RESEARCH_ASSET_SESSION_UNAVAILABLE", "RESEARCH_ASSET_IDENTITY_MISMATCH",
+     "RESEARCH_ASSET_CONTROLS_UNAVAILABLE", "RESEARCH_ASSET_INELIGIBLE",
+     "RESEARCH_MULTIPLIER_UNAVAILABLE", "RESEARCH_ISSUER_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.valuation_complete &&
+    attempt.actual_delay_ms === null) return false;
+  // A valuation-refusal refusal beside completed valuation
+  // survives only when costing completed, which
+  // needs an accepted execution record and delay.
+  if (["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
+     "HISTORICAL_MARK_STALE_OR_SKEWED",
+     "HISTORICAL_MARK_CURRENCY_UNAVAILABLE",
+     "HISTORICAL_MULTIPLIER_UNAVAILABLE",
+     "HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+     "HISTORICAL_LIABILITY_MARK_AMBIGUOUS", "HISTORICAL_NONPOSITIVE_EQUITY"].includes(attempt.reason) &&
+    attempt.valuation_complete &&
+    attempt.actual_delay_ms === null) return false;
+  // A feature refusal survives only when costing
+  // completed, which needs an accepted execution
+  // record and its delay.
+  if (["HISTORICAL_FEATURE_OUTSIDE_PARTITION",
+     "HISTORICAL_SEMANTIC_CLUSTER_LIMIT", "HISTORICAL_FLOW_UNAVAILABLE",
+     "HISTORICAL_SEMANTIC_UNAVAILABLE", "HISTORICAL_CONTRADICTORY_SEMANTIC",
+     "HISTORICAL_RESIDUAL_UNAVAILABLE", "HISTORICAL_DONOR_UNAVAILABLE",
+     "HISTORICAL_TRAINING_FIT_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.actual_delay_ms === null) return false;
+  // A nonpositive-equity refusal beside incomplete
+  // valuation landed in scoring equity, after
+  // the scoring pair stamped its input hash.
+  if (["HISTORICAL_NONPOSITIVE_EQUITY"].includes(attempt.reason) &&
+    !attempt.valuation_complete &&
+    attempt.score_input_hash === null) return false;
+  // A liability refusal beside incomplete
+  // valuation landed in scoring equity, after
+  // the scoring pair stamped its input hash.
+  if (["HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+     "HISTORICAL_LIABILITY_MARK_AMBIGUOUS"].includes(attempt.reason) &&
+    !attempt.valuation_complete &&
+    attempt.score_input_hash === null) return false;
+  // A research-refusal refusal beside incomplete
+  // valuation is the scoring pair refusing,
+  // before its input hash is stamped.
+  if (["RESEARCH_FIRST_AVAILABILITY_UNKNOWN", "RESEARCH_EVIDENCE_EXPIRED",
+     "RESEARCH_REQUIRED_GAP", "RESEARCH_ASSET_EVIDENCE_UNAVAILABLE",
+     "RESEARCH_ASSET_SESSION_UNAVAILABLE", "RESEARCH_ASSET_IDENTITY_MISMATCH",
+     "RESEARCH_ASSET_CONTROLS_UNAVAILABLE", "RESEARCH_ASSET_INELIGIBLE",
+     "RESEARCH_MULTIPLIER_UNAVAILABLE", "RESEARCH_ISSUER_UNAVAILABLE"].includes(attempt.reason) &&
+    !attempt.valuation_complete &&
+    attempt.score_input_hash !== null) return false;
+  // A valuation-pair refusal beside incomplete
+  // valuation is the scoring pair refusing,
+  // before its input hash is stamped.
+  if (["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
+     "HISTORICAL_MARK_STALE_OR_SKEWED",
+     "HISTORICAL_MARK_CURRENCY_UNAVAILABLE",
+     "HISTORICAL_MULTIPLIER_UNAVAILABLE"].includes(attempt.reason) &&
+    !attempt.valuation_complete &&
+    attempt.score_input_hash !== null) return false;
+  // Achieved weight is read only after scoring
+  // valuation completes; a rational refusal beside
+  // incomplete valuation landed in scoring first.
+  if (attempt.reason === "HISTORICAL_RATIONAL_LIMIT" &&
+    !attempt.valuation_complete &&
+    attempt.achieved_base_weight_bps !== null) return false;
+  // A rational-limit refusal beside completed valuation
+  // survived costing too; a costing refusal overwrites it.
+  if (attempt.reason === "HISTORICAL_RATIONAL_LIMIT" &&
+    attempt.valuation_complete && !attempt.costs_complete)
+    return false;
+  // A valuation/research refusal with incomplete
+  // valuation landed in scoring, before achieved weight
+  // is read.
+  if ((["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
+    "HISTORICAL_MARK_STALE_OR_SKEWED",
+    "HISTORICAL_MARK_CURRENCY_UNAVAILABLE",
+    "HISTORICAL_MULTIPLIER_UNAVAILABLE",
+    "HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+    "HISTORICAL_LIABILITY_MARK_AMBIGUOUS",
+    "HISTORICAL_NONPOSITIVE_EQUITY"].includes(attempt.reason) ||
+      ["RESEARCH_FIRST_AVAILABILITY_UNKNOWN", "RESEARCH_EVIDENCE_EXPIRED",
+    "RESEARCH_REQUIRED_GAP", "RESEARCH_ASSET_EVIDENCE_UNAVAILABLE",
+    "RESEARCH_ASSET_SESSION_UNAVAILABLE",
+    "RESEARCH_ASSET_IDENTITY_MISMATCH",
+    "RESEARCH_ASSET_CONTROLS_UNAVAILABLE", "RESEARCH_ASSET_INELIGIBLE",
+    "RESEARCH_MULTIPLIER_UNAVAILABLE", "RESEARCH_ISSUER_UNAVAILABLE"].includes(attempt.reason)) &&
+    !attempt.valuation_complete &&
+    attempt.achieved_base_weight_bps !== null) return false;
+  // Valuation-pair refusals beside completed valuation
+  // landed before fillHash was stamped; a scoring pair
+  // refusal leaves valuation incomplete.
+  if (["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
+    "HISTORICAL_MARK_STALE_OR_SKEWED",
+    "HISTORICAL_MARK_CURRENCY_UNAVAILABLE",
+    "HISTORICAL_MULTIPLIER_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.valuation_complete &&
+    attempt.fill_input_hash !== null) return false;
+  // A research refusal beside completed valuation landed
+  // before fillHash was stamped; a scoring one leaves
+  // valuation incomplete.
+  if (["RESEARCH_FIRST_AVAILABILITY_UNKNOWN", "RESEARCH_EVIDENCE_EXPIRED",
+    "RESEARCH_REQUIRED_GAP", "RESEARCH_ASSET_EVIDENCE_UNAVAILABLE",
+    "RESEARCH_ASSET_SESSION_UNAVAILABLE",
+    "RESEARCH_ASSET_IDENTITY_MISMATCH",
+    "RESEARCH_ASSET_CONTROLS_UNAVAILABLE", "RESEARCH_ASSET_INELIGIBLE",
+    "RESEARCH_MULTIPLIER_UNAVAILABLE", "RESEARCH_ISSUER_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.valuation_complete &&
+    attempt.fill_input_hash !== null) return false;
+  // executionAt and the native-asset checks refuse
+  // before any fill is attempted, so no fill hash was
+  // stamped for these reasons.
+  if (["HISTORICAL_EXECUTION_FACT_UNAVAILABLE",
+    "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE",
+    "HISTORICAL_NATIVE_ASSET_AMBIGUOUS"].includes(attempt.reason) &&
+    attempt.fill_input_hash !== null) return false;
+  // The native-asset and cost checks run on an accepted
+  // execution record, so these reasons always carry
+  // that execution's delay.
+  if (["HISTORICAL_NATIVE_ASSET_AMBIGUOUS",
+    "HISTORICAL_COST_FACT_UNAVAILABLE",
+    "HISTORICAL_COST_UNIT_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.actual_delay_ms === null) return false;
+  // Execution/cost refusals land before chargeCosts
+  // records any charge (its checks precede its pushes,
+  // and no venue charge survives a non-fill outcome).
+  if (["HISTORICAL_EXECUTION_FACT_UNAVAILABLE",
+    "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE",
+    "HISTORICAL_NATIVE_ASSET_AMBIGUOUS",
+    "HISTORICAL_COST_FACT_UNAVAILABLE", "HISTORICAL_COST_UNIT_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.charges.length > 0) return false;
+  // The training-fit refusal is raised by policy after
+  // features() succeeded, so the attempt always carries
+  // the feature record policy read.
+  if (attempt.reason === "HISTORICAL_TRAINING_FIT_UNAVAILABLE" &&
+    attempt.feature_hash === null) return false;
+  // The byte-limit rewrite clears the attempt's cluster
+  // ids along with its completeness flags.
+  if (attempt.reason === "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED" &&
+    attempt.cluster_ids.length > 0) return false;
+  // The byte-limit rewrite clears the attempt's charges
+  // along with its completeness flags.
+  if (attempt.reason === "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED" &&
+    attempt.charges.length > 0) return false;
+  // The asset cap refuses inside fill()'s risk check,
+  // after fillHash was stamped for the attempted fill.
+  if (attempt.reason === "HISTORICAL_ASSET_LIMIT" &&
+    attempt.fill_input_hash === null) return false;
+  // fillHash is stamped before fill() runs, so a fill()
+  // refusal always carries the attempted fill's evidence.
+  if (["HISTORICAL_EXECUTION_NO_FILL", "HISTORICAL_EXECUTION_COST_RISK",
+    "HISTORICAL_DAILY_OPENING_UNAVAILABLE", "HISTORICAL_DAILY_RISK",
+    "HISTORICAL_SLIPPAGE_RISK", "HISTORICAL_BALANCE_NO_FILL",
+    "HISTORICAL_POSITION_RISK"].includes(attempt.reason) &&
+    attempt.fill_input_hash === null) return false;
+  // executionAt refuses before returning a record,
+  // so these reasons carry no execution delay.
+  if (["HISTORICAL_EXECUTION_FACT_UNAVAILABLE",
+    "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.actual_delay_ms !== null) return false;
+  // A feature refusal lands after the decision
+  // valuation succeeded, so the attempt always
+  // carries that decision evidence.
+  if ([
+    "HISTORICAL_FEATURE_OUTSIDE_PARTITION", "HISTORICAL_SEMANTIC_CLUSTER_LIMIT",
+    "HISTORICAL_FLOW_UNAVAILABLE", "HISTORICAL_SEMANTIC_UNAVAILABLE",
+    "HISTORICAL_CONTRADICTORY_SEMANTIC", "HISTORICAL_RESIDUAL_UNAVAILABLE",
+    "HISTORICAL_DONOR_UNAVAILABLE", "HISTORICAL_TRAINING_FIT_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.decision_input_hash === null) return false;
+  // The asset-limit reason survives only when costing and
+  // scoring both succeed afterwards; either refusal
+  // overwrites it.
+  if (attempt.reason === "HISTORICAL_ASSET_LIMIT" &&
+    !(attempt.costs_complete && attempt.valuation_complete)) return false;
+  // A research refusal beside completed valuation survived
+  // costing too; a costing refusal would overwrite it, and
+  // a scoring resolution refusal leaves valuation incomplete.
+  if (["RESEARCH_FIRST_AVAILABILITY_UNKNOWN", "RESEARCH_EVIDENCE_EXPIRED",
+    "RESEARCH_REQUIRED_GAP", "RESEARCH_ASSET_EVIDENCE_UNAVAILABLE",
+    "RESEARCH_ASSET_SESSION_UNAVAILABLE",
+    "RESEARCH_ASSET_IDENTITY_MISMATCH",
+    "RESEARCH_ASSET_CONTROLS_UNAVAILABLE", "RESEARCH_ASSET_INELIGIBLE",
+    "RESEARCH_MULTIPLIER_UNAVAILABLE", "RESEARCH_ISSUER_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.valuation_complete && !attempt.costs_complete) return false;
+  // A valuation refusal beside completed valuation survived
+  // costing too; a costing refusal would overwrite it, and
+  // a scoring valuation refusal leaves valuation incomplete.
+  if (["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
+    "HISTORICAL_MARK_STALE_OR_SKEWED",
+    "HISTORICAL_MARK_CURRENCY_UNAVAILABLE",
+    "HISTORICAL_MULTIPLIER_UNAVAILABLE",
+    "HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+    "HISTORICAL_LIABILITY_MARK_AMBIGUOUS",
+    "HISTORICAL_NONPOSITIVE_EQUITY"].includes(attempt.reason) &&
+    attempt.valuation_complete && !attempt.costs_complete) return false;
+  // An execution/cost refusal leaves costs incomplete, and
+  // its reason survives only when scoring then completes;
+  // a scoring refusal overwrites it.
+  if (["HISTORICAL_EXECUTION_FACT_UNAVAILABLE",
+    "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE",
+    "HISTORICAL_NATIVE_ASSET_AMBIGUOUS",
+    "HISTORICAL_COST_FACT_UNAVAILABLE", "HISTORICAL_COST_UNIT_UNAVAILABLE"]
+    .includes(attempt.reason) &&
+    (attempt.costs_complete || !attempt.valuation_complete)) return false;
+  // A feature-refusal reason survives only when costing and
+  // scoring both succeed afterwards; either refusal
+  // overwrites it.
+  if (["HISTORICAL_FEATURE_OUTSIDE_PARTITION",
+    "HISTORICAL_SEMANTIC_CLUSTER_LIMIT", "HISTORICAL_FLOW_UNAVAILABLE",
+    "HISTORICAL_SEMANTIC_UNAVAILABLE", "HISTORICAL_CONTRADICTORY_SEMANTIC",
+    "HISTORICAL_RESIDUAL_UNAVAILABLE", "HISTORICAL_DONOR_UNAVAILABLE",
+    "HISTORICAL_TRAINING_FIT_UNAVAILABLE"].includes(attempt.reason) &&
+    !(attempt.costs_complete && attempt.valuation_complete)) return false;
+  // A fill-refusal reason survives only when costing and
+  // scoring both succeed afterwards; either refusal
+  // overwrites it.
+  if (["HISTORICAL_EXECUTION_NO_FILL", "HISTORICAL_EXECUTION_COST_RISK",
+    "HISTORICAL_DAILY_OPENING_UNAVAILABLE", "HISTORICAL_DAILY_RISK",
+    "HISTORICAL_SLIPPAGE_RISK", "HISTORICAL_BALANCE_NO_FILL",
+    "HISTORICAL_POSITION_RISK"].includes(attempt.reason) &&
+    !(attempt.costs_complete && attempt.valuation_complete)) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
       attempt.fill_at_ms === null && attempt.actual_delay_ms !== null))
     return false;
+  // A donor is only selected inside a successful feature
+  // computation on the donor arm; a feature refusal (the
+  // training-fit refusal included, on an arm that never donors)
+  // records no donor time.
+  if (["HISTORICAL_FEATURE_OUTSIDE_PARTITION",
+     "HISTORICAL_SEMANTIC_CLUSTER_LIMIT",
+     "HISTORICAL_FLOW_UNAVAILABLE",
+     "HISTORICAL_SEMANTIC_UNAVAILABLE",
+     "HISTORICAL_CONTRADICTORY_SEMANTIC",
+     "HISTORICAL_RESIDUAL_UNAVAILABLE",
+     "HISTORICAL_DONOR_UNAVAILABLE",
+     "HISTORICAL_TRAINING_FIT_UNAVAILABLE"].includes(attempt.reason) &&
+    attempt.donor_at_ms !== null) return false;
+  // fill() refuses with the daily-opening reason exactly
+  // when the recorded day opening is missing or nonpositive.
+  if (attempt.reason === "HISTORICAL_DAILY_OPENING_UNAVAILABLE" &&
+    attempt.day_opening_equity !== null &&
+    ratioLexical(attempt.day_opening_equity) &&
+    BigInt(attempt.day_opening_equity.numerator) > 0n) return false;
+  // The daily-risk, slippage, balance and position checks
+  // in fill() all run after the day-opening check passed.
+  if (["HISTORICAL_DAILY_RISK", "HISTORICAL_SLIPPAGE_RISK",
+     "HISTORICAL_BALANCE_NO_FILL", "HISTORICAL_POSITION_RISK"].includes(attempt.reason) &&
+    attempt.day_opening_equity === null) return false;
+  // The asset limit is only reached valuing the filled
+  // balances inside fill(), after its day-opening check passed.
+  if (attempt.reason === "HISTORICAL_ASSET_LIMIT" &&
+    attempt.day_opening_equity === null) return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
@@ -499,6 +756,30 @@ export const historicalFitSchema = z.object({
   // the training cell produced (its mean would still match).
   fit.samples.every((sample, index) =>
     index === 0 || sample.at_ms > fit.samples[index - 1].at_ms) &&
+  // freezeFit copies canonical attempts, and achieved
+  // weight is read only when costing completed; an
+  // execution/cost refusal leaves costs incomplete.
+  fit.samples.every(sample =>
+    !["HISTORICAL_EXECUTION_FACT_UNAVAILABLE",
+    "HISTORICAL_EXECUTION_CLOCK_OR_UNIT_UNAVAILABLE",
+    "HISTORICAL_NATIVE_ASSET_AMBIGUOUS",
+    "HISTORICAL_COST_FACT_UNAVAILABLE", "HISTORICAL_COST_UNIT_UNAVAILABLE"].includes(sample.reason) ||
+    sample.achieved_base_weight_bps === null) &&
+  fit.samples.every(sample =>
+    (sample.outcome !== "held" && sample.outcome !== "filled") ||
+    !["HISTORICAL_LEG_UNAVAILABLE", "HISTORICAL_MARK_UNAVAILABLE",
+     "HISTORICAL_MARK_STALE_OR_SKEWED",
+     "HISTORICAL_MARK_CURRENCY_UNAVAILABLE",
+     "HISTORICAL_MULTIPLIER_UNAVAILABLE",
+     "HISTORICAL_LIABILITY_MARK_UNAVAILABLE",
+     "HISTORICAL_LIABILITY_MARK_AMBIGUOUS", "HISTORICAL_NONPOSITIVE_EQUITY",
+     "RESEARCH_FIRST_AVAILABILITY_UNKNOWN", "RESEARCH_EVIDENCE_EXPIRED",
+     "RESEARCH_REQUIRED_GAP", "RESEARCH_ASSET_EVIDENCE_UNAVAILABLE",
+     "RESEARCH_ASSET_SESSION_UNAVAILABLE", "RESEARCH_ASSET_IDENTITY_MISMATCH",
+     "RESEARCH_ASSET_CONTROLS_UNAVAILABLE", "RESEARCH_ASSET_INELIGIBLE",
+     "RESEARCH_MULTIPLIER_UNAVAILABLE", "RESEARCH_ISSUER_UNAVAILABLE",
+     "HISTORICAL_RATIONAL_LIMIT"].includes(sample.reason) ||
+    sample.achieved_base_weight_bps === null) &&
   (fit.status === "frozen"
   // freezeFit only freezes when every training sample has an achieved
   // weight, and the target is the floor of their mean; assertFit checks
@@ -656,7 +937,32 @@ const resultConsistent = (result: HistoricalContrastResult, terminal: boolean) =
     (result.observations === 0) === (result.observed_mean === null) &&
     (result.observations === 0) === (result.blocks === 0) &&
     (result.observations === 0) === (result.clusters === 0);
+  // A pairing refusal lands before pairing() returns, so the
+  // unavailable contrast read no pairing: zero counts.
+  if (result.status === "unavailable" &&
+    ["HISTORICAL_CONTRAST_CELL_UNAVAILABLE",
+    "HISTORICAL_CONTRAST_INCOMPARABLE",
+    "HISTORICAL_PAIRED_OBSERVATION_UNAVAILABLE"].includes(result.reason ?? "") &&
+    result.observations !== 0) return false;
+  // These refusals land after pairing() returned, so the
+  // unavailable contrast carries the pairing it read.
+  if (result.status === "unavailable" &&
+    ["HISTORICAL_DEPENDENCE_UNAVAILABLE",
+    "HISTORICAL_INSUFFICIENT_DEPENDENCE_UNITS",
+    "HISTORICAL_RANDOM_DRAW_LIMIT",
+    "HISTORICAL_ORDER_STATISTIC_UNAVAILABLE"].includes(result.reason ?? "") &&
+    result.observations === 0) return false;
+  // Resampling only starts at the frozen twenty blocks and
+  // clusters, so its refusals carry at least those units.
+  if (result.status === "unavailable" &&
+    ["HISTORICAL_RANDOM_DRAW_LIMIT",
+    "HISTORICAL_ORDER_STATISTIC_UNAVAILABLE"].includes(result.reason ?? "") &&
+    (result.blocks < 20 || result.clusters < 20)) return false;
   if (!countsConsistent) return false;
+  // The insufficient-units refusal is the unit gate itself:
+  // it lands only when blocks or clusters fall below twenty.
+  if (result.reason === "HISTORICAL_INSUFFICIENT_DEPENDENCE_UNITS" &&
+    result.blocks >= 20 && result.clusters >= 20) return false;
   if (result.status !== "descriptive")
     return result.reason !== null && statistics.every(value => value === null) &&
       result.holm_adjusted_p === null;
@@ -794,6 +1100,12 @@ export const historicalReportSchema = z.object({
               BigInt(summary.net_equity.denominator) *
                 BigInt(summary.initial_equity.numerator)));
     return summary.attempts >= 1 &&
+      summary.timing.every(row => !["HISTORICAL_EXECUTION_COST_RISK", "HISTORICAL_DEPTH_OR_MINIMUM_NO_FILL",
+      "HISTORICAL_DAILY_OPENING_UNAVAILABLE", "HISTORICAL_DAILY_RISK",
+      "HISTORICAL_SLIPPAGE_RISK", "HISTORICAL_BALANCE_NO_FILL",
+      "HISTORICAL_POSITION_RISK", "HISTORICAL_ASSET_LIMIT"].includes(row.reason) ||
+        (row.actual_delay_ms !== null && row.actual_delay_ms >=
+          (summary.stress_id === "fee2-min-delay2000" ? 2000 : 500))) &&
       (summary.initial_equity === null ||
         (ratioLexical(summary.initial_equity) &&
           BigInt(summary.initial_equity.numerator) > 0n)) &&
@@ -867,6 +1179,11 @@ export const historicalReportSchema = z.object({
         (summary.target_mismatch_bps <= summary.mean_base_weight_bps &&
           summary.target_mismatch_bps >=
             summary.mean_base_weight_bps - 10000)) &&
+      (summary.reason !== "HISTORICAL_INCOMPLETE_COMPARABILITY" ||
+        summary.state === "partial" ||
+        summary.state === "incomparable") &&
+      (summary.reason !== "HISTORICAL_ATTEMPT_BYTES_EXHAUSTED" ||
+        summary.state === "failed") &&
       (summary.arm === "training-average-exposure" ||
         summary.mean_base_weight_bps === null ||
         summary.target_mismatch_bps ===

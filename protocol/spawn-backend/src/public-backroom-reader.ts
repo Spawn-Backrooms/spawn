@@ -8,7 +8,14 @@ import {
   ECHO_PLATFORM_SEED_ID,
   ECHO_PUBLIC_DESCRIPTION,
 } from "../../src/features/platformRooms/platformRoomPublicCopy";
-import { assert, DomainError, hash, rows, type SqlLike } from "./common";
+import {
+  assert,
+  DomainError,
+  hash,
+  parseCommissioningJson,
+  rows,
+  type SqlLike,
+} from "./common";
 import type { Principal } from "./contracts";
 import type { PlatformRoomRegistrationProof } from "./core/platform-room-public-service";
 import { success } from "./http";
@@ -50,7 +57,18 @@ async function boundedRpcJson(response: Response): Promise<unknown> {
   const bytes = new Uint8Array(size);
   let offset = 0;
   for (const part of parts) { bytes.set(part, offset); offset += part.byteLength; }
-  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  try {
+    // JSON.parse alone discards duplicate members (last value wins) and
+    // turns 1e999 into Infinity; parse with the strict raw-JSON reader the
+    // other external boundaries use, at this reader's own cap, so a
+    // directory reply cannot carry two values for one field.
+    return parseCommissioningJson(
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+      MAX_RPC_RESPONSE_BYTES,
+    );
+  } catch {
+    throw unavailable();
+  }
 }
 const envelope = z
   .object({ data: z.unknown(), request_id: publicBackroomId })
@@ -340,6 +358,13 @@ export async function readPublicBackroomDirectory(
     );
     const agents: PublicBackroomView["room"]["agents"] = [];
     const tasks: PublicBackroomView["room"]["tasks"] = [];
+    // A corrupt lobby projection row is a directory outage, not a caller
+    // error: surface the same retryable unavailable error the published
+    // branch below uses instead of a raw SyntaxError/ZodError (which the
+    // HTTP layer reports as a non-retryable 500). That covers an
+    // unparseable or schema-invalid body and a duplicate agent/task id
+    // the assembled view refuses.
+    try {
     for (const row of publications.slice(0, 200)) {
       if (row.kind === "agents") {
         const agent = publicationAgent.parse(JSON.parse(row.body));
@@ -372,6 +397,9 @@ export async function readPublicBackroomDirectory(
       },
       has_more_publications: publications.length > 200,
     });
+    } catch {
+      throw unavailable();
+    }
   }
 
   const record = recordFor();

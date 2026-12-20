@@ -103,6 +103,29 @@ describe("Circle original buyer challenge provenance", () => {
     expect(noRpc).not.toHaveBeenCalled();
   });
 
+  it("refuses a stored challenge pin carrying two values for one field", async () => {
+    prepare();
+    const reservation = challenges.reserve(subject, id, "approve");
+    expect(challenges.status(subject, id, "approve").traceId).toBe(reservation.traceId);
+    const row = sql.db.prepare("SELECT pin FROM bull_circle_buyer_challenges_v1 WHERE request_id=?")
+      .get(reservation.requestId) as { pin: string };
+    // A foreign wallet address first inside scope, the pinned address spelled
+    // last (escaped): JSON.parse collapses to the pinned pin, so unsigned(),
+    // the scope shape/hash, sender binding and pin_digest all still pass.
+    const pin = JSON.parse(row.pin);
+    const dupScope = '{"walletAddress":"0x' + "11".repeat(20) + '",' +
+      JSON.stringify(pin.scope).slice(1, -1) +
+      ',"walletAddr\u0065ss":"' + pin.scope.walletAddress + '"}';
+    const dupPin = '{"scope":' + dupScope + "," + row.pin.slice(1, -1) + "}";
+    expect(JSON.parse(dupPin)).toEqual(pin);
+    sql.db.prepare("UPDATE bull_circle_buyer_challenges_v1 SET pin=? WHERE request_id=?")
+      .run(dupPin, reservation.requestId);
+    restart();
+    expect(() => challenges.status(subject, id, "approve"))
+      .toThrow(expect.objectContaining({ code: "BULL_CIRCLE_CHALLENGE_CORRUPT", status: 500 }));
+    expect(() => challenges.claimCreate(subject, id, "approve")).toThrow("BULL_CIRCLE_CHALLENGE_CORRUPT");
+  });
+
   it("holds a lost provider reply and denies a second challenge or use of an unclaimed ID", async () => {
     prepare();
     const reservation = challenges.reserve(subject, id, "approve");

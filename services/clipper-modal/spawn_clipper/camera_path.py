@@ -81,13 +81,25 @@ def smooth_scene_camera(
         return list(xs)
     if crop_val is None or video_val is None or crop_val <= 0 or video_val < crop_val:
         return list(xs)
+    # Crop/video widths are pixel counts. A fractional width makes
+    # max_x fractional, and rounding the clamped position can then
+    # land past max_x, emitting a crop that extends beyond the
+    # video's right edge. Integral floats keep working; a
+    # fractional dimension falls back to the unsmoothed path like
+    # the other dimension guards.
+    if not crop_val.is_integer() or not video_val.is_integer():
+        return list(xs)
     max_x = video_val - crop_val
     if not math.isfinite(max_x):
         return list(xs)
     xs_vals = [_finite_number(v) for v in xs]
     if any(v is None for v in xs_vals):
         return list(xs)
-    radius = min(30, max(1, round(fps_val * 0.2)))
+    # The 400 ms window is a time span, not a frame count: below
+    # 2.5 fps the nearest neighbouring frame is already more than
+    # 200 ms away, so forcing radius 1 blended positions seconds
+    # apart (a 1 fps timelapse smoothed across a 2 s span).
+    radius = min(30, round(fps_val * 0.2))
     measurements = _interpolate_boxes(boxes)
     # Detector box size/centre also jitters. A padded corridor built directly
     # from those samples would reintroduce the steps after filtering the path.
@@ -117,6 +129,11 @@ def smooth_scene_camera(
                 for j in range(max(0, i - radius), min(len(xs), i + radius + 1)))
         if not math.isfinite(x):
             return list(xs)
+        # The integer crop position must stay inside every bound the
+        # clamps below enforce: rounding the clamped float on its own
+        # can cross a fractional bound (a left bound of 465.9 rounded
+        # to 466, clipping the padded face edge the clamp preserved).
+        lo_bound, hi_bound = 0.0, max_x
         box = composed[i]
         if box is not None:
             fx, _fy, fw, fh = box
@@ -125,6 +142,8 @@ def smooth_scene_camera(
                 left, right = fx - pad, fx + fw + pad
                 if right - left <= crop_val:
                     x = min(max(x, right - crop_val), left)
+                    lo_bound = max(lo_bound, right - crop_val)
+                    hi_bound = min(hi_bound, left)
                 else:
                     # A face larger than the available crop cannot be kept
                     # whole by horizontal motion; retain the existing centre.
@@ -139,9 +158,19 @@ def smooth_scene_camera(
             left, right = fx-pad, fx+fw+pad
             if right-left <= crop_val:
                 x = min(max(x, right-crop_val), left)
+                lo_bound = max(lo_bound, right - crop_val)
+                hi_bound = min(hi_bound, left)
             else:
                 x = fx+fw/2-crop_val/2
-        result.append(round(min(max(0, x), max_x)))
+        bounded = min(max(0, x), max_x)
+        lo_int, hi_int = math.ceil(lo_bound), math.floor(hi_bound)
+        # Only a position the clamps actually left inside the interval
+        # is pinned to it; a centre-retained oversized face stays centred.
+        result.append(
+            min(max(round(bounded), lo_int), hi_int)
+            if lo_int <= hi_int and lo_bound <= bounded <= hi_bound
+            else round(bounded)
+        )
     return result
 
 
@@ -157,7 +186,9 @@ def frame_aligned_commands(xs: Sequence[int], fps: float, target: str = "crop@c"
     fps_val = _finite_number(fps)
     if fps_val is None or fps_val <= 0:
         raise ValueError("Invalid camera frame rate")
-    if not isinstance(target, str) or not _SAFE_TARGET.match(target):
+    # "all" is FFmpeg sendcmd's broadcast target: it would apply the crop x
+    # command to every filter in the graph, not only the crop instance.
+    if not isinstance(target, str) or target == "all" or not _SAFE_TARGET.match(target):
         raise ValueError("Invalid camera command target")
     lines, previous = [], None
     for i, x in enumerate(xs):
@@ -174,6 +205,19 @@ def frame_aligned_commands(xs: Sequence[int], fps: float, target: str = "crop@c"
             timestamp = max(0.0, (i - .5) / fps_val)
             if not math.isfinite(timestamp):
                 raise ValueError("Invalid camera frame rate")
-            lines.append(f"{timestamp:.8f} {target} x {x};")
+            timestamp_text = f"{timestamp:.8f}"
+            if i and not (i - 1) / fps_val < float(timestamp_text) < i / fps_val:
+                # Eight decimals resolve 10 ns, so at fps >= 1e8 the
+                # halfway timestamp rounds onto a neighbouring frame's
+                # command time (at 1e9 fps every change formats as
+                # 0.00000000) and FFmpeg applies the last position from
+                # the first frame. Retry at float precision, and refuse
+                # a frame rate whose interval even that cannot place
+                # strictly between the prior frame and this one, like
+                # the tiny-fps overflow above.
+                timestamp_text = f"{timestamp:.17f}"
+                if not (i - 1) / fps_val < float(timestamp_text) < i / fps_val:
+                    raise ValueError("Invalid camera frame rate")
+            lines.append(f"{timestamp_text} {target} x {x};")
             previous = x
     return lines

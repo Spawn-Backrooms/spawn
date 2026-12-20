@@ -7,7 +7,11 @@ import * as wire from '../spawn-backend/src/core/research-exchange.mjs';
 
 // Demo-only identity issuer. Use a new scratch directory; no application
 // credentials, network authority, actual signed grants or billing are loaded.
-export const A={project_ref:'project-a',room_ref:'room-a'},B={project_ref:'project-b',room_ref:'room-b'},C={project_ref:'project-c',room_ref:'room-c'};
+// Frozen like conversation-host's PARTICIPANTS: these objects are the
+// fixture scopes themselves, keyed by endpointKey into the identity and
+// workspace maps, so rewriting one export's refs (say A into B's scope)
+// before open would collapse two participants into one identity/workspace.
+export const A=Object.freeze({project_ref:'project-a',room_ref:'room-a'}),B=Object.freeze({project_ref:'project-b',room_ref:'room-b'}),C=Object.freeze({project_ref:'project-c',room_ref:'room-c'});
 const same=(a,b)=>endpointKey(a)===endpointKey(b);
 // Explicit local fixture identities, no bearer token or real host permission.
 // Each subject is an opaque object; identity is resolved by the host closure.
@@ -75,7 +79,12 @@ export function openFixtureWorkbench(dir,options={}){
     if(action==='read')return same(local,e.target)&&authentic(s,e.target,'user')&&recipientAllowed(e);
     return false;
   },researchObservation(action,s,r){return obj(r)&&!!who(r.coordinator)&&!!who(r.target)&&authentic(s,r.coordinator,'service')&&same(local,action==='request'?r.coordinator:r.target);}});
-  const close=()=>{for(const w of open.values())w.close();open.clear();if(control){control.close();control=undefined;}};
+  // Attempt every handle even when one close throws: stopping at the first
+  // failure left the remaining workspace stores and the control store open,
+  // and the same throw then blocked reopen(), which closes first. Handles
+  // that did close are dropped; a failed one stays reachable so close() can
+  // be retried, and the first failure surfaces.
+  const close=()=>{let first;for(const [key,w] of open){try{w.close();open.delete(key);}catch(error){first??=error;}}if(control){try{control.close();control=undefined;}catch(error){first??=error;}}if(first)throw first;};
   // The control manifest binds exact independent store generations. Losing or
   // substituting a whole file must not recreate an empty queue under its old
   // owner. An interrupted first bootstrap is deliberately not auto-repaired.

@@ -11,7 +11,7 @@ import { openConversationHost, PARTICIPANTS } from './conversation-host.mjs';
 import { runConversationConformance } from './conversation-conformance.mjs';
 
 const args = process.argv.slice(2);
-if (args.some(a => a !== '--keep')) throw Error('Usage: node --experimental-sqlite protocol/workbench/conversation-demo.mjs [--keep]');
+if (args.length > 1 || (args.length === 1 && args[0] !== '--keep')) throw Error('Usage: node --experimental-sqlite protocol/workbench/conversation-demo.mjs [--keep]');
 const keep = args.includes('--keep');
 const dir = mkdtempSync(join(tmpdir(), 'spawn-conversation-demo-'));
 const code = fn => { try { fn(); } catch (error) { return error?.message ?? String(error); } return 'ACCEPTED'; };

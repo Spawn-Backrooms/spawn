@@ -142,3 +142,57 @@ test('on re-upgrade, earlier owner writes charge new obligations and retire prio
   for(const [kind,room] of scopes)f.migrate(kind,room);
   assert.deepEqual(scopes.map(([kind,room])=>f.count(kind,room,2000)),[1,2,2]);
 });
+
+test('indexing a prior delivery does not hide earlier-binary writes from the generation recheck',t=>{
+  const f=fixture(t),scopes=[['outbox','main'],['inbox','author'],['consent',null]];
+  f.add(1);
+  for(const [kind,room] of scopes)f.migrate(kind,room);
+  assert.deepEqual(scopes.map(([kind,room])=>f.count(kind,room,2000)),[0,0,0]);
+  // Earlier code commits a new consent/original without secondary accounting,
+  // then re-upgraded code indexes a previously admitted delivery before any
+  // prepare can observe the consent watermark change.
+  f.add(2,{state:'leased',threadState:'requested'});
+  f.index(1);
+  for(const [kind,room] of scopes)f.migrate(kind,room);
+  assert.deepEqual(scopes.map(([kind,room])=>f.count(kind,room,2000)),[1,1,1]);
+});
+
+test('indexing the single new consent still advances the watermark without a generation bump',t=>{
+  const f=fixture(t),scopes=[['outbox','main'],['inbox','author'],['consent',null]];
+  f.add(1);
+  for(const [kind,room] of scopes)f.migrate(kind,room);
+  f.add(2,{state:'leased',threadState:'requested'});f.index(2);
+  for(const [kind,room] of scopes)f.advance(kind,room);
+  assert.equal(f.db.prepare('SELECT generation FROM research_capacity_generation_v1 WHERE id=1').get().generation,1);
+  assert.deepEqual(scopes.map(([kind,room])=>f.count(kind,room,2000)),[1,1,1]);
+});
+
+test('a stored packet, thread, or consent body carrying two values for one field does not retire capacity',t=>{
+  const f=fixture(t);
+  // Packet expiry spelled twice: SQL json_extract reads the first (past)
+  // value, JSON.parse readers keep the last (future) one.
+  f.add(1);
+  const packet=f.db.prepare('SELECT packet FROM research_outbox_v1 WHERE id=?').get('delivery-1').packet;
+  const dupPacket=packet.replace('"expires_at_ms":2000','"expires_at_ms":1500,"expires_at_ms":4000');
+  assert.notEqual(dupPacket,packet);
+  f.db.prepare('UPDATE research_outbox_v1 SET packet=? WHERE id=?').run(dupPacket,'delivery-1');
+  f.db.prepare('UPDATE research_inbox_v1 SET packet=? WHERE id=?').run(dupPacket,'delivery-1');
+  // Thread state spelled twice: SQL sees the terminal first value,
+  // JSON.parse readers see the non-terminal last one.
+  f.add(2);
+  f.db.prepare('UPDATE research_thread_v1 SET body=? WHERE thread=?')
+    .run('{"state":"cancel","st\\u0061te":"requested"}','thread-2');
+  // Consent expiry spelled twice: SQL matches the first value against the
+  // packet expiry, JSON.parse readers keep the future last one.
+  f.add(3);
+  const body=f.db.prepare('SELECT body FROM research_workspace_consents_v1 WHERE ref=?').get('grant-3').body;
+  const dupBody=body.replaceAll('"expires_at_ms":2000','"expires_at_ms":2000,"expires_at_ms":4000');
+  assert.notEqual(dupBody,body);
+  f.db.prepare('UPDATE research_workspace_consents_v1 SET body=? WHERE ref=?').run(dupBody,'grant-3');
+  for(const [kind,room] of [['outbox','main'],['inbox','author'],['consent',null]])f.migrate(kind,room);
+  // Rows 1-2 stay charged everywhere; row 3's packet/thread are sound so
+  // its outbox/inbox slots retire, but its consent slot stays charged.
+  assert.equal(f.count('outbox','main',2000),2);
+  assert.equal(f.count('inbox','author',2000),2);
+  assert.equal(f.count('consent',null,2000),3);
+});

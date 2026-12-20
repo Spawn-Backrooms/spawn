@@ -16,7 +16,7 @@ describe("portable agent definition blank-rendering text", () => {
   it("refuses a blank-rendering-only name or system instructions", () => {
     // trim() strips none of these, so a name/instructions made only of
     // them passed the non-empty check yet displays as nothing.
-    for (const blank of ["\u2800", "\u200b", "\u115f\u1160", "\u3164", "\uffa0", "\u0085", " \u2800 ", "\u0000", "\u0007", "\u001b", "\u007f", "\uFFF9", "\u{13430}"])
+    for (const blank of ["\u2800", "\u200b", "\u115f\u1160", "\u3164", "\uffa0", "\u0085", " \u2800 ", "\u0000", "\u0007", "\u001b", "\u007f", "\uFFF9", "\u{13430}", "\uE000", "\uF8FF", "\uFDD0", "\uFFFE", "\u{1FFFE}"])
       for (const field of ["name", "systemInstructions"])
         expect(() =>
           readPortableAgentDefinition(definition({ [field]: blank })),
@@ -29,5 +29,9 @@ describe("portable agent definition blank-rendering text", () => {
         definition({ name: "portrait\u200dteam", backstory: "\u2800" }),
       ),
     ).toMatchObject({ name: "portrait\u200dteam" });
+    // A visible name carrying an embedded private-use character stays.
+    expect(
+      readPortableAgentDefinition(definition({ name: "Help\uE003er" })),
+    ).toMatchObject({ name: "Help\uE003er" });
   });
 });

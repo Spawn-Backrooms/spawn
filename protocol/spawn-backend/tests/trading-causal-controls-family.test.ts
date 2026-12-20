@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  controlsRegistrationSchema, FIXED_REGISTER,
+  controlsRegistrationSchema, exposureFitArtifact, FIXED_REGISTER,
 } from "../src/trading/causal/controls-domain";
 import { digest } from "../src/trading/causal/domain";
 
@@ -69,5 +69,31 @@ describe("causal controls family", () => {
     wrongRegister.fixed_register_hash = `sha256:${"0".repeat(64)}`;
     expect(controlsRegistrationSchema.safeParse(wrongRegister).success)
       .toBe(false);
+  });
+
+  it("keeps the hashed samples when the caller later mutates theirs", () => {
+    const dataset = {
+      assets: [], source_version: "fixture", permissions: "fixture",
+      conditions: "fixture", records: [], execution_tape: [],
+    };
+    const samples = [{
+      at_ms: 10000, achieved_base_weight_bps: 2500,
+      status: "settled", reason: "",
+    }];
+    const artifact = exposureFitArtifact(
+      dataset as never, registration() as never, samples,
+    );
+    samples[0].achieved_base_weight_bps = 9000;
+    samples.push({
+      at_ms: 10000, achieved_base_weight_bps: 9000,
+      status: "settled", reason: "",
+    });
+    expect(artifact.samples).toEqual([{
+      at_ms: 10000, achieved_base_weight_bps: 2500,
+      status: "settled", reason: "",
+    }]);
+    expect(artifact.base_weight_bps).toBe(2500);
+    const { artifact_hash, ...body } = artifact;
+    expect(digest(body)).toBe(artifact_hash);
   });
 });

@@ -117,6 +117,14 @@ describe("creatorRun terminal next_attempt_at", () => {
       creatorRunWrite.safeParse({
         ...run,
         state: "completed",
+        nodes: [
+          {
+            node_id: "gen_1",
+            state: "completed",
+            workflow_id: "wf_1",
+            artifact_ids: ["art_1"],
+          },
+        ],
         automation: { state: "finished", next_attempt_at: null },
       }).success,
     ).toBe(true);

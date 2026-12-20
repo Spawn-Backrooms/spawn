@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assert, DomainError, hash, rows, type SqlLike } from "../common";
+import { assert, DomainError, hash, rows, type SqlLike, parseStoredJson } from "../common";
 import {
   bullHireChains,
   bullHireInput,
@@ -61,7 +61,14 @@ export const bullFundingInput = bullHireInput.extend({
   peer_request_digest: digest.optional(),
   expires_at_seconds: seconds,
   max_protocol_fee_wei: uint,
-  max_gas_cost_wei: uint,
+  // Every funding, attestation and settlement step must fit its gas
+  // bound under this ceiling, and a Base transaction's gas cost is
+  // never zero: a zero ceiling signs terms no step can ever execute
+  // under. The protocol-fee ceiling may stay zero (a zero fee quote
+  // fits under it).
+  max_gas_cost_wei: uint.refine(
+    (value) => !UINT.test(value) || BigInt(value) > 0n,
+  ),
 });
 
 export const bullOrderQuoteInput = bullFundingInput.omit({
@@ -297,7 +304,7 @@ export class BullFundedOrderStore {
   private decode<T>(body: string): T {
     let parsed: unknown;
     try {
-      parsed = JSON.parse(body);
+      parsed = parseStoredJson(body);
     } catch {
       throw new DomainError("BULL_ORDER_CORRUPT", 500);
     }

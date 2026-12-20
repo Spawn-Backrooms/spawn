@@ -469,3 +469,132 @@ test("coordinateKnowledgeFork and verifiedKnowledgeForkPort harden Uint8Array sn
     reservation: baseReservation,
   });
 });
+
+test("verifiedKnowledgeForkPort and coordinateKnowledgeFork reject accessor getters on release.selection and reservation.objects without invoking them", async () => {
+  let selectionElementGetterCalled = false;
+  const getterSelection: Array<{ selectionId: string }> = [];
+  Object.defineProperty(getterSelection, 0, {
+    enumerable: true,
+    configurable: true,
+    get() {
+      selectionElementGetterCalled = true;
+      return { selectionId: "sel_1" };
+    },
+  });
+
+  let selectionIdGetterCalled = false;
+  const getterItem = {};
+  Object.defineProperty(getterItem, "selectionId", {
+    enumerable: true,
+    configurable: true,
+    get() {
+      selectionIdGetterCalled = true;
+      return "sel_1";
+    },
+  });
+
+  const makeHost = (): VerifiedForkHost => ({
+    async readOriginal() {
+      return { state: "absent" };
+    },
+    async readManifest() {
+      return { state: "available", canonical: CANONICAL };
+    },
+    async authorize() {
+      throw new Error("should not authorize invalid selection");
+    },
+    async readObject() {
+      throw new Error("should not read object");
+    },
+    async reserveVerified() {
+      throw new Error("should not reserve");
+    },
+    now: () => "500",
+    async readSelected() {
+      return { state: "refused" };
+    },
+    async stageSelected() {
+      return "refused";
+    },
+    async commitInactive() {
+      return { state: "refused", reason: "invalid_selection" };
+    },
+    async refuseInvalid() {
+      return { state: "refused", reason: "invalid_selection" };
+    },
+  });
+
+  for (const selection of [getterSelection, [getterItem as { selectionId: string }]]) {
+    const codec: QualifiedReleaseCodec = {
+      decodeCanonicalKnowledgeReleaseSelection() {
+        return {
+          schemaVersion: "backrooms.knowledge.release-selection.v1",
+          authority: "context_only",
+          releaseId: REQUEST.releaseId,
+          recipient: SCOPE,
+          childState: "inactive",
+          issuedAt: "100",
+          expiresAt: "1000",
+          selection,
+        };
+      },
+      async verifyReleasedObjectBytes() {
+        throw new Error("should not verify");
+      },
+    };
+    const port = verifiedKnowledgeForkPort(codec, makeHost());
+    await expect(port.reserveOrRead(SCOPE, REQUEST)).resolves.toEqual({
+      state: "refused",
+      reason: "invalid_selection",
+    });
+  }
+  expect(selectionElementGetterCalled).toBe(false);
+  expect(selectionIdGetterCalled).toBe(false);
+
+  // Accessor getter element on reservation.objects must fail closed in validObjects
+  let objectElementGetterCalled = false;
+  const getterObjects: ForkObject[] = [];
+  Object.defineProperty(getterObjects, 0, {
+    enumerable: true,
+    configurable: true,
+    get() {
+      objectElementGetterCalled = true;
+      return { selectionId: "sel_1", sha256: OBJ_SHA, bytes: OBJ_BYTES.length };
+    },
+  });
+  let refusedInvalid = 0;
+  const forkPort: KnowledgeForkPort = {
+    async reserveOrRead() {
+      return {
+        state: "reserved",
+        reservation: {
+          operationId: "op_1",
+          recipient: SCOPE,
+          releaseId: REQUEST.releaseId,
+          manifestSha256: REQUEST.manifestSha256,
+          fence: "fence_1",
+          objects: getterObjects,
+        },
+      };
+    },
+    async readSelected() {
+      throw new Error("should not read invalid reservation");
+    },
+    async stageSelected() {
+      throw new Error("should not stage invalid reservation");
+    },
+    async commitInactive() {
+      throw new Error("should not commit invalid reservation");
+    },
+    async refuseInvalid() {
+      refusedInvalid++;
+      return { state: "refused", reason: "invalid_selection" };
+    },
+  };
+  await expect(coordinateKnowledgeFork(forkPort, SCOPE, REQUEST)).resolves.toEqual({
+    state: "refused",
+    reason: "invalid_selection",
+  });
+  expect(refusedInvalid).toBe(1);
+  expect(objectElementGetterCalled).toBe(false);
+});

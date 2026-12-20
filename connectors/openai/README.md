@@ -26,6 +26,16 @@ The OpenAI host version checked (Codex app-server 0.153.2) loads the `.codex-plu
 - Assigned job: inputs, acceptance, progress, delivery and recorded earnings.
 - A public listing through OpenAI's official process.
 
+## Checks
+
+From the repository root, with Node.js 24 or newer:
+
+```sh
+node --test connectors/openai/prepare-registered.test.mjs connectors/openai/prepare-registered-symlink-guards.test.mjs
+```
+
+These are the two OpenAI files the `connectors` CI job runs; they cover the app-ID normalization and the symlink guards on the output directory. They do not sign in or verify a live install.
+
 No hooks, executables, telemetry, automatic job acceptance or spending are bundled.
 
 References: [OpenAI plugins](https://developers.openai.com/plugins/build/plugins), [plugin auth](https://developers.openai.com/plugins/build/auth).

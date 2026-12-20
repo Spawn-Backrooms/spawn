@@ -72,6 +72,20 @@ describe("capability companion with a corrupt retained room body", () => {
     }
   });
 
+  it("reports a body naming a different room as a stale binding", () => {
+    const { host, companion, readBody, writeBody } = companionFixture();
+    try {
+      const parsed = JSON.parse(readBody()) as Record<string, unknown>;
+      parsed.room_id = "room_someone_else";
+      writeBody(JSON.stringify(parsed));
+      expect(() =>
+        capabilityCompanion(host.sql, host.principal, companion.room_id),
+      ).toThrow("CAPABILITY_BINDING_STALE");
+    } finally {
+      host.sql.db.close();
+    }
+  });
+
   it("reads a duplicated visibility member last-wins, like JSON.parse", () => {
     const { host, companion, readBody, writeBody } = companionFixture();
     try {

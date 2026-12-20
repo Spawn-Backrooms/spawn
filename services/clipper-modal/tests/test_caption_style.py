@@ -4,12 +4,31 @@ import json
 import math
 import unittest
 
-from spawn_clipper.policy import DEFAULT_CAPTION_STYLE, PolicyError, parse_render_request
+from spawn_clipper.policy import (
+    DEFAULT_CAPTION_STYLE,
+    PolicyError,
+    parse_render_request,
+    validate_caption_style,
+)
 from spawn_clipper.runner import _ass, _caption_font, _group_layout, _group_position
 from test_captions import caption_rows, events, render_request, timed_words
 
 
 class CaptionStyleTest(unittest.TestCase):
+    def test_default_style_cannot_be_rewritten_through_its_export(self):
+        # The default is the shared fallback for every render without a
+        # chosen style; writing through the export must not change the
+        # style later renders in this process use.
+        with self.assertRaises(TypeError):
+            DEFAULT_CAPTION_STYLE["font_size"] = 40
+        with self.assertRaises(TypeError):
+            del DEFAULT_CAPTION_STYLE["enabled"]
+        self.assertEqual(DEFAULT_CAPTION_STYLE["font_size"], 80)
+        # Editing a copy and validating the default itself still work.
+        self.assertEqual({**DEFAULT_CAPTION_STYLE, "font_size": 40}["font_size"], 40)
+        self.assertEqual(validate_caption_style(DEFAULT_CAPTION_STYLE),
+                         dict(DEFAULT_CAPTION_STYLE))
+
     def test_strict_bounded_style_and_case_insensitive_hex_colors(self):
         style = {**DEFAULT_CAPTION_STYLE, "highlight_color": "#ff00aa", "x_pct": 27.5}
         parsed = parse_render_request(json.dumps(render_request(caption_style=style)).encode())
@@ -89,6 +108,22 @@ class CaptionStyleTest(unittest.TestCase):
         self.assertGreaterEqual(x - width / 2, 36)
         self.assertLessEqual(x + width / 2, 684)
         self.assertLess(y, 1184)
+
+    def test_max_outline_and_shadow_stay_inside_the_safe_margin(self):
+        # The 620px layout cap leaves 36px margins only before the
+        # outline/shadow edge is added. At the admitted maximum edge
+        # (outline 10 + shadow 6) a 617.7px single-word block was
+        # placed with its right edge at 685.7px, past the 684px safe
+        # margin _group_position is meant to enforce.
+        style = {**DEFAULT_CAPTION_STYLE, "font_size": 112,
+                 "outline_width": 10, "shadow": 6}
+        group = [{"text": "WWWWW"}]
+        size, split = _group_layout(group, style)
+        x, _y = _group_position(group, style, size, split)
+        width = _caption_font(size, style["font"]).getlength(group[0]["text"])
+        edge = style["outline_width"] + style["shadow"]
+        self.assertGreaterEqual(x - width / 2 - edge, 36)
+        self.assertLessEqual(x + width / 2 + edge, 684)
 
 
 if __name__ == "__main__":

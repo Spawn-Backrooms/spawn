@@ -211,7 +211,7 @@ describe("successful exact-original receipt fee accounting", () => {
       if (slot === "claim") altered.terminal.block_hash = "malformed-block-hash";
       f.mounted.sql.exec("UPDATE bull_funded_orders SET body=? WHERE order_id=?", JSON.stringify(altered), id);
     }
-    expect(() => f.reopen().recovery.read(id)).toThrow(/BULL_RECOVERY_EVIDENCE_(CORRUPT|CONFLICT)/);
+    expect(() => f.reopen().recovery.read(id)).toThrow(/BULL_(RECOVERY_EVIDENCE_(CORRUPT|CONFLICT)|ATTESTATION_RESERVATION_CORRUPT)/);
   });
 
   it("retains historical successful attestation fees after the live review changes", async () => {

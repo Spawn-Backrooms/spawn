@@ -186,6 +186,29 @@ class TranscriptLanguageGuardTest(unittest.TestCase):
         )
         self.assertEqual(_transcript(raw, 10_000)["language"], "e\u0301n")
 
+    def test_rejects_private_use_language_labels_on_v1_and_v2(self):
+        # Private-use characters (category Co) have no assigned glyph or
+        # meaning in an identifier-like label: a label of only those
+        # displays as blank/tofu yet passed as visible text, and an
+        # embedded one makes distinct labels render the same, like the
+        # format characters above. Paired v1/v2: the legacy path keeps
+        # its "unknown" fallback instead of raising.
+        segment = {"start": 0, "end": 1, "text": "hello"}
+        for bad_language in ("\ue000", "\uf8ff", "\U000f0000", "e\ue000n", "en\U0010fffd"):
+            with self.subTest(language=bad_language):
+                with self.assertRaises(PolicyError) as caught:
+                    normalize_transcript(
+                        {"language": bad_language, "segments": [segment]},
+                        10_000,
+                        _transcript_words,
+                    )
+                self.assertEqual(caught.exception.code, "TRANSCRIPT_LANGUAGE_INVALID")
+                legacy = _transcript(
+                    {"language": bad_language, "segments": [segment]}, 10_000
+                )
+                self.assertEqual(legacy["language"], "unknown")
+                self.assertEqual(len(legacy["segments"]), 1)
+
     def test_combining_mark_on_a_visible_language_label_stays_allowed(self):
         result = normalize_transcript(
             {"language": "e\u0301n", "segments": []},

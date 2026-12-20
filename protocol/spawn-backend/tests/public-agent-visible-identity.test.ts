@@ -9,8 +9,8 @@ const agent = {
 
 describe("blank-rendering publicAgent name", () => {
   it("rejects a name that renders as nothing", () => {
-    for (const field of ["name"] as const) {
-      for (const value of ["", "  ", "\u200b", "\u2800", "\u0085", "\uFFF9", "\u{13430}"]) {
+    for (const field of ["name", "agent_id"] as const) {
+      for (const value of ["", "  ", "\u200b", "\u2800", "\u0085", "\uFFF9", "\u{13430}", "\uE000", "\uFDD0", "\uFFFE", "\uFFFC", "\u0301"]) {
         const parsed = publicAgent.safeParse({ ...agent, [field]: value });
         expect(parsed.success).toBe(false);
         if (!parsed.success)
@@ -31,7 +31,7 @@ describe("blank-rendering publicAgent name", () => {
       room_id: "room-1",
       name: "Room One",
       description: "Public room",
-      agents: [{ ...agent, name: "\u200b" }],
+      agents: [{ ...agent, agent_id: "\uE000" }],
       tasks: [],
     });
     expect(parsed.success).toBe(false);
@@ -39,8 +39,8 @@ describe("blank-rendering publicAgent name", () => {
       expect(parsed.error.issues).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
-            path: ["agents", 0, "name"],
-            message: "publicAgent.name must contain visible text",
+            path: ["agents", 0, "agent_id"],
+            message: "publicAgent.agent_id must contain visible text",
           }),
         ]),
       );

@@ -24,13 +24,44 @@ function knownManifest(m) {
   shape(m, ["schema_version", "room_id", "site", "campus_id", "source_kind", "native_target_room_id",
     "definition_sha256", "registry_room_sha256", "archetype", "visibility_default", "automatic_runs",
     "custodian", "services", "skills", "native_stages", "declared_capabilities", "manifest_sha256"], ["video_tool"]);
-  requireValue(m.schema_version === "spawn.backroom-manifest.v1" && digest.test(m.manifest_sha256), "Invalid source manifest profile");
+  requireValue(m.schema_version === "spawn.backroom-manifest.v1" && digest.test(m.manifest_sha256) &&
+    m.automatic_runs === false, "Invalid source manifest profile");
+  // The published profile is private-by-default with digest bindings (all
+  // 111 manifests): a source manifest flipping visibility_default to
+  // "public", or carrying a non-digest definition/registry hash, would
+  // otherwise project verbatim under a top level that still claims the
+  // safe profile. definition_sha256 is null on 5 of the 111 manifests.
+  requireValue(m.visibility_default === "private" &&
+    (m.definition_sha256 === null || digest.test(m.definition_sha256)) &&
+    digest.test(m.registry_room_sha256), "Invalid source manifest profile");
   const { manifest_sha256, ...body } = m;
   requireValue(catalogueDigest(body) === manifest_sha256, "Source manifest digest mismatch");
   shape(m.custodian, ["name", "persona", "duties"]);
   requireValue(Array.isArray(m.services) && Array.isArray(m.skills) && Array.isArray(m.native_stages), "Invalid source manifest collections");
-  for (const s of m.skills) shape(s, ["skill_id", "version", "service_id", "dependency_digests"]);
+  for (const s of m.skills) {
+    shape(s, ["skill_id", "version", "service_id", "dependency_digests"]);
+    // Dependency digests bind the skill to exact dependency bytes, like
+    // the manifest digest above: a non-digest, a repeated digest or a
+    // bare string in place of the list binds nothing, so refuse it
+    // instead of projecting it verbatim.
+    requireValue(Array.isArray(s.dependency_digests) &&
+      s.dependency_digests.every((d) => typeof d === "string" && digest.test(d)) &&
+      new Set(s.dependency_digests).size === s.dependency_digests.length,
+    "Skill dependency digests must be distinct SHA-256 digests");
+  }
   for (const s of m.native_stages) shape(s, ["id", "contributor", "evidence", "roleId", "action", "roleName"], ["manualEvidence", "inputStepIds"]);
+  // inputStepIds name the earlier stages a stage consumes, in workflow
+  // order: an unknown, self, later or repeated input is a dependency no
+  // run of the published workflow can satisfy, so refuse it here instead
+  // of projecting it verbatim.
+  const stageIds = m.native_stages.map((s) => s.id);
+  for (let i = 0; i < m.native_stages.length; i++) {
+    const inputs = m.native_stages[i].inputStepIds;
+    if (inputs === undefined) continue;
+    requireValue(Array.isArray(inputs) && new Set(inputs).size === inputs.length &&
+      inputs.every((id) => stageIds.indexOf(id) >= 0 && stageIds.indexOf(id) < i),
+    "Stage inputs must name earlier stages in the same manifest");
+  }
   for (const s of m.services) {
     shape(s, ["service_id", "title", "required_inputs_schema", "permitted_outputs_and_rights",
       "expected_turnaround_sec", "base_price_micro_usd", "currency", "verification_predicate"]);
@@ -41,6 +72,15 @@ function knownManifest(m) {
     shape(s.permitted_outputs_and_rights, ["outputs", "rights_scope"]);
     shape(s.verification_predicate, ["type", "acceptance", "required_stage_ids"]);
   }
+  // Services, skills and stages are keyed by id inside a manifest (a skill
+  // binds a service_id, verification names required_stage_ids), and
+  // declared_capabilities is a set: listing one identity twice publishes
+  // two entries for one slot, so refuse duplicates within a manifest.
+  const uniqueIds = (entries, key) => new Set(entries.map((entry) => entry[key])).size === entries.length;
+  requireValue(uniqueIds(m.services, "service_id") && uniqueIds(m.skills, "skill_id") &&
+    uniqueIds(m.native_stages, "id") && Array.isArray(m.declared_capabilities) &&
+    new Set(m.declared_capabilities).size === m.declared_capabilities.length,
+  "Duplicate identity in source manifest collections");
 }
 
 /** Deterministic publication transform. The source is checked-in native JSON,
@@ -52,6 +92,17 @@ export function projectBackroomCatalogue(source) {
     source.automatic_runs === false && source.offers_enabled === false &&
     Array.isArray(source.manifests) && source.manifests.length === 111, "Invalid source catalogue profile");
   for (const m of source.manifests) knownManifest(m);
+  // The 111 count alone does not prove 111 rooms: a copied manifest keeps a
+  // valid digest and the count while silently dropping another room, and
+  // parseBackroomCatalogue refuses duplicate room_ids and sites downstream.
+  // Refuse here instead of publishing a catalogue that parser rejects.
+  const roomIds = new Set(), sites = new Set();
+  for (const m of source.manifests) {
+    requireValue(!roomIds.has(m.room_id) && !sites.has(m.site),
+      "Duplicate room or site in source catalogue");
+    roomIds.add(m.room_id);
+    sites.add(m.site);
+  }
   const output = structuredClone(source);
   output.schema_version = "spawn.public-backroom-manifests.v1";
   output.source_catalogue_sha256 = catalogueDigest(source);
@@ -97,6 +148,17 @@ async function main() {
   console.log("Verified 111 public descriptors against source " + catalogueDigest(source));
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// Node resolves symlinks for import.meta.url but keeps process.argv[1] as
+// typed, so invoking this script through a symlinked path or a checkout
+// reached through a directory alias compared unequal here and the CLI
+// exited 0 without validating anything -- a vacuous --check pass. Compare
+// real paths instead, like backrooms/check.mjs and mods/check.mjs do.
+function isCliEntry(entryArg = process.argv[1]) {
+  if (!entryArg) return false;
+  const self = fileURLToPath(import.meta.url);
+  const entry = resolve(entryArg);
+  try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
+}
+if (isCliEntry()) {
   main().catch((error) => { console.error(error.message); process.exitCode = 1; });
 }

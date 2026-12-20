@@ -26,7 +26,10 @@ function priorSummaryList(input: DutyStageExecutionInput): Array<{
 }
 
 function baseStageMetadata(input: DutyStageExecutionInput): Record<string, unknown> {
-  const specialMode = SPECIAL_SITE_MODES[input.manifest.room_id];
+  // Own keys only: a room_id like "constructor" must not read Object.prototype.
+  const specialMode = Object.hasOwn(SPECIAL_SITE_MODES, input.manifest.room_id)
+    ? SPECIAL_SITE_MODES[input.manifest.room_id]
+    : undefined;
   return {
     room_id: input.manifest.room_id,
     site: input.manifest.site,
@@ -161,7 +164,10 @@ export const ARCHETYPE_RUNNERS: Readonly<Record<BackroomArchetype, ArchetypeHand
 export function createDefaultArchetypeProvider(): DutyArchetypeProvider {
   return {
     async executeStage(input: DutyStageExecutionInput): Promise<DutyStageExecutionResult> {
-      const handler = ARCHETYPE_RUNNERS[input.manifest.archetype];
+      // Own keys only: "constructor"/"toString" are not archetype runners.
+      const handler = Object.hasOwn(ARCHETYPE_RUNNERS, input.manifest.archetype)
+        ? ARCHETYPE_RUNNERS[input.manifest.archetype]
+        : undefined;
       if (!handler) {
         throw new Error(`UNSUPPORTED_BACKROOM_ARCHETYPE:${input.manifest.archetype}`);
       }

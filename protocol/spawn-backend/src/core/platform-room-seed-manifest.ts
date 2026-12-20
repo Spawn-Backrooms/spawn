@@ -145,7 +145,13 @@ export function parseBackroomCatalogue(value: unknown) {
     for (const step of m.native_stages) {
       if (
         stages.has(step.id) ||
-        step.inputStepIds?.some((id) => !stages.has(id))
+        step.inputStepIds?.some((id) => !stages.has(id)) ||
+        // One predecessor named twice is not two inputs: every other
+        // identity list in this catalogue (rooms, sites, services,
+        // skills, capabilities) refuses duplicates, and a repinned
+        // manifest hash must not launder a doubled stage input.
+        (step.inputStepIds &&
+          new Set(step.inputStepIds).size !== step.inputStepIds.length)
       )
         throw new Error("INVALID_BACKROOM_STAGE");
       stages.add(step.id);

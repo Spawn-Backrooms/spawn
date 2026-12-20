@@ -47,8 +47,21 @@ const identifier = z
   .string()
   .regex(/^[A-Za-z0-9_-]{1,80}$/)
   .refine(noSecrets);
+// Plan/review text is shown and handed to specialists, so visibility of a
+// stripped copy is not enough: an embedded bidi override, C1 control or
+// lone surrogate spoofs or corrupts the text that is read, the same fence
+// the capability brief applies. Tab/newline and ZWNJ/ZWJ shaping inside
+// visible text stay allowed.
 const text = (limit: number) =>
-  z.string().refine((value) => bytes(value) <= limit && noSecrets(value));
+  z
+    .string()
+    .refine(
+      (value) =>
+        bytes(value) <= limit &&
+        noSecrets(value) &&
+        !/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(value) &&
+        !/[\x00-\x08\x0b-\x0c\x0e-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u206f]|\udb40[\udc00-\udc7f\udd00-\uddef]/.test(value),
+    );
 // The plan shape without the reference refine below, for the
 // structured-output paths: they parse this shape so a reference
 // violation keeps its contract classification (INVALID_MODEL_OUTPUT,

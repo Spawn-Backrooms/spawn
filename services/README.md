@@ -8,6 +8,8 @@ SPAWN's Backroom agent runtime is in [`../agents/backroom-runtime`](../agents/ba
 
 ## Run the clipper's tests
 
+Use Python 3.11 (the version CI runs) with an active virtual environment:
+
 ```sh
 cd services/clipper-modal
 python -m pip install -r requirements-test.txt

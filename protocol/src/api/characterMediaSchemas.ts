@@ -695,7 +695,22 @@ export const characterWorkflow = z
     created_at: z.string().refine(hasVisibleText, "Text must contain visible characters"),
     updated_at: z.string().refine(hasVisibleText, "Text must contain visible characters"),
   })
-  .strict();
+  .strict()
+  .refine(
+    (value) => {
+      const created = Date.parse(value.created_at);
+      const updated = Date.parse(value.updated_at);
+      return (
+        !Number.isFinite(created) ||
+        !Number.isFinite(updated) ||
+        updated >= created
+      );
+    },
+    {
+      message: "updated_at must not precede created_at",
+      path: ["updated_at"],
+    },
+  );
 export const characterJob = z
   .object({
     job_id: id,
@@ -820,6 +835,17 @@ export const characterStatus = z
     {
       path: ["job", "state"],
       message: "character workflow and job must not end opposite ways",
+    },
+  )
+  // A succeeded workflow is only readable beside a completed job; an
+  // unfinished job next to it is a torn status, not a finished character.
+  .refine(
+    (value) =>
+      value.workflow.state !== "succeeded" ||
+      value.job?.state === "completed",
+    {
+      path: ["job", "state"],
+      message: "succeeded character workflow requires a completed job",
     },
   );
 export const characterReview = z

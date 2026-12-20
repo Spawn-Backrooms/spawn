@@ -21,7 +21,8 @@ function binding(value:unknown):EconomyBinding {
  onlyFields(value as object,bindingFields,'INVALID_ECONOMY_READ_REQUEST');const input=value as EconomyBinding;
  for(const field of ['economy_id','agent_id','owner_id','launch_intent_id','genesis_hash','launch_signature'] as const)validateText(input[field],160,'INVALID_ECONOMY_READ_REQUEST',{zeroWidth:'stored'});
  publicKey(input.mint_address);publicKey(input.creator_public_key);
- requireCondition((input.network==='devnet'||input.network==='mainnet-beta')&&Number.isSafeInteger(input.launch_slot)&&input.launch_slot>=0,'INVALID_ECONOMY_READ_REQUEST');return input;
+ // Slot 0 is the genesis slot and carries no transactions, so no finalized launch sits there; refuse it here as requireLedger does (see the binding note above) instead of forwarding an unproducible binding to the resolver.
+ requireCondition((input.network==='devnet'||input.network==='mainnet-beta')&&Number.isSafeInteger(input.launch_slot)&&input.launch_slot>=1,'INVALID_ECONOMY_READ_REQUEST');return input;
 }
 const noStoreHeaders={headers:{'cache-control':'no-store'}};
 function failure(status:number,code:string):Response {return Response.json({error:{code}},{status,headers:{'cache-control':'no-store'}});}
@@ -142,6 +143,9 @@ function splitMediaTypeParams(header:string):string[]|null {
  if(inQuotes)return null;
  parts.push(current);return parts;
 }
+// Only SP/HTAB is HTTP optional whitespace (RFC 9110 section 5.6.3);
+// trim() also strips VT/FF/NBSP/BOM, reading a malformed label as JSON.
+const trimOws=(value:string)=>value.replace(/^[ \t]+|[ \t]+$/g,'');
 function requestLabelsPlainJson(request:Request):boolean {
  let contentType:unknown,contentEncoding:unknown;
  try{contentType=request.headers?.get('content-type');contentEncoding=request.headers?.get('content-encoding');}catch{return false;}
@@ -151,14 +155,14 @@ function requestLabelsPlainJson(request:Request):boolean {
  const split=splitMediaTypeParams(contentType);
  if(!split)return false;
  const [mediaType,...params]=split;
- if(mediaType!.trim().toLowerCase()!=='application/json')return false;
+ if(trimOws(mediaType!).toLowerCase()!=='application/json')return false;
  const seenParams=new Set<string>();
  for(const param of params){
-  const trimmed=param.trim();if(!trimmed)continue;
+  const trimmed=trimOws(param);if(!trimmed)continue;
   const eq=trimmed.indexOf('=');
   if(eq===-1)return false;
-  const key=trimmed.slice(0,eq).trim().toLowerCase();
-  const rawValue=trimmed.slice(eq+1).trim();
+  const key=trimOws(trimmed.slice(0,eq)).toLowerCase();
+  const rawValue=trimOws(trimmed.slice(eq+1));
   if(!PARAM_TOKEN.test(key)||seenParams.has(key))return false;
   seenParams.add(key);
   if(!PARAM_TOKEN.test(rawValue)&&!PARAM_QUOTED.test(rawValue))return false;
@@ -185,7 +189,9 @@ export function createEconomyReadOnlyService(connection:EconomyReadOnlyConnectio
    try {parsedUrl=new URL(request.url);}catch{return failure(404,'NOT_FOUND');}
    const path=parsedUrl.pathname;
    if(request.method!=='POST'||!paths.has(path))return failure(404,'NOT_FOUND');
-   if(parsedUrl.search!==''||request.url.includes('?'))return failure(422,'INVALID_ECONOMY_READ_REQUEST');
+   // A fragment is never part of a read route either: like an empty query,
+   // a bare '#' leaves parsedUrl.hash empty, so check the raw URL as well.
+   if(parsedUrl.search!==''||parsedUrl.hash!==''||request.url.includes('?')||request.url.includes('#'))return failure(422,'INVALID_ECONOMY_READ_REQUEST');
    if(!requestLabelsPlainJson(request))return failure(422,'INVALID_ECONOMY_READ_REQUEST');
    let inputSignature:string|undefined,inputBinding:EconomyBinding|undefined;
    try {

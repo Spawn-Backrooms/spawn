@@ -1,4 +1,4 @@
-import { createWalletBridge } from './wallet.js';
+import { createWalletBridge,isPreSigningFailure } from './wallet.js';
 import { validatePreparedLaunch } from './launch.js';
 import { LaunchError, cloneStructured, isRecord, requireCondition } from './metadata.js';
 import type { PreparedLaunch,WalletAdapter,LaunchRpc,Clock,ClientMintSigner,LaunchReview,WalletSubmission } from './types.js';
@@ -118,6 +118,21 @@ export function createFrontendWalletBridge(options:FrontendWalletOptions):Fronte
         // resolution that throws: check the shape here, inside the
         // release-on-throw block, instead of spending the intent on it.
         requireCondition(isRecord(mint_signer) && mint_signer.public_key===launch.mint_address && typeof mint_signer.partialSign==='function','CLIENT_MINT_SIGNER_MISMATCH');
+        // The connected wallet can switch (or drop the network) during the
+        // review/signer awaits above. The wallet bridge refuses that
+        // mismatch before its own fence, signing nothing, so re-check the
+        // snapshot here, inside the release-on-throw block, instead of
+        // spending the intent on a wallet the user has since switched back.
+        const currentWallet=readWalletSnapshot(wallet);
+        requireCondition(currentWallet.available,'UNSUPPORTED_WALLET_FEATURE');
+        requireCondition(currentWallet.publicKey===launch.wallet_public_key,'CONNECTED_WALLET_MISMATCH');
+        requireCondition(currentWallet.supportedNetworks.includes(launch.network),'UNSUPPORTED_WALLET_NETWORK');
+        // A resolved signer for the wrong key (or without partialSign) is
+        // refused by the wallet bridge before its fence, signing nothing,
+        // so it is the same pre-signing infrastructure failure as a
+        // resolution that throws: check the shape here, inside the
+        // release-on-throw block, instead of spending the intent on it.
+        requireCondition(isRecord(mint_signer) && mint_signer.public_key===launch.mint_address && typeof mint_signer.partialSign==='function','CLIENT_MINT_SIGNER_MISMATCH');
       } catch (error) {
         // Signer resolution is infrastructure before any signing: a
         // transient failure (for example the ephemeral signer store being
@@ -127,8 +142,20 @@ export function createFrontendWalletBridge(options:FrontendWalletOptions):Fronte
         attempts.delete(envelope.intent_id);
         throw error;
       }
-      const result=await bridge.executeReviewedLaunch({launch,approval:{intent_id:launch.intent_id,message_hash:launch.message_hash,user_approved:true},mint_signer,
-        recordSigned:submission=>recordSigned.call(options,launch.intent_id,{transaction_signature:submission.signature,message_hash:submission.message_hash}),submitSigned:submission=>submitSigned.call(options,submission)});
+      let result;
+      try {
+        result=await bridge.executeReviewedLaunch({launch,approval:{intent_id:launch.intent_id,message_hash:launch.message_hash,user_approved:true},mint_signer,
+          recordSigned:submission=>recordSigned.call(options,launch.intent_id,{transaction_signature:submission.signature,message_hash:submission.message_hash}),submitSigned:submission=>submitSigned.call(options,submission)});
+      } catch (error) {
+        // A failure inside the wallet bridge before the wallet was asked
+        // to sign (transient RPC/fee/simulation, stale quote, abort)
+        // signed and submitted nothing, like the pre-review failures
+        // above: release the intent so a retry can show the review again.
+        // Wallet refusals and everything from signTransaction onward stay
+        // fenced.
+        if (isPreSigningFailure(error)) attempts.delete(envelope.intent_id);
+        throw error;
+      }
       return {transaction_signature:result.submission.signature,outcome:result.status};
     }
   };

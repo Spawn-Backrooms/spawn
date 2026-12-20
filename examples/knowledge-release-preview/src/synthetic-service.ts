@@ -33,7 +33,29 @@ async function sha256(value: unknown): Promise<string> {
  * bytes, native grant, key, job, budget, external service or persistent registry. */
 export function createSyntheticService(source = fixtureSource, now = Date.now): DemoService {
   require(typeof now === 'function');
-  source = structuredClone(source);
+  // Validate the constructor source with the same shape the protocol
+  // requires (knowledgeReleasePreview source()): an unvalidated source was
+  // accepted here, then list() died on releaseSourceKey with a raw
+  // TypeError (null source), readReleaseCatalog refused it with the
+  // protocol's error instead of this service's refusal (extra field,
+  // roomRevision 0, malformed workflow), or structuredClone itself threw
+  // a raw DOMException (function-valued field). An omitted workflow stays
+  // valid; an explicit workflow: undefined does not.
+  try { source = structuredClone(source); } catch { require(false); }
+  const id = (v: unknown) => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/.test(v);
+  const record = (v: unknown, required: string[], optional: string[] = []) =>
+    v !== null && typeof v === 'object' && !Array.isArray(v) &&
+    required.every(k => Object.hasOwn(v, k)) &&
+    Object.keys(v).every(k => required.includes(k) || optional.includes(k));
+  require(
+    record(source, ['ownerId', 'projectId', 'roomId', 'roomRevision'], ['workflow']) &&
+    id(source.ownerId) && id(source.projectId) && id(source.roomId) &&
+    Number.isSafeInteger(source.roomRevision) && source.roomRevision > 0 &&
+    (!Object.hasOwn(source, 'workflow') ||
+      (record(source.workflow, ['libraryId', 'definitionHash']) &&
+        id(source.workflow?.libraryId) &&
+        /^sha256:[a-f0-9]{64}$/.test(source.workflow?.definitionHash ?? ''))),
+  );
   const readClock = (): number => {
     const value = now();
     require(Number.isSafeInteger(value) && value >= 0);
@@ -43,7 +65,7 @@ export function createSyntheticService(source = fixtureSource, now = Date.now): 
     require(signal !== null && typeof signal === 'object' && typeof signal.throwIfAborted === 'function');
     signal.throwIfAborted();
   };
-  let catalog: ReleaseCatalog | null = null, last: ReleasePreview | null = null, serial = 0;
+  let catalog: ReleaseCatalog | null = null, last: ReleasePreview | null = null, serial = 0, previewSerial = 0;
   const state: DemoSnapshot = { phase:'selection', corrected:false, revoked:false, release:null, child:null, admission:null, receipts:[] };
   const current = () => !state.corrected && !state.revoked;
   const log = (action: Action, actor: string) => {
@@ -92,8 +114,13 @@ export function createSyntheticService(source = fixtureSource, now = Date.now): 
       const captured = catalog;
       const nowMs = readClock();
       const exact = makeReleasePreviewRequest(captured,request.offerId,selectionIds,nowMs);
+      // Only the most recently started preview may become releasable: digest
+      // completion order is not start order, so an earlier preview resolving
+      // after a later one must not overwrite `last` and resurrect a
+      // superseded selection (or make the latest preview unreleasable).
+      const ticket = ++previewSerial;
       const reply = readReleasePreview({request,manifestSha256:await sha256(exact),expiresAt:Math.min(captured.expiresAt,nowMs+60000),state:'preview_only',childState:'inactive'},exact,nowMs,captured.expiresAt);
-      checkSignal(signal); require(current() && state.phase==='selection' && catalog===captured);
+      checkSignal(signal); require(current() && state.phase==='selection' && catalog===captured && ticket===previewSerial);
       last = reply;
       return structuredClone(reply);
     },

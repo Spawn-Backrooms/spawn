@@ -55,6 +55,22 @@ test('preloading the generator does not suppress the intended CLI invocation', (
   assert.equal(entryUrl.stdout, direct.stdout);
   assert.equal(readFileSync(output, 'utf8'), expected);
 
+  // generate-monid-coverage.mjs?v=2 is a different module from the plain
+  // file: only the instance Node started as the entry point may write.
+  const url = pathToFileURL(isolated).href;
+  for (const args of [
+    ['--import', url + '?v=2', isolated],
+    ['--import', isolated, '--entry-url', url + '?v=2'],
+    ['--import', isolated, '--entry-url', url + '#v2'],
+    ['--import', url + '?v=1', '--entry-url', url + '?v=2'],
+  ]) {
+    rmSync(output);
+    const suffixed = spawnSync(process.execPath, args, { encoding: 'utf8' });
+    assert.equal(suffixed.status, 0, suffixed.stderr);
+    assert.equal(suffixed.stdout, direct.stdout, args.join(' '));
+    assert.equal(readFileSync(output, 'utf8'), expected);
+  }
+
   assert.equal(readFileSync(doc, 'utf8'), originalBefore);
 });
 
@@ -67,6 +83,17 @@ test('unknown evidence kinds and contributors fail instead of being silently rec
   const mutated = loadAtlas(atlas);
   mutated.rooms[1].stages[0].evidence = 'vidio';
   assert.throws(() => renderCoverageMarkdown(mutated), /unknown evidence kind: vidio/);
+});
+
+test('a duplicated room id fails instead of counting one room twice and dropping another', () => {
+  const duplicated = loadAtlas(atlas);
+  duplicated.rooms[1] = structuredClone(duplicated.rooms[0]);
+  assert.throws(
+    () => renderCoverageMarkdown(duplicated),
+    new RegExp(`duplicate room id: ${duplicated.rooms[0].id}`),
+  );
+  // Distinct ids still generate, including the sample room lookup.
+  assert.match(renderCoverageMarkdown(loadAtlas(atlas)), /FIELDNOTE-26/);
 });
 
 test('importing the generator from an inline caller does not regenerate the coverage doc', () => {
@@ -88,4 +115,9 @@ test('an argument such as --help refuses instead of regenerating the coverage do
     assert.match(run.stderr, /Usage: node scripts\/generate-monid-coverage\.mjs/);
     assert.throws(() => readFileSync(output, 'utf8'), /ENOENT/);
   }
+});
+
+test('an atlas with no rooms fails with a named error, not a TypeError', () => {
+  assert.throws(() => renderCoverageMarkdown({ version: 1, rooms: [] }), /atlas has no rooms/);
+  assert.throws(() => renderCoverageMarkdown({ version: 1 }), /atlas has no rooms/);
 });
