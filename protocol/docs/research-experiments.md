@@ -43,7 +43,7 @@ Every plan records a disposition for returning rooms, shared repositories, equal
 
 Record matching for model and tool versions, information, schedule, total compute, review and selection, and human help. The validator checks model/tool reference equality when declared matched. It does not prove semantic matching of budgets, task information or human assistance. Retain their supporting evidence and disclose unmatched dimensions.
 
-When sharing causes interference, assign and analyze independent lineages or cohorts. Repeated tasks within one lineage do not count as additional independent units. A confirmatory decisive finding must meet the registered independent-unit target and include both sides of its comparison. This first version supports fixed targets and pairwise comparisons. A valid early stop below that target is recorded as inconclusive until a separately versioned stopping contract is implemented.
+When sharing causes interference, assign and analyze independent lineages or cohorts. Repeated tasks within one lineage do not count as additional independent units. A confirmatory decisive finding must meet the registered independent-unit target and include both sides of its comparison. The two sides must be distinct conditions: the same intervention artifact, components and control exposure under two condition ids is one condition listed twice, however their descriptions differ, and a decisive finding cannot compare a condition with itself. This first version supports fixed targets and pairwise comparisons. A valid early stop below that target is recorded as inconclusive until a separately versioned stopping contract is implemented.
 
 ## Retain every attempt
 
