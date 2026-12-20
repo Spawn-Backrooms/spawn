@@ -1,7 +1,7 @@
 import { z } from "zod";
 import catalogue from "../../../catalogue/backroom-manifests.v1.json";
 import { discoveryDefinitionVersion } from "../../../src/features/backrooms/discovery/catalog";
-import { assert, canonical, hash, hasVisibleLabel, rows, type SqlLike } from "../common";
+import { assert, canonical, hash, hasVisibleLabel, parseStoredJson, rows, type SqlLike } from "../common";
 import type { Principal } from "../contracts";
 import { jsonBody } from "./bounded-json-body";
 import { readPublicBackroomDirectory } from "../public-backroom-reader";
@@ -217,6 +217,19 @@ function workspaceManifest(
   return m;
 }
 
+/** A stored room that is not one unambiguous object reads as no room. A body
+ * naming "privacy" twice would be private to SQLite and public to JSON.parse. */
+function storedRoom(body: string): RoomWorkspace | undefined {
+  try {
+    const parsed = parseStoredJson(body);
+    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as RoomWorkspace)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Resolve the seller's actual local room before accepting a portfolio review.
  * Uses the same bindings as the Custodian, without reading other deliveries. */
 export function deliveryManifest(
@@ -232,7 +245,7 @@ export function deliveryManifest(
     seller.owner_id,
     seller.project_id,
   );
-  const room: RoomWorkspace | undefined = row && JSON.parse(row.body);
+  const room = row ? storedRoom(row.body) : undefined;
   const manifest =
     room?.room_id === roomId &&
     !room.privacy &&
@@ -274,7 +287,8 @@ export function publishedCustodian(
     principal.project_id,
   );
   if (!row) return null;
-  const room = JSON.parse(row.body) as RoomWorkspace;
+  const room = storedRoom(row.body);
+  if (!room) return null;
   return room.room_id === id && room.visibility === "public" && !room.privacy
     ? workspaceCustodian(sql, principal, room)
     : null;

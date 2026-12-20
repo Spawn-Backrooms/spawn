@@ -85,6 +85,10 @@ describe("researchExperimentRecord analyses", () => {
         plan.conditions.push({
           ...plan.conditions[0]!,
           condition_id: "other-condition",
+          intervention: {
+            ...plan.conditions[0]!.intervention,
+            sha256: `sha256:${"b".repeat(64)}`,
+          },
           model_ids: [...plan.conditions[0]!.model_ids],
           tool_ids: [...plan.conditions[0]!.tool_ids],
         });

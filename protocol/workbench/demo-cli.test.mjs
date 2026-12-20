@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, symlinkSync, linkSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -183,4 +183,28 @@ test('conversation demo CLI rejects a duplicate --keep flag like the workbench d
     result.stderr,
     /Usage: node --experimental-sqlite protocol\/workbench\/conversation-demo\.mjs \[--keep\]/,
   );
+});
+
+test('a hard-linked demo entry still runs when preloaded', (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'spawn-demo-hardlink-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  // Linked beside the real layout, so its relative import still resolves.
+  symlinkSync(fileURLToPath(new URL('../../examples', import.meta.url)), join(home, 'examples'), 'dir');
+  const workbench = join(home, 'protocol/workbench');
+  mkdirSync(workbench, { recursive: true });
+  const hardLink = join(workbench, 'demo.mjs');
+  try {
+    linkSync(script, hardLink);
+  } catch {
+    t.skip('hard links are not available for this checkout');
+    return;
+  }
+  // The demo imports ./fixture-host.mjs relative to its own location.
+  symlinkSync(fileURLToPath(new URL('./fixture-host.mjs', import.meta.url)), join(workbench, 'fixture-host.mjs'));
+  const ok = spawnSync(process.execPath, ['--import', hardLink, hardLink], { encoding: 'utf8' });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(JSON.parse(ok.stdout).profile, 'local-synthetic-only', 'hard-linked entry printed no demo summary');
+  const bad = spawnSync(process.execPath, ['--import', hardLink, hardLink, '--unknown'], { encoding: 'utf8' });
+  assert.notEqual(bad.status, 0, 'hard-linked entry accepted an unknown flag');
+  assert.ok(bad.stderr.includes('Usage: node protocol/workbench/demo.mjs [--keep]'), 'hard-linked entry printed no usage error');
 });

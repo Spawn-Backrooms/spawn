@@ -92,6 +92,104 @@ const endpoint = z.object({
   uncertainty_method: researchArtifactReference,
 }).strict();
 
+// One definition per identity, shared by the schema below and the domain
+// validator. Display text compares under workflowTagKey, artifacts by content
+// digest, so a respelled label or an alias reference is not a second entry.
+type ResearchArtifact = z.infer<typeof researchArtifactReference>;
+
+/** Positions whose identity already appeared. */
+function repeats(identities: string[]): number[] {
+  const seen = new Set<string>();
+  return identities.flatMap((identity, i) =>
+    seen.has(identity) ? [i] : (seen.add(identity), []));
+}
+
+/** One claim measured one way over two conditions. Swapping the arms or the
+ * direction, or changing the reporting role, only reframes the same contrast. */
+export const researchEndpointIdentity = (item: z.infer<typeof endpoint>): string =>
+  JSON.stringify([
+    item.claim, workflowTagKey(item.metric), workflowTagKey(item.unit),
+    [item.control_condition_id, item.treatment_condition_id].sort(),
+    item.evaluator.sha256, item.decision_rule.sha256, item.uncertainty_method.sha256,
+  ]);
+
+/** One arm per condition: its pinned intervention and the components it runs. */
+export function researchConditionIdentities(plan: {
+  models: z.infer<typeof component>[];
+  tools: z.infer<typeof component>[];
+  conditions: z.infer<typeof condition>[];
+}): string[] {
+  const keys = (items: z.infer<typeof component>[]) =>
+    new Map(items.map((item) => [item.id, JSON.stringify([
+      workflowTagKey(item.provider), workflowTagKey(item.name), item.revision.status,
+      workflowTagKey(item.revision.status === "pinned" ? item.revision.value : item.revision.reason),
+      item.configuration_sha256,
+    ])]));
+  const models = keys(plan.models), tools = keys(plan.tools);
+  const set = (ids: string[], known: Map<string, string>) =>
+    [...new Set(ids.map((id) => known.get(id) ?? `id:${id}`))].sort();
+  return plan.conditions.map((item) => JSON.stringify([
+    item.intervention.sha256, set(item.model_ids, models), set(item.tool_ids, tools),
+  ]));
+}
+
+/** One receipt for one attempt: what was used and paid, and the source that says
+ * so. Crediting it to another artifact does not mint a second receipt. */
+export const researchReceiptIdentity = (entry: {
+  attempt_id: string | null; category: string; scope: string;
+  usage: { unit: string; amount: string }[];
+  money: { kind: string; micro_usd?: string; evidence?: ResearchArtifact; reason?: string };
+  source: ResearchArtifact;
+}): string => JSON.stringify([
+  entry.attempt_id, entry.category, entry.scope,
+  entry.usage.map((item) => JSON.stringify([item.unit, item.amount])).sort(),
+  entry.money.kind, entry.money.micro_usd ?? null, entry.money.evidence?.sha256 ?? null,
+  entry.money.reason === undefined ? null : workflowTagKey(entry.money.reason),
+  entry.source.sha256,
+]);
+
+/** Whether the unit that made an attempt had already met the same heldout
+ * content in an attempt declared contaminated. Exposure belongs to the
+ * assignment, or to the whole lineage under sharing interference. A
+ * contaminated attempt with an unknown outcome and no recorded start may have
+ * come first, so it counts; one that starts after this attempt ended does not. */
+export function researchHoldoutSeen(record: {
+  preregistration: {
+    assignment: { sharing_interference: boolean };
+    tasks: { task_id: string; artifact: ResearchArtifact }[];
+  };
+  assignments: { assignment_id: string; lineage_id: string }[];
+  attempts: ResearchHoldoutAttempt[];
+}): (attempt: ResearchHoldoutAttempt) => boolean {
+  const plan = record.preregistration;
+  const digests = new Map(plan.tasks.map((item) => [item.task_id, item.artifact.sha256]));
+  const lineages = new Map(record.assignments.map((item) => [item.assignment_id, item.lineage_id]));
+  const keys = (attempt: ResearchHoldoutAttempt): string[] => {
+    const digest = digests.get(attempt.task_id);
+    if (digest === undefined) return [];
+    const lineage = lineages.get(attempt.assignment_id);
+    return [JSON.stringify(["assignment", attempt.assignment_id, digest]),
+      ...(plan.assignment.sharing_interference && lineage !== undefined
+        ? [JSON.stringify(["lineage", lineage, digest])] : [])];
+  };
+  const earliest = new Map<string, number>();
+  for (const attempt of record.attempts) {
+    if (attempt.holdout_exposure !== "contaminated") continue;
+    if (attempt.started_at === null && attempt.status !== "unknown") continue;
+    const at = attempt.started_at === null ? -Infinity : Date.parse(attempt.started_at);
+    for (const key of keys(attempt)) earliest.set(key, Math.min(earliest.get(key) ?? Infinity, at));
+  }
+  return (attempt) => keys(attempt).some((key) => {
+    const at = earliest.get(key);
+    return at !== undefined && (at === -Infinity ||
+      (attempt.ended_at !== null && at <= Date.parse(attempt.ended_at)));
+  });
+}
+type ResearchHoldoutAttempt = {
+  assignment_id: string; task_id: string; status: string; holdout_exposure: string;
+  started_at: string | null; ended_at: string | null;
+};
+
 export const researchPreregistration = z.object({
   schema_version: z.literal("spawn.research-preregistration.v1"),
   experiment_id: id,
@@ -404,6 +502,22 @@ export const researchPreregistration = z.object({
           params: { researchCode: "RESEARCH_HOLDOUT_OVERLAP" },
         });
     }
+    // An endpoint or condition listed twice under two ids could carry
+    // contradictory findings for one contrast, or compare an arm with itself.
+    for (const i of repeats(value.endpoints.map(researchEndpointIdentity)))
+        ctx.addIssue({
+          code: "custom",
+          path: ["endpoints", i, "endpoint_id"],
+          message: "endpoint duplicates an earlier endpoint definition",
+          params: { researchCode: "RESEARCH_DUPLICATE_ENDPOINT" },
+        });
+    for (const i of repeats(researchConditionIdentities(value)))
+        ctx.addIssue({
+          code: "custom",
+          path: ["conditions", i, "condition_id"],
+          message: "condition duplicates an earlier condition definition",
+          params: { researchCode: "RESEARCH_DUPLICATE_CONDITION" },
+        });
     if (value.phase !== value.sampling.kind) {
       ctx.addIssue({
         code: "custom",
@@ -898,42 +1012,13 @@ export const researchExperimentRecord = z.object({
     checkUnique(value.resources.coverage, (item) => item.category, ["resources", "coverage"], "category", "RESEARCH_RESOURCE_COVERAGE");
     checkUnique(value.resources.entries, (item) => item.entry_id, ["resources", "entries"], "entry_id", "RESEARCH_DUPLICATE_RESOURCE_ENTRY");
     checkUnique(value.resources.entries, (item) => item.economic_fact_id, ["resources", "entries"], "economic_fact_id", "RESEARCH_DUPLICATE_ECONOMIC_FACT");
-    // One economic fact listed twice under two minted identities is
-    // still one fact: the domain validator refuses a repeated fact
-    // definition (RESEARCH_DUPLICATE_ECONOMIC_FACT), so the schema
-    // alone must not accept a second receipt for the same cost
-    // summing twice into the reported total. Fact identity is the
-    // attempt binding, category, scope, knowledge artifact digest,
-    // usage rows, money and source digest, with artifact identity
-    // by content digest. Tag the issue with the domain duplicate
-    // code so the parse boundary keeps that specific refusal.
-    const facts = new Set<string>();
-    for (let i = 0; i < value.resources.entries.length; i++) {
-      const entry = value.resources.entries[i]!;
-      const money = entry.money;
-      const fact = JSON.stringify([
-        entry.attempt_id, entry.category, entry.scope,
-        entry.knowledge_artifact?.sha256 ?? null,
-        entry.usage.map((item) => [item.unit, item.amount])
-          .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)),
-        money.kind,
-        money.kind === "external_cost"
-          ? [money.micro_usd, money.basis, money.evidence.sha256]
-          : money.kind === "internal_transfer" || money.kind === "subsidy"
-            ? [money.micro_usd, money.evidence.sha256]
-            : [money.reason.trim()],
-        entry.source.sha256,
-      ]);
-      if (facts.has(fact)) {
+    for (const i of repeats(value.resources.entries.map(researchReceiptIdentity)))
         ctx.addIssue({
           code: "custom",
           path: ["resources", "entries", i, "economic_fact_id"],
           message: "Duplicate economic fact in resources.entries",
           params: { researchDuplicateCode: "RESEARCH_DUPLICATE_ECONOMIC_FACT" },
         });
-      }
-      facts.add(fact);
-    }
     checkUnique(value.analyses, (item) => item.endpoint_id, ["analyses"], "endpoint_id", "RESEARCH_DUPLICATE_ANALYSIS");
     // The record is a ledger against its preregistration roster: the
     // domain validator refuses a record recorded before registration, an
@@ -1423,6 +1508,7 @@ export const researchExperimentRecord = z.object({
         message: "A closed record must analyse every endpoint exactly once",
         params: { researchCode: "RESEARCH_ANALYSIS_COVERAGE" },
       });
+    const holdoutSeen = researchHoldoutSeen(value);
     for (let i = 0; i < value.analyses.length; i++) {
       const analysis = value.analyses[i]!;
       const endpoint = endpointsById.get(analysis.endpoint_id);
@@ -1489,7 +1575,8 @@ export const researchExperimentRecord = z.object({
         if (
           plan.phase === "confirmatory" &&
           (tasksById.get(attempt.task_id)?.split !== "heldout" ||
-            attempt.holdout_exposure !== "unexposed")
+            attempt.holdout_exposure !== "unexposed" ||
+            holdoutSeen(attempt))
         )
           ctx.addIssue({
             code: "custom",

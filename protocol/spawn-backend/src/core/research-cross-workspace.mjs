@@ -2,6 +2,7 @@ import * as wire from './research-exchange.mjs';
 import { researchGitConsent, researchGitRevocation } from './research-git-handoff.mjs';
 import { ResearchThreadTransport } from './research-thread-transport.mjs';
 import { createResearchParticipationAuthority } from './research-participation-authority.mjs';
+import { hasDuplicateMember } from './stored-json.mjs';
 
 /** Bounded, selected-text public-room pilot in the existing AuthVault SQL.
  * Both owners consent to the exact immutable pair, assignment and expiry.
@@ -57,7 +58,7 @@ export async function crossWorkspaceResearchExchange(authority, binding, raw) {
   const parseStored = body => {
     let parsed;
     try { parsed = JSON.parse(body); } catch { throw Error('RESEARCH_CROSS_CORRUPT'); }
-    require(parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed), 'RESEARCH_CROSS_CORRUPT');
+    require(parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) && !hasDuplicateMember(body), 'RESEARCH_CROSS_CORRUPT');
     return parsed;
   };
   const load = exchangeId => { const row=one('SELECT body FROM research_cross_exchanges_v1 WHERE id=?',exchangeId);if(!row)return null;const r=parseStored(row.body);require(r.id===exchangeId && safeHash(r.spec,'RESEARCH_CROSS_CORRUPT')===exchangeId,'RESEARCH_CROSS_CORRUPT');return r; };

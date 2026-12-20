@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { linkSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -1155,4 +1155,55 @@ test('a gated feature-group tool is expected only when its host capability is ob
   assert.deepEqual(present.features.assigned_work.outsideCapability, ['spawn_identity']);
   assert.equal(present.features.assigned_work.matches, false);
   assert.equal(present.overallMatch, false);
+});
+
+test('CLI still compares when it is reached through a hard link', () => {
+  // A hard link is the same file under a second name, so its real path differs
+  // from import.meta.url's. On a Node without import.meta.main, or when the
+  // module was preloaded (import.meta.main === false for the entry point), the
+  // real-path comparison alone skipped run() and exited 0 with no output,
+  // which qualification.md defines as "everything matched".
+  const allScopes = [...new Set(REAL_CONTRACT.tools.flatMap(t => t.required_scopes))].sort();
+  withTempDir(dir => {
+    // Linked beside the real layout, so its relative import still resolves.
+    for (const shared of ['examples', 'agents']) {
+      symlinkSync(fileURLToPath(new URL(`../${shared}`, import.meta.url)), join(dir, shared), 'dir');
+    }
+    mkdirSync(join(dir, 'connectors'));
+    const hardCli = join(dir, 'connectors', 'check-catalog-hardlink.mjs');
+    linkSync(CLI_PATH, hardCli);
+    assert.notEqual(realpathSync(hardCli), realpathSync(CLI_PATH));
+
+    for (const args of [[hardCli], ['--import', hardCli, hardCli]]) {
+      const usageRes = spawnSync(process.execPath, args, { encoding: 'utf8' });
+      assert.equal(usageRes.status, 2, usageRes.stderr);
+      assert.deepEqual(JSON.parse(usageRes.stderr), { status: 'comparison_refused', reason: 'usage_error' });
+    }
+
+    const okFile = join(dir, 'ok.json');
+    writeFileSync(okFile, JSON.stringify(realContractCapture(allScopes)));
+    const okRes = spawnSync(process.execPath, ['--import', hardCli, hardCli, okFile], { encoding: 'utf8' });
+    assert.equal(okRes.status, 0, okRes.stderr);
+    assert.equal(JSON.parse(okRes.stdout).overallMatch, true);
+  });
+});
+
+test('CLI still runs once for an uppercase FILE: URL entry when preloaded', () => {
+  // URL schemes are case-insensitive and Node accepts --entry-url with an
+  // uppercase FILE: scheme, keeping argv[1] as typed. A preloaded module
+  // (import.meta.main === false) whose entry check only recognised
+  // lowercase file: compared the FILE: URL as a relative path, matched
+  // nothing, and exited 0, which qualification.md defines as
+  // "everything matched". A suffixed entry is a distinct module identity
+  // from the plain preload, so it must also report exactly once instead
+  // of both instances running the comparison.
+  const url = pathToFileURL(CLI_PATH).href;
+  const upper = 'FILE://' + url.slice('file://'.length);
+  for (const entry of [upper, url + '?v=2']) {
+    const result = spawnSync(process.execPath,
+      ['--import', CLI_PATH, '--entry-url', entry], { encoding: 'utf8' });
+    assert.equal(result.status, 2, entry + ': ' + result.stderr);
+    assert.equal(result.stderr.split('"reason":"usage_error"').length - 1, 1,
+      entry + ': ' + result.stderr);
+  }
 });

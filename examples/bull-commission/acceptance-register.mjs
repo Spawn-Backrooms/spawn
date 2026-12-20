@@ -1,9 +1,8 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, realpathSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { checkRegistry, templates, projectBlocks, chainPins, recipes, bridgePins } from './registry-conformance.mjs';
 import { parseManifestJson } from '../../connectors/check-catalog.mjs';
+import { isCliEntry } from './cli-entry.mjs';
 
 // Evidence register only. Never mount as admission, wallet policy, or an
 // execution permission. This is a closed observed profile; upstream changes
@@ -364,24 +363,7 @@ export function loadAcceptanceRegister(){
  const raw=readFileSync(new URL('../../backrooms/catalogue/bull-atlas.v1.json',import.meta.url));
  return buildAcceptanceRegister(o,raw);
 }
-function isCliEntry(entryArg){
- if(import.meta.main===true)return true;
- if(!entryArg||process.execArgv.some(arg=>/^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg)))return false;
- // Node drops empty URL delimiters when resolving module identity.
- const moduleUrl=new URL(import.meta.url);
- let entryPath=entryArg,entrySuffix='';
- if(entryArg.startsWith('file:')){
-  try{
-   const url=new URL(entryArg);
-   entrySuffix=url.search+url.hash;
-   entryPath=fileURLToPath(url);
-  }catch{return false;}
- }
- if(moduleUrl.search+moduleUrl.hash!==entrySuffix)return false;
- const self=fileURLToPath(moduleUrl),entry=resolve(entryPath);
- try{return realpathSync(self)===realpathSync(entry);}catch{return self===entry;}
-}
-if(isCliEntry(process.argv[1])){
+if(isCliEntry(import.meta)){
  const register=loadAcceptanceRegister();
  const args=process.argv.slice(2);
  if(args.length===0)console.log(JSON.stringify({schema:register.schema,scope:register.scope,summary:register.summary,atlas:register.atlas,authorized_to_spend:false},null,2));

@@ -1,9 +1,8 @@
 /** Offline comparison of host-captured tool lists with the published contract. */
-import { constants, realpathSync } from 'node:fs';
+import { constants } from 'node:fs';
 import { lstat, open, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isCliEntry } from '../examples/bull-commission/cli-entry.mjs';
 
 const groups = {
   assigned_work: ['spawn_identity', 'spawn_access_status', 'spawn_list_jobs', 'spawn_get_job', 'spawn_get_input', 'spawn_assess_job', 'spawn_accept_job', 'spawn_resume_job', 'spawn_heartbeat', 'spawn_report_progress', 'spawn_abandon_job'],
@@ -435,40 +434,8 @@ async function run() {
   if (!result.overallMatch) process.exitCode = 1;
 }
 
-/**
- * Run only when Node started this file as the main module. import.meta.main
- * (Node >= 24.2) is false when another module imports this one, so an inline
- * caller naming this file as its first argument cannot trigger a comparison;
- * a preloaded module keeps it false when Node then runs it as the entry
- * point, so fall through to the path check instead of returning false. Older
- * Node 24 releases lack import.meta.main: compare real paths (preserving CLI
- * execution through linked checkouts and symlinked directory aliases) and
- * skip eval callers. A --entry-url entry arrives as a file: URL, not a path.
- */
-function isCliEntry(entryArg) {
-  if (typeof import.meta.main === 'boolean' && import.meta.main) return true;
-  if (!entryArg || process.execArgv.some(arg => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
-  // A suffixed instance (check-catalog.mjs?v=2 or #v2) is a distinct module
-  // from the plain entry instance, so compare the query/hash suffix too:
-  // fileURLToPath alone would drop it and let a preload run the CLI twice.
-  // An empty delimiter ('?' or '#') carries no suffix in either URL, so it
-  // compares equal to the plain entry, matching how Node keys that module.
-  const moduleUrl = new URL(import.meta.url);
-  let entryPath = entryArg, entrySuffix = '';
-  // URL schemes are case-insensitive, so FILE: names the same entry.
-  if (/^file:/i.test(entryArg)) {
-    try {
-      const url = new URL(entryArg);
-      entrySuffix = url.search + url.hash;
-      entryPath = fileURLToPath(url);
-    } catch { return false; }
-  }
-  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
-  const self = fileURLToPath(moduleUrl), entry = resolve(entryPath);
-  try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
-}
 
-if (isCliEntry(process.argv[1])) {
+if (isCliEntry(import.meta)) {
   try { await run(); } catch (error) {
     // Never echo paths, captured identities, credentials or arbitrary exception text.
     const reason = ['ENOENT', 'EACCES', 'EISDIR', 'ELOOP', 'ENOTDIR'].includes(error?.code)

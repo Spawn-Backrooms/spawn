@@ -1,6 +1,7 @@
 /** Server-only, selected text release protocol. No public discovery, model, tool,
  * money or central mailbox port. A deployment must qualify the actual sinks.
  * Local phases must share the existing workspace session/SQL transaction. */
+import { hasDuplicateMember } from './stored-json.mjs';
 const V='spawn.research.private-release.v1', MAX=512*1024, LIFE=86400000, LEASE=10000, LIMIT=512;
 const fail=(ok,code='PRIVATE_RELEASE_DENIED')=>{if(!ok)throw Error(code);};
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(x);
@@ -24,7 +25,7 @@ const copy=x=>structuredClone(x);
 function offerShape(x){try{fail(shape(x,fields)&&x.version===V&&[x.selection_id,x.approval_sha256,x.record_sha256,x.source_sha256].every(dig)&&addr(x.source)&&addr(x.recipient)&&!scope(x.source,x.recipient)&&assign(x.assignment)&&purposes.includes(x.purpose)&&nat(x.size_bytes)&&x.size_bytes>0&&x.size_bytes<=MAX&&nat(x.expires_at_ms),'PRIVATE_RELEASE_OFFER');return copy(x);}catch{throw Error('PRIVATE_RELEASE_OFFER');}}
 function same(a,b,hash){try{return hash(a)===hash(b);}catch{return false;}}
 const plain=x=>{try{return x!==null&&typeof x==='object'&&!Array.isArray(x)&&[Object.prototype,null].includes(Object.getPrototypeOf(x));}catch{return false;}};
-function stored(body){let r;try{r=JSON.parse(body);}catch{fail(false,'PRIVATE_RELEASE_CORRUPT');}fail(plain(r),'PRIVATE_RELEASE_CORRUPT');return r;}
+function stored(body){let r;try{r=JSON.parse(body);}catch{fail(false,'PRIVATE_RELEASE_CORRUPT');}fail(plain(r)&&!hasDuplicateMember(body),'PRIVATE_RELEASE_CORRUPT');return r;}
 function bytes(text,o,hash){fail(typeof text==='string'&&text.length<=MAX&&!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(text)&&new TextEncoder().encode(text).length===o.size_bytes&&hash(text)===o.source_sha256,'PRIVATE_RELEASE_BYTES');}
 function qualify(ports,o,now){fail(nat(now)&&now>0,'PRIVATE_RELEASE_EXPIRED');const q=ports.qualification(o,now);fail(shape(q,['policy_sha256','expires_at_ms'])&&dig(q.policy_sha256)&&nat(q.expires_at_ms)&&q.expires_at_ms>=o.expires_at_ms&&q.expires_at_ms>now,'PRIVATE_RELEASE_UNQUALIFIED');return q.policy_sha256;}
 /** Derive the offer from the retained, verified source selection, never a

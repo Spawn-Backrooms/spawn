@@ -251,6 +251,15 @@ const distinctMintAndProgram = (value: {
   identity: { mint: string };
   token_program: string;
 }) => value.identity.mint !== value.token_program;
+const GENESIS = {
+  "solana:mainnet-beta": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d",
+  "solana:devnet": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+} as const;
+/** The genesis hash must name the cluster the identity claims to be on. */
+const genesisMatchesChain = (value: {
+  identity: { chain: keyof typeof GENESIS };
+  genesis_hash: string;
+}) => value.genesis_hash === GENESIS[value.identity.chain];
 const multiplierMatchesObservation = (value: {
   multiplier: StockMultiplierSchedule;
   observed_at_ms: number;
@@ -299,6 +308,7 @@ export const reviewedStockRegistryEntrySchema = z
   })
   .strict()
   .refine(orderedTimes)
+  .refine(genesisMatchesChain, "Genesis hash must match the identity chain")
   .refine(
     // Five roles, five on-chain accounts: an entry that gives one account two
     // roles pins a registry no deployment can match.
@@ -385,6 +395,7 @@ export const stockMintEvidenceSchema = z
   })
   .strict()
   .refine(orderedTimes)
+  .refine(genesisMatchesChain, "Genesis hash must match the identity chain")
   .refine(distinctMintAndProgram, "Asset mint must differ from token_program")
   .refine(
     multiplierMatchesObservation,
@@ -431,6 +442,7 @@ export const stockPumpEvidenceSchema = z
   })
   .strict()
   .refine(orderedTimes)
+  .refine(genesisMatchesChain, "Genesis hash must match the identity chain")
   .refine(
     quoteControlMatchesSource,
     "QuoteControl is conditional on the admission source",
@@ -477,6 +489,7 @@ export const verifiedStockIdentitySchema = z
   .object(verifiedIdentityFields)
   .strict()
   .refine(orderedTimes)
+  .refine(genesisMatchesChain, "Genesis hash must match the identity chain")
   .refine(distinctMintAndProgram, "Asset mint must differ from token_program")
   .refine(
     multiplierMatchesObservation,
@@ -498,6 +511,7 @@ export const stockInstrumentSnapshotSchema = z
   })
   .strict()
   .refine(orderedTimes)
+  .refine(genesisMatchesChain, "Genesis hash must match the identity chain")
   .refine(distinctMintAndProgram, "Asset mint must differ from token_program")
   .refine(
     multiplierMatchesObservation,

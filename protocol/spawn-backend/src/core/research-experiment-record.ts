@@ -4,8 +4,12 @@ import {
   RESEARCH_EXPERIMENT_LIMITS,
   RESEARCH_MATCHING_DIMENSIONS,
   RESEARCH_RESOURCE_CATEGORIES,
+  researchConditionIdentities,
+  researchEndpointIdentity,
   researchExperimentRecord,
+  researchHoldoutSeen,
   researchPreregistration,
+  researchReceiptIdentity,
   type ResearchExperimentRecord,
   type ResearchPreregistration,
 } from "../../../src/api/researchExperimentSchemas";
@@ -235,6 +239,8 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
       "RESEARCH_PHASE_SAMPLING_MISMATCH",
       "RESEARCH_SAMPLE_SIZE_NOT_FROZEN",
       "RESEARCH_HOLDOUT_REQUIRED",
+      "RESEARCH_DUPLICATE_ENDPOINT",
+      "RESEARCH_DUPLICATE_CONDITION",
     ];
     const taggedOnly =
       issues.length > 0 &&
@@ -333,6 +339,9 @@ export function validateResearchPreregistration(value: unknown): ResearchPreregi
     assert(conditions.has(endpoint.control_condition_id) && conditions.has(endpoint.treatment_condition_id) &&
       endpoint.control_condition_id !== endpoint.treatment_condition_id,
     "RESEARCH_ENDPOINT_COMPARISON", 422);
+  // Checked last, so existing refusals keep their priority.
+  unique(plan.endpoints.map(researchEndpointIdentity), "RESEARCH_DUPLICATE_ENDPOINT");
+  unique(researchConditionIdentities(plan), "RESEARCH_DUPLICATE_CONDITION");
   return plan;
 }
 
@@ -490,6 +499,8 @@ export function validateResearchExperimentRecord(
       RESEARCH_PHASE_SAMPLING_MISMATCH: [0, 1],
       RESEARCH_SAMPLE_SIZE_NOT_FROZEN: [0, 1],
       RESEARCH_HOLDOUT_REQUIRED: [0, 1],
+      RESEARCH_DUPLICATE_ENDPOINT: [0, 1],
+      RESEARCH_DUPLICATE_CONDITION: [0, 1],
       RESEARCH_ATTEMPT_LEDGER_INCOMPLETE: [1, 0],
       RESEARCH_ASSIGNMENT_CONDITION: [2, 0],
       RESEARCH_ELIGIBLE_ASSIGNMENT_WITHOUT_ATTEMPTS: [2, 1],
@@ -697,37 +708,9 @@ export function validateResearchExperimentRecord(
     "RESEARCH_RESOURCE_COVERAGE", 422);
   unique(record.resources.entries.map((item) => item.entry_id), "RESEARCH_DUPLICATE_RESOURCE_ENTRY");
   unique(record.resources.entries.map((item) => item.economic_fact_id), "RESEARCH_DUPLICATE_ECONOMIC_FACT");
-  // One economic fact listed twice under two minted identities is
-  // still one fact: a second receipt for the same cost must not mint
-  // a new identity, or the summary sums the same receipt twice into
-  // a complete actual total. Fact identity is everything the entry
-  // records -- attempt binding, category, scope, the knowledge
-  // artifact digest, the usage rows, the money (amount, basis and
-  // evidence digest, or the unresolved reason) and the source
-  // digest -- with artifact identity by content digest, so an alias
-  // reference or version label over the same receipt does not split
-  // one fact into two. A genuinely separate receipt, a different
-  // amount, or the same receipt split across two attempts stays
-  // accepted. Text is compared trimmed, mirroring the schema trim.
-  const facts = new Set<string>();
-  for (const entry of record.resources.entries) {
-    const money = entry.money;
-    const fact = JSON.stringify([
-      entry.attempt_id, entry.category, entry.scope,
-      entry.knowledge_artifact?.sha256 ?? null,
-      entry.usage.map((item) => [item.unit, item.amount])
-        .sort((a, b) => compareIds(a[0], b[0]) || compareIds(a[1], b[1])),
-      money.kind,
-      money.kind === "external_cost"
-        ? [money.micro_usd, money.basis, money.evidence.sha256]
-        : money.kind === "internal_transfer" || money.kind === "subsidy"
-          ? [money.micro_usd, money.evidence.sha256]
-          : [money.reason.trim()],
-      entry.source.sha256,
-    ]);
-    assert(!facts.has(fact), "RESEARCH_DUPLICATE_ECONOMIC_FACT", 422);
-    facts.add(fact);
-  }
+  // A receipt listed again under a new fact id, or credited in full to a second
+  // artifact, would be summed twice.
+  unique(record.resources.entries.map(researchReceiptIdentity), "RESEARCH_DUPLICATE_ECONOMIC_FACT");
   for (const entry of record.resources.entries) {
     assert(entry.attempt_id === null || attempts.has(entry.attempt_id), "RESEARCH_RESOURCE_ATTEMPT", 422);
     // Usage is consumption by the bound attempt: an attempt that never
@@ -899,6 +882,7 @@ export function validateResearchExperimentRecord(
   if (record.record_status === "closed")
     assert(sameMembers(record.analyses.map((item) => item.endpoint_id), [...endpoints.keys()]),
       "RESEARCH_ANALYSIS_COVERAGE", 422);
+  const holdoutSeen = researchHoldoutSeen(record);
   for (const analysis of record.analyses) {
     const endpoint = endpoints.get(analysis.endpoint_id);
     assert(endpoint, "RESEARCH_ANALYSIS_ENDPOINT", 422);
@@ -915,7 +899,8 @@ export function validateResearchExperimentRecord(
       assert(attempt.measurements.find((item) => item.endpoint_id === analysis.endpoint_id)?.observation.status === "observed",
         "RESEARCH_MISSING_MEASUREMENT_INCLUDED", 422);
       if (plan.phase === "confirmatory") assert(tasks.get(attempt.task_id)?.split === "heldout" &&
-        attempt.holdout_exposure === "unexposed", "RESEARCH_CONFIRMATORY_HOLDOUT_INVALID", 422);
+        attempt.holdout_exposure === "unexposed" && !holdoutSeen(attempt),
+        "RESEARCH_CONFIRMATORY_HOLDOUT_INVALID", 422);
       includedConditions.add(assignment.condition_id);
       includedUnits.add(assignment.unit_id);
     }

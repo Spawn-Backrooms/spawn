@@ -5,7 +5,10 @@ import type { RoomRoleName } from "../../api/roomTypes";
 import { hasVisibleLabel } from "../../api/visibleText";
 import { researchConfigForWrite } from "../../api/roomSchemas";
 import { modelUsable, utf8Bytes } from "../agents/validation";
-import { noSecrets as noKnownSecrets } from "../../../spawn-backend/src/common";
+import {
+  noSecrets as noKnownSecrets,
+  parseStoredJson,
+} from "../../../spawn-backend/src/common";
 import type {
   ConfigurationExportGrant,
   CreationCatalogue,
@@ -300,7 +303,7 @@ export function importCreationDraft(json: string): CreationDraft {
   );
   let value: unknown;
   try {
-    value = JSON.parse(json);
+    value = parseStoredJson(json);
   } catch {
     throw new CreationValidationError("INVALID_CREATION_JSON");
   }

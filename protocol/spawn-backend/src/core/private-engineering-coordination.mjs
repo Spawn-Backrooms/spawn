@@ -5,6 +5,7 @@
  * nested-safe transaction. The host must fence live identity/room snapshots
  * at commit; this module does not make cross-DO observations atomic. */
 import { isReviewAutomation } from './private-engineering-automation.mjs';
+import { hasDuplicateMember } from './stored-json.mjs';
 const VERSION='spawn.private-engineering-coordination.v1';
 const SCOPE='engineering:coordinate';
 const MAX_LIFE=7*86400000, MAX_ACTIVE=64;
@@ -60,6 +61,7 @@ export class PrivateEngineeringCoordination {
   #load(id){
     need(digest(id));const row=this.#one(`SELECT body,state FROM ${table} WHERE id=?`,id);
     need(row,'PRIVATE_ENGINEERING_NOT_FOUND');let r;try{r=JSON.parse(row.body)}catch{need(false,'PRIVATE_ENGINEERING_ORIGINAL_CHANGED')}
+    need(!hasDuplicateMember(row.body),'PRIVATE_ENGINEERING_ORIGINAL_CHANGED');
     let termsHash;
     try{
       need(r!==null&&typeof r==='object'&&!Array.isArray(r)&&r.terms!==null&&typeof r.terms==='object'&&!Array.isArray(r.terms),'PRIVATE_ENGINEERING_ORIGINAL_CHANGED');

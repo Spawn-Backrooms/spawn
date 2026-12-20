@@ -49,6 +49,103 @@ function denseArray<T>(value:unknown,code:string):T[]{
  return out;
 }
 /** Reuses the host's existing configured Helius/Solana Connection. No new RPC URL, key, signing or send capability. */
+function readFeeTransaction(signature:string,result:NonNullable<Awaited<ReturnType<Connection['getTransaction']>>>):Awaited<ReturnType<EconomyReceiptRpc['getFeeTransaction']>>{
+ requireCondition(typeof result==='object'&&!Array.isArray(result),'MALFORMED_TRANSACTION_MESSAGE');
+ const meta=result.meta;
+ if(!meta||typeof meta!=='object'||Array.isArray(meta)||!Object.hasOwn(meta,'err'))return null;
+ const metaErr=meta.err;
+ if(metaErr===undefined)return null;
+ const slot=safeSlot(result.slot,'INVALID_TRANSACTION_SLOT');
+ const tx=result.transaction;
+ requireCondition(tx!=null&&typeof tx==='object'&&!Array.isArray(tx),'INVALID_TRANSACTION_SIGNATURES');
+ const signatures=denseArray<unknown>(tx.signatures,'INVALID_TRANSACTION_SIGNATURES');
+ requireCondition(signatures.length>0&&signatures.every((sig):sig is string=>typeof sig==='string'&&sig.length>0),'INVALID_TRANSACTION_SIGNATURES');
+ requireCondition(new Set(signatures).size===signatures.length,'INVALID_TRANSACTION_SIGNATURES');
+ const message=tx.message;
+ requireCondition(message!=null&&typeof message==='object'&&typeof message.getAccountKeys==='function'&&typeof message.isAccountSigner==='function'&&typeof message.isAccountWritable==='function','MALFORMED_TRANSACTION_MESSAGE');
+ const keys=message.getAccountKeys({accountKeysFromLookups:meta.loadedAddresses});
+ // Compiled instructions address keys through u8 indexes
+ // (programIdIndex, accountKeyIndexes), so a genuine message
+ // addresses at most 256 account keys; more is a malformed RPC
+ // observation, not a transaction the runtime could have landed.
+ requireCondition(keys!=null&&typeof keys==='object'&&typeof keys.get==='function'&&Number.isSafeInteger(keys.length)&&keys.length>=0&&keys.length<=256,'MALFORMED_TRANSACTION_MESSAGE');
+ const account=(index:number)=>{requireCondition(typeof index==='number'&&Number.isSafeInteger(index)&&index>=0&&index<keys.length,'MISSING_TRANSACTION_ACCOUNT');const key=keys.get(index) as {toBase58?:unknown}|undefined;requireCondition(key!=null&&typeof key==='object','MISSING_TRANSACTION_ACCOUNT');const toBase58=key.toBase58;requireCondition(typeof toBase58==='function','MALFORMED_TRANSACTION_MESSAGE');const encoded=toBase58.call(key);requireCondition(typeof encoded==='string'&&encoded.length>0,'MALFORMED_TRANSACTION_MESSAGE');return encoded;};
+ const flag=(value:unknown)=>{requireCondition(typeof value==='boolean','MALFORMED_TRANSACTION_MESSAGE');return value;};
+ const networkFee=safe(meta.fee);
+ // A landed transaction always pays the protocol base fee of 5,000
+ // lamports per signature (priority fees only add to it, and the fee
+ // is charged even when execution fails), so a smaller meta.fee
+ // cannot come from the chain. Receipt reconciliation adds this fee
+ // back to the fee payer's balance delta, so admitting an
+ // understated fee would understate the payer-recipient's received
+ // lamports and overstate source dust in the finalized receipt.
+ requireCondition(BigInt(networkFee)>=5000n*BigInt(signatures.length),'INVALID_TRANSACTION_FEE');
+ const preBalances=denseArray<number>(meta.preBalances,'INCOMPLETE_TRANSACTION_BALANCES');
+ const postBalances=denseArray<number>(meta.postBalances,'INCOMPLETE_TRANSACTION_BALANCES');
+ requireCondition(preBalances.length===keys.length&&postBalances.length===keys.length,'INCOMPLETE_TRANSACTION_BALANCES');
+ const compiled=denseArray<{programIdIndex:number;accountKeyIndexes:unknown;data:Uint8Array}>(message.compiledInstructions,'MALFORMED_TRANSACTION_MESSAGE');
+ // A whole Solana transaction is at most 1,232 wire bytes and every
+ // compiled instruction serializes at least 3 of them (programIdIndex,
+ // compact-u16 account count, compact-u16 data length), so no genuine
+ // message carries more than 410 top-level instructions; refuse larger
+ // counts before building a DTO per entry.
+ requireCondition(compiled.length<=410,'MALFORMED_TRANSACTION_MESSAGE');
+ const instructions:InstructionDto[]=compiled.map(ix=>{
+  requireCondition(ix!==null&&typeof ix==='object','MALFORMED_TRANSACTION_MESSAGE');
+  const ixBytes=snapshotUint8Array(ix.data,'MALFORMED_TRANSACTION_MESSAGE',MAX_TRANSACTION_WIRE_BYTES);
+  const accountIndexes=denseArray<number>(ix.accountKeyIndexes,'MALFORMED_TRANSACTION_MESSAGE');
+  // Each account index is one wire byte, so an instruction in a
+  // 1,232-byte transaction lists at most 1,232 of them.
+  requireCondition(accountIndexes.length<=1232,'MALFORMED_TRANSACTION_MESSAGE');
+  const data_base64=Buffer.from(ixBytes).toString('base64');
+  return {program_id:account(ix.programIdIndex),accounts:accountIndexes.map(index=>({public_key:account(index),is_signer:flag(message.isAccountSigner(index)),is_writable:flag(message.isAccountWritable(index))})),data_base64};
+ });
+ let inner_instructions=null;
+ const rawInner=meta.innerInstructions;
+ if(rawInner!=null){
+  const rawGroups=denseArray<{index:number;instructions:unknown}>(rawInner,'MALFORMED_INNER_INSTRUCTION');
+  const seenGroups=new Set<number>();
+  inner_instructions=rawGroups.flatMap(group=>{
+   requireCondition(group!==null&&typeof group==='object','MALFORMED_INNER_INSTRUCTION');
+   const groupIndex=group.index;
+   requireCondition(Number.isSafeInteger(groupIndex)&&groupIndex>=0&&groupIndex<instructions.length&&!seenGroups.has(groupIndex),'MALFORMED_INNER_INSTRUCTION');
+   seenGroups.add(groupIndex);
+   const groupInstructions=denseArray<{programIdIndex:number;accounts:unknown;data:unknown}>(group.instructions,'MALFORMED_INNER_INSTRUCTION');
+   return groupInstructions.map(ix=>{
+    requireCondition(ix!==null&&typeof ix==='object','MALFORMED_INNER_INSTRUCTION');
+    const ixAccounts=denseArray<number>(ix.accounts,'MALFORMED_INNER_INSTRUCTION');
+    return {top_level_index:groupIndex,program_id:account(ix.programIdIndex),accounts:ixAccounts.map(account),data_base64:decodeInnerData(ix.data)};
+   });
+  });
+ }
+ const feePayer=account(0);
+ const balances=Array.from({length:keys.length},(_,index)=>({address:account(index),pre_lamports:safe(preBalances[index]!),post_lamports:safe(postBalances[index]!)}));
+ // Facts of every landed transaction, checked last so the refusals above
+ // keep their priority. Its first signature is its identity, so another
+ // one is another transaction's evidence.
+ requireCondition(signatures[0]===signature,'INVALID_TRANSACTION_SIGNATURES');
+ requireCondition(new Set(balances.map(balance=>balance.address)).size===balances.length,'DUPLICATE_TRANSACTION_ACCOUNT');
+ // Keys run: signers (one per signature), other static keys, then keys
+ // loaded from lookup tables. Each part lists writable keys first, and
+ // the fee payer is a writable signer.
+ const loaded=meta.loadedAddresses as {writable?:unknown;readonly?:unknown}|null|undefined;
+ const loadedWritable=loaded==null?0:denseArray(loaded.writable,'MALFORMED_TRANSACTION_MESSAGE').length;
+ const loadedCount=loadedWritable+(loaded==null?0:denseArray(loaded.readonly,'MALFORMED_TRANSACTION_MESSAGE').length);
+ const staticCount=keys.length-loadedCount;
+ requireCondition(signatures.length<=staticCount,'MALFORMED_TRANSACTION_MESSAGE');
+ const writable=balances.map((_,index)=>flag(message.isAccountWritable(index)));
+ balances.forEach((_,index)=>{
+  requireCondition(flag(message.isAccountSigner(index))===(index<signatures.length),'MALFORMED_TRANSACTION_MESSAGE');
+  const partStart=index===0||index===signatures.length||index===staticCount;
+  requireCondition(index<staticCount?partStart||!writable[index]||writable[index-1]!:writable[index]===(index<staticCount+loadedWritable),'MALFORMED_TRANSACTION_MESSAGE');
+ });
+ requireCondition(writable[0]!,'MALFORMED_TRANSACTION_MESSAGE');
+ // Execution only moves lamports; the network fee is all that leaves.
+ // BigInt, because a forged key count could push a Number sum past 2^53.
+ const netChange=balances.reduce((sum,balance)=>sum+BigInt(balance.post_lamports)-BigInt(balance.pre_lamports),0n);
+ requireCondition(netChange===-BigInt(networkFee),'MALFORMED_TRANSACTION_MESSAGE');
+ return {slot,signatures:signatures as string[],fee_payer:feePayer,meta_err:metaErr,network_fee_lamports:networkFee,instructions,inner_instructions,balances};
+}
 export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc {
  return {
   // Every other answer this adapter returns is shape-checked before it
@@ -86,75 +183,14 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
   async getFeeTransaction(signature){
    const result=await connection.getTransaction(signature,{commitment:'finalized',maxSupportedTransactionVersion:0});
    if(result===null||result===undefined)return null;
-   requireCondition(typeof result==='object'&&!Array.isArray(result),'MALFORMED_TRANSACTION_MESSAGE');
-   const meta=result.meta;
-   if(!meta||typeof meta!=='object'||Array.isArray(meta)||!Object.hasOwn(meta,'err'))return null;
-   const metaErr=meta.err;
-   if(metaErr===undefined)return null;
-   const slot=safeSlot(result.slot,'INVALID_TRANSACTION_SLOT');
-   const tx=result.transaction;
-   requireCondition(tx!=null&&typeof tx==='object'&&!Array.isArray(tx),'INVALID_TRANSACTION_SIGNATURES');
-   const signatures=denseArray<unknown>(tx.signatures,'INVALID_TRANSACTION_SIGNATURES');
-   requireCondition(signatures.length>0&&signatures.every((sig):sig is string=>typeof sig==='string'&&sig.length>0),'INVALID_TRANSACTION_SIGNATURES');
-   const message=tx.message;
-   requireCondition(message!=null&&typeof message==='object'&&typeof message.getAccountKeys==='function'&&typeof message.isAccountSigner==='function'&&typeof message.isAccountWritable==='function','MALFORMED_TRANSACTION_MESSAGE');
-   const keys=message.getAccountKeys({accountKeysFromLookups:meta.loadedAddresses});
-   // Compiled instructions address keys through u8 indexes
-   // (programIdIndex, accountKeyIndexes), so a genuine message
-   // addresses at most 256 account keys; more is a malformed RPC
-   // observation, not a transaction the runtime could have landed.
-   requireCondition(keys!=null&&typeof keys==='object'&&typeof keys.get==='function'&&Number.isSafeInteger(keys.length)&&keys.length>=0&&keys.length<=256,'MALFORMED_TRANSACTION_MESSAGE');
-   const account=(index:number)=>{requireCondition(typeof index==='number'&&Number.isSafeInteger(index)&&index>=0&&index<keys.length,'MISSING_TRANSACTION_ACCOUNT');const key=keys.get(index) as {toBase58?:unknown}|undefined;requireCondition(key!=null&&typeof key==='object','MISSING_TRANSACTION_ACCOUNT');const toBase58=key.toBase58;requireCondition(typeof toBase58==='function','MALFORMED_TRANSACTION_MESSAGE');const encoded=toBase58.call(key);requireCondition(typeof encoded==='string'&&encoded.length>0,'MALFORMED_TRANSACTION_MESSAGE');return encoded;};
-   const flag=(value:unknown)=>{requireCondition(typeof value==='boolean','MALFORMED_TRANSACTION_MESSAGE');return value;};
-   const networkFee=safe(meta.fee);
-   // A landed transaction always pays the protocol base fee of 5,000
-   // lamports per signature (priority fees only add to it, and the fee
-   // is charged even when execution fails), so a smaller meta.fee
-   // cannot come from the chain. Receipt reconciliation adds this fee
-   // back to the fee payer's balance delta, so admitting an
-   // understated fee would understate the payer-recipient's received
-   // lamports and overstate source dust in the finalized receipt.
-   requireCondition(BigInt(networkFee)>=5000n*BigInt(signatures.length),'INVALID_TRANSACTION_FEE');
-   const preBalances=denseArray<number>(meta.preBalances,'INCOMPLETE_TRANSACTION_BALANCES');
-   const postBalances=denseArray<number>(meta.postBalances,'INCOMPLETE_TRANSACTION_BALANCES');
-   requireCondition(preBalances.length===keys.length&&postBalances.length===keys.length,'INCOMPLETE_TRANSACTION_BALANCES');
-   const compiled=denseArray<{programIdIndex:number;accountKeyIndexes:unknown;data:Uint8Array}>(message.compiledInstructions,'MALFORMED_TRANSACTION_MESSAGE');
-   // A whole Solana transaction is at most 1,232 wire bytes and every
-   // compiled instruction serializes at least 3 of them (programIdIndex,
-   // compact-u16 account count, compact-u16 data length), so no genuine
-   // message carries more than 410 top-level instructions; refuse larger
-   // counts before building a DTO per entry.
-   requireCondition(compiled.length<=410,'MALFORMED_TRANSACTION_MESSAGE');
-   const instructions:InstructionDto[]=compiled.map(ix=>{
-    requireCondition(ix!==null&&typeof ix==='object','MALFORMED_TRANSACTION_MESSAGE');
-    const ixBytes=snapshotUint8Array(ix.data,'MALFORMED_TRANSACTION_MESSAGE',MAX_TRANSACTION_WIRE_BYTES);
-    const accountIndexes=denseArray<number>(ix.accountKeyIndexes,'MALFORMED_TRANSACTION_MESSAGE');
-    // Each account index is one wire byte, so an instruction in a
-    // 1,232-byte transaction lists at most 1,232 of them.
-    requireCondition(accountIndexes.length<=1232,'MALFORMED_TRANSACTION_MESSAGE');
-    const data_base64=Buffer.from(ixBytes).toString('base64');
-    return {program_id:account(ix.programIdIndex),accounts:accountIndexes.map(index=>({public_key:account(index),is_signer:flag(message.isAccountSigner(index)),is_writable:flag(message.isAccountWritable(index))})),data_base64};
-   });
-   let inner_instructions=null;
-   const rawInner=meta.innerInstructions;
-   if(rawInner!=null){
-    const rawGroups=denseArray<{index:number;instructions:unknown}>(rawInner,'MALFORMED_INNER_INSTRUCTION');
-    const seenGroups=new Set<number>();
-    inner_instructions=rawGroups.flatMap(group=>{
-     requireCondition(group!==null&&typeof group==='object','MALFORMED_INNER_INSTRUCTION');
-     const groupIndex=group.index;
-     requireCondition(Number.isSafeInteger(groupIndex)&&groupIndex>=0&&groupIndex<instructions.length&&!seenGroups.has(groupIndex),'MALFORMED_INNER_INSTRUCTION');
-     seenGroups.add(groupIndex);
-     const groupInstructions=denseArray<{programIdIndex:number;accounts:unknown;data:unknown}>(group.instructions,'MALFORMED_INNER_INSTRUCTION');
-     return groupInstructions.map(ix=>{
-      requireCondition(ix!==null&&typeof ix==='object','MALFORMED_INNER_INSTRUCTION');
-      const ixAccounts=denseArray<number>(ix.accounts,'MALFORMED_INNER_INSTRUCTION');
-      return {top_level_index:groupIndex,program_id:account(ix.programIdIndex),accounts:ixAccounts.map(account),data_base64:decodeInnerData(ix.data)};
-     });
-    });
+   // The answer controls the message object, so its accessors can throw
+   // anything. Type that like every other malformed answer.
+   try{
+    return readFeeTransaction(signature,result);
+   }catch(error){
+    if(error instanceof LaunchError)throw error;
+    throw new LaunchError('MALFORMED_TRANSACTION_MESSAGE');
    }
-   return {slot,signatures:signatures as string[],fee_payer:account(0),meta_err:metaErr,network_fee_lamports:networkFee,instructions,inner_instructions,
-    balances:Array.from({length:keys.length},(_,index)=>({address:account(index),pre_lamports:safe(preBalances[index]!),post_lamports:safe(postBalances[index]!)}))};
   }
  };
 }

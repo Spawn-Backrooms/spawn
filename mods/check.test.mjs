@@ -14,13 +14,15 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
 
 const here = dirname(fileURLToPath(import.meta.url));
-// The checker shares its secret patterns with the rest of the repository, so a
-// copy run from a temporary folder needs to know where that file really is.
+// The checker imports files shared with the rest of the repository, so a copy
+// run from a temporary folder needs to know where they really are.
 function copyChecker(to) {
-  const source = readFileSync(join(here, "check.mjs"), "utf8");
-  const shared = "../protocol/spawn-backend/src/secret-patterns.mjs";
-  assert.ok(source.includes(shared));
-  writeFileSync(join(to, "check.mjs"), source.replace(shared, new URL(shared, import.meta.url).href));
+  let source = readFileSync(join(here, "check.mjs"), "utf8");
+  for (const shared of ["../protocol/spawn-backend/src/secret-patterns.mjs", "../examples/bull-commission/cli-entry.mjs"]) {
+    assert.ok(source.includes(shared));
+    source = source.replace(shared, new URL(shared, import.meta.url).href);
+  }
+  writeFileSync(join(to, "check.mjs"), source);
 }
 
 const validStyle = {
@@ -552,10 +554,11 @@ test("CLI runs when invoked through a hard link", () => {
   const root = mkdtempSync(join(tmpdir(), "mods-check-hardlink-"));
   try {
     const dir = join(root, "mods");
-    const shared = "protocol/spawn-backend/src/secret-patterns.mjs";
     mkdirSync(dir);
-    mkdirSync(dirname(join(root, shared)), { recursive: true });
-    copyFileSync(join(here, "..", shared), join(root, shared));
+    for (const shared of ["protocol/spawn-backend/src/secret-patterns.mjs", "examples/bull-commission/cli-entry.mjs"]) {
+      mkdirSync(dirname(join(root, shared)), { recursive: true });
+      copyFileSync(join(here, "..", shared), join(root, shared));
+    }
     const hardlink = join(dir, "check.mjs");
     linkSync(join(here, "check.mjs"), hardlink);
     const modDir = join(dir, validStyle.id);
@@ -2646,4 +2649,53 @@ test("the mod kind and license vocabularies cannot be widened through their expo
   const errors = checkManifest(widened);
   assert.ok(errors.some((error) => error.includes(".kind:")));
   assert.ok(errors.some((error) => error.includes(".license:")));
+});
+
+test("the checker still runs once for an uppercase FILE: URL entry when preloaded", () => {
+  // URL schemes are case-insensitive and Node accepts --entry-url with an
+  // uppercase FILE: scheme, keeping argv[1] as typed. A preloaded module
+  // (import.meta.main === false) whose entry check only recognised
+  // lowercase file: compared the FILE: URL as a relative path, matched
+  // nothing, and exited 0 without validating anything. A suffixed entry
+  // is a distinct module identity from the plain preload, so it must
+  // also report exactly once instead of both instances validating.
+  const script = join(here, "check.mjs");
+  const url = pathToFileURL(script).href;
+  const upper = "FILE://" + url.slice("file://".length);
+  for (const entry of [upper, url + "?v=2"]) {
+    const result = spawnSync(
+      process.execPath,
+      ["--import", script, "--entry-url", entry],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, entry + ": " + result.stderr);
+    assert.equal(result.stdout.split("mod(s) are valid").length - 1, 1,
+      entry + ": " + result.stdout);
+  }
+});
+
+test("rejects a connection string carrying a password in URL userinfo", () => {
+  for (const description of [
+    "Connect postgres://app:s3cr3tpass99@db.example.com/rooms",
+    "Mirror at //app:s3cr3tpass99@db.example.com/rooms",
+  ]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = description;
+    assert.ok(
+      checkManifest(manifest).includes("mod.json.description: looks like it contains a secret"),
+      description,
+    );
+  }
+  // Passwordless userinfo, host:port, short and placeholder passwords pass,
+  // matching protocol common.ts noSecrets.
+  for (const prose of [
+    "Docs at https://user@example.com/rooms",
+    "Docs at https://example.com:8080/rooms",
+    "Example postgres://app:placeholder@db.example.com/rooms",
+    "Example postgres://app:short@db.example.com/rooms",
+  ]) {
+    const manifest = structuredClone(validStyle);
+    manifest.description = prose;
+    assert.deepEqual(checkManifest(manifest), [], prose);
+  }
 });

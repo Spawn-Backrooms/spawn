@@ -1,5 +1,6 @@
 import { canonicalJson } from './research-exchange.mjs';
 import { hash, one, subdivisionFlags } from './offline-conversation.mjs';
+import { hasDuplicateMember } from './stored-json.mjs';
 
 // Ordinary conversation negotiation for one conversation host store. It keeps
 // invitation, participation agreement, message delivery, transcript agreement,
@@ -107,7 +108,13 @@ function distinctCriteria(criteria) {
   check(new Set(criteria.map(foldCriterion)).size === criteria.length);
 }
 function targetLabel(x) { try { text(x, 100); visibleText(x, true); return true; } catch { return false; } }
-function parseRow(raw) { if (typeof raw !== 'string') fail('CONVERSATION_CORRUPT'); try { return JSON.parse(raw); } catch { fail('CONVERSATION_CORRUPT'); } }
+function parseRow(raw) {
+  if (typeof raw !== 'string') fail('CONVERSATION_CORRUPT');
+  let row;
+  try { row = JSON.parse(raw); } catch { fail('CONVERSATION_CORRUPT'); }
+  check(!hasDuplicateMember(raw), 'CONVERSATION_CORRUPT');
+  return row;
+}
 const shortId = (prefix, value) => prefix + '_' + hash(value).slice(7, 47);
 
 export const principalKey = p => canonicalJson([p.project_ref, p.installation_ref]);

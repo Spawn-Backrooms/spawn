@@ -13,7 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   CONNECTOR_SCHEMA_VERSION,
   SPAWN_MCP_ENDPOINT,
@@ -440,6 +440,12 @@ function scanTree(setup) {
     copyFileSync(
       fileURLToPath(new URL('../protocol/spawn-backend/src/secret-patterns.mjs', import.meta.url)),
       join(sharedDir, 'secret-patterns.mjs'),
+    );
+    const entryDir = join(root, 'examples', 'bull-commission');
+    mkdirSync(entryDir, { recursive: true });
+    copyFileSync(
+      fileURLToPath(new URL('../examples/bull-commission/cli-entry.mjs', import.meta.url)),
+      join(entryDir, 'cli-entry.mjs'),
     );
     copyFileSync(
       fileURLToPath(new URL('../agents/mcp-contract/spawn-mcp-tools.v1.json', import.meta.url)),
@@ -1992,6 +1998,49 @@ test('rejects a setup_command that never names the endpoint', () => {
     assert.throws(
       () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
       /setup_command_endpoint_mismatch/,
+      setup_command,
+    );
+  }
+});
+
+test('CLI still runs for an uppercase FILE: URL entry when preloaded', () => {
+  // URL schemes are case-insensitive and Node accepts --entry-url with an
+  // uppercase FILE: scheme, keeping argv[1] as typed. A preloaded module
+  // (import.meta.main === false) whose entry check only recognised
+  // lowercase file: compared the FILE: URL as a relative path, matched
+  // nothing, and exited 0 without validating anything.
+  const script = fileURLToPath(new URL('./check-connector.mjs', import.meta.url));
+  const result = spawnSync(process.execPath,
+    ['--import', script, '--entry-url', 'FILE://' + script], { encoding: 'utf8' });
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /usage_error/);
+});
+
+test('rejects a labeled password assignment in manifest text, like the sibling checkers', () => {
+  for (const setup_command of [
+    'example-agent mcp add spawn --password=hunter2hunter',
+    'example-agent mcp add spawn --passwd: hunter2hunter',
+    'example-agent mcp add spawn --db-password="hunter2hunter"',
+  ]) {
+    assert.throws(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
+      /setup_command_contains_secret/,
+      setup_command,
+    );
+  }
+  assert.throws(
+    () => validateConnectorManifest(
+      makeManifest({ display_name: 'Example password=hunter2hunter' }), ALLOWED_SCOPES),
+    /display_name_contains_secret/,
+  );
+  for (const setup_command of [
+    '--password=redacted',
+    '--password=placeholder',
+    '--password=short',
+    '--password-policy strict',
+  ].map((flag) => `${makeManifest().setup_command} ${flag}`)) {
+    assert.doesNotThrow(
+      () => validateConnectorManifest(makeManifest({ setup_command }), ALLOWED_SCOPES),
       setup_command,
     );
   }

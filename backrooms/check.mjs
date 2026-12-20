@@ -10,7 +10,8 @@ import { constants, realpathSync } from "node:fs";
 import { lstat, open, readdir } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { labelledKey, SECRET_PATTERNS } from "../protocol/spawn-backend/src/secret-patterns.mjs";
+import { hasCredentialUserinfo, labelledKey, SECRET_PATTERNS } from "../protocol/spawn-backend/src/secret-patterns.mjs";
+import { isCliEntry } from "../examples/bull-commission/cli-entry.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // JSON text is UTF-8 (RFC 8259). A lossy decode would turn invalid bytes into U+FFFD and pass them.
@@ -103,7 +104,8 @@ const SECRET = [
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}={0,2}(?![A-Za-z0-9_-])/,
   ...SECRET_PATTERNS,
 ];
-const hasSecret = (value) => SECRET.some((pattern) => pattern.test(value)) || labelledKey(value) !== null;
+const hasSecret = (value) => SECRET.some((pattern) => pattern.test(value)) || labelledKey(value) !== null ||
+  hasCredentialUserinfo(value);
 const TEMPLATE_KEYS = [
   "seed_id", "template_version", "name", "description", "mapping_status", "kind", "purpose",
   "input_brief", "config", "roles", "contact_role", "output_sections", "deliverable_brief",
@@ -782,24 +784,4 @@ async function main() {
   console.log(`✓ catalogue (${catalogue.templates.length} rooms) and ${proposals.length} proposal file(s) are valid.`);
 }
 
-// Node resolves symlinks for import.meta.url but keeps process.argv[1] as
-// typed, so a symlinked bin shim or a checkout reached through a directory
-// alias compared unequal here and the checker exited 0 without validating
-// anything. Compare real paths instead, like mods/check.mjs does.
-function isCliEntry(entryArg) {
-  if (import.meta.main === true) return true;
-  if (!entryArg || process.execArgv.some(arg => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
-  const moduleUrl = new URL(import.meta.url);
-  let entryPath = entryArg, entrySuffix = '';
-  if (entryArg.startsWith('file:')) {
-    try {
-      const url = new URL(entryArg);
-      entrySuffix = url.search + url.hash;
-      entryPath = fileURLToPath(url);
-    } catch { return false; }
-  }
-  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
-  const self = fileURLToPath(moduleUrl), entry = resolve(entryPath);
-  try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
-}
-if (isCliEntry(process.argv[1])) await main();
+if (isCliEntry(import.meta)) await main();

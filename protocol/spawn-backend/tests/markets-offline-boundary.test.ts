@@ -47,6 +47,18 @@ describe("offline markets authority boundary", () => {
       // A tagged template calls the tag with the template-strings array,
       // which coerces to the URL/body string for fetch and Function.
       'fetch`https://example.invalid`;','Function`return 1`;',
+      '({}).constructor.constructor("return fetch")()("https://example.invalid");',
+      'const F = (() => {}).constructor("return 1");',
+      'x["constructor"]["constructor"]("return 1")();',
+      'x?.constructor?.("return 1");',
+      // A member prefix or grouping reaches the same constructor.
+      'new globalThis.WebSocket("wss://example.invalid");',
+      'new window.EventSource("https://example.invalid");',
+      'new globalThis.Worker("https://example.invalid/x.js");',
+      'new self.XMLHttpRequest();','new globalThis?.SharedWorker("https://example.invalid/x.js");',
+      'new (WebSocket)("wss://example.invalid");','new ((Worker))("https://example.invalid/x.js");',
+      'new /*c*/ ( /*c*/ EventSource /*c*/ ) ("https://example.invalid");',
+      'new (SharedWorker)("https://example.invalid/x.js");','new (globalThis.Worker)("https://example.invalid/x.js");',
       'globalThis["fetch"]`https://example.invalid`;','eval`1`;']) {
       expect(() => checkMarketsBoundary({...sources,"trading/paper.ts":sources["trading/paper.ts"]+"\n"+injected})).toThrow();
     }
@@ -54,6 +66,9 @@ describe("offline markets authority boundary", () => {
   it("allows longer identifiers that merely contain a banned name", () => {
     for (const injected of ['myfetch("x");','fetch2("x");','fetch\\u0032("x");',
       'obj["fetchCount"]();','obj["\\x66etchCount"]();','process.environment.LIVE_KEY;','const x = ["fetch"];',
+      'const same = value.constructor === Array;','const label = "constructor";',
+      'value.constructorName.length;','new foo.WebSocketFactory("x");','const ctor = obj.WebSocket;',
+      'new (EventSourceFactory)("x");',
       'new EventSourceFactory("x");','const worker = makeWorker("x");','obj.sendBeaconCount("x");']) {
       expect(() => checkMarketsBoundary({...sources,"trading/paper.ts":sources["trading/paper.ts"]+"\n"+injected})).not.toThrow();
     }

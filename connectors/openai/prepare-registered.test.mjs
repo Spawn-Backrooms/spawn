@@ -7,7 +7,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cp, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, stat, symlink, writeFile, link, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, win32 } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -256,7 +256,8 @@ test("a failed packaging removes its partial output so the same directory can be
     // injected deterministically (an unparseable template manifest, the
     // same post-mkdir failure point a full disk or failed write hits)
     // without touching the checked-in template.
-    const installerDir = join(dir, "openai");
+    const installerDir = join(dir, "connectors/openai");
+    await symlink(join(HERE, "../../examples"), join(dir, "examples"), "dir");
     await cp(HERE, installerDir, { recursive: true });
     const manifestPath = join(installerDir, "spawn/.codex-plugin/plugin.json");
     const validManifest = await readFile(manifestPath, "utf8");
@@ -276,6 +277,50 @@ test("a failed packaging removes its partial output so the same directory can be
     await prepareCopied(BARE, out);
     const mapping = JSON.parse(await readFile(join(out, ".app.json"), "utf8"));
     assert.deepEqual(mapping, { apps: { spawn: { id: BARE } } });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("CLI still runs for an uppercase FILE: URL entry when preloaded", () => {
+  // URL schemes are case-insensitive and Node accepts --entry-url with an
+  // uppercase FILE: scheme, keeping argv[1] as typed. A preloaded module
+  // (import.meta.main === false) whose entry check only recognised
+  // lowercase file: compared the FILE: URL as a relative path, matched
+  // nothing, and exited 0 without packaging or reporting usage.
+  const script = join(HERE, "prepare-registered.mjs");
+  const url = pathToFileURL(script).href;
+  const upper = "FILE://" + url.slice("file://".length);
+  const result = spawnSync(
+    process.execPath,
+    ["--import", script, "--entry-url", upper],
+    { encoding: "utf8" },
+  );
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /(^|\n)Usage: node connectors\/openai\/prepare-registered\.mjs /);
+});
+
+test("CLI still runs when the entry point is a hard link to the script", async () => {
+  // A hard link is the same file under a second name with a distinct real
+  // path, so the real-path fallback alone (Node 24.0/24.1 without
+  // import.meta.main, or a preloaded module whose main stays false) read
+  // the hard-linked entry as a different file and exited 0 silently
+  // without running the CLI body. Preloading the hard link forces that
+  // fallback on any Node, and it must still report its usage exactly once.
+  const script = join(HERE, "prepare-registered.mjs");
+  const dir = await mkdtemp(join(tmpdir(), "spawn-prepare-hardlink-"));
+  try {
+    // Linked beside the real layout, so its relative import still resolves.
+    await symlink(join(HERE, "../../examples"), join(dir, "examples"), "dir");
+    await mkdir(join(dir, "connectors/openai"), { recursive: true });
+    const hardLink = join(dir, "connectors/openai/prepare-registered.mjs");
+    await link(script, hardLink);
+    const usage = spawnSync(process.execPath, ["--import", hardLink, hardLink], {
+      encoding: "utf8",
+    });
+    assert.equal(usage.status, 1);
+    assert.match(usage.stderr, /^Usage: node connectors\/openai\/prepare-registered\.mjs /);
+    assert.equal(usage.stdout, "");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

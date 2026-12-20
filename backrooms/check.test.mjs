@@ -6,7 +6,7 @@ import { cpSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlink
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 test("room names compare case-insensitively after trimming", () => {
   assert.equal(roomNameKey("VESPER-04"), roomNameKey("vesper-04"));
@@ -91,14 +91,17 @@ test("distinct room names stay distinct", () => {
 // CLI against a throwaway copy of this directory, so they exercise main(),
 // not just the per-template validator.
 const here = dirname(fileURLToPath(import.meta.url));
-// The checker shares its secret patterns with the rest of the repository, so a
-// copy run from a temporary folder needs to know where that file really is.
+// The checker imports files shared with the rest of the repository, so a copy
+// run from a temporary folder needs to know where they really are.
 function copyBackrooms(to) {
   cpSync(here, to, { recursive: true });
-  const checker = join(to, "check.mjs"), source = readFileSync(checker, "utf8");
-  const shared = "../protocol/spawn-backend/src/secret-patterns.mjs";
-  assert.ok(source.includes(shared));
-  writeFileSync(checker, source.replace(shared, new URL(shared, import.meta.url).href));
+  const checker = join(to, "check.mjs");
+  let source = readFileSync(checker, "utf8");
+  for (const shared of ["../protocol/spawn-backend/src/secret-patterns.mjs", "../examples/bull-commission/cli-entry.mjs"]) {
+    assert.ok(source.includes(shared));
+    source = source.replace(shared, new URL(shared, import.meta.url).href);
+  }
+  writeFileSync(checker, source);
 }
 
 function runChecker(mutatedCatalogue) {
@@ -1995,4 +1998,43 @@ test("a template with a flood of unknown fields reports a bounded error list", (
   const single = researchTemplate(["Only one question?"]);
   single.extra = 1;
   assert.deepEqual(checkTemplate(single, "test", "proposed"), ['test: unknown field "extra"']);
+});
+
+test("the checker still runs for an uppercase FILE: URL entry when preloaded", () => {
+  // URL schemes are case-insensitive and Node accepts --entry-url with an
+  // uppercase FILE: scheme, keeping argv[1] as typed. A preloaded module
+  // (import.meta.main === false) whose entry check only recognised
+  // lowercase file: compared the FILE: URL as a relative path, matched
+  // nothing, and exited 0 without validating anything.
+  const script = join(here, "check.mjs");
+  const result = spawnSync(
+    process.execPath,
+    ["--import", script, "--entry-url", "FILE://" + script],
+    { encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /rooms/);
+});
+
+test("a connection string carrying a password in URL userinfo is rejected", () => {
+  for (const brief of [
+    "Draw [reference]. Connect postgres://app:s3cr3tpass99@db.example.com/rooms",
+    "Draw [reference]. Mirror at //app:s3cr3tpass99@db.example.com/rooms",
+  ]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.input_brief = brief;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+      brief,
+    );
+  }
+  for (const prose of [
+    "Docs at https://user@example.com/rooms",
+    "Docs at https://example.com:8080/rooms",
+    "Example postgres://app:placeholder@db.example.com/rooms",
+  ]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.description = prose;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), [], prose);
+  }
 });

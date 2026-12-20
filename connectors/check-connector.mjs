@@ -2,9 +2,9 @@
 import { constants } from 'node:fs';
 import { lstat, open, readdir, readFile, stat as statPath } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { realpathSync, statSync } from 'node:fs';
-import { domainToASCII, domainToUnicode, fileURLToPath, pathToFileURL } from 'node:url';
+import { domainToASCII, domainToUnicode, fileURLToPath } from 'node:url';
 import { labelledKey, SECRET_PATTERNS } from '../protocol/spawn-backend/src/secret-patterns.mjs';
+import { isCliEntry } from '../examples/bull-commission/cli-entry.mjs';
 
 export const CONNECTOR_SCHEMA_VERSION = 'spawn.connector-manifest.v1';
 export const SPAWN_MCP_ENDPOINT = 'https://spawnbackrooms.com/api/v1/external-work/mcp';
@@ -27,6 +27,11 @@ const REQUIRED_KEYS = [
 const OPTIONAL_KEYS = ['verified_host_version', 'setup_command'];
 const ALLOWED_KEYS = new Set([...REQUIRED_KEYS, ...OPTIONAL_KEYS]);
 const FORBIDDEN_SECRET_PATTERNS = [
+  // A labeled password assignment has no provider token shape: mods/check.mjs
+  // and backrooms/check.mjs refuse it in public text, and a connector manifest
+  // is likewise a public committed file, so its scan must not be the one gap.
+  // Exact redacted/placeholder markers and short values still pass.
+  /\b(?:[A-Za-z0-9]+[_-])?(?:password|passwd|client[_ -]?secret)["']?\s*[:=]\s*(?:["](?!(?:redacted|placeholder|changeme|example)(?:["](?:\s|$|[,}\]])|$))(?:[^"\\]|\\.){8,}["]?|['](?!(?:redacted|placeholder|changeme|example)(?:['](?:\s|$|[,}\]])|$))(?:[^'\\]|\\.){8,}[']?|(?!(?:\[?redacted\]?|<redacted>|placeholder|changeme|example)(?:\s|$|[,}\]]))[^\s"']\S{7,})/i,
   /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/i,
   // An Authorization Basic value is the same credential common.ts
   // noSecrets refuses (exact redacted/placeholder markers still pass).
@@ -1171,33 +1176,8 @@ async function main() {
   console.log(JSON.stringify({ status: 'ok', count: results.length, connectors: results }, null, 2));
 }
 
-function isCliEntry(entryArg) {
-  if (import.meta.main === true) return true;
-  if (!entryArg || process.execArgv.some(arg => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
-  const moduleUrl = new URL(import.meta.url);
-  let entryPath = entryArg, entrySuffix = '';
-  if (entryArg.startsWith('file:')) {
-    try {
-      const url = new URL(entryArg);
-      entrySuffix = url.search + url.hash;
-      entryPath = fileURLToPath(url);
-    } catch { return false; }
-  }
-  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
-  const self = fileURLToPath(moduleUrl), entry = resolve(entryPath);
-  try {
-    if (realpathSync(self) === realpathSync(entry)) return true;
-    // A hard link is the same file under a second name (and a case-variant
-    // path names it on a case-insensitive filesystem); both keep distinct
-    // real paths, so compare file identity as well as the path. Without
-    // this, Node 24.0/24.1 (no import.meta.main) exited 0 silently when
-    // the CLI was started through a hard link.
-    const a = statSync(self, { bigint: true }), b = statSync(entry, { bigint: true });
-    return a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
-  } catch { return self === entry; }
-}
 
-if (isCliEntry(process.argv[1])) {
+if (isCliEntry(import.meta)) {
   try {
     await main();
   } catch (err) {

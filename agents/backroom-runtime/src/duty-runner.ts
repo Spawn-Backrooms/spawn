@@ -394,7 +394,8 @@ async function retainedReceiptValid(
       receipt.contributor !== (manual ? 'human' : 'agent') ||
       receipt.evidence_kind !== (stage.manualEvidence ?? stage.evidence) ||
       canonicalJson(receipt.input_stage_ids) !== canonicalJson(inputStageIds) ||
-      typeof receipt.summary !== 'string' || !receipt.summary.trim() ||
+      typeof receipt.summary !== 'string' ||
+      !(manual ? receipt.summary.trim() : hasVisibleDutyText(receipt.summary)) ||
       typeof receipt.checks_passed !== 'boolean' ||
       typeof receipt.artifact_sha256 !== 'string' ||
       !/^[a-f0-9]{64}$/.test(receipt.artifact_sha256)
