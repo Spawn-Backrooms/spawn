@@ -511,6 +511,7 @@ export function validateResearchExperimentRecord(
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
       RESEARCH_RECORDED_RESOURCE_ZERO: [5, 2],
+      RESEARCH_RECORDED_DIMENSION_MISSING: [5, 3],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
       RESEARCH_SERVING_COST_UNACCOUNTED: [6, 1],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
@@ -714,6 +715,13 @@ export function validateResearchExperimentRecord(
     assert(entry.category === "human" || !entry.usage.some((item) => item.unit === "human_ms"),
       "RESEARCH_HUMAN_EFFORT_MISFILED", 422);
   }
+  // Positivity is numeric, not string inequality: a non-canonical
+  // zero spelling ("00", "0.0") is still zero substance. The amount
+  // schema admits only canonical integers, but this validator also
+  // runs on records that reach it without that parse, so the check
+  // reads the digits themselves.
+  const positiveAmount = (amount: string): boolean =>
+    /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
   for (const coverage of record.resources.coverage) {
     const entries = record.resources.entries.filter((item) => item.category === coverage.category &&
       item.money.kind !== "internal_transfer" && item.money.kind !== "subsidy");
@@ -740,6 +748,27 @@ export function validateResearchExperimentRecord(
       item.usage.some((usage) => usage.amount !== "0") ||
       (item.money.kind === "external_cost" && item.money.micro_usd !== "0")),
       "RESEARCH_RECORDED_RESOURCE_ZERO", 422);
+    // Two categories have a single defining usage dimension: human
+    // effort is recorded in human_ms and storage in
+    // storage_byte_seconds (the misfiled-unit refusals already keep
+    // those units out of every other category). Recorded coverage for
+    // either category therefore needs substance in that dimension -- a
+    // positive defining-unit amount, or a positive external amount as
+    // the recorded cost. Generic compute or request usage alone (a
+    // storage entry carrying only cpu_ms beside not_applicable money,
+    // a human entry with human_ms "0" beside cpu_ms) leaves the
+    // category's own quantity unrecorded while the summary reports a
+    // complete actual total with no storage_byte_seconds or a zero
+    // human_ms. A positive amount without the defining unit stays
+    // recorded substance (a paid storage bill, a human fee), as do
+    // generic-unit entries beside an entry that records the
+    // dimension, and generic-unit entries under unknown coverage.
+    const dimensionUnit = coverage.category === "human" ? "human_ms"
+      : coverage.category === "storage" ? "storage_byte_seconds" : null;
+    assert(coverage.status !== "recorded" || dimensionUnit === null || entries.some((item) =>
+      item.usage.some((usage) => usage.unit === dimensionUnit && positiveAmount(usage.amount)) ||
+      (item.money.kind === "external_cost" && positiveAmount(item.money.micro_usd))),
+      "RESEARCH_RECORDED_DIMENSION_MISSING", 422);
   }
   if (record.attempts.some((item) => item.evidence_classes.includes("real_provider"))) {
     // Real provider generation cannot be declared away entry by entry:
