@@ -24,16 +24,152 @@ function compareIds(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+// The byte bound is charged against the JSON encoding without building it:
+// a shared-object DAG is acyclic and tiny in memory, yet JSON.stringify
+// re-expands it at every reference, so a few dozen doubling levels would
+// materialize gigabytes before the size check could refuse the record.
+// Charge each node, key and escaped string against the record budget as
+// the traversal reaches it and stop as soon as the budget is spent, the
+// same expansion bound common.ts canonical() applies. The traversal is
+// iterative so deep nesting cannot overflow the stack either.
 function bounded(value: unknown): void {
-  let encoded: string | undefined;
-  try {
-    encoded = JSON.stringify(value);
-  } catch {
+  let remaining = RESEARCH_EXPERIMENT_LIMITS.recordBytes;
+  const charge = (bytes: number): void => {
+    remaining -= bytes;
+    if (remaining < 0) throw new DomainError("RESEARCH_RECORD_TOO_LARGE", 413);
+  };
+  const notJson = (): never => {
     throw new DomainError("RESEARCH_RECORD_NOT_JSON", 422);
+  };
+  // Exact UTF-8 byte length of JSON.stringify(text), quotes included.
+  const stringBytes = (text: string): number => {
+    // Every code unit encodes to at least one byte, so a longer string
+    // than the remaining budget is refused without scanning it.
+    if (text.length + 2 > remaining) charge(text.length + 2);
+    let total = 2;
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      if (code === 0x22 || code === 0x5c || code === 0x08 || code === 0x09 ||
+          code === 0x0a || code === 0x0c || code === 0x0d) total += 2;
+      else if (code < 0x20) total += 6;
+      else if (code >= 0xd800 && code <= 0xdbff) {
+        const next = text.charCodeAt(i + 1);
+        if (next >= 0xdc00 && next <= 0xdfff) { total += 4; i++; }
+        else total += 6; // a lone surrogate encodes as \udXXX
+      } else if (code >= 0xdc00 && code <= 0xdfff) total += 6;
+      else total += code < 0x80 ? 1 : code < 0x800 ? 2 : 3;
+    }
+    return total;
+  };
+  type Frame = {
+    raw: object;
+    unwrapped: object;
+    items: unknown[] | null;
+    keys: string[] | null;
+    source: Record<string, unknown> | null;
+    index: number;
+    emitted: number;
+  };
+  const path = new Set<object>();
+  const stack: Frame[] = [];
+  // Returns false when JSON.stringify would omit the value (undefined,
+  // function or symbol, after any toJSON), true when it was charged or a
+  // container frame was pushed for it.
+  const enter = (raw: unknown, key: string): boolean => {
+    let v = raw;
+    if (v !== null && (typeof v === "object" || typeof v === "function")) {
+      const toJSON = (v as { toJSON?: unknown }).toJSON;
+      if (typeof toJSON === "function")
+        v = (toJSON as (k: string) => unknown).call(v, key);
+    }
+    if (v === undefined || typeof v === "function" || typeof v === "symbol")
+      return false;
+    if (typeof v === "bigint") notJson();
+    if (v === null) { charge(4); return true; }
+    if (typeof v === "boolean") { charge(v ? 4 : 5); return true; }
+    if (typeof v === "number") {
+      charge(Number.isFinite(v) ? String(v).length : 4);
+      return true;
+    }
+    if (typeof v === "string") { charge(stringBytes(v)); return true; }
+    const object = v as object;
+    if (path.has(object) ||
+        (raw !== null && typeof raw === "object" && path.has(raw)))
+      notJson();
+    // JSON.stringify throws on a boxed BigInt just like a primitive one;
+    // verify the internal slot so a spoofed Symbol.toStringTag is not enough.
+    if (Object.prototype.toString.call(object) === "[object BigInt]") {
+      try {
+        BigInt.prototype.valueOf.call(object);
+        notJson();
+      } catch (err) {
+        if (err instanceof DomainError) throw err;
+      }
+    }
+    if (object instanceof Number || object instanceof Boolean) {
+      const primitive = object.valueOf();
+      charge(typeof primitive === "number"
+        ? (Number.isFinite(primitive) ? String(primitive).length : 4)
+        : primitive ? 4 : 5);
+      return true;
+    }
+    if (object instanceof String) {
+      charge(stringBytes(object.valueOf()));
+      return true;
+    }
+    charge(2); // the brackets or braces
+    if (raw !== null && typeof raw === "object") path.add(raw);
+    path.add(object);
+    if (Array.isArray(object)) {
+      stack.push({
+        raw: raw as object, unwrapped: object, items: object,
+        keys: null, source: null, index: 0, emitted: 0,
+      });
+    } else {
+      stack.push({
+        raw: raw as object, unwrapped: object, items: null,
+        keys: Object.keys(object),
+        source: object as Record<string, unknown>, index: 0, emitted: 0,
+      });
+    }
+    return true;
+  };
+  try {
+    if (!enter(value, "")) notJson();
+    while (stack.length) {
+      const frame = stack[stack.length - 1]!;
+      if (frame.items) {
+        if (frame.index >= frame.items.length) {
+          stack.pop();
+          path.delete(frame.raw);
+          path.delete(frame.unwrapped);
+          continue;
+        }
+        const index = frame.index++;
+        if (index > 0) charge(1); // comma
+        if (!enter(frame.items[index], String(index))) charge(4); // null
+      } else {
+        if (frame.index >= frame.keys!.length) {
+          stack.pop();
+          path.delete(frame.raw);
+          path.delete(frame.unwrapped);
+          continue;
+        }
+        const key = frame.keys![frame.index++]!;
+        // An omitted property charges neither its key nor a comma, exactly
+        // as JSON.stringify drops it; charge both only once the value is
+        // known to be emitted.
+        if (enter(frame.source![key], key)) {
+          if (frame.emitted > 0) charge(1); // comma
+          charge(stringBytes(key) + 1); // quoted key and colon
+          frame.emitted++;
+        }
+      }
+    }
+  } catch (error) {
+    if (error instanceof DomainError) throw error;
+    notJson();
   }
-  assert(encoded !== undefined, "RESEARCH_RECORD_NOT_JSON", 422);
-  assert(new TextEncoder().encode(encoded).length <= RESEARCH_EXPERIMENT_LIMITS.recordBytes,
-    "RESEARCH_RECORD_TOO_LARGE", 413);
 }
 
 function snapshotBounded(value: unknown, invalidCode: string): unknown {
