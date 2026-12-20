@@ -13,7 +13,12 @@ export const DUTY_CATALOGUE_VERSION = 'spawn.public-backroom-manifests.v1' as co
 const BLANK_RENDERING =
   /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\u2800]/gu;
 export function hasVisibleDutyText(value: string): boolean {
-  return value.replace(BLANK_RENDERING, '').length > 0;
+  // A lone surrogate is not renderable text either: it survives the
+  // blank-rendering strip (Cs is in none of those classes) yet displays
+  // as nothing meaningful and is not well-formed Unicode. Refuse it
+  // with the same isWellFormed guard the sibling visible-text checks
+  // use (contracts.ts binding message, monid-contracts shortText).
+  return value.isWellFormed() && value.replace(BLANK_RENDERING, '').length > 0;
 }
 
 const nonEmptyText = v.pipe(v.string(), v.minLength(1), v.check(hasVisibleDutyText));
