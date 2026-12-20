@@ -903,6 +903,57 @@ export const researchExperimentRecord = z.object({
       }
       facts.add(fact);
     }
+    // One economic fact re-bound in full to a second attempt under
+    // a second classification is still one fact: the domain
+    // validator refuses the re-binding
+    // (RESEARCH_DUPLICATE_ECONOMIC_FACT), so the schema alone must
+    // not accept entries summing the same receipt twice under two
+    // attempt bindings and two classifications. Receipt identity
+    // is the usage rows, the money (amount and evidence digest, or
+    // the folded unresolved reason) and the source digest; the
+    // observed/estimated basis is a claim about the same receipt
+    // rather than a second receipt, so it does not separate the
+    // entries. The refusal fires only when that identity reappears
+    // under a different attempt binding with a different category,
+    // scope or knowledge-artifact digest. Inherited-scope entries
+    // bound to an attempt keep their binding refusal. Tag the
+    // issue with the domain duplicate code so the parse boundary
+    // keeps that refusal.
+    const reboundReceipts = new Map<string, { attempt_id: string | null; classification: string }[]>();
+    for (let i = 0; i < value.resources.entries.length; i++) {
+      const entry = value.resources.entries[i]!;
+      if (entry.scope === "inherited_knowledge_production" && entry.attempt_id !== null) continue;
+      const money = entry.money;
+      const receipt = JSON.stringify([
+        entry.usage.map((item) => [item.unit, item.amount])
+          .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)),
+        money.kind,
+        money.kind === "external_cost"
+          ? [money.micro_usd, money.evidence.sha256]
+          : money.kind === "internal_transfer" || money.kind === "subsidy"
+            ? [money.micro_usd, money.evidence.sha256]
+            : [workflowTagKey(money.reason)],
+        entry.source.sha256,
+      ]);
+      const classification = JSON.stringify([
+        entry.category, entry.scope, entry.knowledge_artifact?.sha256 ?? null,
+      ]);
+      const prior = reboundReceipts.get(receipt) ?? [];
+      let rebound = false;
+      for (const other of prior) {
+        if (other.attempt_id !== entry.attempt_id && other.classification !== classification) rebound = true;
+      }
+      prior.push({ attempt_id: entry.attempt_id, classification });
+      reboundReceipts.set(receipt, prior);
+      if (rebound) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "entries", i, "economic_fact_id"],
+          message: "Duplicate economic fact in resources.entries",
+          params: { researchDuplicateCode: "RESEARCH_DUPLICATE_ECONOMIC_FACT" },
+        });
+      }
+    }
     checkUnique(value.analyses, (item) => item.endpoint_id, ["analyses"], "endpoint_id", "RESEARCH_DUPLICATE_ANALYSIS");
     // The record is a ledger against its preregistration roster: the
     // domain validator refuses a record recorded before registration, an
