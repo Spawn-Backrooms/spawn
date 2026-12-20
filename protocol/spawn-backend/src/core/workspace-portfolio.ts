@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assert, type SqlLike } from "../common";
+import { assert, hasVisibleLabel, type SqlLike } from "../common";
 import {
   portfolioConsent,
   portfolioTarget,
@@ -18,7 +18,7 @@ const command = z.discriminatedUnion("action", [
     seller,
     room_id: idSchema,
     manifest_sha256: hashSchema,
-    service_id: z.string().max(160),
+    service_id: z.string().min(1).max(160).refine(hasVisibleLabel),
   }),
   portfolioTarget.extend({ action: z.literal("record") }),
   z.strictObject({
