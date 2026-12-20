@@ -148,6 +148,76 @@ export const researchReceiptIdentity = (entry: {
   entry.source.sha256,
 ]);
 
+type ResearchCostEntry = {
+  attempt_id: string | null; category: string; scope: string;
+  usage: { unit: string; amount: string }[];
+  money: { kind: string; micro_usd?: string };
+};
+const GENERATION_UNITS = ["input_tokens", "output_tokens", "cpu_ms", "gpu_ms", "wall_ms", "requests"];
+/** Units that measure a category. The other categories have no unit of their own. */
+const DEFINING_UNITS: Record<string, readonly string[] | undefined> = {
+  generation: GENERATION_UNITS, human: ["human_ms"], storage: ["storage_byte_seconds"],
+};
+// The domain checks can also see amounts the schema has not accepted, so a
+// zero spelled "00" or "0.0" is still zero.
+const positive = (amount: string | undefined): boolean =>
+  amount !== undefined && /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
+const consumed = (entry: ResearchCostEntry, units: readonly string[]): boolean =>
+  entry.usage.some((item) => units.includes(item.unit) && positive(item.amount));
+const isFinancialAnnotation = (entry: ResearchCostEntry): boolean =>
+  entry.money.kind === "internal_transfer" || entry.money.kind === "subsidy";
+/** A positive amount paid, or a cost recorded as unresolved. */
+const priced = (entry: ResearchCostEntry): boolean =>
+  entry.money.kind === "unknown" ||
+  (entry.money.kind === "external_cost" && positive(entry.money.micro_usd));
+
+/** Why a coverage declaration disagrees with the quantities recorded, or null.
+ * Recorded generation, human effort and storage need their own unit, a positive
+ * amount or unresolved money: usage in another category's unit does not measure
+ * them. Storage consumed under any category means storage was applicable. */
+export function researchCoverageProblem(
+  coverage: { category: string; status: string },
+  entries: readonly ResearchCostEntry[],
+) {
+  const units = DEFINING_UNITS[coverage.category];
+  if (coverage.status === "recorded" && units !== undefined && !entries.some((entry) =>
+    entry.category === coverage.category && !isFinancialAnnotation(entry) &&
+    (consumed(entry, units) || priced(entry))))
+    return coverage.category === "generation"
+      ? "RESEARCH_GENERATION_SUBSTANCE_MISSING" as const
+      : "RESEARCH_RECORDED_DIMENSION_MISSING" as const;
+  if (coverage.status === "not_applicable" && coverage.category === "storage" &&
+    entries.some((entry) => consumed(entry, ["storage_byte_seconds"])))
+    return "RESEARCH_STORAGE_COVERAGE_CONTRADICTED" as const;
+  return null;
+}
+
+/** Whether an attempt claiming this evidence class has no generation cost of its
+ * own. Beside recorded generation coverage, each attempt that started, or whose
+ * dispatch is unknown, needs an experiment entry bound to it (or shared) with
+ * external or unknown money, and positive generation usage, a positive amount or
+ * unknown money. Another attempt's entry does not cover it. */
+export function researchGenerationUnaccounted(
+  record: {
+    attempts: { attempt_id: string; status: string; started_at: string | null; evidence_classes: string[] }[];
+    resources: { coverage: { category: string; status: string }[]; entries: ResearchCostEntry[] };
+  },
+  evidenceClass: "real_provider" | "production_serving",
+): boolean {
+  if (record.resources.coverage.find((item) => item.category === "generation")?.status !== "recorded")
+    return false;
+  const generation = record.resources.entries.filter((entry) =>
+    entry.category === "generation" && entry.scope === "experiment" && !isFinancialAnnotation(entry));
+  return record.attempts.some((attempt) => {
+    if (!attempt.evidence_classes.includes(evidenceClass) ||
+      (attempt.started_at === null && attempt.status !== "unknown")) return false;
+    const own = generation.filter((entry) =>
+      entry.attempt_id === null || entry.attempt_id === attempt.attempt_id);
+    return !own.some((entry) => entry.money.kind === "external_cost" || entry.money.kind === "unknown") ||
+      !own.some((entry) => consumed(entry, GENERATION_UNITS) || priced(entry));
+  });
+}
+
 /** Whether the unit that made an attempt had already met the same heldout
  * content in an attempt declared contaminated. Exposure belongs to the
  * assignment, or to the whole lineage under sharing interference. A
@@ -1319,6 +1389,14 @@ export const researchExperimentRecord = z.object({
             "Recorded resource coverage requires positive usage or a positive amount",
           params: { researchCode: "RESEARCH_RECORDED_RESOURCE_ZERO" },
         });
+      const problem = researchCoverageProblem(coverage, value.resources.entries);
+      if (problem !== null)
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "coverage", i, "status"],
+          message: "Resource coverage must match the quantities its entries record",
+          params: { researchCode: problem },
+        });
     }
     const generationIndex = value.resources.coverage.findIndex(
       (item) => item.category === "generation",
@@ -1370,74 +1448,17 @@ export const researchExperimentRecord = z.object({
           "Production serving evidence requires generation cost coverage",
         params: { researchCode: "RESEARCH_SERVING_COST_UNACCOUNTED" },
       });
-    // Mirror the domain validator's provider and serving substance
-    // refusals: money accounting for a started provider or serving
-    // attempt that records only zero amounts and zero consumption
-    // accounts presence without generation, so schema-alone parsing
-    // must not accept it either. A zero amount beside positive
-    // generation-dimension usage stays an accounted zero bill.
-    const generationUnits = new Set([
-      "input_tokens", "output_tokens", "cpu_ms", "gpu_ms", "wall_ms", "requests",
-    ]);
-    const positiveAmount = (amount: string): boolean =>
-      /^[0-9]+(?:\.[0-9]+)?$/.test(amount) && /[1-9]/.test(amount);
-    const generationEntries = value.resources.entries.filter(
-      (item) =>
-        item.category === "generation" &&
-        item.scope === "experiment" &&
-        item.money.kind !== "internal_transfer" &&
-        item.money.kind !== "subsidy",
-    );
-    const zeroAccounted = (evidenceClass: string): boolean =>
-      value.attempts.some(
-        (attempt) =>
-          attempt.started_at !== null &&
-          attempt.evidence_classes.some((item) => item === evidenceClass) &&
-          generationEntries.some(
-            (item) =>
-              (item.attempt_id === null ||
-                item.attempt_id === attempt.attempt_id) &&
-              (item.money.kind === "external_cost" ||
-                item.money.kind === "unknown"),
-          ) &&
-          !generationEntries.some(
-            (item) =>
-              (item.attempt_id === null ||
-                item.attempt_id === attempt.attempt_id) &&
-              (item.usage.some(
-                (usage) =>
-                  generationUnits.has(usage.unit) &&
-                  positiveAmount(usage.amount),
-              ) ||
-                (item.money.kind === "external_cost" &&
-                  positiveAmount(item.money.micro_usd)) ||
-                item.money.kind === "unknown"),
-          ),
-      );
-    if (
-      generationIndex !== -1 &&
-      value.resources.coverage[generationIndex]!.status === "recorded" &&
-      zeroAccounted("real_provider")
-    )
-      ctx.addIssue({
-        code: "custom",
-        path: ["resources", "coverage", generationIndex, "status"],
-        message:
-          "Real provider generation accounted only by zero amounts records no consumption",
-        params: { researchCode: "RESEARCH_PROVIDER_COST_UNACCOUNTED" },
-      });
-    if (
-      generationIndex !== -1 &&
-      value.resources.coverage[generationIndex]!.status === "recorded" &&
-      zeroAccounted("production_serving")
-    )
-      ctx.addIssue({
-        code: "custom",
-        path: ["resources", "coverage", generationIndex, "status"],
-        message:
-          "Production serving generation accounted only by zero amounts records no consumption",
-        params: { researchCode: "RESEARCH_SERVING_COST_UNACCOUNTED" },
-      });
+    for (const [evidenceClass, researchCode] of [
+      ["real_provider", "RESEARCH_PROVIDER_COST_UNACCOUNTED"],
+      ["production_serving", "RESEARCH_SERVING_COST_UNACCOUNTED"],
+    ] as const)
+      if (researchGenerationUnaccounted(value, evidenceClass))
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "coverage", generationIndex, "status"],
+          message: "Each provider or serving attempt needs its own recorded generation cost",
+          params: { researchCode },
+        });
     // Inherited production cost is part of the reported cost, so the
     // schema alone must not accept an inherited artifact whose only
     // inherited entries are transfer or subsidy annotations, or record

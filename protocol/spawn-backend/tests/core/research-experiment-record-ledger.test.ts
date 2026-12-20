@@ -612,6 +612,473 @@ describe("research experiment resource accounting refusals", () => {
     expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
     expect(researchExperimentRecord.safeParse(record).success).toBe(false);
   });
+
+  it("refuses recorded storage coverage backed only by generic compute usage", () => {
+    const record = fixture();
+    const storageEntry = record.resources.entries.find((item) => item.entry_id === "storage")!;
+    storageEntry.usage = [{ unit: "cpu_ms", amount: "5000" }];
+    storageEntry.money = { kind: "not_applicable", reason: "Local storage." };
+    expect(refusal(record)).toBe("RESEARCH_RECORDED_DIMENSION_MISSING");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_RECORDED_DIMENSION_MISSING");
+  });
+
+  it("refuses recorded human coverage backed only by zero human_ms beside generic usage", () => {
+    const record = fixture();
+    record.resources.entries.find((item) => item.entry_id === "human")!.usage = [
+      { unit: "human_ms", amount: "0" },
+      { unit: "cpu_ms", amount: "5000" },
+    ];
+    expect(refusal(record)).toBe("RESEARCH_RECORDED_DIMENSION_MISSING");
+    const requests = fixture();
+    const humanEntry = requests.resources.entries.find((item) => item.entry_id === "human")!;
+    humanEntry.usage = [
+      { unit: "human_ms", amount: "0" },
+      { unit: "requests", amount: "2" },
+    ];
+    humanEntry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: humanEntry.source };
+    expect(refusal(requests)).toBe("RESEARCH_RECORDED_DIMENSION_MISSING");
+    // Non-canonical zero spellings are still zero substance and
+    // cannot credit recorded coverage: main's parse stage refuses a
+    // non-canonical amount ("00", "0.0") as RESEARCH_RECORD_INVALID
+    // before the domain dimension check, so the refusal lands there.
+    for (const zero of ["00", "0.0"]) {
+      const spelled = fixture();
+      spelled.resources.entries.find((item) => item.entry_id === "human")!.usage = [
+        { unit: "human_ms", amount: zero },
+        { unit: "cpu_ms", amount: "5000" },
+      ];
+      expect(refusal(spelled)).toBe("RESEARCH_RECORD_INVALID");
+      expect(researchExperimentRecord.safeParse(spelled).success).toBe(false);
+    }
+    const zeroFee = fixture();
+    const zeroFeeEntry = zeroFee.resources.entries.find((item) => item.entry_id === "human")!;
+    zeroFeeEntry.usage = [{ unit: "human_ms", amount: "0" }];
+    zeroFeeEntry.money = { kind: "external_cost", micro_usd: "00", basis: "observed", evidence: zeroFeeEntry.source };
+    // Same parse-stage refusal as the spelled usage zeros above.
+    expect(refusal(zeroFee)).toBe("RESEARCH_RECORD_INVALID");
+  });
+
+  it("accepts recorded human and storage coverage with dimension or amount substance", () => {
+    // A positive external amount is recorded substance without the
+    // defining unit: a paid storage bill and a human fee both stay
+    // accepted, as does positive defining-unit usage beside
+    // not_applicable money (zero-cost storage, unpaid human effort).
+    const paidStorage = fixture();
+    paidStorage.resources.entries.find((item) => item.entry_id === "storage")!.usage =
+      [{ unit: "cpu_ms", amount: "5000" }];
+    expect(refusal(paidStorage)).toBe("accepted");
+    const fee = fixture();
+    const humanEntry = fee.resources.entries.find((item) => item.entry_id === "human")!;
+    humanEntry.usage = [{ unit: "human_ms", amount: "0" }];
+    humanEntry.money = { kind: "external_cost", micro_usd: "5000", basis: "observed", evidence: humanEntry.source };
+    expect(refusal(fee)).toBe("accepted");
+    expect(summarizeResearchExperiment(fee).full_actual_external_micro_usd).toBe("1007000");
+    const freeStorage = fixture();
+    freeStorage.resources.entries.find((item) => item.entry_id === "storage")!.money =
+      { kind: "not_applicable", reason: "Local storage." };
+    expect(refusal(freeStorage)).toBe("accepted");
+  });
+
+  it("accepts generic-unit entries under unknown coverage and beside a dimension entry", () => {
+    const unknown = fixture();
+    const storageEntry = unknown.resources.entries.find((item) => item.entry_id === "storage")!;
+    storageEntry.usage = [{ unit: "cpu_ms", amount: "5000" }];
+    storageEntry.money = { kind: "not_applicable", reason: "Local storage." };
+    unknown.resources.coverage.find((item) => item.category === "storage")!.status = "unknown";
+    expect(refusal(unknown)).toBe("accepted");
+    expect(summarizeResearchExperiment(unknown).full_actual_external_micro_usd).toBeNull();
+    const beside = fixture();
+    beside.resources.entries.push({
+      ...beside.resources.entries.find((item) => item.entry_id === "human")!,
+      entry_id: "human-compute",
+      economic_fact_id: "fact-human-compute",
+      usage: [
+        { unit: "human_ms", amount: "0" },
+        { unit: "cpu_ms", amount: "5000" },
+      ],
+    });
+    expect(refusal(beside)).toBe("accepted");
+    // Generation has no single defining unit: cpu-only native
+    // generation beside not_applicable money stays recorded.
+    const native = fixture();
+    for (const entry of native.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment") {
+        entry.usage = [{ unit: "cpu_ms", amount: "9000" }];
+        entry.money = { kind: "not_applicable", reason: "Local generation." };
+      }
+    expect(refusal(native)).toBe("accepted");
+  });
+
+  it("refuses recorded generation coverage backed only by storage-dimension usage", () => {
+    const record = fixture();
+    // Every generation entry records only storage consumption beside
+    // not_applicable money: no generation quantity is recorded, yet
+    // presence alone credits recorded coverage on the base validator
+    // while the summary reports a complete actual total.
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation") {
+        entry.usage = [{ unit: "storage_byte_seconds", amount: "5000" }];
+        entry.money = { kind: "not_applicable", reason: "Storage only." };
+      }
+    expect(refusal(record)).toBe("RESEARCH_GENERATION_SUBSTANCE_MISSING");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_GENERATION_SUBSTANCE_MISSING");
+  });
+
+  it("refuses recorded generation coverage with storage usage beside zero generation usage and a zero amount", () => {
+    const record = fixture();
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation") {
+        entry.usage = [
+          { unit: "storage_byte_seconds", amount: "5000" },
+          { unit: "cpu_ms", amount: "0" },
+        ];
+        entry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: entry.source };
+      }
+    expect(refusal(record)).toBe("RESEARCH_GENERATION_SUBSTANCE_MISSING");
+  });
+
+  it("accepts recorded generation coverage with generation-dimension, amount or unknown-money substance", () => {
+    // Positive generation-dimension usage beside not_applicable money
+    // is recorded substance (free local generation).
+    const native = fixture();
+    for (const entry of native.resources.entries)
+      if (entry.category === "generation") {
+        entry.usage = [{ unit: "cpu_ms", amount: "9000" }];
+        entry.money = { kind: "not_applicable", reason: "Local generation." };
+      }
+    expect(refusal(native)).toBe("accepted");
+    // A positive external amount is recorded substance even when the
+    // usage rows carry only another dimension.
+    const paid = fixture();
+    for (const entry of paid.resources.entries)
+      if (entry.category === "generation") {
+        entry.usage = [{ unit: "storage_byte_seconds", amount: "5000" }];
+        entry.money = { kind: "external_cost", micro_usd: "5000", basis: "observed", evidence: entry.source };
+      }
+    expect(refusal(paid)).toBe("accepted");
+    // Unknown money stays accepted: the summary reports no complete
+    // total beside it.
+    const unresolved = fixture();
+    for (const entry of unresolved.resources.entries)
+      if (entry.category === "generation") {
+        entry.usage = [{ unit: "storage_byte_seconds", amount: "5000" }];
+        entry.money = { kind: "unknown", reason: "provider bill unresolved" };
+      }
+    expect(refusal(unresolved)).toBe("accepted");
+    expect(summarizeResearchExperiment(unresolved).full_actual_external_micro_usd).toBeNull();
+    // Storage-dimension usage under unknown coverage stays accepted.
+    const unknown = fixture();
+    for (const entry of unknown.resources.entries)
+      if (entry.category === "generation") {
+        entry.usage = [{ unit: "storage_byte_seconds", amount: "5000" }];
+        entry.money = { kind: "not_applicable", reason: "Storage only." };
+      }
+    unknown.resources.coverage.find((item) => item.category === "generation")!.status = "unknown";
+    expect(refusal(unknown)).toBe("accepted");
+    expect(summarizeResearchExperiment(unknown).full_actual_external_micro_usd).toBeNull();
+    // A storage-dimension generation entry beside entries recording
+    // generation stays accepted.
+    const beside = fixture();
+    beside.resources.entries.push({
+      ...beside.resources.entries.find((item) => item.entry_id === "generation-1")!,
+      entry_id: "generation-storage",
+      economic_fact_id: "fact-generation-storage",
+      attempt_id: null,
+      usage: [{ unit: "storage_byte_seconds", amount: "5000" }],
+      money: { kind: "not_applicable", reason: "Storage only." },
+    });
+    expect(refusal(beside)).toBe("accepted");
+  });
+
+  it("refuses storage declared not applicable while another category records storage usage", () => {
+    const record = fixture();
+    // The fixture's storage entry is refiled as "other" and storage
+    // coverage declared not applicable, so the record would report
+    // storage_byte_seconds consumption beside a complete actual total
+    // while claiming no storage was involved.
+    record.resources.entries.find((item) => item.entry_id === "storage")!.category = "other";
+    record.resources.coverage.find((item) => item.category === "storage")!.status = "not_applicable";
+    record.resources.coverage.find((item) => item.category === "other")!.status = "recorded";
+    expect(refusal(record)).toBe("RESEARCH_STORAGE_COVERAGE_CONTRADICTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_STORAGE_COVERAGE_CONTRADICTED");
+  });
+
+  it("refuses storage declared not applicable while a generation entry records storage usage", () => {
+    const record = fixture();
+    record.resources.entries = record.resources.entries.filter((item) => item.entry_id !== "storage");
+    record.resources.entries.find((item) => item.entry_id === "generation-1")!.usage
+      .push({ unit: "storage_byte_seconds", amount: "5000" });
+    record.resources.coverage.find((item) => item.category === "storage")!.status = "not_applicable";
+    expect(refusal(record)).toBe("RESEARCH_STORAGE_COVERAGE_CONTRADICTED");
+  });
+
+  it("accepts storage usage filed under another category beside recorded or unknown storage coverage", () => {
+    // An entry may record several dimensions at once: storage usage
+    // on a generation entry beside recorded storage coverage stays
+    // accepted and sums into the reported usage.
+    const beside = fixture();
+    beside.resources.entries.find((item) => item.entry_id === "generation-1")!.usage
+      .push({ unit: "storage_byte_seconds", amount: "5000" });
+    expect(refusal(beside)).toBe("accepted");
+    const summary = summarizeResearchExperiment(beside);
+    expect(summary.usage.storage_byte_seconds).toBe("5001");
+    expect(summary.full_actual_external_micro_usd).toBe("1002000");
+    // The refiled shape under honest unknown storage coverage stays
+    // accepted with no complete total.
+    const unknown = fixture();
+    unknown.resources.entries.find((item) => item.entry_id === "storage")!.category = "other";
+    unknown.resources.coverage.find((item) => item.category === "storage")!.status = "unknown";
+    unknown.resources.coverage.find((item) => item.category === "other")!.status = "recorded";
+    expect(refusal(unknown)).toBe("accepted");
+    expect(summarizeResearchExperiment(unknown).full_actual_external_micro_usd).toBeNull();
+    // A zero storage row records no consumption and stays
+    // consistent with a not-applicable declaration.
+    const zero = fixture();
+    zero.resources.entries = zero.resources.entries.filter((item) => item.entry_id !== "storage");
+    zero.resources.entries.find((item) => item.entry_id === "generation-1")!.usage
+      .push({ unit: "storage_byte_seconds", amount: "0" });
+    zero.resources.coverage.find((item) => item.category === "storage")!.status = "not_applicable";
+    expect(refusal(zero)).toBe("accepted");
+    expect(summarizeResearchExperiment(zero).usage.storage_byte_seconds).toBe("0");
+    // Storage declared not applicable with no storage usage anywhere
+    // stays accepted.
+    const absent = fixture();
+    absent.resources.entries = absent.resources.entries.filter((item) => item.entry_id !== "storage");
+    absent.resources.coverage.find((item) => item.category === "storage")!.status = "not_applicable";
+    expect(refusal(absent)).toBe("accepted");
+    expect(summarizeResearchExperiment(absent).full_actual_external_micro_usd).toBe("1001900");
+  });
+
+  it("refuses a provider attempt whose generation entry is missing beside other attempts' entries", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["real_provider"];
+    record.resources.entries = record.resources.entries.filter(
+      (item) => !(item.category === "generation" && item.attempt_id === "attempt-4"),
+    );
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    const parsed = researchExperimentRecord.safeParse(record);
+    expect(parsed.success).toBe(false);
+    if (!parsed.success)
+      expect(parsed.error.issues.some((issue) =>
+        (issue as { params?: { researchCode?: unknown } }).params?.researchCode ===
+          "RESEARCH_PROVIDER_COST_UNACCOUNTED")).toBe(true);
+  });
+
+  it("refuses a serving attempt whose generation money is declared not applicable", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = ["production_serving"];
+    record.resources.entries.find(
+      (item) => item.category === "generation" && item.attempt_id === "attempt-4",
+    )!.money = { kind: "not_applicable", reason: "declared away" };
+    expect(refusal(record)).toBe("RESEARCH_SERVING_COST_UNACCOUNTED");
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_SERVING_COST_UNACCOUNTED");
+  });
+
+  it("refuses provider attempts accounted only by an entry bound to an attempt that never started", () => {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts.slice(0, 3)) attempt.evidence_classes = ["real_provider"];
+    const unstarted = record.attempts[3];
+    unstarted.status = "not_started";
+    unstarted.started_at = null;
+    unstarted.ended_at = null;
+    unstarted.evidence_classes = [];
+    unstarted.evidence = [];
+    for (const measurement of unstarted.measurements)
+      measurement.observation = { status: "missing", reason: "never started" };
+    for (const analysis of record.analyses) {
+      analysis.included_attempt_ids = analysis.included_attempt_ids.filter((item) => item !== "attempt-4");
+      analysis.excluded_attempts.push({ attempt_id: "attempt-4", reason: "never started" });
+    }
+    for (const entry of record.resources.entries)
+      if (entry.category === "generation" && entry.scope === "experiment" && entry.attempt_id !== "attempt-4")
+        entry.money = { kind: "not_applicable", reason: "declared away" };
+    record.resources.entries.find(
+      (item) => item.category === "generation" && item.attempt_id === "attempt-4",
+    )!.usage = [];
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+  });
+
+  it("accepts shared generation entries and attempts that never started", () => {
+    const shared = fixture();
+    shared.evidence_mode = "observed";
+    for (const attempt of shared.attempts) attempt.evidence_classes = ["real_provider"];
+    shared.resources.entries = shared.resources.entries.filter(
+      (item) => !(item.category === "generation" && item.scope === "experiment" && item.attempt_id !== "attempt-1"),
+    );
+    const sharedEntry = shared.resources.entries.find(
+      (item) => item.category === "generation" && item.attempt_id === "attempt-1",
+    )!;
+    sharedEntry.attempt_id = null;
+    if (sharedEntry.money.kind === "external_cost") sharedEntry.money.micro_usd = "1000";
+    expect(refusal(shared)).toBe("accepted");
+    expect(summarizeResearchExperiment(shared).full_actual_external_micro_usd).toBe("1002000");
+
+    const unresolved = fixture();
+    unresolved.evidence_mode = "observed";
+    for (const attempt of unresolved.attempts) attempt.evidence_classes = ["real_provider"];
+    unresolved.resources.entries.find(
+      (item) => item.category === "generation" && item.attempt_id === "attempt-4",
+    )!.money = { kind: "unknown", reason: "provider bill unresolved" };
+    expect(refusal(unresolved)).toBe("accepted");
+    expect(summarizeResearchExperiment(unresolved).full_actual_external_micro_usd).toBeNull();
+
+    const unstarted = fixture();
+    unstarted.evidence_mode = "observed";
+    for (const attempt of unstarted.attempts.slice(0, 3)) attempt.evidence_classes = ["real_provider"];
+    const idle = unstarted.attempts[3];
+    idle.status = "not_started";
+    idle.started_at = null;
+    idle.ended_at = null;
+    idle.evidence_classes = [];
+    idle.evidence = [];
+    for (const measurement of idle.measurements)
+      measurement.observation = { status: "missing", reason: "never started" };
+    for (const analysis of unstarted.analyses) {
+      analysis.included_attempt_ids = analysis.included_attempt_ids.filter((item) => item !== "attempt-4");
+      analysis.excluded_attempts.push({ attempt_id: "attempt-4", reason: "never started" });
+    }
+    unstarted.resources.entries = unstarted.resources.entries.filter(
+      (item) => !(item.category === "generation" && item.attempt_id === "attempt-4"),
+    );
+    expect(refusal(unstarted)).toBe("accepted");
+  });
+
+  // Attempt-4 becomes an attempt of unknown outcome whose dispatch is
+  // unknown: no timestamps, missing measurements, excluded from the
+  // analysis. Its generation entry (100 input tokens, observed cost)
+  // is left bound to it unless a case changes it.
+  function unknownRecord(
+    evidenceClass: "real_provider" | "production_serving" | "native_execution",
+  ): ResearchExperimentRecord {
+    const record = fixture();
+    record.evidence_mode = "observed";
+    for (const attempt of record.attempts) attempt.evidence_classes = [evidenceClass];
+    const attempt = record.attempts[3];
+    attempt.status = "unknown";
+    attempt.started_at = null;
+    attempt.ended_at = null;
+    attempt.measurements = attempt.measurements.map((item) => ({
+      endpoint_id: item.endpoint_id,
+      observation: { status: "missing" as const, reason: "attempt outcome unknown" },
+    }));
+    const analysis = record.analyses[0];
+    analysis.included_attempt_ids = analysis.included_attempt_ids.filter((id) => id !== attempt.attempt_id);
+    analysis.excluded_attempts.push({ attempt_id: attempt.attempt_id, reason: "attempt outcome unknown" });
+    return record;
+  }
+
+  it("refuses unknown provider dispatch accounted only by zero consumption", () => {
+    const record = unknownRecord("real_provider");
+    const entry = record.resources.entries.find((item) => item.entry_id === "generation-4")!;
+    entry.usage = [
+      { unit: "input_tokens", amount: "0" },
+      { unit: "requests", amount: "0" },
+    ];
+    entry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: entry.source };
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+  });
+
+  it("refuses unknown serving dispatch accounted only by zero consumption", () => {
+    const record = unknownRecord("production_serving");
+    const entry = record.resources.entries.find((item) => item.entry_id === "generation-4")!;
+    entry.usage = [{ unit: "wall_ms", amount: "0" }];
+    entry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: entry.source };
+    expect(refusal(record)).toBe("RESEARCH_SERVING_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_SERVING_COST_UNACCOUNTED");
+  });
+
+  it("refuses unknown provider dispatch when generation money is bound to another attempt", () => {
+    const record = unknownRecord("real_provider");
+    record.resources.entries.find((item) => item.entry_id === "generation-4")!.attempt_id = "attempt-2";
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  it("accepts unknown dispatch accounted by substance or kept honestly unknown", () => {
+    const accounted = unknownRecord("real_provider");
+    const accountedEntry = accounted.resources.entries.find((item) => item.entry_id === "generation-4")!;
+    accountedEntry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: accountedEntry.source };
+    expect(refusal(accounted)).toBe("accepted");
+    expect(summarizeResearchExperiment(accounted).full_actual_external_micro_usd).toBe("1001600");
+    const unresolved = unknownRecord("real_provider");
+    const unresolvedEntry = unresolved.resources.entries.find((item) => item.entry_id === "generation-4")!;
+    unresolvedEntry.usage = [{ unit: "input_tokens", amount: "0" }];
+    unresolvedEntry.money = { kind: "unknown", reason: "Provider dispatch unresolved." };
+    expect(refusal(unresolved)).toBe("accepted");
+    expect(summarizeResearchExperiment(unresolved).full_actual_external_micro_usd).toBeNull();
+    const unmeasured = unknownRecord("real_provider");
+    const unmeasuredEntry = unmeasured.resources.entries.find((item) => item.entry_id === "generation-4")!;
+    unmeasuredEntry.usage = [{ unit: "requests", amount: "0" }];
+    unmeasuredEntry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: unmeasuredEntry.source };
+    unmeasured.resources.coverage.find((item) => item.category === "generation")!.status = "unknown";
+    expect(refusal(unmeasured)).toBe("accepted");
+    expect(summarizeResearchExperiment(unmeasured).full_actual_external_micro_usd).toBeNull();
+    const classless = unknownRecord("real_provider");
+    classless.attempts[3].evidence_classes = [];
+    classless.resources.entries.find((item) => item.entry_id === "generation-4")!.attempt_id = "attempt-2";
+    expect(refusal(classless)).toBe("accepted");
+  });
+
+  it("keeps the provider refusal ahead of the serving refusal for unknown dispatch", () => {
+    const record = unknownRecord("real_provider");
+    for (const attempt of record.attempts) attempt.evidence_classes = ["real_provider", "production_serving"];
+    const entry = record.resources.entries.find((item) => item.entry_id === "generation-4")!;
+    entry.usage = [{ unit: "requests", amount: "0" }];
+    entry.money = { kind: "external_cost", micro_usd: "0", basis: "observed", evidence: entry.source };
+    expect(refusal(record)).toBe("RESEARCH_PROVIDER_COST_UNACCOUNTED");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+  });
+
+  /** Re-list the fixture human entry under fresh ids with the given money. */
+  function relistedHuman(reason: string): ResearchExperimentRecord {
+    const record = fixture();
+    const relisted = structuredClone(
+      record.resources.entries.find((item) => item.category === "human")!,
+    );
+    relisted.entry_id = "human-relisted";
+    relisted.economic_fact_id = "fact-human-relisted";
+    relisted.money = { kind: "not_applicable", reason };
+    record.resources.entries.push(relisted);
+    return record;
+  }
+
+  /** Re-list generation-1's receipt under fresh ids as an estimate. */
+  function relistedEstimate(): ResearchExperimentRecord {
+    const record = fixture();
+    const relisted = structuredClone(record.resources.entries[1]);
+    relisted.entry_id = "generation-1-relisted";
+    relisted.economic_fact_id = "fact-generation-1-relisted";
+    if (relisted.money.kind === "external_cost")
+      relisted.money = { ...relisted.money, basis: "estimated" };
+    record.resources.entries.push(relisted);
+    return record;
+  }
+
+  it("refuses one economic fact re-listed under a respelled unresolved-money reason", () => {
+    const record = relistedHuman(
+      "Human effort is recorded  in\tmilliseconds; this fixture does not impute a cash valuation.",
+    );
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
+
+  it("refuses the same receipt re-listed as an estimate", () => {
+    const record = relistedEstimate();
+    expect(refusal(record)).toBe("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+    expect(researchExperimentRecord.safeParse(record).success).toBe(false);
+    expect(() => summarizeResearchExperiment(record)).toThrow("RESEARCH_DUPLICATE_ECONOMIC_FACT");
+  });
 });
 
 describe("research experiment attempt ledger refusals", () => {

@@ -1184,12 +1184,26 @@ async function main() {
                   // first when the compression flag is set.
                   textOk = body + 1 < chunkLength && head[body] <= 1 && (head[body] === 0 || head[body + 1] === 0);
                   if (textOk) {
-                    const scanNull = async (from, asciiOnly = false) => {
+                    const scanNull = async (from, language = false) => {
+                      // The whole language tag may be empty, but its subtags may not.
+                      let afterHyphen = false;
                       for (let at = from; at < chunkLength; at += 65_536) {
                         const slice = await readAt(offset + 8 + at, Math.min(65_536, chunkLength - at));
                         const nul = slice.indexOf(0);
                         const field = nul === -1 ? slice : slice.subarray(0, nul);
-                        if (asciiOnly && field.some((byte) => !(byte === 45 || byte >= 48 && byte <= 57 || byte >= 65 && byte <= 90 || byte >= 97 && byte <= 122))) return -1;
+                        if (language) {
+                          for (let i = 0; i < field.length; i++) {
+                            const byte = field[i];
+                            if (byte === 45) {
+                              if (afterHyphen || (at === from && i === 0)) return -1;
+                              afterHyphen = true;
+                            } else {
+                              if (!(byte >= 48 && byte <= 57 || byte >= 65 && byte <= 90 || byte >= 97 && byte <= 122)) return -1;
+                              afterHyphen = false;
+                            }
+                          }
+                          if (nul !== -1 && afterHyphen) return -1;
+                        }
                         if (nul !== -1) return at + nul;
                         if (slice.length === 0) break;
                       }
