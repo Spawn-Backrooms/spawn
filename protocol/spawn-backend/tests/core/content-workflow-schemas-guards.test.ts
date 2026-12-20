@@ -72,13 +72,13 @@ const baseInspection = {
   format: "comfy-api" as const,
   structurally_valid: true,
   execution_status: "not_admitted" as const,
-  node_count: 1,
+  node_count: 2,
   link_count: 1,
   signature_snapshot: "ComfyUI@test",
   classes: [
     {
       class_type: "SaveImage",
-      node_count: 1,
+      node_count: 2,
       dependency_status: "unverified" as const,
       output_count: 1,
     },
@@ -233,6 +233,7 @@ describe("contentWorkflowSchemas entry, inspection, and reviewer guards", () => 
     const tooManyNodes = comfyGraphInspection.safeParse({
       ...baseInspection,
       node_count: 1,
+      link_count: 0,
       classes: [{ ...baseInspection.classes[0], node_count: 2 }],
     });
     expect(tooManyNodes.success).toBe(false);
