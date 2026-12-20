@@ -1067,7 +1067,10 @@ export const researchExperimentRecord = z.object({
     // not_applicable money beside recorded usage, or, beside
     // recorded coverage, in experiment scope while inherited
     // knowledge-production cost alone carries generation money --
-    // the same scope exclusion for production serving evidence. A
+    // the same scope exclusion for production serving evidence, and
+    // native execution evidence while the experiment's own generation
+    // is declared not applicable or left to inherited
+    // knowledge-production cost alone. A
     // record parsed through the schema alone must not
     // accept any of those either; each issue is tagged with the domain
     // code so the parse boundary keeps the typed refusal.
@@ -1217,6 +1220,32 @@ export const researchExperimentRecord = z.object({
         message:
           "Real provider evidence requires generation cost coverage",
         params: { researchCode: "RESEARCH_PROVIDER_COST_UNACCOUNTED" },
+      });
+    const nativeGenerationAccounted = value.resources.entries.some(
+      (item) =>
+        item.category === "generation" &&
+        item.scope === "experiment" &&
+        item.money.kind !== "internal_transfer" &&
+        item.money.kind !== "subsidy" &&
+        (item.usage.length > 0 ||
+          item.money.kind === "external_cost" ||
+          item.money.kind === "unknown"),
+    );
+    if (
+      generationIndex !== -1 &&
+      (value.resources.coverage[generationIndex]!.status === "not_applicable" ||
+        (value.resources.coverage[generationIndex]!.status === "recorded" &&
+          !nativeGenerationAccounted)) &&
+      value.attempts.some((item) =>
+        item.evidence_classes.includes("native_execution"),
+      )
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["resources", "coverage", generationIndex, "status"],
+        message:
+          "Native execution evidence requires accounted experiment generation",
+        params: { researchCode: "RESEARCH_NATIVE_GENERATION_UNACCOUNTED" },
       });
     const servingGenerationAccounted = value.resources.entries.some(
       (item) =>
