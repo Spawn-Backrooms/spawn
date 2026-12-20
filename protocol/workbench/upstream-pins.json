@@ -4,14 +4,14 @@
   "files": {
     "protocol/spawn-backend/src/core/research-exchange.mjs": "c0a2f7c52d9e4e62c1e8af7bc40ad277a4877566",
     "protocol/spawn-backend/src/core/research-exchange.d.mts": "6706e07745893c2f161786b4594dd2a6f2faa955",
-    "protocol/spawn-backend/src/core/research-thread-transport.mjs": "ad9784317cf883bda99980b02a86750f676a00cc",
+    "protocol/spawn-backend/src/core/research-thread-transport.mjs": "baf3e540a1a40797c151b5e0b71a91fd07398f4e",
     "protocol/spawn-backend/src/core/research-thread-transport.d.mts": "c5adbedef37a454d83dddd6349ce839906ba3195",
-    "protocol/spawn-backend/src/core/research-local-capacity.mjs": "c3c7d82c6dbd9d8bb9e28f8fa6077000cda47a09",
-    "protocol/spawn-backend/tests/research-thread-transport.test.mjs": "c89ec2e1b8c1a3c8388052880638277085951e3f",
+    "protocol/spawn-backend/src/core/research-local-capacity.mjs": "76ab87d3eb0d58d864674649ea6e3c85092d2be4",
+    "protocol/spawn-backend/tests/research-thread-transport.test.mjs": "db9614d08f63eaf2b06d551f17edff5ed653aaab",
     "protocol/spawn-backend/tests/research-local-capacity.test.mjs": "a33358cfe58bb35226301aad03f42612c868ab7c"
   },
   "fullFiles": {
-    "protocol/spawn-backend/src/core/private-engineering-automation.mjs": "8ca73a435ada343a9ad50ff38a9f9e5112a07578",
+    "protocol/spawn-backend/src/core/private-engineering-automation.mjs": "29290f751e587201214aa97fe5073a0cd965beca",
     "protocol/spawn-backend/src/core/private-engineering-coordination.mjs": "9ae44a8aa0ff1272a2970926fa3f54a1718f54b9",
     "protocol/spawn-backend/src/core/research-cross-workspace.mjs": "3f7f057abc8d2f3709bcb41c6f1e868e25291e54",
     "protocol/spawn-backend/src/core/research-file-handoff.mjs": "853db915b2b7d3542beecbd7ae0906533c9faeb1",
