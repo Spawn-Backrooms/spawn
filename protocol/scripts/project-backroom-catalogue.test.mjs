@@ -43,6 +43,14 @@ test("rejects new private fields and corrupt source hashes before projection", (
   assert.throws(() => projectBackroomCatalogue(nested), /fields changed/);
   const corrupt = nativeFixture(); corrupt.manifests[0].custodian.persona += " changed";
   assert.throws(() => projectBackroomCatalogue(corrupt), /digest mismatch/);
+  const duplicate = nativeFixture();
+  duplicate.manifests[1] = structuredClone(duplicate.manifests[0]);
+  assert.throws(() => projectBackroomCatalogue(duplicate), /Duplicate room or site/);
+  const duplicateSite = nativeFixture();
+  duplicateSite.manifests[1].site = duplicateSite.manifests[0].site;
+  const { manifest_sha256: _stale, ...sitePayload } = duplicateSite.manifests[1];
+  duplicateSite.manifests[1].manifest_sha256 = catalogueDigest(sitePayload);
+  assert.throws(() => projectBackroomCatalogue(duplicateSite), /Duplicate room or site/);
 });
 
 test("CLI check fails when native source changed and never rewrites the retained public file", () => {
