@@ -91,6 +91,23 @@ test("rejects stage inputs naming no earlier stage in the same manifest", () => 
   }
 });
 
+test("rejects skill dependency digests that bind no exact dependency bytes", () => {
+  // Each case is repinned with a recomputed manifest digest, so only the
+  // dependency list can refuse it.
+  for (const mutate of [
+    (skill) => { skill.dependency_digests = ["not-a-digest"]; },
+    (skill) => { skill.dependency_digests = [skill.dependency_digests[0], skill.dependency_digests[0]]; },
+    (skill) => { skill.dependency_digests = skill.dependency_digests[0]; },
+  ]) {
+    const source = nativeFixture();
+    const manifest = source.manifests[0];
+    mutate(manifest.skills[0]);
+    const { manifest_sha256, ...payload } = manifest;
+    manifest.manifest_sha256 = catalogueDigest(payload);
+    assert.throws(() => projectBackroomCatalogue(source), /dependency digests must be distinct/);
+  }
+});
+
 test("CLI check fails when native source changed and never rewrites the retained public file", () => {
   const directory = mkdtempSync(join(tmpdir(), "spawn-catalogue-projection-"));
   try {
