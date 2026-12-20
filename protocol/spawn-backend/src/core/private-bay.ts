@@ -103,6 +103,20 @@ function change(sql: SqlLike, scope: BayAuthority, room: BayRoom, body: z.infer<
 // Workspace calls this synchronously under its live session fence. A command
 // receipt acknowledges the write, never permission to redisplay an old slot.
 export function privateBayRequest(sql: SqlLike, scope: BayAuthority, command: PrivateBayCommand) {
+  // A room id names one bay: a repeated entry is the same room listed
+  // twice, not two rooms. Keep the first entry so the bay list, the
+  // snapshot's room map and the change lookup all read the same room;
+  // otherwise the list shows the room twice while the snapshot keeps
+  // the last copy and a change mounts the first.
+  const seenRooms = new Set<string>();
+  scope = {
+    ...scope,
+    rooms: scope.rooms.filter((room) => {
+      if (seenRooms.has(room.room_id)) return false;
+      seenRooms.add(room.room_id);
+      return true;
+    }),
+  };
   if (command.action === "bay-change") {
     const { key, body } = command;
     const room = scope.rooms.find(r => r.room_id === body.room_id);

@@ -8,6 +8,7 @@ import {
 import {
   forkDependencies,
   resolveForkManifest,
+  selectForkManifest,
 } from "../../src/core/room-fork-manifest";
 
 const blueprint = constellation.manifests.find(
@@ -36,6 +37,20 @@ describe("public fork selection", () => {
         ]);
       }
     }
+  });
+
+  it("resolves an exact room id ahead of another manifest's site alias", () => {
+    const manifests = [
+      { room_id: "OTHER-00", site: "F01-99-99" },
+      { room_id: "F01-99-99", site: "F01-99-98" },
+    ] as BackroomManifest[];
+    expect(selectForkManifest(manifests, "F01-99-99")?.room_id).toBe(
+      "F01-99-99",
+    );
+    expect(selectForkManifest(manifests, "F01-99-98")?.room_id).toBe(
+      "F01-99-99",
+    );
+    expect(selectForkManifest(manifests, "UNKNOWN-99")).toBeUndefined();
   });
 
   it("does not turn live workspace identities or unknown names into catalogue authority", () => {
