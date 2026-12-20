@@ -63,6 +63,7 @@ describe("SECRET_PATTERNS", () => {
       "AKID" + body("a", 32), "dapi" + hex("b", 32), "SK" + hex("c", 32), "LTAI" + body("d", 20), "v2x" + hex("e", 64),
       "nsec1" + body("f", 58, "qpzry9x8gf2tvdw0s3jn54khce6mua7l"), "suiprivkey1" + body("g", 58, "qpzry9x8gf2tvdw0s3jn54khce6mua7l"),
       "xprv" + body("h", 107, BASE58), hex("i", 32) + "-us12", "rubygems" + hex("j", 48),
+      "RGAPI-" + hex("ri", 8) + "-" + hex("ri2", 4) + "-4" + hex("ri3", 3) + "-a" + hex("ri4", 3) + "-" + hex("ri5", 12),
     ]) {
       expect(SECRET_PATTERNS.some((pattern) => pattern.test(`key ${key} end`)), key.slice(0, 8)).toBe(true);
       expect(noSecrets(`key ${key} end`), key.slice(0, 8)).toBe(false);
