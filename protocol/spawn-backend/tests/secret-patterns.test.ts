@@ -61,6 +61,7 @@ describe("SECRET_PATTERNS", () => {
   it("covers shapes the general rule cannot see, in noSecrets too", () => {
     for (const key of [
       "AKID" + body("a", 32), "dapi" + hex("b", 32), "SK" + hex("c", 32), "LTAI" + body("d", 20), "v2x" + hex("e", 64),
+      "eyJrIjoi" + body("grafana", 70),
       "nsec1" + body("f", 58, "qpzry9x8gf2tvdw0s3jn54khce6mua7l"), "suiprivkey1" + body("g", 58, "qpzry9x8gf2tvdw0s3jn54khce6mua7l"),
       "xprv" + body("h", 107, BASE58), hex("i", 32) + "-us12", "rubygems" + hex("j", 48),
     ]) {
