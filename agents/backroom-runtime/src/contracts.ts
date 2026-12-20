@@ -422,7 +422,7 @@ function snapshotOwnDataObject(value: unknown): Record<string, unknown> {
     requireCondition(isPlainObject(value), 'NATIVE_BINDING_INVALID');
     ownKeys = Reflect.ownKeys(value);
   } catch (error) {
-    if (error instanceof Error && error.message === 'NATIVE_BINDING_INVALID') throw error;
+    if (nativeErrorCode(error, '') === 'NATIVE_BINDING_INVALID') throw error;
     throw new Error('NATIVE_BINDING_INVALID');
   }
   const copy: Record<string, unknown> = Object.create(null);
