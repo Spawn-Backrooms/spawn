@@ -32,7 +32,14 @@ function interval(n: number) {
   if (ms(n) === 0) throw new RangeError("Invalid Bull recovery interval");
   return n;
 }
-function future(now: number, delay: number) { return ms(now + delay); }
+// The constructor accepts any positive safe-integer interval, so a deadline
+// computed from one can pass the safe-integer range. Saturate at the same
+// far-future sentinel nextWakeAt already uses instead of throwing before
+// the recovery wake is armed or due work runs, as the provider rate gate's
+// deadline addition does.
+function future(now: number, delay: number) {
+  return Math.min(Number.MAX_SAFE_INTEGER, ms(now) + interval(delay));
+}
 
 export type BullRecoveryRuntimePolicy = {
   sweepIntervalMs: number;
