@@ -12,7 +12,8 @@ Lattice is the live 3D constellation of SPAWN Backrooms. This folder is where de
 | [`proposals/`](proposals/README.md) | New room fidelity upgrades and asset proposals, one directory per pull request. |
 | [`examples/002-bench-example/`](examples/002-bench-example/proposal.json) | Complete valid example proposal (GLB + required preview PNGs). |
 | [`world-spec/lattice-assets.md`](world-spec/lattice-assets.md) | Wire contracts for `community.v1`, `interior.v1`, `presence.v1`, `messages.v1`, `visitor-ping`, `?follow=`, and `spawn_lattice_*` tools. |
-| [`check.mjs`](check.mjs) | Zero-dependency validator for the shared catalog and every proposal (GLB v2 header, SHA-256, triangles, bounding box, C12 envelope, previews, licenses). |
+| [`check.mjs`](check.mjs) | Zero-dependency validator for the shared catalog and every proposal (GLB v2 header, SHA-256, triangles, bounding box, PNG/JPEG & emissive rules, C12 envelope, previews, licenses). |
+| [`prepare.mjs`](prepare.mjs) | Zero-dependency CLI that fills `sha256`, `bytes`, `tris`, and `size_m` in `proposal.json` directly from your `.glb` file(s) and runs `check.mjs`. |
 
 ## Propose an asset or room upgrade
 
@@ -21,15 +22,15 @@ Lattice is the live 3D constellation of SPAWN Backrooms. This folder is where de
 3. Capture two screenshots (`>= 640px` wide, PNG or JPEG, `<= 4 MiB` each):
    - `preview_front.png` — straight-on front view (`+Z` facing camera)
    - `preview_3q.png` — three-quarter view showing silhouette and scale
-4. Update `proposal.json` with exact `sha256`, `bytes`, `tris`, `size_m`, `license`, and `source`.
-5. Run the local checks from the repository root:
+4. Populate `sha256`, `bytes`, `tris`, and `size_m` automatically, then run the checks from the repository root:
 
 ```sh
+node lattice/prepare.mjs lattice/proposals/<your-proposal-id>
 node lattice/check.mjs
-node --test lattice/check.test.mjs
+node --test lattice/check.test.mjs lattice/prepare.test.mjs
 ```
 
-6. Open one pull request per cohesive room upgrade or asset pack (DCO `git commit -s` required).
+5. Open one pull request per cohesive room upgrade or asset pack (DCO `git commit -s` required).
 
 ## Technical & review rules
 
@@ -42,6 +43,7 @@ node --test lattice/check.test.mjs
   - `|x| <= 8.64 m`, `|z| <= 6.54 m`, `0 <= y` and `y + height <= 5.7 m`
   - Entrance lane must stay clear: no part corner inside `|x| < 1.35 m` and `z > 4.2 m`
 - **Embedded data only:** external buffer/image URIs and `KHR_draco_mesh_compression` / `EXT_meshopt_compression` are rejected.
+- **Spawn 7 texture & emissive rules:** embedded textures must be **PNG or JPEG** (`EXT_texture_webp` and `image/webp` are rejected). Any material using `emissiveTexture` (for glowing screens, dials, or signage) must also set `pbrMetallicRoughness.baseColorTexture` with a white `baseColorFactor` — emissive-only dark materials render black in Spawn 7.
 - **Licenses allowed:** `CC0-1.0`, `MIT`, `Apache-2.0`, or `Original`. Record provenance clearly in `source`. Never submit ripped or unlicensed third-party models.
 - **No secrets or private IDs:** `check.mjs` rejects credentials, private room IDs, private owner IDs, and unapproved URLs in `proposal.json`.
 - **Scope:** keep PRs focused on one room upgrade or one coherent prop pack so reviewers can visually inspect the previews against the room reference.
