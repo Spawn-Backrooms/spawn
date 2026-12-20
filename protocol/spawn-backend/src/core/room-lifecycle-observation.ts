@@ -5,9 +5,17 @@ import type { RoomPower } from "./room-lifecycle-contracts";
 
 export const initialGeneration = 1;
 export function exists(sql: SqlLike, name: string) {
+  // A view squatting on the name is not an absent table: treating it as
+  // missing read a lifecycle/seed relation as pre-lifecycle/unseeded and
+  // failed open. Count views too, so the caller's SELECT runs against
+  // the view (and a view with the wrong columns fails that query
+  // instead of silently bypassing the check).
   return (
-    rows(sql, "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", name)
-      .length > 0
+    rows(
+      sql,
+      "SELECT 1 FROM sqlite_master WHERE type IN ('table', 'view') AND name=?",
+      name,
+    ).length > 0
   );
 }
 
