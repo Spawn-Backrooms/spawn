@@ -47,13 +47,26 @@ export class BullOriginalRecoverySource {
         hasVisibleText(order.terminal.transaction_hash) &&
         hasVisibleText(order.terminal.agreement_id) &&
         order.terminal.agreement_id === order.lock.agreement_id && order.lock.transaction_hash === order.funding_tx &&
+        order.terminal.amount_micro === order.terms.amount_micro &&
+        order.terminal.token === order.terms.token && order.terminal.contract === order.terms.contract &&
         ((order.terminal.kind === "refund" && order.status === "refunded") ||
          (order.terminal.kind === "release" && (order.status === "released" ||
           (order.status === "released_unreviewed" && order.observed_settlement?.review_chronology === "unproven" &&
            order.observed_settlement.receipt?.kind === "release" &&
            order.observed_settlement.receipt?.agreement_id === order.terminal.agreement_id)))))
       return { orderId, disposition: "terminal" };
-    if (!order.funding_tx) return { orderId, disposition: "inactive" };
+    if (!order.funding_tx) {
+      // Inactive means genuinely unsubmitted: a funding intent with no
+      // lock, terminal, credit or settlement marker. A writer never
+      // clears funding_tx after that point, so any other status or
+      // marker without it is an inconsistent row. Reporting it inactive
+      // would present it as merely unsubmitted and keep it out of
+      // reconciliation while its capacity slot stays held.
+      const unsubmitted = order.status === "funding_intent" && !order.lock &&
+        !order.terminal && !order.deferred_credit && !order.settlement_intent &&
+        !order.observed_settlement && !order.settlement_check;
+      return { orderId, disposition: unsubmitted ? "inactive" : "corrupt" };
+    }
     const roomId = this.room(order);
     return roomId ? { orderId, roomId, disposition: "eligible" } : { orderId, disposition: "unbound" };
   }
@@ -78,6 +91,8 @@ export class BullOriginalRecoverySource {
     return this.lookup(found[0].order_id);
   }
   page(after: string | null, limit: number): BullRecoveryEntry[] {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 256)
+      throw new RangeError("Bull recovery page size out of range");
     const rows = after === null
       ? this.sql.exec<{ order_id: string }>("SELECT order_id FROM bull_funded_orders ORDER BY order_id LIMIT ?", limit)
       : this.sql.exec<{ order_id: string }>("SELECT order_id FROM bull_funded_orders WHERE order_id>? ORDER BY order_id LIMIT ?", after, limit);

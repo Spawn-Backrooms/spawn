@@ -67,6 +67,7 @@ class RenderMetadataCommandTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, patch.object(runner.subprocess, "run", return_value=fake) as run, \
                 patch.object(framing, "reframe_clip", return_value="whole_frame"), \
                 patch.dict(sys.modules, {"main": fake_main()}), \
+                patch.object(runner, "_assert_render_output"), \
                 patch.object(runner, "_put"):
             for mode in ("manual", "contain"):
                 clip["framing"] = mode

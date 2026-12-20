@@ -169,7 +169,7 @@ const draftSchema = z
     lineage: z.array(lineage).max(32),
   })
   .strict();
-const rolesByKind: Record<string, RoomRoleName[]> = {
+export const rolesByKind: Record<string, RoomRoleName[]> = {
   trading: ["researcher", "reviewer"],
   coding: ["builder", "reviewer"],
   research: ["researcher", "synthesizer"],
@@ -237,6 +237,14 @@ export function parseCreationDraft(value: unknown): CreationDraft {
     agents.size === draft.agents.length &&
       new Set(draft.rooms.map((room) => room.key)).size === draft.rooms.length,
     "DUPLICATE_CREATION_KEY",
+  );
+  // Lineage is the ancestry chain forkCreationDraft appends to: one source
+  // named twice (even with a different digest or license) is a cycle in
+  // that chain and leaves which provenance applies ambiguous.
+  check(
+    new Set(draft.lineage.map((entry) => entry.source_id)).size ===
+      draft.lineage.length,
+    "DUPLICATE_CREATION_LINEAGE",
   );
   for (const room of draft.rooms) {
     const assigned = new Set<string>();
@@ -343,6 +351,13 @@ export function forkCreationDraft(
       [...roomKeys].every((id) => draft.rooms.some((room) => room.key === id)),
     "UNKNOWN_SELECTION",
   );
+  // The fork appends one lineage entry, and the draft schema caps lineage
+  // at 32. A source already at the cap is a valid draft, so letting the
+  // appended entry reach the re-parse below reports it as
+  // INVALID_CREATION_DRAFT, blaming the source for a fork that simply has
+  // no room to record its provenance. Name the cap like every other fork
+  // failure above instead of dropping an attribution entry to make room.
+  check(draft.lineage.length < 32, "FORK_LINEAGE_LIMIT_REACHED", ["lineage"]);
   const mapping = new Map<string, string>();
   const agents = draft.agents
     .filter((agent) => agentKeys.has(agent.key))

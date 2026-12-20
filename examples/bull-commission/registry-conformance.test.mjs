@@ -76,6 +76,21 @@ test('junk or duplicated registered-token entries do not inflate the count', () 
   assert.equal(checkRegistry(f).registered_project_tokens, 2);
 });
 
+test('a blank-rendering registered-token identity names no token', () => {
+  // A zero-width, braille-blank, lone combining-mark or lone-surrogate
+  // symbol renders as nothing, so it is no more an identity than the
+  // empty and whitespace-only symbols refused above.
+  for (const symbol of ['\u200b', '\u2800', '\u0301', '\ud800']) {
+    const f = fixture(); f.project.tokens = [{ symbol }];
+    assert.throws(() => checkRegistry(f), /registered token identity/,
+      JSON.stringify(symbol));
+  }
+  // An accented symbol and a blank symbol beside a real address stay valid.
+  const f = fixture();
+  f.project.tokens = [{ symbol: 'Cafe\u0301' }, { symbol: '\u200b', address: '0x' + 'ab'.repeat(20) }];
+  assert.equal(checkRegistry(f).registered_project_tokens, 2);
+});
+
 test('the same EVM token address in checksum and lowercase form is one token, not two', () => {
   const checksummed = '0x' + 'Ab'.repeat(20);
   const f = fixture();
@@ -200,6 +215,21 @@ test('a registry response with duplicate object keys is refused', async () => {
   );
 });
 
+
+test('the reviewed registry pins cannot be rewritten through their exports', () => {
+  for (const pin of [chainPins, chainPins.base, chainPins.base.excluded,
+    auxiliaryContracts, auxiliaryContracts.base, recipes,
+    recipes['pay-unknown-agent'], recipes['pay-unknown-agent'][1],
+    recipes['pay-on-condition'][1], recipes['dispute-window-x402'][1]]) {
+    assert.equal(Object.isFrozen(pin), true);
+  }
+  assert.throws(() => chainPins.base.excluded.push('arbiter_escrow'), TypeError);
+  assert.throws(() => { auxiliaryContracts.base[0] = '0x0000000000000000000000000000000000000001'; }, TypeError);
+  assert.throws(() => recipes['pay-unknown-agent'][1].push('near'), TypeError);
+  assert.throws(() => { chainPins.base.agreement = '0x0000000000000000000000000000000000000002'; }, TypeError);
+  assert.deepEqual(chainPins.base.excluded, []);
+  assert.deepEqual(recipes['pay-unknown-agent'][1], ['base', 'robinhood', 'arc', 'elysium', 'solana']);
+});
 
 test('direct and self-preloaded registry commands run once; inline imports remain imports', () => {
   const target = new URL('./registry-conformance.mjs', import.meta.url);

@@ -223,6 +223,24 @@ export const run = z
       message: "run.attempt_count must be at least run.attempts.length",
     },
   )
+  // Attempts are numbered from 1, so a listed attempt numbered 5 is the
+  // fifth attempt: attempt_count below that number contradicts the
+  // history it counts, even when the truncated list itself is shorter
+  // than the count. A count above the highest listed number stays
+  // valid: the history may omit later attempts.
+  .refine(
+    (value) =>
+      value.attempt_count === undefined ||
+      value.attempts === undefined ||
+      value.attempts.every(
+        (attempt) => value.attempt_count! >= attempt.number,
+      ),
+    {
+      path: ["attempt_count"],
+      message:
+        "run.attempt_count must be at least the highest run.attempts number",
+    },
+  )
   // usage mirrors the top-level amounts (the transform below fills each
   // from the other), so a payload carrying both spellings of one amount
   // must not disagree about what was spent or held.
@@ -285,6 +303,28 @@ export const run = z
           message: "run.state must match the latest attempt state",
         });
       }
+      // A terminal run claims the work is over, so with the complete
+      // attempt history in hand its latest attempt cannot still be
+      // queued, running or awaiting input: that attempt is outstanding
+      // work the run state says no longer exists. A truncated history
+      // (attempt_count above the listed attempts) may omit the finished
+      // attempt, so it stays readable above.
+      if (
+        attempt &&
+        (value.state === "succeeded" ||
+          value.state === "failed" ||
+          value.state === "cancelled") &&
+        (attempt.state === "queued" ||
+          attempt.state === "running" ||
+          attempt.state === "awaiting_input")
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["state"],
+          message:
+            "run.state must not be terminal while the latest attempt is unfinished",
+        });
+      }
     }
     const error =
       value.error ??
@@ -306,6 +346,8 @@ export const run = z
       attempt_id: value.attempt_id ?? attempt?.attempt_id,
       attempt_count: value.attempt_count ?? value.attempts?.length,
       error,
+      spent_micro_usd: value.spent_micro_usd ?? value.usage?.spent_micro_usd,
+      held_micro_usd: value.held_micro_usd ?? value.usage?.held_micro_usd,
       usage: {
         spent_micro_usd: value.usage?.spent_micro_usd ?? value.spent_micro_usd,
         held_micro_usd: value.usage?.held_micro_usd ?? value.held_micro_usd,
@@ -445,6 +487,23 @@ export const runDiagnostics = z.object({
           path: ["diagnostic", "settlement"],
           message:
             "Only a settled runDiagnostics call may carry a settlement",
+        },
+      )
+      // spent_micro_usd is the other spelling of the settled amount, so
+      // it cannot ride beside a call that has not spent either: a
+      // reserved call has not been dispatched yet, and a released call
+      // returned its hold without settling (the settlement projection
+      // above is already refused in both states). A dispatched or
+      // outcome-unknown call may already know what it spent, so those
+      // states keep carrying the amount as before.
+      .refine(
+        (call) =>
+          (call.state !== "reserved" && call.state !== "released") ||
+          call.spent_micro_usd === null,
+        {
+          path: ["spent_micro_usd"],
+          message:
+            "Reserved or released runDiagnostics call must not carry spent_micro_usd",
         },
       ),
     )
@@ -929,6 +988,42 @@ export const launch = z.object({
       message:
         "launch.verified_receipt.creator_public_key must match launch.expected_wallet_public_key",
     });
+  }
+  // The fee, rent and platform amounts are components of the quoted
+  // total spend, so together they cannot add up to more than that
+  // total: a quote whose components sum past its estimated total
+  // understates what the user would actually spend, even when each
+  // component is below the total on its own.
+  if (
+    value.quote?.estimated_total_lamports !== undefined &&
+    /^(0|[1-9][0-9]*)$/.test(value.quote.estimated_total_lamports)
+  ) {
+    let components = 0n;
+    let canonical = true;
+    for (const field of [
+      "estimated_fees_lamports",
+      "account_rent_lamports",
+      "platform_fee_lamports",
+    ] as const) {
+      const component = value.quote[field];
+      if (component === undefined) continue;
+      if (!/^(0|[1-9][0-9]*)$/.test(component)) {
+        canonical = false;
+        break;
+      }
+      components += BigInt(component);
+    }
+    if (
+      canonical &&
+      components > BigInt(value.quote.estimated_total_lamports)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["quote", "estimated_total_lamports"],
+        message:
+          "launch.quote fee, rent and platform components must not sum above estimated_total_lamports",
+      });
+    }
   }
   if (
     value.signing &&

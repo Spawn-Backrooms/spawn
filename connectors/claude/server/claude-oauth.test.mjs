@@ -156,6 +156,25 @@ test("authorization server metadata keeps host fields and turns on CIMD", () => 
   assert.deepEqual(oauth.authorizationServerMetadata({}).token_endpoint_auth_methods_supported, ["none"]);
 });
 
+test("authorization server metadata never advertises the plain PKCE method", () => {
+  // The authorize endpoint refuses every code_challenge_method but S256,
+  // so a host document that still lists "plain" must not be republished
+  // as-is: a client that picks the advertised plain method would be
+  // refused at authorize time, and plain is the downgrade PKCE exists to
+  // prevent.
+  const oauth = createClaudeOAuth();
+  assert.deepEqual(
+    oauth.authorizationServerMetadata({ code_challenge_methods_supported: ["plain", "S256"] })
+      .code_challenge_methods_supported,
+    ["S256"],
+  );
+  assert.deepEqual(
+    oauth.authorizationServerMetadata({ code_challenge_methods_supported: ["plain"] })
+      .code_challenge_methods_supported,
+    ["S256"],
+  );
+});
+
 test("both resource identifiers are accepted, others are not", () => {
   const oauth = createClaudeOAuth();
   assert.ok(oauth.isAcceptedResource(MCP_URL));
@@ -540,6 +559,11 @@ test("a metadata document labelled non-JSON or non-UTF-8 is refused", async () =
     "application/json; =utf-8",
     "application/json; charset=utf-8 junk",
     'application/json; note="a; charset=iso-8859-1',
+    // Only SP/HTAB is HTTP optional whitespace (RFC 9110 5.6.3);
+    // trim() also strips VT/NBSP, reading these as JSON UTF-8.
+    "\vapplication/json",
+    "application/json; charset=\vutf-8",
+    "application/json;\u00a0charset=utf-8",
   ];
   for (const type of refused) {
     const res = new Response(JSON.stringify(hostedDoc()), { headers: { "content-type": type } });

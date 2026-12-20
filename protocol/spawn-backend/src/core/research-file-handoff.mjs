@@ -85,7 +85,11 @@ export class ResearchFileHandoff {
   #eq(a,b){return this.#wire.canonicalJson(a)===this.#wire.canonicalJson(b);}
   #scope(a){return this.#hash(this.#wire.canonicalJson(a));}
   #one(q,...args){return Array.from(this.#sql.exec(q,...args))[0]??null;}
-  #body(text){let rec;try{rec=JSON.parse(text);}catch{throw Error('RESEARCH_FILE_DENIED');}require(plain(rec) && plain(rec.candidate) && plain(rec.author));return rec;}
+  // Rows are written with JSON.stringify only. A body that does not round-trip
+  // exactly carries a duplicate (or respelled) member JSON.parse collapsed
+  // last-wins; the candidate hash binds only the surviving value, never the
+  // discarded author/selection/descriptor a damaged row also names.
+  #body(text){let rec;try{rec=JSON.parse(text);}catch{throw Error('RESEARCH_FILE_DENIED');}require(plain(rec) && plain(rec.candidate) && plain(rec.author) && JSON.stringify(rec)===text);return rec;}
   #get(assignment,d){const row=this.#one('SELECT body FROM research_file_candidates_v1 WHERE ns=? AND scope=? AND digest=?',this.#ns,this.#scope(assignment),d);if(!row)return null;const rec=this.#body(row.body);require(rec.candidate_sha256===d && this.#eq(rec.assignment,assignment) && this.#hash(this.#wire.canonicalJson(rec.candidate))===d);return rec;}
   #pin(rec){const p=this.#files.inspect(rec.selection,rec.candidate.source,rec.author);require(this.#eq(p.descriptor,rec.descriptor),'RESEARCH_FILE_CHANGED');return p;}
   register(packet,subject){
@@ -155,7 +159,7 @@ export class ResearchFileHandoff {
     });
   }
   candidateAuthorized(action,candidate,grant,packet){try{return this.#atomic(()=>{const d=this.#hash(this.#wire.canonicalJson(candidate)),r=this.#get(grant.assignment,d);require(r && sameAuthor(r.author,grant.sender) && this.#ports.authorizeCandidate(action,r,grant,packet)===true);this.#pin(r);for(const dep of r.candidate.supporting_evidence){const s=this.#get(r.assignment,dep.candidate_sha256);require(s && this.#ports.authorizeDependency(action,s,r,grant,packet)===true,'RESEARCH_SUPPORT_DENIED');this.#pin(s);}return true;});}catch{return false;}}
-  readCandidate(action,d,grant,packet){try{return this.#atomic(()=>{const r=this.#get(grant.assignment,d);require(r && this.#ports.authorizeCandidate(action,r,grant,packet)===true);this.#pin(r);return {candidate_sha256:d,assignment:r.assignment,author_owner_id:r.author.owner_id};});}catch{return null;}}
+  readCandidate(action,d,grant,packet){try{return this.#atomic(()=>{const r=this.#get(grant.assignment,d);require(r && this.#ports.authorizeCandidate(action,r,grant,packet)===true);this.#pin(r);for(const dep of r.candidate.supporting_evidence){const s=this.#get(r.assignment,dep.candidate_sha256);require(s && this.#ports.authorizeDependency(action,s,r,grant,packet)===true,'RESEARCH_SUPPORT_DENIED');this.#pin(s);}return {candidate_sha256:d,assignment:r.assignment,author_owner_id:r.author.owner_id};});}catch{return null;}}
   #readPhase(ref,epoch,subject){
     require(id(ref) && Number.isSafeInteger(epoch) && epoch>0);
     const g=this.#ports.readGrant(ref,epoch);require(g && g.ref===ref && g.epoch===epoch && g.state==='active' &&

@@ -6,7 +6,7 @@ import { z } from "zod";
 import { hasVisibleLabel as hasVisibleText } from "./visibleText";
 import { characterRequest } from "./characterMediaSchemas";
 
-export const CREATOR_LIMITS = {
+export const CREATOR_LIMITS = Object.freeze({
   nodes: 8,
   generations: 4,
   clips: 4,
@@ -16,7 +16,7 @@ export const CREATOR_LIMITS = {
   outputBytes: 64 * 1024 * 1024,
   captions: 32,
   definitionBytes: 32_768,
-} as const;
+} as const);
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/);
 const externalId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/);
 const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/);
@@ -432,6 +432,23 @@ export const creatorReview = z
         path: ["total_micro_usd"],
         message: "Total micro USD cannot be less than generation upper bounds",
       });
+    // The affiliate usage block carries the campaign's whole media
+    // ceiling: a single review quoted above max_media_micro_usd can
+    // never fit under that ceiling, however the committed/remaining
+    // split reads, so the review itself must be refused.
+    if (
+      allAmountsValid &&
+      value.affiliate &&
+      AMOUNT_PATTERN.test(value.affiliate.max_media_micro_usd) &&
+      BigInt(value.total_micro_usd) >
+        BigInt(value.affiliate.max_media_micro_usd)
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["total_micro_usd"],
+        message:
+          "Total micro USD cannot exceed affiliate max_media_micro_usd",
+      });
   });
 export type CreatorReview = z.infer<typeof creatorReview>;
 // A proposal field that renders as nothing names no phase, route,
@@ -649,7 +666,16 @@ export const creatorRunPage = z
       .max(80)
       .nullable(),
   })
-  .strict();
+  .strict()
+  // The history producer only emits a cursor when it found more rows
+  // than the page limit, so the page carrying one is never empty: an
+  // empty page with a next_cursor is an impossible pagination state
+  // that would send a reader paging past the end of the history. An
+  // empty final page (next_cursor null) stays valid.
+  .refine((value) => value.runs.length > 0 || value.next_cursor === null, {
+    path: ["next_cursor"],
+    message: "creatorRunPage.next_cursor requires a non-empty runs page",
+  });
 export type CreatorRunPage = z.infer<typeof creatorRunPage>;
 // Fresh write admission, as opposed to the shared read schema above: a
 // settled run never gets a next attempt (see
@@ -689,6 +715,23 @@ export const creatorRunWrite = creatorRun.superRefine((value, ctx) => {
       message:
         "Only ready automation may carry automation.next_attempt_at",
     });
+  // A completed run claims every definition node produced its output:
+  // generation nodes finish as "completed" and clip nodes as
+  // "local_output". A fresh write pairing "completed" with a waiting,
+  // live, failed or cancelled node would settle the run while one of
+  // its nodes still has no output. Retained records stay readable
+  // through creatorRun above.
+  if (value.state === "completed") {
+    value.nodes.forEach((node, index) => {
+      if (node.state !== "completed" && node.state !== "local_output")
+        ctx.addIssue({
+          code: "custom",
+          path: ["nodes", index, "state"],
+          message:
+            "Completed creator run nodes must be completed or local_output",
+        });
+    });
+  }
 });
 export const creatorProposal = z
   .object({

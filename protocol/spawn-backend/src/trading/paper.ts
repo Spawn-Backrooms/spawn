@@ -266,7 +266,7 @@ export function prepareDecision(
     receipt_id: null,
   };
   if (decision.action === "buy" || decision.action === "sell") {
-    const quote = selectPaperAdmissionQuote(input, decision);
+    const quote = selectPaperAdmissionQuote(input, decision, state.strategy.definition.quote_max_age_ms);
     const failure = quote && admissionFailure(state, input, decision, quote);
     if (quote && !failure) {
       attempt.accepted_quote = copy(quote);
@@ -309,6 +309,17 @@ export function settleDecision(
   parsePaper(historicalPaperReplayCommand, originalAttempt.input);
   assert(originalAttempt.input.expected_strategy_version === originalAttempt.strategy.version,
     "TRADING_ATTEMPT_STRATEGY_MISMATCH", 409);
+  // The portfolio must be the attempt's own: settling a hold/refused attempt
+  // (no reservation to bind it) into another strategy's or instrument's
+  // portfolio would advance that portfolio and attach the ledger event to
+  // it. A same-strategy version update while pending stays allowed.
+  assert(
+    original.strategy.strategy_id === originalAttempt.strategy.strategy_id &&
+      hash(original.instrument) ===
+        hash(originalAttempt.strategy.definition.instrument),
+    "TRADING_ATTEMPT_PORTFOLIO_MISMATCH",
+    409,
+  );
   assert(
     originalAttempt.status === "pending",
     "TRADING_ATTEMPT_ALREADY_TERMINAL",
@@ -330,7 +341,7 @@ export function settleDecision(
   let fill: PaperReceipt["fill_observation"] = null;
   if (attempt.accepted_quote && attempt.reservation) {
     parsePaper(paperQuoteObservation, attempt.accepted_quote);
-    const originalQuote = selectPaperAdmissionQuote(input, decision);
+    const originalQuote = selectPaperAdmissionQuote(input, decision, s.quote_max_age_ms);
     assert(originalQuote && input.snapshot.mark &&
       hash(originalQuote) === hash(attempt.accepted_quote),
       "TRADING_ACCEPTED_QUOTE_MISMATCH", 409);
@@ -444,6 +455,22 @@ export function settleDecision(
   } else {
     assert(!Object.hasOwn(state.reservations, attempt.attempt_id), "TRADING_RESERVATION_MISMATCH", 409);
   }
+  // prepareDecision converts a buy/sell without an admitted quote into a
+  // refuse and only attaches a quote/reservation pair to a buy/sell, so a
+  // pending attempt whose action, quote and reservation disagree was never
+  // prepared. Settling it would mint a contradictory receipt (refused with
+  // a buy decision, or a fill under a hold/refuse). The input boundary
+  // already refuses an unpaired quote/reservation; assert the full pairing
+  // here too so the settle invariant does not depend on that one check.
+  assert(
+    (attempt.accepted_quote !== null) ===
+      (attempt.reservation !== null) &&
+      (attempt.accepted_quote !== null) ===
+        (attempt.decision.action === "buy" ||
+          attempt.decision.action === "sell"),
+    "TRADING_ATTEMPT_CORRUPT",
+    500,
+  );
   // prepareDecision opened the decision risk day on the state it returned,
   // and a fill opens the settlement day above, so a portfolio carrying
   // neither day was never paired with this attempt. Refuse the corrupt

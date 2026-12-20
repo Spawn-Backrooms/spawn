@@ -81,11 +81,18 @@ export function renderCoverageMarkdown(atlas) {
   // Only the sample room's rows are rendered below, so validate every
   // stage's evidence kind and contributor up front: a typo anywhere in
   // the atlas must fail generation, not slip into the summary counts.
-  for (const room of atlas.rooms ?? [])
+  // Room ids are identities, not labels: a duplicated id keeps the room
+  // count while silently dropping another room, and the sample-room
+  // lookup and exchange targets can no longer name one room.
+  const roomIds = new Set();
+  for (const room of atlas.rooms ?? []) {
+    if (roomIds.has(room.id)) throw new Error(`duplicate room id: ${room.id}`);
+    roomIds.add(room.id);
     for (const stage of room.stages ?? []) {
       effectsForEvidence(stage.evidence);
       contributionForStage(stage);
     }
+  }
   const summary = coverageSummary(atlas);
   // coverageSummary tolerates a missing rooms list (counts of zero), but the
   // sample row below needs an actual room: an atlas with no rooms used to

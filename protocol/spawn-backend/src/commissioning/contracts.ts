@@ -63,7 +63,36 @@ const retainedBoundedText = (max: number) =>
         !FORBIDDEN_TEXT_CHARS.test(v) &&
         bytes(v) <= max,
     );
-const mimeType = boundedText(200).refine((v) => MIME_TYPE_PATTERN.test(v));
+// A parameter repeated under a case-variant spelling (charset / CHARSET)
+// leaves which value governs ambiguous -- parsers variously keep the first
+// or the last -- so a manifest must name each parameter at most once.
+// Parameter names are case-insensitive; quoted values may contain ";"/"="
+// and are skipped whole so they cannot forge a parameter boundary.
+const hasUniqueMimeParameters = (value: string): boolean => {
+  const names = new Set<string>();
+  let i = value.indexOf(";");
+  while (i !== -1) {
+    i += 1;
+    while (value[i] === " " || value[i] === "\t") i += 1;
+    const eq = value.indexOf("=", i);
+    if (eq === -1) return false;
+    const name = value.slice(i, eq).toLowerCase();
+    if (names.has(name)) return false;
+    names.add(name);
+    i = eq + 1;
+    if (value[i] === '"') {
+      const end = value.indexOf('"', i + 1);
+      if (end === -1) return false;
+      i = value.indexOf(";", end + 1);
+    } else {
+      i = value.indexOf(";", i);
+    }
+  }
+  return true;
+};
+const mimeType = boundedText(200).refine(
+  (v) => MIME_TYPE_PATTERN.test(v) && hasUniqueMimeParameters(v),
+);
 const uniqueIds = (max: number) =>
   z
     .array(identifier)
@@ -284,9 +313,27 @@ const termsObject = (
         path: ["acceptance_tests"],
         message: "Duplicate acceptance test",
       });
+    // New writes only (the boundedText side of the boundary above): the
+    // brief and at least one model route are required, and max_turns and
+    // max_output_tokens must already be positive, so a zero input-token
+    // budget names a work order whose model can never read its brief.
+    // Retained terms keep the prior rule so lifecycle re-reads preserve
+    // their exact text and digest.
+    if (text === boundedText && v.limits.max_input_tokens === 0)
+      ctx.addIssue({
+        code: "custom",
+        path: ["limits", "max_input_tokens"],
+        message: "A model route requires a positive max_input_tokens",
+      });
   });
 
 export const termsSchema = termsObject(boundedText, acceptanceTestKey).superRefine((v, ctx) => {
+  if (v.limits.max_tool_calls === 0 && v.allowed_tools.length > 0)
+    ctx.addIssue({
+      code: "custom",
+      path: ["allowed_tools"],
+      message: "Allowed tools require a positive max_tool_calls",
+    });
   if (v.limits.max_depth === 0 && v.allowed_child_service_ids.length > 0)
       ctx.addIssue({
         code: "custom",

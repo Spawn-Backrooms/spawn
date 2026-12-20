@@ -17,13 +17,29 @@ const resident = z
       ? !!role.agentId && role.agentVersion !== null
       : role.agentId === null && role.agentVersion === null,
   );
+const acceptedAt = z.iso
+  .datetime({ offset: true })
+  .refine((value) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+    if (!match || !Number.isFinite(Date.parse(value))) return false;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const date = new Date(0);
+    date.setUTCFullYear(year, month - 1, day);
+    return (
+      date.getUTCFullYear() === year &&
+      date.getUTCMonth() === month - 1 &&
+      date.getUTCDate() === day
+    );
+  });
 const checkpoint = z
   .object({
     artifactId: identity,
     artifactRevision: z.number().int().positive(),
     contentHash: digest,
     title: identity,
-    acceptedAt: identity,
+    acceptedAt,
   })
   .strict();
 const step = z
@@ -47,7 +63,7 @@ export const discoveryWorkspace = z
     definitionVersion: z.literal(1),
     definitionHash: digest,
     method: identity,
-    requestedCapabilities: z.array(identity),
+    requestedCapabilities: z.array(identity).refine((caps) => new Set(caps).size === caps.length),
     capability: identity,
     requiredTools: z.string(),
     output: identity,
@@ -69,7 +85,7 @@ export const discoveryWorkspace = z
           prior.has(step.id) ||
           !roles.has(step.roleId) ||
           step.inputStepIds.some((id) => !prior.has(id)) ||
-          (step.attemptInputs && (step.attemptInputs.some((attempt) => !step.taskIds.includes(attempt.taskId)) || new Set(step.attemptInputs.map((attempt) => attempt.taskId)).size !== step.attemptInputs.length)) ||
+          (step.attemptInputs && (step.attemptInputs.some((attempt) => !step.taskIds.includes(attempt.taskId) || new Set(attempt.inputs.map((input) => input.artifactId)).size !== attempt.inputs.length) || new Set(step.attemptInputs.map((attempt) => attempt.taskId)).size !== step.attemptInputs.length)) ||
           (unfinished && (step.accepted || step.taskIds.length > 0))
         )
           return false;

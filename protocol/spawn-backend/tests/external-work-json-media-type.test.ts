@@ -78,6 +78,12 @@ const other = [
   "application/json-seq",
   "application/x-json",
   "text/plain; application/json",
+  // Only SP/HTAB is HTTP optional whitespace (RFC 9110 section 5.6.3):
+  // trim() also strips VT/FF/NBSP, so these malformed labels read as
+  // plain JSON UTF-8 instead of failing closed like the other shapes.
+  "\vapplication/json",
+  "application/json; charset=\vutf-8",
+  "application/json;\u00a0charset=utf-8",
 ];
 
 describe("external-work routes read the JSON media type as RFC 9110 defines it", () => {

@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { deflateSync } from "node:zlib";
+import { crc32, deflateSync } from "node:zlib";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -2379,6 +2379,10 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
   const profile = encodedWebpChunk("ICCP",Buffer.from("AAACTGxjbXMEQAAAbW50clJHQiBYWVogB+oADAAOAAgAAwA2YWNzcEFQUEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1sY21zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALZGVzYwAAAQgAAAA2Y3BydAAAAUAAAABMd3RwdAAAAYwAAAAUY2hhZAAAAaAAAAAsclhZWgAAAcwAAAAUYlhZWgAAAeAAAAAUZ1hZWgAAAfQAAAAUclRSQwAAAggAAAAgZ1RSQwAAAggAAAAgYlRSQwAAAggAAAAgY2hybQAAAigAAAAkbWx1YwAAAAAAAAABAAAADGVuVVMAAAAaAAAAHABzAFIARwBCACAAYgB1AGkAbAB0AC0AaQBuAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAADAAAAAcAE4AbwAgAGMAbwBwAHkAcgBpAGcAaAB0ACwAIAB1AHMAZQAgAGYAcgBlAGUAbAB5WFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDEIAAAXe///zJQAAB5MAAP2Q///7of///aIAAAPcAADAblhZWiAAAAAAAABvoAAAOPUAAAOQWFlaIAAAAAAAACSfAAAPhAAAtsNYWVogAAAAAAAAYpcAALeHAAAY2XBhcmEAAAAAAAMAAAACZmYAAPKnAAANWQAAE9AAAApbY2hybQAAAAAAAwAAAACj1wAAVHsAAEzNAACZmgAAJmYAAA9c","base64"));
   const alpha = webpChunks(decoded.alpha);
   const badAlpha = Buffer.from(alpha[1]); badAlpha[8] = (badAlpha[8]&~3)|2;
+  // RFC 9649: the pad byte after an odd-sized chunk MUST be 0.
+  const badPad = encodedWebpChunk("JUNK",Buffer.from([1])); badPad[badPad.length-1] = 1;
+  const badFramePad = Buffer.from(extendedFrame);
+  badFramePad[8 + badFramePad.readUInt32LE(4) - 1] = 1; // the JUNK pad inside ANMF
   const reservedAlpha = Buffer.from(alpha[1]); reservedAlpha[8] |= 0xc0;
   const cases = Object.entries(decoded).map(([name,bytes]) => [name,bytes,0]);
   cases.push(
@@ -2389,6 +2393,9 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
     ["reader ignores reserved flags", reserved,0],
     ["trailing partial chunk", encodedWebpFile([...frames,Buffer.from([1,2,3])]),1],
     ["simple image unknown extension", encodedWebpFile([image,encodedWebpChunk("JUNK",Buffer.from([1]))]),0],
+    ["nonzero RIFF pad byte", encodedWebpFile([image,badPad]),1],
+    ["nonzero RIFF pad byte in extended file", extended(0,image,badPad),1],
+    ["nonzero RIFF pad byte inside ANMF", replace(frames.length-1,badFramePad),1],
     ["simple image partial extension", encodedWebpFile([image,Buffer.from([1,2,3])]),1],
     ["metadata after image", extended(12,image,exif,xmp),0],
     ["unflagged metadata after image", extended(0,image,exif),1],
@@ -2410,4 +2417,60 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
     ["alpha after image", encodedWebpFile([alpha[0],alpha[2],alpha[1]]),1],
   );
   checkEncodedPreviews(cases,"webp");
+});
+
+test("CLI rejects a preview PNG whose decoded scanlines exceed the checker bound", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mods-check-preview-decoded-"));
+  try {
+    const modDir = join(dir, validStyle.id);
+    mkdirSync(modDir);
+    writeFileSync(join(modDir, "mod.json"), JSON.stringify(validStyle));
+    const chunk = (type, data) => {
+      const out = Buffer.alloc(12 + data.length);
+      out.writeUInt32BE(data.length, 0);
+      out.write(type, 4, "ascii");
+      data.copy(out, 8);
+      out.writeUInt32BE(crc32(out.subarray(4, 8 + data.length)) >>> 0, 8 + data.length);
+      return out;
+    };
+    // Grayscale 1-bit: each row is one filter byte plus width/8 packed
+    // pixels, all zero, so the IDAT compresses to almost nothing while the
+    // checker must inflate every decoded byte to validate it.
+    const png = (width, height, depth = 1, colorType = 0, channels = 1) => {
+      const ihdr = Buffer.alloc(13);
+      ihdr.writeUInt32BE(width, 0);
+      ihdr.writeUInt32BE(height, 4);
+      ihdr[8] = depth;
+      ihdr[9] = colorType;
+      const raw = Buffer.alloc(height * (1 + Math.ceil(width * channels * depth / 8)));
+      return Buffer.concat([
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+        chunk("IHDR", ihdr),
+        chunk("IDAT", deflateSync(raw)),
+        chunk("IEND", Buffer.alloc(0)),
+      ]);
+    };
+    const run = () => spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], { encoding: "utf8" });
+    // 8000x8000 decodes to about 8 MB of scanlines: a large but ordinary
+    // catalogue preview still passes.
+    writeFileSync(join(modDir, "preview.png"), png(8000, 8000));
+    assert.equal(run().status, 0);
+    // 4096x4096 RGBA is exactly 64 MiB of pixel bytes; the per-row filter
+    // bytes on top must not push a preview at the bound past it.
+    writeFileSync(join(modDir, "preview.png"), png(4096, 4096, 8, 6, 4));
+    assert.equal(run().status, 0);
+    // One more RGBA row is past 64 MiB of pixel bytes and is refused.
+    writeFileSync(join(modDir, "preview.png"), png(4096, 4097, 8, 6, 4));
+    const over = run();
+    assert.equal(over.status, 1, over.stdout);
+    assert.match(over.stderr, /preview\.png: preview image must be a PNG file/);
+    // 100000x6000 decodes to about 75 MB from a tiny IDAT: past the bound,
+    // the checker refuses it instead of inflating without limit.
+    writeFileSync(join(modDir, "preview.png"), png(100000, 6000));
+    const bomb = run();
+    assert.equal(bomb.status, 1, bomb.stdout);
+    assert.match(bomb.stderr, /preview\.png: preview image must be a PNG file/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

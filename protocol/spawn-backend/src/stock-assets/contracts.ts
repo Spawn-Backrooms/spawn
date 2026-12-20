@@ -128,7 +128,7 @@ export type StockMultiplierSchedule = z.infer<
 >;
 
 /** Official extension names, sorted in snapshots. This list is scoped to stock instruments only. */
-export const STOCK_SUPPORTED_EXTENSIONS = [
+export const STOCK_SUPPORTED_EXTENSIONS = Object.freeze([
   "ConfidentialTransferMint",
   "DefaultAccountState",
   "MetadataPointer",
@@ -137,7 +137,7 @@ export const STOCK_SUPPORTED_EXTENSIONS = [
   "ScaledUiAmountConfig",
   "TokenMetadata",
   "TransferHook",
-] as const;
+] as const);
 const extensionNames = new Set<string>(STOCK_SUPPORTED_EXTENSIONS);
 const nullableKey = stockPublicKeySchema.nullable();
 export const observedStockMintControlProfileSchema = z
@@ -533,7 +533,18 @@ export const stockMarketStateSchema = z
       .refine(orderedTimes)
       .nullable(),
   })
-  .strict();
+  .strict()
+  // Each venue already has an explicit "unavailable" state carrying its
+  // own timing and evidence ref, so a state with every venue null is not
+  // an unavailable observation: it is a market state with no observation
+  // at all, indistinguishable from missing data.
+  .refine(
+    (value) =>
+      value.issuer_primary !== null ||
+      value.secondary_venue !== null ||
+      value.underlying_exchange !== null,
+    "Market state requires at least one venue observation",
+  );
 export type StockMarketState = z.infer<typeof stockMarketStateSchema>;
 
 export const stockUnderlyingReferencePriceSchema = z
