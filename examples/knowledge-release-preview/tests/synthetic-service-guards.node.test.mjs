@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createSyntheticService, fixtureSource } from '../src/synthetic-service.ts';
 import { makeReleasePreviewRequest, readReleaseCatalog } from '../../../protocol/src/features/rooms/knowledgeReleasePreview.ts';
 
@@ -13,6 +14,31 @@ test('createSyntheticService rejects non-function clock and non-finite/negative 
     const service = createSyntheticService(fixtureSource, badNow);
     await assert.rejects(service.port.list(fixtureSource, signal), REFUSAL);
   }
+});
+
+test('createSyntheticService refuses a malformed constructor source instead of crashing or leaking a foreign error', () => {
+  // The clock argument was already guarded; the source argument was not:
+  // a null source was accepted, then list() threw a raw TypeError from
+  // releaseSourceKey, and an extra field / roomRevision 0 / malformed
+  // workflow was refused later by the protocol error, not this service's.
+  for (const bad of [
+    null,
+    'not-an-object',
+    { ...fixtureSource, extra: 1 },
+    { ...fixtureSource, roomRevision: 0 },
+    { ...fixtureSource, ownerId: 'bad id!' },
+    { ...fixtureSource, workflow: undefined },
+    { ...fixtureSource, workflow: null },
+    { ...fixtureSource, workflow: { libraryId: 'x', definitionHash: 'nope' } },
+    { ...fixtureSource, workflow: { libraryId: 'x', definitionHash: 'sha256:' + 'a'.repeat(64), extra: 1 } },
+    { ...fixtureSource, roomId: () => 1 },
+  ]) {
+    assert.throws(() => createSyntheticService(bad, () => 1000), REFUSAL);
+  }
+  // Omitted workflow and the fixture itself stay valid.
+  const { workflow: _omitted, ...noWorkflowSource } = fixtureSource;
+  assert.doesNotThrow(() => createSyntheticService(noWorkflowSource, () => 1000));
+  assert.doesNotThrow(() => createSyntheticService(fixtureSource, () => 1000));
 });
 
 test('port.list and port.preview refuse malformed request, selection items, and missing signal instead of throwing raw TypeError', async () => {
@@ -119,4 +145,40 @@ test('readReleaseCatalog rejects labels carrying lone surrogates, control charac
   assert.equal(
     readReleaseCatalog(catalogWith('گزارش پژوهش‌گران', 'گروه پژوهش‌گران'), fixtureSource, clock).catalogId,
     'label-guard-catalog');
+});
+
+test('a superseded concurrent preview resolving last cannot overwrite the latest releasable preview', async () => {
+  const clock = 1000;
+  const service = createSyntheticService(fixtureSource, () => clock);
+  const catalog = readReleaseCatalog(await service.port.list(fixtureSource, signal), fixtureSource, clock);
+  const firstRequest = makeReleasePreviewRequest(catalog, 'knowledge', ['workflow-1', 'knowledge-1'], clock);
+  const latestRequest = makeReleasePreviewRequest(catalog, 'template', ['workflow-1'], clock);
+
+  // Control digest completion order: the first-started preview resolves last.
+  const pending = [];
+  const realCrypto = globalThis.crypto;
+  Object.defineProperty(globalThis, 'crypto', {
+    configurable: true,
+    value: {
+      subtle: {
+        digest: (_algorithm, bytes) => new Promise(resolve => {
+          pending.push(() => resolve(createHash('sha256').update(bytes).digest()));
+        }),
+      },
+    },
+  });
+  try {
+    const first = service.port.preview(firstRequest, signal);
+    const latest = service.port.preview(latestRequest, signal);
+    assert.equal(pending.length, 2);
+    pending[1](); // latest-started preview completes first
+    const latestPreview = await latest;
+    pending[0](); // superseded preview completes afterwards
+    await assert.rejects(first, REFUSAL);
+    // The latest preview is still the releasable one.
+    service.act('release', latestPreview);
+    assert.equal(service.snapshot().phase, 'released');
+  } finally {
+    Object.defineProperty(globalThis, 'crypto', { configurable: true, value: realCrypto });
+  }
 });

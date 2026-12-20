@@ -35,6 +35,10 @@ from spawn_clipper.policy import (
 )
 
 MAX_REDIRECTS = 5
+# A resolver answer can name many addresses; try the preferred few in
+# order on a connect failure, as an unpinned HTTP client would, without
+# spending the import timeout walking a long dead list.
+MAX_PINNED_TARGETS = 4
 AUDIO_KBPS = 64
 MIN_VIDEO_KBPS = 120
 # Leave room for MP4 container overhead when fitting a bitrate to the byte cap.
@@ -99,7 +103,7 @@ def resolve_public(host: str) -> list[str]:
         raise PolicyError("IMPORT_FETCH_FAILED") from error
     # Keep the resolver's order without duplicates. getaddrinfo returns the
     # RFC 6724 destination preference (for example, IPv6 answers last on a
-    # host with no IPv6 route), and pinned_target connects to the first one.
+    # host with no IPv6 route), and the pinned targets are tried in it.
     addresses = list(dict.fromkeys(info[4][0] for info in infos))
     assert_public_addresses(addresses)
     return addresses
@@ -148,18 +152,28 @@ def _public_dns_guard():
                 _getaddrinfo_saved = None
 
 
-def pinned_target(url: str) -> tuple[str, str]:
-    """Resolve a URL's host once and return (IP-target URL, host).
+def pinned_targets(url: str) -> tuple[list[str], str]:
+    """Resolve a URL's host once and return (IP-target URLs, host).
 
-    Callers connect to the returned IP literal while sending the original
-    host as Host/SNI, so the address that was checked is the address that
-    is used — no DNS-rebinding window between check and connect.
+    Callers connect to a returned IP literal while sending the original
+    host as Host/SNI, so every address that may be used was checked — no
+    DNS-rebinding window between check and connect. The targets keep the
+    resolver's preference order: pinning to only the first answer would
+    fail an import whose preferred address is down while a later checked
+    address serves, where an unpinned client tries the next address.
     """
     parsed = urlparse(url)
     host = (parsed.hostname or "").lower().rstrip(".")
-    address = resolve_public(host)[0]
-    target = parsed._replace(netloc=f"[{address}]" if ":" in address else address).geturl()
-    return target, host
+    targets = [
+        parsed._replace(netloc=f"[{address}]" if ":" in address else address).geturl()
+        for address in resolve_public(host)[:MAX_PINNED_TARGETS]
+    ]
+    return targets, host
+
+
+def pinned_target(url: str) -> tuple[str, str]:
+    targets, host = pinned_targets(url)
+    return targets[0], host
 
 
 def _fetch_direct(url: str, dest: Path) -> Path:
@@ -173,17 +187,26 @@ def _fetch_direct(url: str, dest: Path) -> Path:
             # _fetch_platform, with its extractor allowlist and live/duration
             # checks. Direct CDN redirects still classify as "direct".
             raise PolicyError("IMPORT_URL_UNSUPPORTED")
-        target, host = pinned_target(current)
+        targets, host = pinned_targets(current)
         with httpx.Client(follow_redirects=False, timeout=httpx.Timeout(30.0, read=120.0), trust_env=False) as client:
-            request = client.build_request(
-                "GET",
-                target,
-                headers={"host": host, "user-agent": "spawn-source-import/1", "accept": "video/*,*/*;q=0.5", "accept-encoding": "identity"},
-                extensions={"sni_hostname": host},
-            )
             response = None
             try:
-                response = client.send(request, stream=True)
+                # Try the checked addresses in resolver order. Only a
+                # connect failure falls through to the next address: the
+                # request never reached a server, so nothing is replayed.
+                for index, target in enumerate(targets):
+                    request = client.build_request(
+                        "GET",
+                        target,
+                        headers={"host": host, "user-agent": "spawn-source-import/1", "accept": "video/*,*/*;q=0.5", "accept-encoding": "identity"},
+                        extensions={"sni_hostname": host},
+                    )
+                    try:
+                        response = client.send(request, stream=True)
+                        break
+                    except (httpx.ConnectError, httpx.ConnectTimeout):
+                        if index == len(targets) - 1:
+                            raise
                 if response.status_code in (301, 302, 303, 307, 308):
                     location = response.headers.get("location")
                     if not location:
@@ -273,7 +296,12 @@ def check_platform_info(info: dict, max_duration_ms: int) -> None:
             raise PolicyError("IMPORT_TOO_LONG") from None
         if not finite:
             raise PolicyError("IMPORT_FORMAT_UNSUPPORTED")
-        if duration * 1000 > max_duration_ms:
+        # Compare as a decimal: 2.007 * 1000 is 2007.0000000000002 in binary float.
+        decimal_duration = Decimal(str(duration))
+        with localcontext() as context:
+            context.prec = max(28, len(decimal_duration.as_tuple().digits) + 4)
+            over_cap = decimal_duration * 1000 > max_duration_ms
+        if over_cap:
             raise PolicyError("IMPORT_TOO_LONG")
 
 
@@ -353,6 +381,71 @@ def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_durat
         def error(self, _msg):
             pass
 
+    # The 1 GiB cap covers everything downloaded into scratch, but
+    # yt-dlp's max_filesize does not enforce that total: it is checked
+    # per file (a bv+ba pair can each stay under it while together
+    # passing it) and its HTTP downloader only compares it with the
+    # Content-Length header, so a chunked or understated length is
+    # downloaded uncounted and only refused after it lands. Count the
+    # actual progress bytes instead, keeping each file's running total
+    # (repeated events for one file are that total, not new bytes), and
+    # abort as soon as the formats together pass the cap -- the same
+    # counting _fetch_direct does on its own stream. A finished file's
+    # bytes are banked and its name freed: a second download under the
+    # same filename (both formats sharing an extension, or a restart
+    # whose count drops back) is new bytes on top of the first, not a
+    # replacement of its running total. Hooks run on
+    # fragment-download threads, so the tally is locked.
+    downloaded: dict[str, int] = {}
+    banked = 0
+    downloaded_lock = threading.Lock()
+
+    def _cap_downloaded_bytes(status: object) -> None:
+        nonlocal banked
+        if not isinstance(status, dict):
+            return
+        name = status.get("filename") or status.get("tmpfilename")
+        count = status.get("downloaded_bytes")
+        if count is None and status.get("status") == "finished":
+            count = status.get("total_bytes")
+        if (
+            not isinstance(name, str)
+            or isinstance(count, bool)
+            or not isinstance(count, int)
+            or count < 0
+        ):
+            return
+        with downloaded_lock:
+            if status.get("status") == "finished":
+                # Progress may have been reported under the .part name
+                # while the finished event carries the final name (or
+                # the reverse); bank the largest count seen for this
+                # file once, under whichever spelling arrived.
+                final = count
+                for key in (name, name + ".part", name.removesuffix(".part")):
+                    final = max(final, downloaded.pop(key, 0))
+                banked += final
+            elif count < downloaded.get(name, 0):
+                # The count dropped: something restarted and abandoned
+                # bytes that already crossed the network. A whole-file
+                # restart reports a fresh count far below the previous
+                # total, and the whole previous total was abandoned. A
+                # fragmented download instead reports one cumulative
+                # count across its fragments, so one fragment
+                # restarting drops it by only that fragment's partial
+                # bytes; banking the whole previous total there would
+                # count every completed fragment twice and abort a
+                # download far under the cap. Bank the previous total
+                # only when the count fell below half of it, otherwise
+                # bank just the drop.
+                previous = downloaded[name]
+                banked += previous if count * 2 < previous else previous - count
+                downloaded[name] = count
+            elif count > downloaded.get(name, 0):
+                downloaded[name] = count
+            if banked + sum(downloaded.values()) > MAX_IMPORT_DOWNLOAD_BYTES:
+                raise PolicyError("IMPORT_TOO_LARGE")
+
     options = {
         "allowed_extractors": [re.escape(name) for name in extractors],
         "noplaylist": True,
@@ -362,12 +455,19 @@ def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_durat
         "outtmpl": {"default": str(root / "download.%(ext)s")},
         "paths": {"home": str(root), "temp": str(root)},
         "max_filesize": MAX_IMPORT_DOWNLOAD_BYTES,
+        "progress_hooks": [_cap_downloaded_bytes],
         "noprogress": True,
         "quiet": True,
         "no_warnings": True,
         "logger": _Quiet(),
         "cachedir": False,
         "cookiefile": None,
+        # README: no proxies. yt-dlp otherwise falls back to the
+        # HTTP(S)_PROXY / ALL_PROXY environment variables, and a proxied
+        # fetch resolves media hosts at the proxy, outside
+        # _public_dns_guard; "" is yt-dlp's documented direct mode,
+        # matching trust_env=False on the httpx paths.
+        "proxy": "",
         "external_downloader": {},
         "socket_timeout": 30,
         "retries": 2,
@@ -413,7 +513,7 @@ def _fetch_platform(url: str, extractors: tuple[str, ...], root: Path, max_durat
 
 def _probe(
     path: Path,
-    entries: str = "format=duration:stream=index,codec_type,codec_name,pix_fmt:stream_disposition=attached_pic",
+    entries: str = "format=duration:stream=index,codec_type,codec_name,profile,pix_fmt:stream_disposition=attached_pic",
 ) -> dict:
     try:
         # Ask only for the fields _duration_ms/_streams/_fit read. The full
@@ -598,13 +698,20 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
     audio_index = audio.get("index") if audio else None
     audio_map = f"0:{audio_index}" if type(audio_index) is int and audio_index >= 0 else "0:a:0"
     maps = ["-map", video_map] + (["-map", audio_map] if audio else [])
-    common = ["-map_metadata", "-1", "-dn", "-sn", "-movflags", "+faststart", "-f", "mp4"]
+    # Chapters are stripped with the metadata: -map_metadata -1 alone
+    # leaves the chapter track (and its timing) in the imported MP4,
+    # while every render encode drops both. Nothing consumes imported
+    # chapters downstream.
+    common = ["-map_metadata", "-1", "-map_chapters", "-1", "-dn", "-sn", "-movflags", "+faststart", "-f", "mp4"]
     copied = root / "copy.mp4"
     # A 10-bit (High 10) or 4:2:2/4:4:4 H.264 stream is still "h264", but
     # browsers and phones do not decode it. Only 8-bit 4:2:0 is copied as is;
-    # anything else takes the re-encode below, which pins yuv420p.
+    # anything else takes the re-encode below, which pins yuv420p. The
+    # profile must be checked too: a lossless encode keeps yuv420p while
+    # switching to High 4:4:4 Predictive, which is just as undecodable.
     if (
         video.get("codec_name") == "h264"
+        and video.get("profile") in ("Constrained Baseline", "Baseline", "Main", "High")
         and video.get("pix_fmt") in ("yuv420p", "yuvj420p")
         and (not audio or audio.get("codec_name") == "aac")
         and source.stat().st_size <= max_bytes
@@ -617,11 +724,27 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
     if audio:
         _assert_decoded_audio_within_cap(source, root, audio_map, limit, max_duration_ms)
     rate = video_bitrate_kbps(max_bytes, duration_ms, bool(audio))
-    height = 720 if rate >= 1500 else 480 if rate >= 450 else 360
     encoded = root / "encoded.mp4"
-    for attempt in (rate, int(rate * 0.8)):
-        if attempt < MIN_VIDEO_KBPS:
-            break
+    # The header duration above can understate the samples (see the lying
+    # header note at the top of _fit), which inflates the first rate: both
+    # attempts then overshoot the byte cap even though the rate for the
+    # actual duration fits above the minimum. When an oversize output's
+    # probed duration is longer than the header claimed, queue one refit
+    # at the actual duration's rate; if that encode overshoots the size
+    # headroom, queue one 0.8 fallback below it. Attempts stay bounded
+    # (rate, 0.8*rate, refit, 0.8*refit) and the rate never rises.
+    # The first fallback is floored at the minimum: for a 121-149 kbps rate
+    # plain 80% is below MIN_VIDEO_KBPS, and giving up there refuses an
+    # import the legal floor encode would have fitted.
+    attempts = [rate, max(MIN_VIDEO_KBPS, int(rate * 0.8))]
+    tried: set[int] = set()
+    while attempts and len(tried) < 4:
+        attempt = attempts.pop(0)
+        if attempt < MIN_VIDEO_KBPS or attempt in tried:
+            continue
+        tried.add(attempt)
+        height = 720 if attempt >= 1500 else 480 if attempt >= 450 else 360
+        long_side = ((height * 16 // 9) + 1) // 2 * 2
         _ffmpeg(
             [
                 "-i", str(source), "-t", limit, *maps,
@@ -629,10 +752,18 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
                 # rather than 406x720. libx264 with yuv420p needs even sides: round an
                 # odd one down one row, and derive the other with -2. A one-pixel side
                 # would round to 0, which scale reads as "keep the odd side" and the
-                # encoder then rejects, so floor the capped side at two pixels.
+                # encoder then rejects, so floor the capped side at two pixels. The
+                # second scale caps the long side at the tier's 16:9 length too: an
+                # extreme-aspect source (a 3840x360 panorama, a 360x3840 tall strip)
+                # has a short side already under the tier, so the first scale alone
+                # kept every long-side pixel and encoded far more frame than the
+                # tier's bitrate was budgeted for.
                 "-vf", (
                     f"scale=w='if(gte(iw,ih),-2,min({height},max(2,trunc(iw/2)*2)))'"
-                    f":h='if(gte(iw,ih),min({height},max(2,trunc(ih/2)*2)),-2)'"
+                    f":h='if(gte(iw,ih),min({height},max(2,trunc(ih/2)*2)),-2)',"
+                    f"scale=w='min(if(gte(iw,ih),{long_side},{height}),iw)'"
+                    f":h='min(if(gte(iw,ih),{height},{long_side}),ih)'"
+                    ":force_original_aspect_ratio=decrease:force_divisible_by=2"
                 ),
                 "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "main", "-pix_fmt", "yuv420p",
                 "-b:v", f"{attempt}k", "-maxrate", f"{int(attempt * 1.2)}k", "-bufsize", f"{attempt * 2}k",
@@ -646,10 +777,26 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
                 *common, str(encoded),
             ]
         )
-        if _duration_ms(_probe(encoded)) > max_duration_ms:
+        actual_ms = _duration_ms(_probe(encoded))
+        if actual_ms > max_duration_ms:
             raise PolicyError("IMPORT_TOO_LONG")
         if encoded.stat().st_size <= max_bytes:
             return encoded
+        if actual_ms > duration_ms:
+            # Raises IMPORT_TOO_LARGE itself when even the minimum rate
+            # cannot fit the actual duration, which is terminal.
+            refit = video_bitrate_kbps(max_bytes, actual_ms, bool(audio))
+            if refit < attempt and refit not in tried:
+                attempts.append(refit)
+            elif refit >= attempt:
+                # This attempt already ran at (or below) the refit rate
+                # and still overshot: the encoder beat the 0.9 size
+                # headroom (single-pass libx264, -maxrate 1.2x). Queue
+                # the same 0.8 fallback the first rate pair uses rather
+                # than giving up while a lower rate fits.
+                fallback = int(attempt * 0.8)
+                if fallback not in tried and fallback not in attempts:
+                    attempts.append(fallback)
     raise PolicyError("IMPORT_TOO_LARGE")
 
 
@@ -672,7 +819,7 @@ def _sha256(path: Path) -> str:
 def _put_file(url: str, path: Path, size: int) -> None:
     assert_direct_source_url(url)
     try:
-        target, host = pinned_target(url)
+        targets, host = pinned_targets(url)
     except PolicyError as error:
         raise PolicyError("IMPORT_UPLOAD_FAILED") from error
 
@@ -683,17 +830,27 @@ def _put_file(url: str, path: Path, size: int) -> None:
 
     try:
         with httpx.Client(follow_redirects=False, timeout=httpx.Timeout(30.0, write=600.0, read=120.0), trust_env=False) as client:
-            request = client.build_request(
-                "PUT",
-                target,
-                content=body(),
-                headers={"content-type": "video/mp4", "content-length": str(size), "host": host},
-                extensions={"sni_hostname": host},
-            )
-            # Only the status is read: without stream=True httpx reads
-            # the whole response body into memory to report it, however
-            # large the upload endpoint's reply is.
-            response = client.send(request, stream=True)
+            # As in _fetch_direct, only a connect failure tries the next
+            # checked address, with a fresh body stream: no bytes reached
+            # a server, so the PUT is not replayed.
+            response = None
+            for index, target in enumerate(targets):
+                request = client.build_request(
+                    "PUT",
+                    target,
+                    content=body(),
+                    headers={"content-type": "video/mp4", "content-length": str(size), "host": host},
+                    extensions={"sni_hostname": host},
+                )
+                try:
+                    # Only the status is read: without stream=True httpx reads
+                    # the whole response body into memory to report it, however
+                    # large the upload endpoint's reply is.
+                    response = client.send(request, stream=True)
+                    break
+                except (httpx.ConnectError, httpx.ConnectTimeout):
+                    if index == len(targets) - 1:
+                        raise
             try:
                 status = response.status_code
             finally:

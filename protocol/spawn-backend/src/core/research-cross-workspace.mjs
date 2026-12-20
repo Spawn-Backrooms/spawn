@@ -47,7 +47,13 @@ export async function crossWorkspaceResearchExchange(authority, binding, raw) {
     sql.exec("CREATE INDEX IF NOT EXISTS research_cross_active_expiry_v1 ON research_cross_exchanges_v1(json_extract(body,'$.spec.expires_at_ms')) WHERE json_extract(body,'$.state')='active'");
     sql.exec('CREATE TABLE IF NOT EXISTS research_cross_messages_v1 (exchange_id TEXT NOT NULL, ref TEXT NOT NULL, decision TEXT NOT NULL, delivery_id TEXT, body TEXT NOT NULL, PRIMARY KEY(exchange_id,ref), UNIQUE(exchange_id,decision), UNIQUE(exchange_id,delivery_id))');
   }
-  const clock = () => { const t = now(); require(nat(t), 'RESEARCH_CROSS_OBSERVATION_EXPIRED'); return t; };
+  const clock = () => {
+    require(typeof now === 'function', 'RESEARCH_CROSS_OBSERVATION_EXPIRED');
+    let t;
+    try { t = now(); } catch { require(false, 'RESEARCH_CROSS_OBSERVATION_EXPIRED'); }
+    require(nat(t) && t > 0, 'RESEARCH_CROSS_OBSERVATION_EXPIRED');
+    return t;
+  };
   const parseStored = body => {
     let parsed;
     try { parsed = JSON.parse(body); } catch { throw Error('RESEARCH_CROSS_CORRUPT'); }
@@ -341,7 +347,11 @@ export async function crossWorkspaceResearchExchange(authority, binding, raw) {
       freshness(prepared.start);require(eq(current,prepared.current));const r=load(cmd.exchange_id),side=member(r,current);require(active(r)&&eq(r,prepared.r));
       // At most 65 originals exist per exchange (including the terminal reserve).
       // Only delivered originals from the exact counterparty are discoverable.
-      const found=Array.from(sql.exec("SELECT delivery_id FROM research_cross_messages_v1 WHERE exchange_id=? AND delivery_id IS NOT NULL AND json_extract(body,'$.sender')=? AND json_extract(body,'$.receipt.state')='delivered' AND json_extract(body,'$.envelope.sequence')>? ORDER BY json_extract(body,'$.envelope.sequence') LIMIT 21",r.id,other(side),cmd.after_sequence));
+      const found=Array.from(sql.exec("SELECT delivery_id,body FROM research_cross_messages_v1 WHERE exchange_id=? AND delivery_id IS NOT NULL",r.id))
+        .map(row=>({delivery_id:row.delivery_id,message:parseStored(row.body)}))
+        .filter(row=>row.message.sender===other(side)&&row.message.receipt?.state==='delivered'&&row.message.envelope?.sequence>cmd.after_sequence)
+        .sort((x,y)=>x.message.envelope.sequence-y.message.envelope.sequence)
+        .slice(0,21);
       const entries=found.slice(0,20).map(row=>{const m=messageBy(r.id,'delivery',row.delivery_id);require(m&&m.receipt?.state==='delivered'&&m.sender===other(side)&&m.envelope.target.project_ref===endpoint(r,side).project_ref,'RESEARCH_CROSS_CORRUPT');return {delivery_id:m.receipt.delivery_id,envelope_sha256:m.envelope_sha256,message_id:m.envelope.message_id,sequence:m.envelope.sequence,kind:m.envelope.payload.kind};});
       freshness(prepared.start);return {entries,next_after_sequence:found.length>20?entries.at(-1).sequence:null};
     });

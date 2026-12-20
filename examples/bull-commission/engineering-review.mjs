@@ -31,7 +31,10 @@ const listing = {
 
 function parseJson(bytes) {
   try {
-    return parseManifestJson(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    // ignoreBOM: true matches the pinned checker CLI: a BOM is preserved and
+    // rejected as invalid_json instead of being silently stripped, so every
+    // accepted capture/draft can be reproduced with the pinned program.
+    return parseManifestJson(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes));
   } catch {
     throw new Error('invalid_json');
   }
@@ -82,7 +85,10 @@ export function reportBytes(captureBytes, draft) {
 }
 
 export function verifyDelivery(captureBytes, draft, received) {
-  if (!reportBytes(captureBytes, draft).equals(received)) throw new Error('delivery_mismatch');
+  const expected = reportBytes(captureBytes, draft);
+  // A delivery handed over as text (or any non-bytes value) is a mismatch
+  // to report, not a TypeError from Buffer.equals on the wrong type.
+  if (!(received instanceof Uint8Array) || !expected.equals(received)) throw new Error('delivery_mismatch');
   return { status: 'report_reproduced', draft_id: draft.draft_id, artifact_hash: digest(received) };
 }
 

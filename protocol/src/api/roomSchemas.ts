@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { hasVisibleText } from "./visibleText";
+import { hasVisibleLabel as hasVisibleText } from "./visibleText";
 import { roomMods } from "./modRefSchemas";
 import { task } from "./schemas";
 import { retainedMemeLookCatalogue } from "./memeLookSchemas";
@@ -10,6 +10,14 @@ const s = z.string(),
   id = s.min(1),
   n = z.number().int().nonnegative(),
   pos = z.number().int().positive();
+// A record cannot be updated before it exists. Only refuse the pair when
+// both stamps parse as dates, so retained non-date text keeps its current
+// visible-text-only rule (the same rule creatorDraft/creatorRun apply).
+const timestampPrecedes = (later: string, earlier: string) => {
+  const a = Date.parse(later);
+  const b = Date.parse(earlier);
+  return Number.isFinite(a) && Number.isFinite(b) && a < b;
+};
 // Blank-rendering text (Default_Ignorable, U+2800, Hangul fillers,
 // White_Space, Cc, annotation U+FFF9..U+FFFB and Egyptian format
 // U+13430..U+1343F) displays as nothing, so it cannot name a file or
@@ -42,18 +50,35 @@ export const role = z.object({
   assigned_at: s,
 });
 // Duplicate key for research questions and shot ids, mirroring
-// duplicateTextKey in backrooms/check.mjs: trimming, NFKC folding of
+// duplicateTextKey in backrooms/check.mjs: its keyInput strips
+// non-content fillers before trimming. The strip uses the
+// Default_Ignorable set BLANK_RENDERING above is built on (plus the
+// Braille/Hangul blank fillers, annotation anchors and Egyptian
+// format controls), not a hand list, so respellings with e.g.
+// U+2063 or a tag character key as the plain entry too; the two
+// joiners are excepted below. Then NFKC folding of
 // compatibility respellings and internal-whitespace collapsing, with
-// case distinct. The fold is narrowed so different quantities stay
+// case distinct. Without the filler strip, a question or shot id
+// respelled with an invisible filler rendered as the plain entry
+// while keying differently, letting the same entry in twice; joiners
+// (U+200C/U+200D) shape the rendered words and stay in the key. The
+// fold is narrowed so different quantities stay
 // different entries: a vulgar fraction directly after a digit is a
 // mixed number (1\u00BD is one and a half, not 11/2), so the
 // whole-number boundary NFKC would erase is marked first, and a
 // superscript or subscript is not its baseline character (x\u00B2 is
 // not x\u2082 or x2), so its position is marked too. The private-use
 // marks are stripped from the input first so literal text cannot
-// forge them. A standalone fraction still folds to 1/2.
+// forge them. A standalone fraction still folds to 1/2. The complete
+// England, Scotland and Wales flags are tag sequences: each renders as
+// its own visible flag, so they stay in the key, while a stray tag
+// character is still stripped as a filler.
 const duplicateTextKey = (value: string) =>
   value
+    .replace(
+      /(\u{1f3f4}\u{e0067}\u{e0062}(?:\u{e0065}\u{e006e}\u{e0067}|\u{e0073}\u{e0063}\u{e0074}|\u{e0077}\u{e006c}\u{e0073})\u{e007f})|(?![\u200c\u200d])[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu,
+      (_filler, flag: string | undefined) => flag ?? "",
+    )
     .trim()
     .replace(/[\ue000-\ue002]/gu, "")
     .replace(/[\ufeff\u034f]/gu, "")
@@ -256,11 +281,10 @@ export const content = z.discriminatedUnion("type", [
     findings: z.array(
       z.object({
         claim: s,
-        citation_context_ids: z
-          .array(id)
-          .refine((ids) => new Set(ids).size === ids.length, {
-            message: "Duplicate context_id in citation_context_ids",
-          }),
+        // The backend can store a finding that cites one context twice.
+        // This schema reads stored rooms, so refusing the repeat here
+        // would make the whole room unreadable (#955, #768).
+        citation_context_ids: z.array(id),
       }),
     ),
   }),
@@ -305,6 +329,13 @@ export const artifact = z.object({
   created_at: s,
   updated_at: s,
 }).superRefine((value, ctx) => {
+  if (timestampPrecedes(value.updated_at, value.created_at)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["updated_at"],
+      message: "updated_at must not precede created_at",
+    });
+  }
   const validContent =
     value.kind === "image"
       ? value.content.type === "media" &&
@@ -419,12 +450,9 @@ const attempt = z.enum([
 // run schema already refuses blank-rendering run identifiers, and a link
 // carrying one could never match the run it claims to link. workflow_id
 // stays nullable for links with no workflow.
-const TASK_LINK_BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const taskLinkId = (field: string) =>
   s.refine(
-    (value) =>
-      value.replace(TASK_LINK_BLANK_RENDERING, "").trim().length > 0,
+    hasVisibleText,
     { message: `taskLink.${field} must contain visible text` },
   );
 export const taskLink = z.object({
@@ -582,6 +610,23 @@ export const room = z
     updated_at: s,
   })
   .superRefine((value, ctx) => {
+    if (timestampPrecedes(value.updated_at, value.created_at)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["updated_at"],
+        message: "updated_at must not precede created_at",
+      });
+    }
+    if (
+      value.session &&
+      timestampPrecedes(value.session.updated_at, value.session.created_at)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["session", "updated_at"],
+        message: "updated_at must not precede created_at",
+      });
+    }
     if (value.config.kind !== value.kind) {
       ctx.addIssue({
         code: "custom",
@@ -755,6 +800,13 @@ export const workflow = z.object({
   created_at: s,
   updated_at: s,
 }).superRefine((value, ctx) => {
+  if (timestampPrecedes(value.updated_at, value.created_at)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["updated_at"],
+      message: "updated_at must not precede created_at",
+    });
+  }
   if (
     value.state === "blocked" &&
     (value.reason === null || !hasVisibleReasonText(value.reason))
@@ -884,6 +936,36 @@ export const workflow = z.object({
           "terminal workflow steps must not still be running or awaiting input",
       });
     }
+    // A failed or cancelled workflow can legitimately leave a step
+    // never-started, but a succeeded workflow claims the plan finished:
+    // a pending, queued or blocked step is still outstanding work, so
+    // the workflow cannot already have succeeded.
+    if (
+      value.state === "succeeded" &&
+      (step.state === "pending" ||
+        step.state === "queued" ||
+        step.state === "blocked")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["steps", i, "state"],
+        message:
+          "succeeded workflow steps must not still be pending, queued or blocked",
+      });
+    }
+    // The same claim rules out a step that ended badly: a failed or
+    // cancelled step is not finished work, so a workflow containing one
+    // cannot already have succeeded either.
+    if (
+      value.state === "succeeded" &&
+      (step.state === "failed" || step.state === "cancelled")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["steps", i, "state"],
+        message: "succeeded workflow steps must not have failed or been cancelled",
+      });
+    }
     // execution.max_budget_micro_usd is the consented ceiling for the
     // whole workflow, so a single step capped above it is authorized
     // beyond that consent (the same sub-cap rule creatorProposal applies
@@ -966,26 +1048,15 @@ const metaVersion = z.union([z.literal(1), z.literal(2)]);
 // it clean -- including a blank source identity whose export_snapshot
 // copy matched it exactly. Same blank-rendering set used elsewhere in
 // the protocol schemas.
-const META_BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const visibleIdentity = s.refine(
-  (value) => value.replace(META_BLANK_RENDERING, "").trim().length > 0,
+  hasVisibleText,
   { message: "Must contain visible text" },
 );
 const metaProfile = z.enum(["dbc-spl-metaplex-owner-v1", "dbc-spl-metaplex-dfs-v2"]);
 const matchingMetaProfile = (value: {template_version: number; launch_profile: string}) =>
   value.template_version === 1 ? value.launch_profile === "dbc-spl-metaplex-owner-v1" :
     value.template_version === 2 && value.launch_profile === "dbc-spl-metaplex-dfs-v2";
-// Every text field of the immutable public META-00 export must render:
-// a template name, capability, source identity, description, brief, role
-// instruction or example made only of blank rendering (zero-widths,
-// braille blank, controls, interlinear/Egyptian format controls) names
-// and describes nothing, yet the plain z.string() fields below parsed it
-// clean. Same blank-rendering set used elsewhere in the protocol schemas.
-const PUBLISHED_META_BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
-const publishedMetaHasVisibleText = (value: string) =>
-  value.replace(PUBLISHED_META_BLANK_RENDERING, "").trim().length > 0;
+const publishedMetaHasVisibleText = hasVisibleText;
 export const publishedMetaTemplate = z.object({
   template_id: z.literal("meta-00"), template_version: metaVersion, name: z.string(),
   launch_profile: metaProfile,

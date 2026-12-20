@@ -423,6 +423,23 @@ it("retains the exact work order across connection, cancellation, access denial 
   );
   await expect(resume(one.hire_id)).rejects.toThrow("BULL_ORIGIN_WORK_CHANGED");
 });
+it("recovers the opened conversation after capacity fills and the offer is withdrawn", async () => {
+  await enroll();
+  const connected = await resume((await select()).hire_id);
+  expect(connected.status).toBe("in_conversation");
+  // The bilateral conversation already exists: recovering it after a lost
+  // response must not need a fresh provider slot, or the still-current
+  // offer. Capacity and revision gate opening a conversation and funding
+  // (checkFunding), not recovering the one already opened.
+  source!.available_slots = 0;
+  const atCapacity = await resume(connected.hire_id);
+  expect(atCapacity.conversation_id).toBe(connected.conversation_id);
+  expect(atCapacity.status).toBe("at_capacity");
+  await call(enrolledPath, { enabled: false, expected_generation: 1 });
+  const withdrawn = await resume(connected.hire_id);
+  expect(withdrawn.conversation_id).toBe(connected.conversation_id);
+  expect(withdrawn.status).toBe("service_changed");
+});
 it("reports invalid stored hire JSON on read and repeated selection", async () => {
   await enroll();
   const hire = await select();
@@ -1023,4 +1040,42 @@ it("re-reads a retained pre-#1153 card whose name is blank-only text", async () 
   expect(listed).toHaveLength(1);
   expect(listed[0].card.name).toBe("\u2800");
   expect((await select()).status).toBe("awaiting_connection");
+});
+
+it("reports an object-shaped wrong-schema stored hire as BULL_HIRE_CORRUPT", async () => {
+  await enroll();
+  const hire = await select();
+  const stored = sql.db
+    .prepare("SELECT body FROM bull_service_hires WHERE id=?")
+    .get(hire.hire_id) as { body: string };
+  const valid = JSON.parse(stored.body);
+  // decode() only refused non-object JSON, so an object with the wrong
+  // schema was cast to Hire: {} read as BULL_HIRE_NOT_FOUND while its
+  // unique selection slot stayed occupied, and a truthy non-string
+  // conversation_id wedged resume() in in_conversation forever.
+  const bodies = [
+    "{}",
+    JSON.stringify({ ...valid, conversation_id: 123 }),
+    JSON.stringify({ ...valid, cancelled: "yes" }),
+    '{"buyer_owner":"other",' + stored.body.slice(1),
+  ];
+  for (const body of bodies) {
+    sql.db
+      .prepare("UPDATE bull_service_hires SET body=? WHERE id=?")
+      .run(body, hire.hire_id);
+    expect(() => registry.read(requester, hire.hire_id)).toThrow(
+      expect.objectContaining({ code: "BULL_HIRE_CORRUPT", status: 500 }),
+    );
+    expect(() =>
+      registry.select(requester, {
+        origin_room_id: "origin",
+        work_order_id: "order1",
+        room_id: "engineering",
+        service_id: "service.review",
+        service_revision: hire.service_revision,
+      }),
+    ).toThrow(
+      expect.objectContaining({ code: "BULL_HIRE_CORRUPT", status: 500 }),
+    );
+  }
 });

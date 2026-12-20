@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assert } from "../common";
+import { assert, hasVisibleLabel } from "../common";
 import { roomRoutingCapability } from "./native-work-requirement";
 import { selection } from "./owner-approved-outsource-contracts";
 import type { OutsourceAuthority } from "./owner-approved-outsource";
@@ -9,7 +9,19 @@ import type { OutsourceAuthority } from "./owner-approved-outsource";
 export const outsourceReceiverQuery = z.strictObject({
   selection: selection
     .omit({ room_id: true })
-    .extend({ model_selection_id: z.string().min(1).max(256).optional() }),
+    .extend({
+      // A model selection of only blank-rendering code points (private
+      // use, noncharacters, braille blank, lone marks) passes min(1)
+      // while naming no model, unlike the strict key/digest rules for
+      // the service fields beside it and the visible-text rule the
+      // provider display schema applies to model_selection_id.
+      model_selection_id: z
+        .string()
+        .min(1)
+        .max(256)
+        .refine(hasVisibleLabel, "Must contain visible text")
+        .optional(),
+    }),
   capability: roomRoutingCapability,
 });
 export type OutsourceReceiverQuery = z.infer<typeof outsourceReceiverQuery>;
@@ -70,6 +82,18 @@ export function buildOutsourceReceiver(
       role?.length === 1 &&
       role[0].agent_id === executor.agent_id &&
       role[0].agent_version === executor.agent_version &&
+      // The pinned receiver revision and admission_revision are compared
+      // against later quotes, so they must be exact positive revisions
+      // like the lease generation, not fractional/unsafe/zero values
+      // that merely agree between the proof and the executor.
+      Number.isSafeInteger(executor.room_revision) &&
+      executor.room_revision > 0 &&
+      Number.isSafeInteger(proof[0].room_revision) &&
+      proof[0].room_revision > 0 &&
+      Number.isSafeInteger(role[0].revision) &&
+      role[0].revision > 0 &&
+      Number.isSafeInteger(executor.agent_version) &&
+      executor.agent_version > 0 &&
       Number.isSafeInteger(lease_generation) &&
       lease_generation > 0,
     "OUTSOURCE_ROUTE_UNAVAILABLE",
@@ -85,7 +109,10 @@ export function buildOutsourceReceiver(
       accepts_requests: true,
     },
     routes: [
-      { room_id, service_id, service_hash, capabilities, quote_required: true },
+      // Copy the capability list: the built receiver is a pinned projection,
+      // so later edits to the candidate row (or to the returned route) must
+      // not rewrite what was actually selected.
+      { room_id, service_id, service_hash, capabilities: [...capabilities], quote_required: true },
     ],
     executor_pin_hash: executor.pin_hash,
   };

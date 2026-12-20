@@ -103,3 +103,60 @@ it("matches receiver pin to the native quote and preserves lease differences acr
   expect(next.receiver.lease_generation).toBe(2);
   expect(next.receiver).not.toEqual(receipt.receiver);
 });
+
+it("snapshots the selected route capabilities instead of aliasing the candidate row", () => {
+  const rows = [
+    { ...current.routes[0], capabilities: [...current.routes[0].capabilities] },
+  ];
+  const got = buildOutsourceReceiver(query, rows, [registration], executor, 1);
+  rows[0].capabilities.push("art.pixel_grid" as never);
+  expect(got.routes[0].capabilities).toEqual([request.capability]);
+  got.routes[0].capabilities.push("video.render" as never);
+  expect(rows[0].capabilities).toEqual([request.capability, "art.pixel_grid"]);
+});
+
+it("requires exact positive revisions and agent version in the pinned receiver", () => {
+  for (const revision of [0, -1, 1.5, 2 ** 53])
+    expect(() =>
+      buildOutsourceReceiver(
+        query,
+        current.routes,
+        [{ ...registration, roles: [{ ...role, revision }] }],
+        executor,
+        1,
+      ),
+    ).toThrow();
+  for (const room_revision of [8.5, 2 ** 53])
+    expect(() =>
+      buildOutsourceReceiver(
+        query,
+        current.routes,
+        [registration],
+        { ...executor, room_revision },
+        1,
+      ),
+    ).toThrow();
+  expect(() =>
+    buildOutsourceReceiver(
+      query,
+      current.routes,
+      [{ ...registration, room_revision: 0 }],
+      { ...executor, room_revision: 0 },
+      1,
+    ),
+  ).toThrow();
+  expect(() =>
+    buildOutsourceReceiver(
+      query,
+      current.routes,
+      [
+        {
+          ...registration,
+          roles: [{ ...role, agent_version: 0 }],
+        },
+      ],
+      { ...executor, agent_version: 0 },
+      1,
+    ),
+  ).toThrow();
+});

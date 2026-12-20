@@ -31,7 +31,9 @@ export const DEFAULT_MANIFEST = Object.freeze({
 // research transport's retained outbox limit (research-thread-transport.mjs).
 const MAX_CAPACITY = 512, RETENTION = 2048, RESEARCH_MAX_MESSAGES = 512, RESEARCH_MAX_COUNT = 2048;
 
-const round = x => Math.round(x * 1000) / 1000;
+// Rounding to microseconds must not overflow a large finite sample to
+// Infinity: past 1e12 the fractional part is far below float resolution.
+const round = x => Math.abs(x) < 1e12 ? Math.round(x * 1000) / 1000 : x;
 function time(fn) {
   const start = process.hrtime.bigint();
   const value = fn();
@@ -47,14 +49,21 @@ export function summarize(samples) {
   return {
     n, unit: 'ms', min: round(s[0]), p50: round(rank(0.5)),
     p95: n >= 20 ? round(rank(0.95)) : null, p99: n >= 100 ? round(rank(0.99)) : null,
-    max: round(s[n - 1]), mean: round(s.reduce((x, y) => x + y, 0) / n),
+    max: round(s[n - 1]), mean: round(s.reduce((x, y) => x + y / n, 0)),
   };
 }
 
 /** Jain's fairness index over per-project service counts (1 = equal). */
 export function jain(values) {
-  const sum = values.reduce((x, y) => x + y, 0), squares = values.reduce((x, y) => x + y * y, 0);
-  return values.length && squares ? round((sum * sum) / (values.length * squares)) : 1;
+  // Scale by the largest magnitude first: squaring large finite counts
+  // (or summing them) overflowed to Infinity and the index came back NaN
+  // for perfectly equal service.
+  const finite = values.filter(Number.isFinite);
+  const scale = finite.reduce((max, y) => Math.max(max, Math.abs(y)), 0);
+  if (!finite.length || scale === 0) return 1;
+  const scaled = finite.map(y => y / scale);
+  const sum = scaled.reduce((x, y) => x + y, 0), squares = scaled.reduce((x, y) => x + y * y, 0);
+  return squares ? round((sum * sum) / (scaled.length * squares)) : 1;
 }
 
 function dirBytes(dir) {
@@ -71,6 +80,24 @@ function pageBytes(db) {
 const memory = () => { const m = process.memoryUsage(); return { rss: m.rss, heap_used: m.heapUsed }; };
 const memoryDelta = (before, after) => ({ rss_bytes: after.rss - before.rss, heap_used_bytes: after.heap_used - before.heap_used });
 function codeOf(fn) { try { fn(); return 'ACCEPTED'; } catch (error) { return error?.message ?? String(error); } }
+
+/** Run fn in a disposable harness directory, always attempting both the
+ * registered close and the directory removal. A throwing close (the fixture
+ * host surfaces a workspace close failure) must not skip the removal and leak
+ * the directory, and a cleanup failure must not mask the workload's own
+ * failure: the first failure wins, later cleanup failures are dropped.
+ * Exported for the regression test. */
+export function withHarnessTempDir(dir, fn) {
+  let close = () => {};
+  let result, failure, failed = false;
+  try { result = fn(registerClose => { close = registerClose; }); }
+  catch (error) { failure = error; failed = true; }
+  try { close(); } catch (error) { if (!failed) { failure = error; failed = true; } }
+  try { rmSync(dir, { recursive: true, force: true }); }
+  catch (error) { if (!failed) { failure = error; failed = true; } }
+  if (failed) throw failure;
+  return result;
+}
 
 /** Generic, host-neutral conditions. No hostname, user, path or CPU model. */
 export function environment() {
@@ -95,14 +122,11 @@ export function environment() {
 
 function withHost(options, fn) {
   const dir = mkdtempSync(join(tmpdir(), 'spawn-capacity-harness-'));
-  let host;
-  try {
-    host = openFixtureWorkbench(dir, options);
+  return withHarnessTempDir(dir, registerClose => {
+    const host = openFixtureWorkbench(dir, options);
+    registerClose(() => host.close());
     return fn(host, dir);
-  } finally {
-    host?.close();
-    rmSync(dir, { recursive: true, force: true });
-  }
+  });
 }
 
 /** One complete conversation original: append at the source, receive at the
@@ -134,12 +158,11 @@ function coldOpen(m) {
   const rounds = Math.max(1, Math.min(m.samples, 50));
   for (let i = 0; i < rounds; i++) {
     const dir = mkdtempSync(join(tmpdir(), 'spawn-capacity-harness-'));
-    let host;
-    try {
+    withHarnessTempDir(dir, registerClose => {
       const t = time(() => openFixtureWorkbench(dir, { capacity: m.capacity }));
-      host = t.value; bootstrap.push(t.ms);
+      const host = t.value; registerClose(() => host.close()); bootstrap.push(t.ms);
       reopen.push(time(() => host.reopen()).ms);
-    } finally { host?.close(); rmSync(dir, { recursive: true, force: true }); }
+    });
   }
   return { bootstrap: summarize(bootstrap), reopen_empty: summarize(reopen), functional: { rounds } };
 }
@@ -252,8 +275,9 @@ function retainedScan(m) {
  * charged; admission only needs counts through the largest reserve. */
 function researchCapacityScan(rows) {
   const dir = mkdtempSync(join(tmpdir(), 'spawn-capacity-harness-'));
+  return withHarnessTempDir(dir, registerClose => {
   const db = new DatabaseSync(join(dir, 'research.sqlite'));
-  try {
+  registerClose(() => db.close());
     db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL');
     const sql = { exec: (q, ...p) => db.prepare(q).all(...p) };
     const scope = { project_ref: 'project-a', room_ref: 'room-a' }, ns = JSON.stringify([scope.project_ref, scope.room_ref]);
@@ -285,10 +309,7 @@ function researchCapacityScan(rows) {
       db_page_bytes: pageBytes(db),
       functional: { expected_count: expected, count: localResearchCapacity(sql, 'outbox', ns, 1000), conservative_during_backfill: conservative },
     };
-  } finally {
-    db.close();
-    rmSync(dir, { recursive: true, force: true });
-  }
+  });
 }
 
 function cancellation(m) {
@@ -428,7 +449,15 @@ function validateManifest(raw) {
     try { isArr = Array.isArray(x); } catch { fail(); }
     if (!isArr) fail();
     const len = read(x, 'length');
-    if (!Number.isSafeInteger(len) || len <= 0) fail();
+    // Every checkpoint runs a full scan (a retained-history checkpoint
+    // probes and reopens the store; a research checkpoint creates a temp
+    // directory and SQLite database and inserts its rows), so the count
+    // needs a bound of its own: the per-entry caps alone let a manifest
+    // name 1,000,001 research checkpoints (0..1,000,000, strictly
+    // increasing) and start billions of row inserts instead of being
+    // refused up front like the other over-budget manifests above. The
+    // defaults use 4 checkpoints per list, so 32 leaves ample headroom.
+    if (!Number.isSafeInteger(len) || len <= 0 || len > 32) fail();
     const out = [];
     for (let i = 0; i < len; i++) {
       let has;

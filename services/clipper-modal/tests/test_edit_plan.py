@@ -62,6 +62,27 @@ class EditManifestTest(unittest.TestCase):
             with self.subTest(text=text), self.assertRaises(PolicyError):
                 read_edit_manifest(with_word(text))
 
+    def test_cue_text_rejects_lone_surrogate(self):
+        # canonical_json carries the surrogate as a "\ud800" escape, so the
+        # envelope bytes and hash are valid ASCII; the refusal must come
+        # from the cue text itself, like validate_captions on the legacy
+        # path, instead of crashing the UTF-8 ASS write at render time.
+        def with_word(text):
+            plan = read_edit_manifest(fixture())
+            plan["caption_words"][0]["text"] = text
+            plan["captions"] = [{
+                "from_ms": plan["caption_words"][0]["from_ms"],
+                "to_ms": plan["caption_words"][-1]["to_ms"],
+                "text": " ".join(word["text"] for word in plan["caption_words"]),
+            }]
+            encoded = json.dumps(plan, separators=(",", ":"), sort_keys=True)
+            return {"version": "spawn.clip-edit.v2", "canonical_json": encoded,
+                    "sha256": hashlib.sha256(encoded.encode()).hexdigest()}
+
+        for text in ("pay\ud800evil", "pay\udfffevil"):
+            with self.subTest(text=text), self.assertRaises(PolicyError):
+                read_edit_manifest(with_word(text))
+
     def test_rejects_changed_original_source_and_conflicting_outer_values(self):
         manifest = fixture()
         with self.assertRaises(PolicyError):
@@ -148,6 +169,26 @@ class EditManifestTest(unittest.TestCase):
         parsed = read_edit_manifest(envelope(plan))
         self.assertEqual(parsed["captions"], plan["captions"])
         self.assertEqual(parsed["caption_words"], plan["caption_words"])
+
+    def test_out_of_order_captions_admitted_by_the_manifest_render_as_karaoke(self):
+        # Admission compares captions in time order, so the renderer's
+        # karaoke match must too; joining them in listing order silently
+        # dropped the word highlight to the sentence fallback.
+        plan = read_edit_manifest(fixture())
+        plan["captions"] = [{"from_ms": 1500, "to_ms": 3000, "text": "Second voice"},
+                            {"from_ms": 0, "to_ms": 1500, "text": "First voice"}]
+        plan["caption_words"] = [
+            {"from_ms": 0, "to_ms": 700, "text": "First"},
+            {"from_ms": 800, "to_ms": 1400, "text": "voice"},
+            {"from_ms": 1500, "to_ms": 2200, "text": "Second"},
+            {"from_ms": 2300, "to_ms": 3000, "text": "voice"},
+        ]
+        clip = compiled_render_clip(render_clip(envelope(plan)))
+        document = _ass(clip["captions"], clip["caption_words"], duration_ms=clip["out_ms"] - clip["in_ms"],
+                        caption_style=clip["caption_style"])
+        green = r"{\c&HA9FF4C&}"
+        self.assertIn(green + "FIRST", document)
+        self.assertIn(green + "SECOND", document)
 
     def test_worker_admission_binds_the_plan_and_keeps_legacy_request_unchanged(self):
         request = {"job_id": "render_edit_fixture", "source_get_url": "https://objects.example.com/source.mp4",

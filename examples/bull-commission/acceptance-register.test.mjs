@@ -73,6 +73,13 @@ if(existsSync(location)){
   assert.equal(leg('base','robinhood','native_to_native').provider,'advertised');
   assert.equal(leg('robinhood','base','stable_to_native').provider,'advertised');
   assert.equal(leg('solana','base','native_to_stable').provider,'excluded');
+  // An excluded leg has no provider route: the absent arc/elysium NEAR pairs
+  // and non-stable NEAR asset paths must not still name NEAR Intents.
+  assert.equal(leg('near','arc','stable_to_stable').provider_route,'not_applicable');
+  assert.equal(leg('arc','near','stable_to_stable').provider_route,'not_applicable');
+  assert.equal(leg('base','near','native_to_native').provider_route,'not_applicable');
+  assert.equal(leg('near','base','stable_to_stable').provider_route,'near_intents');
+  assert.equal(leg('base','robinhood','native_to_native').provider_route,'relay');
   assert.ok(bridges.every(c=>c.disposition!=='accepted'&&c.reason));
  });
  test('filters retain exact stage contributor and peer target separately from commercial role',()=>{
@@ -85,6 +92,19 @@ if(existsSync(location)){
   for(const filter of [{kind:'imaginary'},{capability:'imaginary'},{role:'imaginary'},{room:'imaginary'},{asset_path:'imaginary'}])
    assert.throws(()=>[...enumerateAcceptanceRows(r,filter)],/filter/,JSON.stringify(filter));
 });
+test('enumerated rows do not alias the register source_paths or required_evidence',()=>{
+  const r=build(),rows=[...enumerateAcceptanceRows(r,{network:'base',room:'BACKLABEL-84',capability:'arbiter_escrow'})];
+  assert.ok(rows.length>1);
+  const capability=r.capabilities.find(c=>c.network==='base'&&c.capability==='arbiter_escrow');
+  const paths=[...capability.source_paths],evidence={...capability.required_evidence},refs=[...capability.reference_evidence];
+  rows[0].source_paths.push('/injected');rows[0].required_evidence.positive='injected';rows[0].reference_evidence.push('injected');
+  assert.deepEqual(capability.source_paths,paths);
+  assert.deepEqual(capability.required_evidence,evidence);
+  assert.deepEqual(rows[1].source_paths,paths);
+  assert.deepEqual(rows[1].required_evidence,evidence);
+  assert.deepEqual(capability.reference_evidence,refs);
+  assert.deepEqual(rows[1].reference_evidence,refs);
+ });
 test('rows CLI rejects a repeated filter instead of silently keeping the last value',()=>{
 const result=spawnSync(process.execPath,[fileURLToPath(location),'--rows','network=base','network=solana'],{encoding:'utf8'});
 assert.notEqual(result.status,0);
@@ -120,7 +140,33 @@ assert.match(result.stderr,/duplicate filter/);
   const o2=structuredClone(observation);
   assert.throws(()=>build(o2,repin(o2,dupNativeRoom)),/native target room/);
  });
- test('does not attribute same-count altered role or peer contexts to the pinned atlas',()=>{
+ test('refuses an atlas peer direction whose request renders blank',async ()=>{
+  const {createHash}=await import('node:crypto');
+  const repin=(o,a)=>{const b=bytes(a);
+   o.atlas.blob=createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');return b;};
+  for(const request of ['   ','\u200b\u2800','\u0301','\u{13430}']){
+   const blank=structuredClone(atlas);
+   blank.rooms.find(r=>r.exchanges.length>0).exchanges[0].request=request;
+   const o=structuredClone(observation);
+   assert.throws(()=>build(o,repin(o,blank)),/peer direction/,JSON.stringify(request));
+  }
+ });
+ test('refuses an atlas room with no stages even when the stage total still matches',async ()=>{
+  const {createHash}=await import('node:crypto');
+  // The coverage schema requires stages.min(1) per room, and the atlas
+  // projection refuses an empty workflow, but the register only compared
+  // the stage total: moving one room's stages into another kept every
+  // count and still built contexts for a room with no workflow at all.
+  const repin=(o,a)=>{const b=bytes(a);
+   o.atlas.blob=createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');return b;};
+  const stageless=structuredClone(atlas);
+  const donor=stageless.rooms[0],host=stageless.rooms[1];
+  host.stages.push(...donor.stages.map((s,i)=>({...s,id:'moved-stage-'+i})));
+  donor.stages=[];
+  const o=structuredClone(observation);
+  assert.throws(()=>build(o,repin(o,stageless)),/room definition/);
+ });
+test('does not attribute same-count altered role or peer contexts to the pinned atlas',()=>{
   const changedRole=structuredClone(atlas);changedRole.rooms[0].stages[0].contributor='human';
   assert.throws(()=>build(observation,changedRole),/raw bytes required/);
   assert.throws(()=>build(observation,bytes(changedRole)),/exact Git blob changed/,'same-count contributor substitution');

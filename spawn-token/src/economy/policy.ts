@@ -3,17 +3,33 @@ import {LaunchError,cloneStructured,canonicalJson,requireCondition,validateText}
 import type {VerifiedReceipt,Lamports} from '../types.js';
 import type {EconomyAssociationInput,EconomyBinding,EconomyPolicyInput,EconomyPolicy,EconomyProposal,EvaluatedEconomyProposal,FeeRecipient} from './types.js';
 const actions=['report','propose_fee_claim','propose_fee_setup','propose_treasury_spend'];
+// Every reason evaluateEconomyProposal pairs with status 'blocked'. An
+// eligible entry carrying one of these codes contradicts its own status;
+// a free-text legacy reason is not a code and stays readable as before.
+// Stored-mode text may carry invisible format characters (U+200B/U+2060/
+// U+FEFF and other Cf), so compare against a copy with them stripped: a
+// block code padded with them renders as the code and must not evade the
+// check, while a free-text legacy reason stays readable.
+const blockReasons=['POLICY_IDENTITY_MISMATCH','POLICY_REVOKED','OWNER_APPROVAL_REQUIRED','FEE_BASIS_CONFIRMATION_REQUIRED','UNSUPPORTED_FEE_BASIS','PROPOSAL_IDENTITY_MISMATCH','POLICY_VERSION_MISMATCH','ACTION_NOT_PERMITTED','REPORT_CANNOT_REQUEST_SPEND','PROPOSAL_BUDGET_EXCEEDED','PROPOSAL_CONFLICT','RESERVED_BUDGET_EXCEEDED'];
+const isBlockReason=(reason:string)=>blockReasons.includes(reason.replace(/[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu,''));
 export function onlyFields(value:object,fields:readonly string[],code:string):void{requireCondition(value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).every(key=>fields.includes(key)),code);}
 export function lamports(value:unknown):bigint {requireCondition(typeof value==='string'&&/^(0|[1-9][0-9]*)$/.test(value)&&value.length<=80,'INVALID_LAMPORT_AMOUNT');return BigInt(value);}
 export function amount(value:bigint):Lamports{return String(value) as Lamports;}
-export function publicKey(value:string):string {requireCondition(typeof value==='string','INVALID_PUBLIC_KEY');let key:PublicKey;try{key=new PublicKey(value);}catch{throw new LaunchError('INVALID_PUBLIC_KEY');}requireCondition(key.toBase58()===value&&!key.equals(PublicKey.default),'INVALID_PUBLIC_KEY');return value;}
+// A 32-byte public key is at most 44 base58 characters; refuse overlong
+// input by length before PublicKey base58-decodes it quadratically, as
+// assertValidSignature does for signatures in receipt.ts.
+export function publicKey(value:string):string {requireCondition(typeof value==='string'&&value.length<=44,'INVALID_PUBLIC_KEY');let key:PublicKey;try{key=new PublicKey(value);}catch{throw new LaunchError('INVALID_PUBLIC_KEY');}requireCondition(key.toBase58()===value&&!key.equals(PublicKey.default),'INVALID_PUBLIC_KEY');return value;}
 // Visit each object once, like isDeeplyFrozen below: structuredClone
 // preserves cycles and shared references, so a cyclic value reaching a
 // frozen verdict (for example a cyclic proposal agent_id, which evaluates
 // to a blocked identity mismatch) must not recurse until the stack
 // overflows, and a doubling shared-object DAG must not be re-walked per
-// reference.
-export function frozen<T>(value:T,seen=new Set<object>()):T {if(value!==null&&typeof value==='object'&&!seen.has(value)){seen.add(value);for(const item of Object.values(value))frozen(item,seen);Object.freeze(value);}return value;}
+// reference. A cloneable typed-array identity value (agent_id holding a
+// Uint8Array) reaches the same freeze, and Object.freeze throws a raw
+// TypeError on array-buffer views with elements, so views are left as
+// they are: the verdict container still freezes, and no validated value
+// this helper is applied to holds a view.
+export function frozen<T>(value:T,seen=new Set<object>()):T {if(value!==null&&typeof value==='object'&&!ArrayBuffer.isView(value)&&!seen.has(value)){seen.add(value);for(const item of Object.values(value))frozen(item,seen);Object.freeze(value);}return value;}
 function isDeeplyFrozen(value:unknown,seen=new Set<object>()):boolean{
  try{
   if(value===null||typeof value!=='object')return true;
@@ -34,7 +50,7 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  for(let i=0;i<existingSnapshot.length;i++){
   requireCondition(i in existingSnapshot,'INVALID_ECONOMY_LIST');
   const item=existingSnapshot[i];
-  requireCondition(item!==null&&typeof item==='object'&&!Array.isArray(item)&&typeof item.economy_id==='string'&&typeof item.agent_id==='string'&&typeof item.network==='string'&&typeof item.mint_address==='string','INVALID_ECONOMY_LIST');
+  requireCondition(item!==null&&typeof item==='object'&&!Array.isArray(item)&&typeof item.economy_id==='string'&&typeof item.agent_id==='string'&&typeof item.network==='string'&&typeof item.mint_address==='string'&&typeof item.launch_intent_id==='string'&&typeof item.launch_signature==='string','INVALID_ECONOMY_LIST');
  }
  requireCondition(input!==null&&typeof input==='object'&&!Array.isArray(input),'UNKNOWN_ASSOCIATION_FIELD');
  const inputSnapshot=cloneStructured(input,'UNKNOWN_ASSOCIATION_FIELD');
@@ -43,7 +59,10 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  requireCondition(launch!==null&&typeof launch==='object'&&!Array.isArray(launch),'INVALID_LAUNCH_RECEIPT');
  const launchSnapshot=cloneStructured(launch,'INVALID_LAUNCH_RECEIPT');
  requireCondition(launchSnapshot.status==='finalized','UNFINALIZED_LAUNCH');requireCondition(inputSnapshot.launch_intent_id===launchSnapshot.intent_id,'LAUNCH_INTENT_MISMATCH');
- requireCondition(Number.isSafeInteger(launchSnapshot.slot)&&launchSnapshot.slot>=0,'INVALID_LAUNCH_SLOT');publicKey(launchSnapshot.mint_address);publicKey(launchSnapshot.creator_public_key);
+ // Slot 0 is the genesis slot and carries no transactions, so a finalized
+ // launch receipt can never name it: verifyLaunchReceipt records the slot of
+ // the finalized signature status, which must carry the create_v2 transaction.
+ requireCondition(Number.isSafeInteger(launchSnapshot.slot)&&launchSnapshot.slot>=1,'INVALID_LAUNCH_SLOT');publicKey(launchSnapshot.mint_address);publicKey(launchSnapshot.creator_public_key);
  requireCondition(['mainnet-beta','devnet'].includes(launchSnapshot.network),'INVALID_LAUNCH_RECEIPT');
  validateText(launchSnapshot.genesis_hash,160,'INVALID_LAUNCH_RECEIPT');
  validateText(launchSnapshot.transaction_signature,160,'INVALID_LAUNCH_RECEIPT');
@@ -51,7 +70,11 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  const conflictIndices:number[]=[];
  for(let i=0;i<existingSnapshot.length;i++){
   const item=existingSnapshot[i]!;
-  if(item.economy_id===inputSnapshot.economy_id||item.agent_id===inputSnapshot.agent_id||(item.network===launchSnapshot.network&&item.mint_address===launchSnapshot.mint_address))conflictIndices.push(i);
+  // One launch is one association: its intent and its creation signature
+  // are unique launch identities (receiptLinkDecision requires a unique
+  // intent, and one signature is one creation transaction), so either one
+  // already bound conflicts even when economy, agent and mint all differ.
+  if(item.economy_id===inputSnapshot.economy_id||item.agent_id===inputSnapshot.agent_id||item.launch_intent_id===inputSnapshot.launch_intent_id||(item.network===launchSnapshot.network&&(item.mint_address===launchSnapshot.mint_address||item.launch_signature===launchSnapshot.transaction_signature)))conflictIndices.push(i);
  }
  if(conflictIndices.length){
   const idx=conflictIndices[0]!;
@@ -100,6 +123,15 @@ export function normalizeEconomyPolicy(input:EconomyPolicyInput,{zeroWidth='refu
  requireCondition(lamports(policy.max_proposal_lamports)<=lamports(policy.max_reserved_lamports),'INVALID_POLICY_BUDGET');
  return frozen(policy);
 }
+/** The one reader for a policy that was stored and read back. Writers before #101 checked
+ * platform_recipient only when truthy and stored '' (or another falsy value) for "no recipient",
+ * and a policy written before #1048 may hold U+200B/U+2060/U+FEFF in its ids. Every consumer of a
+ * stored policy (ledger, proposal evaluation, plan building, receipt verification) reads it through
+ * here so the same stored bytes mean the same policy everywhere; createEconomyPolicy stays strict. */
+export function normalizeStoredEconomyPolicy(input:EconomyPolicyInput):Readonly<EconomyPolicy>{
+ const stored=snapshotOwnEnumerableObject(input,'INVALID_ECONOMY_POLICY') as EconomyPolicy;
+ return normalizeEconomyPolicy(stored.platform_recipient!=null&&!stored.platform_recipient?{...stored,platform_recipient:null}:stored,{zeroWidth:'stored'});
+}
 /** New fee-capable policies must name a full distribution before they can be stored. */
 export function createEconomyPolicy(input:EconomyPolicyInput):Readonly<EconomyPolicy>{
  const policy=normalizeEconomyPolicy(input);
@@ -142,6 +174,7 @@ export function requireStoredAuditEntry(item:unknown,context?:{binding:EconomyBi
  validateText(entry.reason,160,'INVALID_PROPOSAL_AUDIT',{zeroWidth:'stored',allowLoneSurrogate:true});
  requireCondition(entry.proposal!==null&&typeof entry.proposal==='object'&&!Array.isArray(entry.proposal),'INVALID_PROPOSAL_AUDIT');
  if(entry.status!=='eligible_human_review')return;
+ requireCondition(!isBlockReason(entry.reason),'INVALID_PROPOSAL_AUDIT');
  onlyFields(entry.proposal,['proposal_id','agent_id','owner_id','economy_id','policy_version','action','requested_lamports','reason'],'INVALID_PROPOSAL_AUDIT');
  for(const field of ['proposal_id','agent_id','owner_id','economy_id','action'] as const)validateText(entry.proposal[field],160,'INVALID_PROPOSAL_AUDIT',{zeroWidth:'stored',allowLoneSurrogate:true});
  requireCondition(Number.isSafeInteger(entry.proposal.policy_version)&&entry.proposal.policy_version>0,'INVALID_PROPOSAL_AUDIT');
@@ -190,9 +223,9 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
  requireCondition(binding!==null&&typeof binding==='object'&&!Array.isArray(binding),'INVALID_ECONOMY_BINDING');
  const bindingSnapshot=cloneStructured(binding,'INVALID_ECONOMY_BINDING');
  requireCondition(policy!==null&&typeof policy==='object'&&!Array.isArray(policy),'INVALID_ECONOMY_POLICY');
- // The policy is the stored one, read as requireLedger and buildUnsignedEconomyPlan read it:
- // a policy written before #1048 may hold U+200B/U+2060/U+FEFF in its ids. createEconomyPolicy stays strict.
- const normalizedPolicy=normalizeEconomyPolicy(policy,{zeroWidth:'stored'});
+ // The policy is the stored one, read through the shared stored-policy reader
+ // (legacy falsy platform_recipient, pre-#1048 zero-width ids). createEconomyPolicy stays strict.
+ const normalizedPolicy=normalizeStoredEconomyPolicy(policy);
  requireCondition(Array.isArray(audit),'INVALID_PROPOSAL_AUDIT');
  const auditSnapshot=cloneStructured(audit,'INVALID_PROPOSAL_AUDIT');
  for(let i=0;i<auditSnapshot.length;i++){requireCondition(i in auditSnapshot,'INVALID_PROPOSAL_AUDIT');requireStoredAuditEntry(auditSnapshot[i],{binding:bindingSnapshot,policy:normalizedPolicy});}requireUniqueProposalIds(auditSnapshot);
@@ -200,6 +233,18 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
  const proposalSnapshot=cloneStructured(proposal,'UNKNOWN_PROPOSAL_FIELD');
  onlyFields(proposalSnapshot,['proposal_id','agent_id','owner_id','economy_id','policy_version','action','requested_lamports','reason'],'UNKNOWN_PROPOSAL_FIELD');
  validateText(proposalSnapshot.proposal_id,160,'INVALID_PROPOSAL_ID');validateText(proposalSnapshot.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(proposalSnapshot.requested_lamports);
+ // A verdict is meant to be recorded, and recordEconomyProposal validates
+ // action (strict text) and policy_version (safe integer above zero)
+ // before appending. Nothing here validated either field, so an action
+ // holding a control or zero-width character, over 160 bytes, or not a
+ // string at all evaluated as blocked ACTION_NOT_PERMITTED, and a
+ // policy_version of 0, '1' or 1.5 as blocked POLICY_VERSION_MISMATCH,
+ // and recording then refused both verdicts with
+ // INVALID_EVALUATED_PROPOSAL. Fail closed with the recording error
+ // instead. A well-formed unknown action and a mismatched policy_version
+ // stay blocked and recordable, and an identity mismatch stays a blocked
+ // verdict as pinned, so the identity fields are not validated here.
+ validateText(proposalSnapshot.action,160,'INVALID_EVALUATED_PROPOSAL');requireCondition(Number.isSafeInteger(proposalSnapshot.policy_version)&&proposalSnapshot.policy_version>0,'INVALID_EVALUATED_PROPOSAL');
  let reason=policyBlockReason(bindingSnapshot,normalizedPolicy);
  if(!reason&&(proposalSnapshot.economy_id!==bindingSnapshot.economy_id||proposalSnapshot.agent_id!==bindingSnapshot.agent_id||proposalSnapshot.owner_id!==bindingSnapshot.owner_id))reason='PROPOSAL_IDENTITY_MISMATCH';
  if(!reason&&proposalSnapshot.policy_version!==normalizedPolicy.version)reason='POLICY_VERSION_MISMATCH';
@@ -211,17 +256,34 @@ export function evaluateEconomyProposal(binding:EconomyBinding,policy:EconomyPol
  // id is not that case: recordEconomyProposal would refuse it with
  // PROPOSAL_CONFLICT, so block it here instead of returning an eligible
  // verdict whose reserved total silently drops the recorded reservation.
- // A stored proposal that cannot be canonicalized is not identical either.
+ // The same applies when the recorded verdict itself differs: a proposal
+ // first blocked while its policy awaited owner approval cannot become the
+ // eligible entry for that id after approval, because recording is
+ // idempotent only for the exact stored entry and would refuse the new
+ // verdict as a conflict. Only replaying that exact eligible verdict stays
+ // eligible. A stored proposal that cannot be canonicalized is not
+ // identical either.
  if(!reason){
   const previous=auditSnapshot.find(item=>item.proposal.proposal_id===proposalSnapshot.proposal_id);
   if(previous){
    let identical=false;
    try{identical=canonicalJson(previous.proposal)===canonicalJson(proposalSnapshot);}catch{identical=false;}
-   if(!identical)reason='PROPOSAL_CONFLICT';
+   if(!identical||previous.status!=='eligible_human_review'||previous.reason!=='HUMAN_REVIEW_REQUIRED')reason='PROPOSAL_CONFLICT';
   }
  }
  const reserved=auditSnapshot.filter(item=>item.status==='eligible_human_review'&&item.proposal.economy_id===bindingSnapshot.economy_id&&item.proposal.policy_version===normalizedPolicy.version&&item.proposal.proposal_id!==proposalSnapshot.proposal_id).reduce((sum,item)=>sum+lamports(item.proposal.requested_lamports),0n);
  if(!reason&&reserved+requested>lamports(normalizedPolicy.max_reserved_lamports))reason='RESERVED_BUDGET_EXCEEDED';
+ // An eligible verdict is meant to be recorded, and recordEconomyProposal
+ // validates agent_id before appending. The binding's agent_id is the one
+ // identity field nothing here has validated (economy_id/owner_id are bound
+ // to the normalized policy, action to allowed_actions, policy_version to
+ // the policy version), so a proposal copying an unvalidated binding
+ // agent_id (control character, lone surrogate, over 160 bytes) evaluated
+ // as eligible_human_review and recording then refused that verdict. Fail
+ // closed with the recording error instead, keeping the 'stored' zero-width
+ // rule record applies so an economy stored before #1048 still evaluates
+ // and records. A mismatched agent_id stays a blocked verdict, as pinned.
+ if(!reason)validateText(proposalSnapshot.agent_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});
  return frozen({proposal:proposalSnapshot,status:reason?'blocked':'eligible_human_review',reason:reason??'HUMAN_REVIEW_REQUIRED',can_sign:false,can_execute:false});
 }
 // Any item that is not a stored entry falls through to the checks below with the codes they give.
@@ -250,6 +312,7 @@ export function recordEconomyProposal(audit:readonly EvaluatedEconomyProposal[],
  onlyFields(itemSnapshot.proposal,['proposal_id','agent_id','owner_id','economy_id','policy_version','action','requested_lamports','reason'],'UNKNOWN_PROPOSAL_FIELD');
  validateText(itemSnapshot.proposal.proposal_id,160,'INVALID_PROPOSAL_ID');validateText(itemSnapshot.proposal.agent_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});validateText(itemSnapshot.proposal.owner_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});validateText(itemSnapshot.proposal.economy_id,160,'INVALID_EVALUATED_PROPOSAL',{zeroWidth:'stored'});requireCondition(Number.isSafeInteger(itemSnapshot.proposal.policy_version)&&itemSnapshot.proposal.policy_version>0,'INVALID_EVALUATED_PROPOSAL');validateText(itemSnapshot.proposal.action,160,'INVALID_EVALUATED_PROPOSAL');validateText(itemSnapshot.proposal.reason,2000,'INVALID_PROPOSAL_REASON',{zeroWidth:'visible'});const requested=lamports(itemSnapshot.proposal.requested_lamports);
  if(itemSnapshot.status==='eligible_human_review'){
+  requireCondition(!isBlockReason(itemSnapshot.reason),'INVALID_EVALUATED_PROPOSAL');
   requireCondition(actions.includes(itemSnapshot.proposal.action),'INVALID_EVALUATED_PROPOSAL');
   requireCondition(itemSnapshot.proposal.action!=='report'||requested===0n,'INVALID_EVALUATED_PROPOSAL');
  }

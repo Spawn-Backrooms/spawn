@@ -34,6 +34,11 @@ function normalizeTransaction(value:unknown,code:string):Transaction {
     throw new LaunchError(code);
   }
 }
+const PRE_SIGNING_FAILURE=Symbol('spawn.preSigningFailure');
+/** True when executeReviewedLaunch failed before the wallet was asked to sign: nothing was wallet-signed, recorded or submitted, so the intent fence was released. Internal to the frontend bridge; not part of the public SDK surface. */
+export function isPreSigningFailure(error:unknown):boolean {
+  try { return isRecord(error) && (error as Record<symbol,unknown>)[PRE_SIGNING_FAILURE]===true; } catch { return false; }
+}
 /** Browser-only bridge. Inject user-owned signers and transport; never give this object to an agent/tool runtime. */
 export function createWalletBridge(wallet:WalletAdapter,rpc:LaunchRpc,clock:Clock={now:()=>new Date()}):WalletBridge {
   const attempted = new Set<string>();
@@ -41,15 +46,22 @@ export function createWalletBridge(wallet:WalletAdapter,rpc:LaunchRpc,clock:Cloc
   async function freshness(launch:PreparedLaunch,signal?:AbortSignal):Promise<void> {
     abort(signal);
     // A malformed injected clock is a LaunchError, as in the frontend bridge; never a TypeError or a stale-quote verdict.
-    requireCondition(isRecord(clock), 'INVALID_QUOTE_CLOCK');
-    const nowFn = clock.now;
-    requireCondition(typeof nowFn === 'function', 'INVALID_QUOTE_CLOCK');
-    const reading: unknown = nowFn.call(clock);
-    requireCondition(isRecord(reading), 'INVALID_QUOTE_CLOCK');
-    const getTimeFn = reading.getTime;
-    requireCondition(typeof getTimeFn === 'function', 'INVALID_QUOTE_CLOCK');
-    const now: unknown = getTimeFn.call(reading);
-    requireCondition(typeof now === 'number' && Number.isFinite(now) && Math.abs(now) <= 8.64e15, 'INVALID_QUOTE_CLOCK');
+    let now: number;
+    try {
+      requireCondition(isRecord(clock), 'INVALID_QUOTE_CLOCK');
+      const nowFn = clock.now;
+      requireCondition(typeof nowFn === 'function', 'INVALID_QUOTE_CLOCK');
+      const reading: unknown = nowFn.call(clock);
+      requireCondition(isRecord(reading), 'INVALID_QUOTE_CLOCK');
+      const getTimeFn = reading.getTime;
+      requireCondition(typeof getTimeFn === 'function', 'INVALID_QUOTE_CLOCK');
+      const ms: unknown = getTimeFn.call(reading);
+      requireCondition(typeof ms === 'number' && Number.isFinite(ms) && Math.abs(ms) <= 8.64e15, 'INVALID_QUOTE_CLOCK');
+      now = ms;
+    } catch (error) {
+      if (error instanceof LaunchError) throw error;
+      throw new LaunchError('INVALID_QUOTE_CLOCK');
+    }
     requireCondition(now >= Date.parse(launch.quote.quoted_at) && now<Date.parse(launch.expires_at),'EXPIRED_OR_STALE_QUOTE');
     requireCondition(isRecord(wallet) && wallet.public_key === launch.wallet_public_key,'CONNECTED_WALLET_CHANGED');
     const supportedNetworks = wallet.supported_networks;
@@ -95,23 +107,46 @@ export function createWalletBridge(wallet:WalletAdapter,rpc:LaunchRpc,clock:Cloc
       requireCondition(!attempted.has(launch.intent_id),'LAUNCH_ALREADY_ATTEMPTED');
       // Synchronous fence blocks repeated clicks, concurrent calls, refusal retries and unknown-outcome spending.
       attempted.add(launch.intent_id);
-      await validatePreparedLaunch(launch); await freshness(launch,signal);
-      let tx=Transaction.from(Buffer.from(launch.unsigned_transaction_base64,'base64'));
-      tx=normalizeTransaction(await partialSign.call(mintSigner,tx),'INVALID_CLIENT_MINT_SIGNATURE');
-      await checkMessage(tx,launch);
-      requireCondition(tx.signatures.find(s=>{
-        if (!isRecord(s)) return false;
-        const pk=(s as {publicKey?:{toBase58?:()=>string}}).publicKey;
-        return Boolean(pk && typeof pk.toBase58==='function' && pk.toBase58()===launch.mint_address);
-      })?.signature && tx.verifySignatures(false),'INVALID_CLIENT_MINT_SIGNATURE');
-      await freshness(launch,signal);
+      let tx:Transaction;
+      try {
+        await validatePreparedLaunch(launch); await freshness(launch,signal);
+        tx=Transaction.from(Buffer.from(launch.unsigned_transaction_base64,'base64'));
+        tx=normalizeTransaction(await partialSign.call(mintSigner,tx),'INVALID_CLIENT_MINT_SIGNATURE');
+        await checkMessage(tx,launch);
+        requireCondition(tx.signatures.find(s=>{
+          if (!isRecord(s)) return false;
+          const pk=(s as {publicKey?:{toBase58?:()=>string}}).publicKey;
+          return Boolean(pk && typeof pk.toBase58==='function' && pk.toBase58()===launch.mint_address);
+        })?.signature && tx.verifySignatures(false),'INVALID_CLIENT_MINT_SIGNATURE');
+        await freshness(launch,signal);
+      } catch (error) {
+        // Everything above runs before the wallet is asked to sign: a
+        // transient RPC/fee/simulation failure, a stale quote or an abort
+        // here signed, recorded and submitted nothing (a mint-only partial
+        // signature cannot spend), so it must not use up the intent. The
+        // fence still holds from signTransaction onward: wallet refusals
+        // and unknown outcomes stay fenced exactly as before.
+        attempted.delete(launch.intent_id);
+        try { Object.defineProperty(error,PRE_SIGNING_FAILURE,{value:true}); } catch { /* a primitive or frozen error simply stays unmarked */ }
+        throw error;
+      }
       tx=normalizeTransaction(await signTransaction.call(wallet,tx),'INVALID_WALLET_SIGNATURE');
       await checkMessage(tx,launch); await freshness(launch,signal);
       const signature=tx.signature;
       requireCondition(tx.verifySignatures(true) && signature !== null,'INVALID_WALLET_SIGNATURE');
       const submission:WalletSubmission={signature:bs58.encode(signature),signed_transaction_base64:tx.serialize().toString('base64'),message_hash:launch.message_hash};
       // Must succeed before transport. Server persists signature/message hash; signed bytes remain browser-only.
-      await recordSigned.call(options,{...submission});
+      try {
+        await recordSigned.call(options,{...submission});
+      } catch {
+        // Recording failed after both signatures exist and the intent is
+        // fenced, so throwing would strand the signed transaction: the
+        // caller never learns its signature and no retry is possible.
+        // Return it as an unknown outcome to reconcile (and record) by
+        // signature, exactly like a freshness failure after recording;
+        // transport still never runs without a durable record.
+        return {status:'unknown',submission:{...submission}};
+      }
       try {
         await freshness(launch,signal);
       } catch {

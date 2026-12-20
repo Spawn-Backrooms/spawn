@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   assert,
   bytes,
+  hasVisibleText,
   hash,
   id,
   noSecrets,
@@ -21,16 +22,23 @@ const service = z
   .max(160)
   .regex(/^[a-z0-9][a-z0-9._-]*(?![\s\S])/);
 const reference = z.string().regex(/^inquiry_[a-f0-9]{32}$/);
+// The brief is the inquiry the target room reads, so trim() is not enough:
+// a brief of only zero-width/Braille-blank characters delivered a blank
+// inquiry into the inbox, and embedded bidi overrides, C1 controls or a
+// lone surrogate spoof or corrupt the text that is shown. Refuse those
+// like the other display-text fields; tab/newline and ZWNJ/ZWJ shaping
+// inside visible text stay allowed.
 const brief = z
   .string()
   .min(1)
   .max(2048)
   .refine(
     (s) =>
-      s.trim().length > 0 &&
+      hasVisibleText(s) &&
+        !/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(s) &&
       bytes(s) <= 4096 &&
       noSecrets(s) &&
-      !/[\x00-\x08\x0b-\x0c\x0e-\x1f\x7f]/.test(s),
+      !/[\x00-\x08\x0b-\x0c\x0e-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u206f]|\udb40[\udc00-\udc7f\udd00-\uddef]/.test(s),
   );
 const admission = z.strictObject({
   expected_revision: revision,
@@ -127,7 +135,11 @@ export const receiverPin = z.strictObject({
   room_id: room,
   scope: digest,
   revision,
-  services: z.array(service).min(1).max(64),
+  services: z
+    .array(service)
+    .min(1)
+    .max(64)
+    .refine((services) => new Set(services).size === services.length),
   manifest_sha256: z
     .string()
     .regex(/^[a-f0-9]{64}$/)
@@ -161,12 +173,21 @@ function table(sql: SqlLike, name: string) {
 }
 function policy(sql: SqlLike, roomId: string, scope: string) {
   if (!table(sql, "capability_admission")) return;
-  return rows<{ generation: number; pin: string | null }>(
+  const row = rows<{ generation: number; pin: string | null }>(
     sql,
     "SELECT generation,pin FROM capability_admission WHERE room=? AND scope=?",
     roomId,
     scope,
   )[0];
+  if (!row) return undefined;
+  assert(
+    Number.isSafeInteger(row.generation) &&
+      row.generation >= 1 &&
+      (row.pin === null || digest.safeParse(row.pin).success),
+    "CAPABILITY_ADMISSION_CORRUPT",
+    500,
+  );
+  return row;
 }
 function admitted(sql: SqlLike, target: ReceiverPin) {
   const row = policy(sql, target.room_id, target.scope);
@@ -260,10 +281,15 @@ function lineage(
 function inbox(sql: SqlLike, target: ReceiverPin, cursor: number) {
   const generation = admitted(sql, target);
   assert(generation !== null, "CAPABILITY_ADMISSION_DENIED", 403);
+  // The cursor is the last delivered sequence, not an offset into the
+  // current generation: reconfiguring admission starts a new generation,
+  // and an offset cursor carried across that boundary would skip the
+  // first page of the new generation's inquiries. Sequences only grow,
+  // so resuming after the last seen one cannot skip or repeat a message.
   const records = table(sql, "capability_inbox")
-    ? rows<{ message: string }>(
+    ? rows<{ sequence: number; message: string }>(
         sql,
-        "SELECT message FROM capability_inbox WHERE receiver=? AND destination=? AND generation=? ORDER BY sequence LIMIT 21 OFFSET ?",
+        "SELECT sequence,message FROM capability_inbox WHERE receiver=? AND destination=? AND generation=? AND sequence>? ORDER BY sequence LIMIT 21",
         target.scope,
         target.room_id,
         generation,
@@ -272,7 +298,7 @@ function inbox(sql: SqlLike, target: ReceiverPin, cursor: number) {
     : [];
   return {
     items: records.slice(0, 20).map((x) => JSON.parse(x.message)),
-    next_cursor: records.length > 20 ? String(cursor + 20) : null,
+    next_cursor: records.length > 20 ? String(records[19].sequence) : null,
   };
 }
 
@@ -508,8 +534,7 @@ export class CapabilityReachability {
         if (command.action === "configure") {
           const before = readPolicy()?.generation ?? 0;
           assert(
-            before === command.body.expected_admission_revision &&
-              Number.isSafeInteger(before + 1),
+            before === command.body.expected_admission_revision,
             "CAPABILITY_REVISION_CONFLICT",
             409,
           );
@@ -522,17 +547,30 @@ export class CapabilityReachability {
             source.room_id,
           )[0];
           assert(!existing || existing.scope === scope, "ROOM_NOT_OWNER", 403);
+          // Re-enabling the exact pin already admitted is not a new grant:
+          // inbox rows, parent lineage and senders' admission_revision are
+          // all keyed by this generation, so bumping it for an identical
+          // pin would orphan the retained inbox and fence every sender
+          // holding the current revision. A changed pin or a withdrawal
+          // still rotates the generation.
+          const unchanged = target !== null && admitted(sql, target) === before;
+          assert(
+            unchanged || Number.isSafeInteger(before + 1),
+            "CAPABILITY_REVISION_CONFLICT",
+            409,
+          );
+          const generation = unchanged ? before : before + 1;
           sql.exec(
             "INSERT INTO capability_admission VALUES(?,?,?,?) ON CONFLICT(room) DO UPDATE SET generation=excluded.generation,pin=excluded.pin",
             source.room_id,
             scope,
-            before + 1,
+            generation,
             target ? hash(target) : null,
           );
           return record(sql, original, command, {
             state: "committed",
             enabled: !!target,
-            admission_revision: before + 1,
+            admission_revision: generation,
           });
         }
         if (previous)

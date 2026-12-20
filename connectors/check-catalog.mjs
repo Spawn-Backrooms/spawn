@@ -55,9 +55,13 @@ const string = v => typeof v === 'string' && v.length > 0 && v.length <= 2048;
 // catalogue names. U+200C/U+200D joiners stay allowed (see blank test).
 // Stray fillers cannot distinguish an authority identity. Contextual Hangul
 // fillers, accents, script marks and presentation selectors remain meaningful.
+// Bidi marks (U+061C, U+200E, U+200F) are invisible directionality
+// controls: embedded in an identity they bind a distinct value that
+// renders as the plain identity, so visibleString must refuse them
+// rather than let a marked identity bind.
 const visibleString = v => string(v) && v.isWellFormed() &&
   !/\u115f(?!\p{Script=Hangul})|(?<!\p{Script=Hangul})\u1160|[\u2800\u3164\uffa0]/u.test(v) &&
-  !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u180e\u200b\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u206a-\u206f\u{e0001}\u{e0020}-\u{e007f}]/u.test(v) &&
+  !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u206a-\u206f\u{e0001}\u{e0020}-\u{e007f}]/u.test(v) &&
   v.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0\ufff9-\ufffb\u{13430}-\u{1343f}]/gu, '').trim().length > 0;
 const uint = v => Number.isSafeInteger(v) && v >= 0;
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -166,7 +170,16 @@ function canonical(v, depth = 0, seen = new Set(), budget = { remaining: MAX_CAN
     }).join(',') + '}';
   } finally { seen.delete(v); }
 }
-const equal = (a, b) => canonical(a) === canonical(b);
+// The canonical budget above bounds shared-object schema expansion; it must
+// not bound identity comparison, because room_ids/job_ids carry no count
+// limit and a legitimate large binding's canonical form exceeds it. Binding
+// values are already normalized scalars and sorted string arrays, so compare
+// them fieldwise instead.
+function sameBinding(a, b) {
+  return Object.keys(a).every(k => Array.isArray(a[k])
+    ? a[k].length === b[k].length && a[k].every((item, i) => item === b[k][i])
+    : a[k] === b[k]);
+}
 
 function binding(identity) {
   requireCondition(object(identity), 'identity_missing');
@@ -256,7 +269,7 @@ export function checkCatalog(capture, contract) {
   const contractTools = readDenseArray(rawContractTools, 'contract_invalid');
   const before = binding(readOwnData(capture, 'before', 'identity_missing'));
   const after = binding(readOwnData(capture, 'after', 'identity_missing'));
-  requireCondition(equal(before, after), 'authority_changed');
+  requireCondition(sameBinding(before, after), 'authority_changed');
   const scopes = new Set(before.scopes), tools = collect(readOwnData(capture, 'pages', 'page_bound')), expected = new Map();
   for (const tool of contractTools) {
     requireCondition(object(tool), 'contract_invalid');
@@ -328,7 +341,11 @@ export async function readRegularFileBoundedWithIdentity(filePath, maxBytes) {
   const info = await lstat(filePath);
   requireCondition(info.isFile(), 'file_not_regular');
   requireCondition(info.size <= maxBytes, 'capture_too_large');
-  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW || 0);
+  // O_NONBLOCK: the lstat above cannot stop the path being swapped for a
+  // FIFO or device before this open, and a blocking O_RDONLY open of a
+  // FIFO with no writer would hang the CLI instead of reaching the
+  // isFile refusal below. Regular files ignore O_NONBLOCK.
+  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0);
   const handle = await open(filePath, flags);
   try {
     const fdInfo = await handle.stat();
@@ -374,11 +391,23 @@ async function run() {
 function isCliEntry(entryArg) {
   if (typeof import.meta.main === 'boolean' && import.meta.main) return true;
   if (!entryArg || process.execArgv.some(arg => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
-  let entryPath = entryArg;
-  if (entryPath.startsWith('file:')) {
-    try { entryPath = fileURLToPath(entryPath); } catch { return false; }
+  // A suffixed instance (check-catalog.mjs?v=2 or #v2) is a distinct module
+  // from the plain entry instance, so compare the query/hash suffix too:
+  // fileURLToPath alone would drop it and let a preload run the CLI twice.
+  // An empty delimiter ('?' or '#') carries no suffix in either URL, so it
+  // compares equal to the plain entry, matching how Node keys that module.
+  const moduleUrl = new URL(import.meta.url);
+  let entryPath = entryArg, entrySuffix = '';
+  // URL schemes are case-insensitive, so FILE: names the same entry.
+  if (/^file:/i.test(entryArg)) {
+    try {
+      const url = new URL(entryArg);
+      entrySuffix = url.search + url.hash;
+      entryPath = fileURLToPath(url);
+    } catch { return false; }
   }
-  const self = fileURLToPath(import.meta.url), entry = resolve(entryPath);
+  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
+  const self = fileURLToPath(moduleUrl), entry = resolve(entryPath);
   try { return realpathSync(self) === realpathSync(entry); } catch { return self === entry; }
 }
 

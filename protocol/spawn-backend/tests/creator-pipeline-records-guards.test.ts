@@ -205,6 +205,87 @@ describe("creator-pipeline-records guards", () => {
     }
   });
 
+  it("refuses to prune a review whose stored body no longer hashes to body_hash or whose expires_at is malformed", () => {
+    const { db, sql } = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(sql, scope);
+      records.put("review", "room-1", "rev-good", { expires_at: 1_000 });
+      records.put("review", "room-1", "rev-tampered", { expires_at: 1_000 });
+      // Valid JSON with an earlier expiry, but body_hash still names the
+      // original body: read() reports this row as corrupt, so pruning
+      // must not silently delete it (or the sound expired review).
+      db.prepare("UPDATE creator_records SET body=? WHERE kind='review' AND id='rev-tampered'").run(
+        JSON.stringify({ expires_at: 1 }),
+      );
+      expect(() => records.pruneReviews("room-1", 2_000)).toThrow(
+        expect.objectContaining({ code: "CREATOR_RECORD_CORRUPT", status: 500 }),
+      );
+      expect(records.count("review", "room-1")).toBe(2);
+    } finally {
+      db.close();
+    }
+
+    for (const body of [
+      { expires_at: "1000" },
+      { expires_at: 1.5 },
+      { expires_at: 0 },
+      { expires_at: -1 },
+      { expires_at: null },
+      {},
+    ]) {
+      const { db, sql } = makeDb();
+      try {
+        const records = new CreatorPipelineRecords(sql, scope);
+        db.prepare("INSERT INTO creator_records VALUES(?,?,?,?,?,?,?)").run(
+          "review",
+          "rev-malformed",
+          scope.owner_id,
+          scope.project_id,
+          "room-1",
+          JSON.stringify(body),
+          hash(body),
+        );
+        expect(() => records.pruneReviews("room-1", 2_000)).toThrow(
+          expect.objectContaining({ code: "CREATOR_RECORD_CORRUPT", status: 500 }),
+        );
+        expect(records.count("review", "room-1")).toBe(1);
+      } finally {
+        db.close();
+      }
+    }
+
+    const clean = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(clean.sql, scope);
+      records.put("review", "room-1", "rev-expired", { expires_at: 1_000 });
+      records.put("review", "room-1", "rev-live", { expires_at: 3_000 });
+      records.pruneReviews("room-1", 2_000);
+      expect(records.count("review", "room-1")).toBe(1);
+      expect(records.read("review", "room-1", "rev-live")).toEqual({ expires_at: 3_000 });
+    } finally {
+      clean.db.close();
+    }
+
+    // Duplicate keys: JSON.parse keeps the last expires_at (the hashed one)
+    // while SQLite json_extract returns the first, so a body edited to
+    // prepend a past expiry is corrupt and nothing may be deleted on it.
+    const dup = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(dup.sql, scope);
+      records.put("review", "room-1", "rev-expired", { expires_at: 1_000 });
+      records.put("review", "room-1", "rev-live", { expires_at: 3_000 });
+      dup.db
+        .prepare("UPDATE creator_records SET body=? WHERE kind='review' AND id='rev-live'")
+        .run('{"expires_at":1,"expires_at":3000}');
+      expect(() => records.pruneReviews("room-1", 2_000)).toThrow(
+        expect.objectContaining({ code: "CREATOR_RECORD_CORRUPT", status: 500 }),
+      );
+      expect(records.count("review", "room-1")).toBe(2);
+    } finally {
+      dup.db.close();
+    }
+  });
+
   it("refuses to archive a proposal that was never stored", () => {
     const { db, sql } = makeDb();
     try {
@@ -474,6 +555,166 @@ describe("creator-pipeline-records guards", () => {
       records.archive("run", "room", "r1", original, "2026-12-02T00:00:00Z");
       const historyAfter = records.history<typeof original>("room", "p1", {});
       expect(historyAfter.runs.map(({ run }) => run.pipeline_id)).toEqual(["p1"]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("rejects zero and non-positive now timestamps in pruneReviews()", () => {
+    const { db, sql } = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(sql, scope, 1024);
+      for (const badNow of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 1.5]) {
+        expect(() => records.pruneReviews("room-1", badNow)).toThrow(
+          expect.objectContaining({ code: "CREATOR_RETENTION_INVALID", status: 422 }),
+        );
+      }
+    } finally {
+      db.close();
+    }
+  });
+
+  it("refuses to prune a review whose body carries duplicate expires_at keys", () => {
+    const { db, sql } = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(sql, scope);
+      // SQLite json_extract keeps the first duplicate key while JSON.parse
+      // (read()) keeps the last, so a damaged body naming expires_at twice
+      // is unexpired to read() yet expired to the prune DELETE. The row is
+      // corrupt either way round and must fail closed, not be pruned or
+      // silently retained.
+      for (const body of [
+        '{"expires_at":1000,"expires_at":2000000000000}',
+        '{"expires_at":2000000000000,"expires_at":1000}',
+      ]) {
+        db.exec("DELETE FROM creator_records");
+        db.prepare("INSERT INTO creator_records VALUES(?,?,?,?,?,?,?)").run(
+          "review",
+          "rev-dup",
+          scope.owner_id,
+          scope.project_id,
+          "room-1",
+          body,
+          hash(JSON.parse(body)),
+        );
+        expect(() => records.pruneReviews("room-1", 1_700_000_000_000)).toThrow(
+          expect.objectContaining({ code: "CREATOR_RECORD_CORRUPT", status: 500 }),
+        );
+        expect(records.count("review", "room-1")).toBe(1);
+      }
+      // A plain expired review still prunes, and an unexpired one stays.
+      db.exec("DELETE FROM creator_records");
+      records.put("review", "room-1", "rev-old", { expires_at: 1000 });
+      records.put("review", "room-1", "rev-new", { expires_at: 2_000_000_000_000 });
+      records.pruneReviews("room-1", 1_700_000_000_000);
+      expect(records.count("review", "room-1")).toBe(1);
+      expect(records.read("review", "room-1", "rev-new")).toEqual({
+        expires_at: 2_000_000_000_000,
+      });
+    } finally {
+      db.close();
+    }
+  });
+
+
+  it("refuses a review body whose review_id or room_id is not its storage slot", () => {
+    const { db, sql } = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(sql, scope);
+      // A review body is the creatorReview itself: review_id/room_id are
+      // top-level, so a body naming another review or room must not be
+      // stored (or read back) under this slot.
+      for (const bad of [
+        { review_id: "rev-other", room_id: "room-1", expires_at: 2_000_000_000 },
+        { review_id: "rev-1", room_id: "room-other", expires_at: 2_000_000_000 },
+      ]) {
+        expect(() => records.put("review", "room-1", "rev-1", bad)).toThrow(
+          expect.objectContaining({ code: "CREATOR_RECORD_INVALID", status: 422 }),
+        );
+      }
+      expect(records.count("review", "room-1")).toBe(0);
+      // A retained row written before the guard fails closed on read too.
+      const retained = { review_id: "rev-other", room_id: "room-1", expires_at: 2_000_000_000 };
+      db.prepare("INSERT INTO creator_records VALUES(?,?,?,?,?,?,?)").run(
+        "review", "rev-1", scope.owner_id, scope.project_id, "room-1",
+        JSON.stringify(retained), hash(retained),
+      );
+      expect(() => records.read("review", "room-1", "rev-1")).toThrow(
+        expect.objectContaining({ code: "CREATOR_RECORD_CORRUPT", status: 500 }),
+      );
+      // Pruning must not act on that other review's expiry either: the
+      // retained row is corrupt for this slot, so pruneReviews fails
+      // closed instead of deleting it on $.expires_at alone.
+      expect(() => records.pruneReviews("room-1", 3_000_000_000)).toThrow(
+        expect.objectContaining({ code: "CREATOR_RECORD_CORRUPT", status: 500 }),
+      );
+      expect(records.count("review", "room-1")).toBe(1);
+      // Matching identity and legacy partial bodies stay accepted.
+      records.put("review", "room-2", "rev-2", { review_id: "rev-2", room_id: "room-2", expires_at: 2_000_000_000 });
+      records.put("review", "room-2", "rev-3", { expires_at: 2_000_000_000 });
+      expect(records.count("review", "room-2")).toBe(2);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("archives a retained legacy settled/blocked run body carrying next_attempt_at", () => {
+    const { db, sql } = makeDb();
+    try {
+      const records = new CreatorPipelineRecords(sql, scope, 10_000);
+      // Legacy rows predate the fresh-write scheduling rules: a settled run
+      // (and a blocked automation) may retain a numeric next_attempt_at.
+      // read()/retentionRuns() keep such bodies readable, so retention must
+      // be able to archive the exact retained body; archiving deletes the
+      // continuation row and never schedules.
+      const legacy = [
+        {
+          run: {
+            run_id: "legacy-settled",
+            pipeline_id: "p1",
+            state: "completed",
+            automation: { state: "ready", next_attempt_at: 1_700_000_000_000 },
+          },
+        },
+        {
+          run: {
+            run_id: "legacy-blocked",
+            pipeline_id: "p1",
+            state: "running",
+            automation: { state: "blocked_review", next_attempt_at: 1_700_000_000_000 },
+          },
+        },
+      ];
+      for (const body of legacy) {
+        db.prepare("INSERT INTO creator_records VALUES(?,?,?,?,?,?,?)").run(
+          "run", body.run.run_id, scope.owner_id, scope.project_id, "room",
+          JSON.stringify(body), hash(body),
+        );
+        db.prepare(
+          "INSERT INTO creator_run_index(run_id,owner,project,room,pipeline,archived) VALUES(?,?,?,?,?,0)",
+        ).run(body.run.run_id, scope.owner_id, scope.project_id, "room", "p1");
+        db.prepare("INSERT INTO creator_run_continuations VALUES(?,?,?,?,?,?)").run(
+          body.run.run_id, scope.owner_id, scope.project_id, 1_700_000_000_000, 0, 0,
+        );
+        const retained = records.read<typeof body>("run", "room", body.run.run_id);
+        records.archive("run", "room", body.run.run_id, retained, "2026-12-02T00:00:00Z");
+        expect(records.read("run", "room", body.run.run_id)).toEqual(body);
+        expect(
+          db.prepare("SELECT run_id FROM creator_run_continuations WHERE run_id=?")
+            .all(body.run.run_id),
+        ).toEqual([]);
+      }
+      // Fresh writes still refuse to newly schedule a settled run.
+      expect(() =>
+        records.put("run", "room", "fresh-settled", {
+          run: {
+            run_id: "fresh-settled",
+            pipeline_id: "p1",
+            state: "completed",
+            automation: { state: "ready", next_attempt_at: 1_700_000_000_000 },
+          },
+        }),
+      ).toThrow(expect.objectContaining({ code: "CREATOR_RECORD_INVALID", status: 422 }));
     } finally {
       db.close();
     }

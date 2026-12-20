@@ -288,7 +288,8 @@ export function validateCommissionAcceptance(
       409,
     );
     assert(
-      approval.issued_at <= now &&
+      approval.issued_at >= checkedQuote.issued_at &&
+        approval.issued_at <= now &&
         now < approval.expires_at &&
         approval.expires_at <= checkedQuote.expires_at,
       "APPROVAL_EXPIRED",
@@ -456,6 +457,22 @@ const WORK_ORDER_PHASES = new Set<string>([
   "failed",
 ]);
 
+// The remaining CommissionStatus vocabularies (contracts.ts). Unlike
+// phase and budget they are preserved verbatim by every cancellation
+// branch, so a stored value outside the union -- "delivered " or
+// "approved " differing only by padding or case -- would be blessed
+// into the returned status, where exact-match readers see neither a
+// delivered transport nor an approved review. Absence stays tolerated:
+// legacy records in the existing tests carry neither field.
+const TRANSPORT_STATES = new Set<string>(["none", "pending", "delivered", "failed"]);
+const REVIEW_STATES = new Set<string>([
+  "none",
+  "pending",
+  "approved",
+  "changes_requested",
+  "rejected",
+]);
+
 const POST_DISPATCH_PHASES = new Set<string>([
   "queued",
   "executing",
@@ -483,13 +500,17 @@ export function cancellationStatus(
       // fall through to release_pending.
       typeof status.budget === "string" &&
       /^[a-z][a-z0-9_]*$/.test(status.budget) &&
+      (status.transport === undefined || TRANSPORT_STATES.has(status.transport)) &&
+      (status.review === undefined || REVIEW_STATES.has(status.review)) &&
       typeof dispatchCommitted === "boolean",
     "COMMISSION_CONTRACT_INVALID",
     422,
   );
   assert(status.phase !== "delivered", "ALREADY_DELIVERED", 409);
   if (["cancelled", "rejected", "expired", "failed"].includes(status.phase))
-    return { ...status };
+    // Terminal work cannot keep a live authorization: an inconsistent
+    // stored record is normalized like every other cancellation branch.
+    return { ...status, authorization: "revoked" };
   const budget = status.budget;
   const postDispatch = dispatchCommitted || POST_DISPATCH_PHASES.has(status.phase);
   return {

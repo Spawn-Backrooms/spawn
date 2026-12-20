@@ -16,7 +16,16 @@ for (const a of args) {
 if (seen.has('--direct') && seen.has('--all')) throw Error(usage);
 if (seen.has('--verify-upstream')) {
   const pins=JSON.parse(readFileSync(new URL('./upstream-pins.json',import.meta.url),'utf8'));
-  const selected=seen.has('--all')?{...pins.files,...pins.fullFiles}:pins.files;
+  const filePins=pins.files??{},fullPins=pins.fullFiles??{};
+  const selected=seen.has('--all')?{...filePins,...fullPins}:filePins;
+  // The documented profiles pin exactly 7 (--direct/default) or 19 (--all)
+  // blobs, and bundle.mjs refuses any other inventory size. Verifying only
+  // the entries that happen to remain would silently downgrade the check.
+  // The full profile is the 7 direct pins plus 12 more: a fullFiles entry
+  // repeating a direct pin (with a thirteenth entry making the merged
+  // count back up to 19) is not that profile, and the repeated pin would
+  // silently shadow the direct hash.
+  if(Object.keys(filePins).length!==7||(seen.has('--all')&&(Object.keys(fullPins).length!==12||Object.keys(fullPins).some(path=>Object.hasOwn(filePins,path)))))throw Error('Incomplete upstream inventory');
   for(const [path,expected] of Object.entries(selected)){
     const target=resolve(root,path);
     const actualPath=realpathSync(target);

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasVisibleLabel } from "../common";
 
 export const TRUSTED_RESEARCH_LIMITS = Object.freeze({
   stored_bytes: 64 * 1024 * 1024, records: 4096, record_bytes: 8192,
@@ -8,18 +9,12 @@ export const TRUSTED_RESEARCH_LIMITS = Object.freeze({
 });
 export const researchId = z.string().regex(/^[A-Za-z0-9_.:-]{1,160}$/);
 export const researchHash = z.string().regex(/^sha256:[a-f0-9]{64}$/);
-// Semantic text and source gaps/exclusions must contain visible
-// characters: a value of only blank rendering (zero-width, Braille
-// blank, NEL, control or format controls) names no observation, gap or
-// exclusion while rendering as an empty entry.
-const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const visibleText = (max: number) =>
   z
     .string()
     .max(max)
     .refine(
-      (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+      hasVisibleLabel,
       "Must contain visible text",
     );
 export const researchClock = z.number().int().nonnegative().max(8_640_000_000_000_000);
@@ -29,10 +24,10 @@ export const researchQualificationSchema = z.object({
   authorship: z.literal("synthetic_fixture"), authentication: z.literal("unqualified"),
   fixture_id: z.literal("paired-revision-v1"), external_untouchedness: z.literal("unqualified"),
 }).strict();
-export const RESEARCH_FIXTURE_QUALIFICATION = researchQualificationSchema.parse({
+export const RESEARCH_FIXTURE_QUALIFICATION = Object.freeze(researchQualificationSchema.parse({
   authorship: "synthetic_fixture", authentication: "unqualified",
   fixture_id: "paired-revision-v1", external_untouchedness: "unqualified",
-});
+}));
 const scope = z.object({ owner_id: researchId, project_id: researchId, room_id: researchId }).strict();
 export const researchIntervalSchema = z.object({ start_ms: researchClock, end_ms: researchClock }).strict()
   .refine(v => v.start_ms < v.end_ms);
@@ -156,9 +151,11 @@ export const researchSourceSchema = z.object({
   account_authentication: z.literal("unqualified_fixture"), destination_profile_id: z.literal("fixture_local_observation_v1"),
   operation_id: z.literal("read_authored_observation_v1"), producer_policy_hash: researchHash,
   request_hash: researchHash, receipt_id: researchId.nullable(), rights_hash: researchHash,
-  rights_version: z.number().int().positive(), source_universe: z.array(researchId).max(16),
-  source_universe_hash: researchHash, gaps: z.array(visibleText(256)).max(16),
-  exclusions: z.array(visibleText(256)).max(16),
+  rights_version: z.number().int().positive(),
+  source_universe: z.array(researchId).max(16).refine(v => new Set(v).size === v.length),
+  source_universe_hash: researchHash,
+  gaps: z.array(visibleText(256)).max(16).refine(v => new Set(v).size === v.length),
+  exclusions: z.array(visibleText(256)).max(16).refine(v => new Set(v).size === v.length),
 }).strict();
 export const trustedResearchRecordSchema = z.object({
   version: z.literal("spawn.trusted-research-record.v1"), scope, dataset_id: researchId,
@@ -208,7 +205,9 @@ export const researchDatasetSchema = z.object({
     (v.seal_at_ms !== null && v.manifest_hash !== null)) &&
   v.intervals[1].start_ms >= v.intervals[0].end_ms &&
   v.intervals[2].start_ms >= v.intervals[1].end_ms &&
-  new Set(v.source_event_ids).size === v.source_event_ids.length,
+  new Set(v.source_event_ids).size === v.source_event_ids.length &&
+  // The evaluation kernel consumes each listed record once.
+  v.partitions.every(p => new Set(p.record_hashes).size === p.record_hashes.length),
   "Dataset partitions must be train, calibration, final with distinct assets");
 export type ResearchDataset = z.infer<typeof researchDatasetSchema>;
 export type ResearchDatasetSelector = Pick<ResearchDataset, "id" | "state" | "manifest_hash" | "qualification" | "reason">;

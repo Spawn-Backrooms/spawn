@@ -7,17 +7,37 @@ export type ObjectValue=Record<string,unknown>;
 // A plain prefix check let dot segments resolve outside /v1/w3s/ while
 // credentials stayed attached; require URL resolution to leave the
 // pathname unchanged and reject encoded separators a later layer
-// might decode into one.
+// might decode into one. Encoded control, space and DEL bytes are
+// refused too, as the publisher and lifecycle route guards refuse
+// them: the URL parser keeps such a segment intact, but a layer that
+// percent-decodes before routing sees the control or space inside it.
 function isSafeCirclePath(path:string):boolean {
   if (typeof path!=="string"||!path.startsWith("/v1/w3s/")||/[\\\x00-\x20\x7f#]/.test(path)) return false;
   let resolved:URL;
   try { resolved=new URL(ORIGIN+path); } catch { return false; }
   const pathname=path.split("?")[0]!;
   return resolved.origin===ORIGIN&&resolved.pathname===pathname&&
-    pathname.startsWith("/v1/w3s/")&&!/%(?:25|2f|5c|3f|23)/i.test(pathname);
+    pathname.startsWith("/v1/w3s/")&&!/%(?:25|2f|5c|3f|23|0[0-9a-f]|1[0-9a-f]|20|7f)/i.test(pathname);
 }
 export function object(v:unknown):ObjectValue|undefined {
-  return v!==null&&typeof v==="object"&&!Array.isArray(v)?v as ObjectValue:undefined;
+  if (v===null||typeof v!=="object") return undefined;
+  try { return !Array.isArray(v)?v as ObjectValue:undefined; }
+  catch { return undefined; }
+}
+function snapshotCredentials(raw:unknown,code:string):{apiKey:string;userToken?:string} {
+  const creds=object(raw);
+  if (!creds) throw new DomainError(code,503);
+  let apiDesc:PropertyDescriptor|undefined, tokenDesc:PropertyDescriptor|undefined;
+  try {
+    apiDesc=Object.getOwnPropertyDescriptor(creds,"apiKey");
+    tokenDesc=Object.getOwnPropertyDescriptor(creds,"userToken");
+  } catch { throw new DomainError(code,503); }
+  if (!apiDesc||!apiDesc.enumerable||!("value" in apiDesc)||!credential(apiDesc.value)) throw new DomainError(code,503);
+  if (tokenDesc===undefined) return {apiKey:apiDesc.value};
+  if (!tokenDesc.enumerable||!("value" in tokenDesc)) throw new DomainError(code,503);
+  if (tokenDesc.value===undefined) return {apiKey:apiDesc.value};
+  if (!credential(tokenDesc.value)) throw new DomainError(code,503);
+  return {apiKey:apiDesc.value,userToken:tokenDesc.value};
 }
 export interface CircleUserHttpHost {fetch(url:string,init:RequestInit):Promise<Response>;}
 /** Parse a bounded provider response, keeping errors, token material and raw
@@ -28,13 +48,13 @@ export async function circleUserJson(host: CircleUserHttpHost, credentials: {api
   allowNotFound=false): Promise<ObjectValue|null> {
   const controller = new AbortController();
   const url = ORIGIN + path;
-  if (!isSafeCirclePath(path) || !credential(credentials.apiKey) ||
-    (credentials.userToken !== undefined && !credential(credentials.userToken))) throw new DomainError(code,503);
+  if (!isSafeCirclePath(path)) throw new DomainError(code,503);
+  const {apiKey,userToken} = snapshotCredentials(credentials,code);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const work = async () => {
     const response = await host.fetch(url, {
       method, redirect: "manual", cache: "no-store", credentials: "omit", signal: controller.signal,
-      headers: { Authorization: "Bearer " + credentials.apiKey, ...(credentials.userToken===undefined?{}:{"X-User-Token":credentials.userToken}),
+      headers: { Authorization: "Bearer " + apiKey, ...(userToken===undefined?{}:{"X-User-Token":userToken}),
         "X-Request-Id": traceId, Accept: "application/json",
         ...(method === "POST" ? { "Content-Type": "application/json" } : {}) },
       ...(body === undefined ? {} : { body }),
@@ -51,7 +71,7 @@ export async function circleUserJson(host: CircleUserHttpHost, credentials: {api
     // Same check the CIMD metadata fetch applies to its reply.
     if (!isJsonMediaType(response.headers.get("content-type"))) { void response.body.cancel().catch(()=>{}); throw Error(); }
     const length = response.headers.get("content-length");
-    if (length !== null && (!/^\d+$/.test(length) || Number(length) > MAX_RESPONSE_BYTES)) throw Error();
+    if (length !== null && (!/^\d+$/.test(length) || Number(length) > MAX_RESPONSE_BYTES)) { void response.body.cancel().catch(()=>{}); throw Error(); }
     const reader = response.body.getReader();
     const decoder = new TextDecoder("utf-8", { fatal: true });
     let size = 0, data = "", chunks = 0;

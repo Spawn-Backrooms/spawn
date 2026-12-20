@@ -6,7 +6,7 @@
 //
 // The rules mirror what SPAWN's room store accepts when a room is created,
 // so a proposal that passes here can be provisioned without reshaping.
-import { realpathSync } from "node:fs";
+import { constants, realpathSync } from "node:fs";
 import { lstat, open, readdir } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -79,14 +79,75 @@ export const KIND_MINIMUM = {
   live_avatar: ["avatar.live_session"],
 };
 const SECRET = [
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/,
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
+  /\bwhsec_[A-Za-z0-9]{16,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
-  /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/,
+  /\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/,
+  /\bhooks\.slack(?:-gov)?\.com\/services\/T[A-Z0-9]{8,}\/B[A-Z0-9]{8,}\/[A-Za-z0-9]{20,}\b/i,
+  /\b(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/[0-9]{17,20}\/[A-Za-z0-9_-]{50,}\b/i,
+  /\bAIza[0-9A-Za-z_-]{35}/,
+  /\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43,}\b/,
+  /\b\d{8,10}:[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])/,
+  /\bhf_[A-Za-z0-9]{34,}/,
+  /\bgsk_[A-Za-z0-9]{52,}/,
+  /\bglpat-[A-Za-z0-9_-]{20,}/,
+  /\bshpat_[0-9a-fA-F]{32,}/,
+  /\bpypi-[A-Za-z0-9_-]{50,}/,
+  /\bdo[opr]_v1_[0-9a-f]{64,}/,
+  /\bdckr_(?:pat|oat)_[A-Za-z0-9_-]{20,}/,
+  /\bnpm_[A-Za-z0-9]{36}(?![A-Za-z0-9])/,
+  /\blin_api_[A-Za-z0-9]{20,}/,
+  /\bpat[A-Za-z0-9]{14}\.[0-9a-f]{64}/,
+  /\bpscale_(?:tkn|oauth|pw)_[A-Za-z0-9][A-Za-z0-9_=-]{31,}/,
+  /\bPMAK-[0-9a-fA-F]{24}-[0-9a-fA-F]{34}\b/,
+  /\bsbp_[a-z0-9_-]{40}\b/,
+  /\bglsa_[A-Za-z0-9]{32}_[0-9a-fA-F]{8}\b/,
+  /\brzp_(?:live|test)_[A-Za-z0-9]{14}\b/,
+  /\bsntry[su]_[A-Za-z0-9_=-]{40,}/,
+  /\bsq0(?:atp|csp)-[A-Za-z0-9_-]{22,}/,
+  /\bdp\.(?:pt|st(?:\.[a-z0-9_-]{2,35})?|ct|scim|audit|sa|sc)\.[A-Za-z0-9]{40,44}\b/,
+  /\br8_[A-Za-z0-9_-]{37}(?![A-Za-z0-9_-])/,
+  /\bpplx-[A-Za-z0-9]{48}\b/,
+  /\bre_[A-Za-z0-9]{32}\b/,
+  /\bhv[sbr]\.[A-Za-z0-9_-]{24,}/,
+  /\bxai-[A-Za-z0-9]{48,}\b/,
+  /\bHRKU-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/,
+  /\bpul-[0-9a-f]{40}(?![0-9a-f])/,
+  /\bCCIP(?:AT|RJ)_[A-Za-z0-9]{22}_[0-9a-f]{40}(?![0-9a-f])/i,
+  /\bcsk-[A-Za-z0-9]{40,}\b/,
+  /\bpcsk_[A-Za-z0-9_-]{40,}\b/,
+  /\bops_eyJ(?=[A-Za-z0-9_+\/.=-]{100,})[A-Za-z0-9_+\/=-]+(?:\.[A-Za-z0-9_+\/=-]+)*/,
+  /\bfigd_[A-Za-z0-9_-]{40,}\b/,
+  /\bntn_[A-Za-z0-9]{40,}\b/,
+  /\blsv2_(?:pt|sk)_[A-Za-z0-9_]{32,}\b/,
+  /(?<![A-Za-z0-9])rnd_[A-Za-z0-9]{20,}/,
+  /(?<![A-Za-z0-9])tvly-[A-Za-z0-9][A-Za-z0-9_-]{19,}/,
+  /(?<![A-Za-z0-9])NRAK-[A-Za-z0-9]{27,}/,
+  /\bnfp_[A-Za-z0-9]{32,}\b/,
+  /\bgb_pat_[A-Za-z0-9]{20,}/,
+  /\bduffel_(?:live|test)_[A-Za-z0-9_-]{20,}/,
+  /\bshippo_(?:live|test)_[A-Za-z0-9_-]{20,}/,
+  /\bpersona_(?:sandbox|production)_[A-Za-z0-9_-]{20,}/,
+  /\bcreem_(?:test_|live_)?[A-Za-z0-9]{20,}/,
+  /\bloops_ak_[A-Za-z0-9]{48}_[A-Za-z0-9]{6}\b/,
+  /\bory_(?:pat|apikey|wak)_[A-Za-z0-9_-]{20,}/,
+  /\bunkey_[A-Za-z0-9_-]{20,}/,
+  /\bnyk_v[01]_[A-Za-z0-9_-]{20,}/,
+  /\bAPP_USR-\d{9,}-\d{6}-[A-Za-z0-9]{16,}-\d+\b/,
+  /\bIST\.eyJ[A-Za-z0-9_-]{20,}/,
+  /\bmlsn\.[A-Za-z0-9_-]{20,}/,
+  // HTTP auth scheme names are case-insensitive (RFC 9110 section 11.1),
+  // so a lowercase bearer token is the same credential, and an
+  // Authorization Basic value is the credential common.ts noSecrets
+  // already refuses (exact redacted/placeholder markers still pass).
+  /\bBearer\s+(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{16,}/i,
+  /\bAuthorization["']?\s*:\s*["']?Basic\s+(?!(?:redacted|placeholder|changeme|example)(?![A-Za-z0-9+/=_-]))[A-Za-z0-9+/=_-]{8,}/i,
   /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
   /api[-_]?key=[A-Za-z0-9-]{16,}/i,
+  /\b(?:[A-Za-z0-9]+[_-])?(?:password|passwd|client[_ -]?secret)["']?\s*[:=]\s*(?:["](?!(?:redacted|placeholder|changeme|example)(?:["](?:\s|$|[,}\]])|$))(?:[^"\\]|\\.){8,}["]?|['](?!(?:redacted|placeholder|changeme|example)(?:['](?:\s|$|[,}\]])|$))(?:[^'\\]|\\.){8,}[']?|(?!(?:\[?redacted\]?|<redacted>|placeholder|changeme|example)(?:\s|$|[,}\]]))[^\s"']\S{7,})/i,
   // A bare JWT is the same session credential the Bearer clause above
   // refuses, minus the label (the shape common.ts noSecrets refuses):
   // the header segment of a JSON JOSE header always opens "eyJ" ({"), so
@@ -188,8 +249,15 @@ function check(errors, where, condition, message) {
 function exactKeys(errors, where, value, required, optional = []) {
   if (!check(errors, where, value && typeof value === "object" && !Array.isArray(value), "must be an object")) return false;
   for (const key of required) check(errors, where, Object.hasOwn(value, key), `missing "${key}"`);
-  for (const key of Object.keys(value))
-    check(errors, where, required.includes(key) || optional.includes(key), `unknown field "${key}"`);
+  // Name only the first few unknown fields, then summarize the rest: one
+  // error per key let a proposal inside the 8 MiB input bound carry
+  // 200,000 unknown fields, and spreading that error list into
+  // errors.push(...) in main() crashed the checker with a RangeError
+  // instead of reporting the proposal invalid. Same bound the capability
+  // lists below apply to their per-entry errors.
+  const unknown = Object.keys(value).filter((key) => !required.includes(key) && !optional.includes(key));
+  for (const key of unknown.slice(0, 10)) errors.push(`${where}: unknown field "${key}"`);
+  if (unknown.length > 10) errors.push(`${where}: and ${unknown.length - 10} more unknown fields`);
   return true;
 }
 // Default-ignorable format characters and the blank-rendering fillers
@@ -212,8 +280,11 @@ function exactKeys(errors, where, value, required, optional = []) {
 // prose fields only reach this check, so without them a description of
 // only anchors passed and displayed blank. Anchors around visible
 // annotation text keep working, since that text remains in the copy.
+// Noncharacters strip too: permanently unassigned, they render as nothing
+// of their own, so a name of only U+FDD0 displayed blank; text() also
+// refuses them outright, as mods/check.mjs does.
 function hasVisibleText(value) {
-  return value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0;
+  return value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}\p{Noncharacter_Code_Point}]/gu, "").trim().length > 0;
 }
 // U+200B can separate words in sentence or instruction prose (e.g. Thai).
 // Names, headings and identifiers must reject it even within visible text.
@@ -255,6 +326,21 @@ function text(errors, where, value, max, { required = true, allowWordBreak = fal
   // would collide on the same replacement character. Same guard
   // mods/check.mjs applies to mod display text.
   check(errors, where, value.isWellFormed(), "must not contain lone surrogates");
+  // A noncharacter (U+FDD0-U+FDEF, U+FFFE, U+FFFF, and the plane-end
+  // xFFFE/xFFFF) is permanently unassigned and renders as nothing of its
+  // own, but it is neither a format character nor Default_Ignorable, so it
+  // survived every check above: a name of only U+FDD0 displayed blank, and
+  // "Neon\uFDD0Room" rendered as "NeonRoom" while roomNameKey kept it a
+  // different key, passing the uniqueness rule under one rendered name.
+  // mods/check.mjs refuses noncharacters in catalogue text outright.
+  check(errors, where, !/\p{Noncharacter_Code_Point}/u.test(value), "must not contain Unicode noncharacters");
+  // Private-use characters (category Co) have no agreed glyph: they need a
+  // separately agreed font mapping, which the portable catalogue does not
+  // carry, so "Neon\uE003Room" renders as the taken name "NeonRoom" (or
+  // with a box) while roomNameKey keeps them distinct, and a name of only
+  // private-use characters displays as nothing. Same rule mods/check.mjs
+  // applies to mod display text.
+  check(errors, where, !/\p{Co}/u.test(value), "must not contain private-use characters");
   check(errors, where, !hasTextControl(value, allowWordBreak), "must not contain control characters");
   check(errors, where, !SECRET.some((pattern) => pattern.test(value)), "looks like it contains a secret");
 }
@@ -319,6 +405,7 @@ function checkConfig(errors, where, kind, config) {
           check(errors, at + ".shot_id", hasVisibleText(shot.shot_id), "must contain visible text");
           check(errors, at + ".shot_id", !hasTextControl(shot.shot_id), "must not contain control characters");
           check(errors, at + ".shot_id", shot.shot_id.isWellFormed(), "must not contain lone surrogates");
+          check(errors, at + ".shot_id", !/\p{Noncharacter_Code_Point}/u.test(shot.shot_id), "must not contain Unicode noncharacters");
           check(errors, at + ".shot_id", !SECRET.some((pattern) => pattern.test(shot.shot_id)), "looks like it contains a secret");
         }
         // Ids compare after trimming, NFKC normalization and internal-
@@ -381,7 +468,7 @@ export function checkTemplate(template, where, status) {
         // holding only marks names no field a customer can see or fill in.
     check(errors, where + ".input_brief",
       [...template.input_brief.matchAll(/\[([^\[\]\n]*)\]/g)].some((match) =>
-        match[1].replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, "").trim().length > 0),
+        match[1].replace(/[\p{Default_Ignorable_Code_Point}\u2800\u115f\u3164\uffa0\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}\p{Noncharacter_Code_Point}]/gu, "").trim().length > 0),
       "must contain at least one [placeholder]");
   text(errors, where + ".deliverable_brief", template.deliverable_brief, 16384, { allowWordBreak: true });
   checkConfig(errors, where + ".config", template.kind, template.config);
@@ -457,8 +544,21 @@ async function json(path) {
   let bytes;
   let handle;
   try {
-    handle = await open(path, "r");
+    // Scanned proposals and explicitly named paths reject symlinks, but the
+    // catalogue reaches json() by path alone: open no-follow (the sibling
+    // checkers' pattern) so a symlinked catalogue cannot seed rooms from a
+    // file outside catalogue/, and refuse non-regular files on the opened
+    // handle, closing the lstat-to-open race for explicit paths too.
+    // O_NONBLOCK is what lets that refusal happen for a FIFO: a plain
+    // O_RDONLY open of a FIFO blocks until a writer appears, so isFile()
+    // would never run. It is a no-op for regular files.
+    handle = await open(
+      path,
+      constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0),
+    );
     const info = await handle.stat();
+    if (!info.isFile()) throw new Error("must be a regular file, not a symlink or special file");
+    if (info.nlink > 1) throw new Error("hard links are not allowed");
     if (info.size > MAX_JSON_BYTES) throw new Error(`must be at most ${MAX_JSON_BYTES} bytes`);
     const buf = Buffer.allocUnsafe(MAX_JSON_BYTES + 1);
     let offset = 0;
@@ -471,6 +571,9 @@ async function json(path) {
     bytes = buf.subarray(0, offset);
   } catch (error) {
     if (error.message === `must be at most ${MAX_JSON_BYTES} bytes`) throw error;
+    if (error.code === "ELOOP") throw new Error("symlinks are not allowed");
+    if (error.message === "must be a regular file, not a symlink or special file") throw error;
+    if (error.message === "hard links are not allowed") throw error;
     throw new Error(`not valid JSON (${error.message})`);
   } finally {
     await handle?.close();
@@ -522,6 +625,11 @@ async function main() {
   let catalogue;
   let catalogueParsed = false;
   try {
+    // O_NOFOLLOW in json() covers only the final component, so a catalogue/
+    // directory replaced by a symlink would still seed rooms from the
+    // outside directory it points at; refuse the linked directory itself.
+    if ((await lstat(join(here, "catalogue"))).isSymbolicLink())
+      throw new Error("symlinks are not allowed");
     catalogue = await json(join(here, catalogueWhere));
     catalogueParsed = true;
   } catch (error) {
@@ -533,10 +641,16 @@ async function main() {
     check(errors, catalogueWhere, !!catalogue && typeof catalogue === "object" && !Array.isArray(catalogue), "must be an object") &&
     // The catalogue is the seeded platform rooms (six in v1): an emptied
     // or truncated templates list must fail here, not pass as a valid
-    // catalogue of zero rooms and seed nothing.
+    // catalogue of zero rooms and seed nothing. Bound the other end too,
+    // before the per-template pass below: the 8 MiB file cap still admits
+    // ~1.6M null entries, and validating each one produced one error per
+    // entry, joined into a ~100 MB report from one catalogue file (the
+    // same amplification the capability-list length gate refuses).
+    // 1024 rooms is far above the v1 catalogue and any plausible seed set.
     check(errors, `${catalogueWhere} templates`,
-      Array.isArray(catalogue.templates) && catalogue.templates.length >= 1,
-      "must be a list of at least one room")
+      Array.isArray(catalogue.templates) && catalogue.templates.length >= 1 &&
+        catalogue.templates.length <= 1024,
+      "must be a list of 1-1024 rooms")
   ) {
     check(errors, `${catalogueWhere}.schema_version`, catalogue.schema_version === "spawn.platform-room-seeds.v1",
       'must be "spawn.platform-room-seeds.v1"');
@@ -558,8 +672,16 @@ async function main() {
       checkIdentifierOperators(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       checkInvisibleFormatCharacters(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       check(errors, `${catalogueWhere}.catalogue_id`, hasVisibleText(catalogue.catalogue_id), "must contain visible text");
+      // Every other identifier here is length-capped (seed_id 64, name 400
+      // bytes, shot_id 160 characters, source.path 512 bytes); the catalogue
+      // id had no cap, so a megabyte-long id passed and would be rendered
+      // and stored as the catalogue's identity. 200 bytes matches the
+      // repository_label and output-section caps and is far above the
+      // seeded id.
+      check(errors, `${catalogueWhere}.catalogue_id`, bytes(catalogue.catalogue_id) <= 200, "must be at most 200 bytes");
       check(errors, `${catalogueWhere}.catalogue_id`, !hasTextControl(catalogue.catalogue_id), "must not contain control characters");
       check(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id.isWellFormed(), "must not contain lone surrogates");
+      check(errors, `${catalogueWhere}.catalogue_id`, !/\p{Noncharacter_Code_Point}/u.test(catalogue.catalogue_id), "must not contain Unicode noncharacters");
       check(errors, `${catalogueWhere}.catalogue_id`, !SECRET.some((pattern) => pattern.test(catalogue.catalogue_id)), "looks like it contains a secret");
     }
     check(errors, `${catalogueWhere}.catalogue_version`,
@@ -609,7 +731,7 @@ async function main() {
         check(errors, `${catalogueWhere}.policy.${field}`, catalogue.policy[field] === expected,
           `must be ${JSON.stringify(expected)}`);
     catalogue.templates.forEach((template, i) => {
-      errors.push(...checkTemplate(template, `${catalogueWhere} templates[${i}]`, "editable_proposed_default"));
+      for (const error of checkTemplate(template, `${catalogueWhere} templates[${i}]`, "editable_proposed_default")) errors.push(error);
       if (!template || typeof template !== "object" || Array.isArray(template)) return;
       // The catalogue is the store list: two entries under one seed_id or
       // name leave one room unreachable by that key, so the catalogue itself
@@ -650,7 +772,7 @@ async function main() {
       errors.push(`${where}: ${error.message}`);
       continue;
     }
-    errors.push(...checkTemplate(template, where, "proposed"));
+    for (const error of checkTemplate(template, where, "proposed")) errors.push(error);
     // A non-object JSON value is already reported by checkTemplate. The
     // field checks below assume an object and would throw on null/[]/42.
     if (!template || typeof template !== "object" || Array.isArray(template)) continue;

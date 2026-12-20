@@ -95,9 +95,14 @@ function parseCheck<Schema extends z.ZodType>(
   schema: Schema,
   value: unknown,
 ): z.output<Schema> {
-  const parsed = schema.safeParse(value);
-  requireMatch(parsed.success);
-  return parsed.data;
+  try {
+    const parsed = schema.safeParse(value);
+    requireMatch(parsed.success);
+    return parsed.data;
+  } catch (error) {
+    if (error instanceof DomainError) throw error;
+    throw new DomainError("BULL_BASE_FUNDING_EVIDENCE_MISMATCH", 409);
+  }
 }
 
 /** A node that returns null for a transaction, header or log page has not
@@ -152,6 +157,7 @@ async function finalizedReceipt(tx: string, rpc: BullBaseRpc) {
 }
 // Only the opt-in traced observer can select a non-Bull outer destination.
 async function finalizedReceiptAt(tx: string, rpc: BullBaseRpc, target: string) {
+  requireMatch(typeof rpc === "function");
   requireMatch(nodeReply(quantity, await rpc("eth_chainId", [])) === 8453n);
   const rawReceipt = await rpc("eth_getTransactionReceipt", [tx]);
   if (rawReceipt === null) return null;
@@ -171,6 +177,10 @@ async function finalizedReceiptAt(tx: string, rpc: BullBaseRpc, target: string) 
     ]),
   );
   if (block.hash !== receipt.blockHash) return null;
+  // A receipt at the finalized height in a different block is not in the
+  // finalized canonical chain, however consistent the fork receipt looks.
+  if (block.number === finalized.number && block.hash !== finalized.hash)
+    return null;
   requireMatch(
     block.number === receipt.blockNumber &&
       receipt.blockNumber <= BigInt(Number.MAX_SAFE_INTEGER) &&
@@ -318,6 +328,9 @@ async function verifyFunding(
     requireMatch(
       head.number >= finalized.number &&
         head.timestamp >= finalized.timestamp &&
+        (head.number !== finalized.number ||
+          (head.hash === finalized.hash &&
+            head.timestamp === finalized.timestamp)) &&
         head.timestamp < BigInt(terms.expires_at_seconds) &&
         Date.now() < terms.expires_at_seconds * 1000,
     );
@@ -779,6 +792,7 @@ export async function baseBullReviewCheckpoint(rpc: BullBaseRpc) {
 
 type ReviewCheckpoint = Awaited<ReturnType<typeof baseBullReviewCheckpoint>>;
 async function blockAt(number: bigint, rpc: BullBaseRpc) {
+  requireMatch(typeof rpc === "function");
   const block = nodeReply(
     headerSchema,
     await rpc("eth_getBlockByNumber", ["0x" + number.toString(16), false]),

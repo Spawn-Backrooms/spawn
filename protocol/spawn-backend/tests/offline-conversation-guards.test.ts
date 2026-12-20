@@ -214,4 +214,24 @@ describe("offline-conversation guards", () => {
     }
   });
 
+  it("refuses a fresh body of only private-use/noncharacter code points", () => {
+    const store = new SqliteWorkbenchStore(":memory:", source, () => now);
+    try {
+      const journal = new ConversationJournal(store, () => true);
+      for (const [index, text] of ["\uE000", "\uF8FF", "\uFDD0", "\uFFFE", "\u{1FFFE}"].entries()) {
+        expect(() =>
+          journal.enqueue({ ...makeRequest(`k-private-${index}`), text }, "sub"),
+        ).toThrow("OFFLINE_INVALID");
+      }
+      // Visible text carrying an embedded private-use character stays.
+      expect(
+        journal.enqueue(
+          { ...makeRequest("k-private-embedded"), text: "hello \uE003 peer" },
+          "sub",
+        ).original_id,
+      ).toBeTruthy();
+    } finally {
+      store.close();
+    }
+  });
 });

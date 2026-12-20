@@ -57,6 +57,31 @@ test('workbench demo cleans up work directory on initialization failure even und
   }
 });
 
+// A throwing host close must not skip temp-dir removal or mask the demo's
+// own error: close() sat in the same finally block before rmSync, so a
+// workspace close failure leaked the directory despite keep=false.
+test('workbench demo removes its work directory and keeps the original error when host close throws', () => {
+  const tmpBase = mkdtempSync(join(tmpdir(), 'spawn-demo-close-test-'));
+  try {
+    assert.throws(
+      () =>
+        executeDemo({
+          keep: false,
+          tmpBase,
+          openWorkbench: () => ({
+            msg() { throw new Error('simulated demo failure'); },
+            close() { throw new Error('simulated close failure'); },
+          }),
+          log: () => {},
+        }),
+      /simulated demo failure/,
+    );
+    assert.deepEqual(readdirSync(tmpBase), []);
+  } finally {
+    rmSync(tmpBase, { recursive: true, force: true });
+  }
+});
+
 // Node resolves symlinks for import.meta.url but keeps process.argv[1] as typed. The entry
 // check compared a real path with a link path, so a checkout reached through a directory
 // alias, a file link or /proc/self/cwd skipped the demo and its usage check and exited 0.
@@ -122,4 +147,40 @@ test('a preloaded demo still runs when Node then starts it as the entry point', 
   );
   assert.equal(entryUrl.status, 0, entryUrl.stderr);
   assert.equal(JSON.parse(entryUrl.stdout).profile, 'local-synthetic-only');
+});
+
+// A suffixed --entry-url is a distinct module identity from a plain preload:
+// the preload instance must not also run the demo, so exactly one JSON
+// summary is printed (the same rule the shared cli-entry helpers enforce).
+test('a suffixed entry-url demo runs exactly once after a plain preload', () => {
+  const url = pathToFileURL(script).href;
+  for (const [preload, entry] of [
+    [script, url + '?v=2'], [script, url + '#v2'], [url + '?v=1', url + '?v=2'],
+  ]) {
+    const result = spawnSync(process.execPath, ['--import', preload, '--entry-url', entry], { encoding: 'utf8' });
+    assert.equal(result.status, 0, entry + ': ' + result.stderr);
+    assert.equal(JSON.parse(result.stdout).profile, 'local-synthetic-only', entry + ' did not print exactly one summary');
+  }
+});
+
+test('conversation demo CLI rejects a duplicate --keep flag like the workbench demo', () => {
+  const conversationScript = fileURLToPath(new URL('./conversation-demo.mjs', import.meta.url));
+  const result = spawnSync(
+    process.execPath,
+    ['--experimental-sqlite', conversationScript, '--keep', '--keep'],
+    { encoding: 'utf8' },
+  );
+  if (result.status === 0) {
+    // Pre-fix the duplicate flag runs the whole demo and retains its scratch
+    // directory; remove it so the red run leaves nothing behind.
+    try {
+      const kept = JSON.parse(result.stdout).retainedDirectory;
+      if (kept) rmSync(kept, { recursive: true, force: true });
+    } catch {}
+  }
+  assert.notEqual(result.status, 0, result.stdout);
+  assert.match(
+    result.stderr,
+    /Usage: node --experimental-sqlite protocol\/workbench\/conversation-demo\.mjs \[--keep\]/,
+  );
 });

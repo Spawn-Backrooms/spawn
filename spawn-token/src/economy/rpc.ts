@@ -1,12 +1,24 @@
 import {Connection} from '@solana/web3.js';
 import bs58 from 'bs58';
-import {LaunchError,requireCondition} from '../metadata.js';
+import {LaunchError,requireCondition,validateText} from '../metadata.js';
 import type {Lamports} from '../types.js';
 import type {EconomyReceiptRpc,InstructionDto} from './types.js';
 const CONFIRMATION_STATUSES=new Set(['processed','confirmed','finalized']);
 function safe(value:number):Lamports{requireCondition(Number.isSafeInteger(value)&&value>=0,'UNSAFE_RPC_LAMPORT_AMOUNT');return String(value) as Lamports;}
 function safeSlot(value:unknown,code:string):number{requireCondition(typeof value==='number'&&Number.isSafeInteger(value)&&value>=0,code);return value;}
-function decodeInnerData(value:unknown):string{requireCondition(typeof value==='string','MALFORMED_INNER_INSTRUCTION_DATA');try{return Buffer.from(bs58.decode(value)).toString('base64');}catch{throw new LaunchError('MALFORMED_INNER_INSTRUCTION_DATA');}}
+// bs58 decoding is quadratic in input length, so cap before decoding like
+// the signature readers do: a 60,000-character inner-data string took ~36s
+// to decode locally before being refused. Inner data in a fee-distribution
+// transaction is a transfer or a pump event (a few hundred bytes; a whole
+// Solana transaction is at most 1,232 wire bytes, under 1,700 base58
+// characters), so 4,096 characters leaves wide headroom while bounding the
+// decode a hostile or corrupted RPC response can force.
+const MAX_INNER_DATA_BASE58_LENGTH=4096;
+// A whole Solana transaction is at most 1,232 wire bytes (see above),
+// so no genuine top-level instruction carries more data than that;
+// bound it before the snapshot copy and base64 expansion below.
+const MAX_TRANSACTION_WIRE_BYTES=1232;
+function decodeInnerData(value:unknown):string{requireCondition(typeof value==='string'&&value.length<=MAX_INNER_DATA_BASE58_LENGTH,'MALFORMED_INNER_INSTRUCTION_DATA');try{return Buffer.from(bs58.decode(value)).toString('base64');}catch{throw new LaunchError('MALFORMED_INNER_INSTRUCTION_DATA');}}
 // instanceof Uint8Array fails for a Uint8Array from another realm, and
 // Uint8Array.from() invokes user-defined [Symbol.iterator] on subclasses;
 // snapshot through %TypedArray% intrinsic slots inside try/catch so revoked
@@ -15,10 +27,11 @@ const typedArrayProto=Object.getPrototypeOf(Uint8Array.prototype) as Uint8Array;
 const typedArrayTag=Object.getOwnPropertyDescriptor(typedArrayProto,Symbol.toStringTag)!.get!;
 const typedArrayLength=Object.getOwnPropertyDescriptor(typedArrayProto,'length')!.get!;
 const typedArraySet=typedArrayProto.set;
-function snapshotUint8Array(value:unknown,code:string):Uint8Array{
+function snapshotUint8Array(value:unknown,code:string,maxLength:number):Uint8Array{
  try{
   if(typedArrayTag.call(value)!=='Uint8Array')throw new TypeError();
   const length=typedArrayLength.call(value) as number;
+  if(length>maxLength)throw new TypeError();
   const copy=new Uint8Array(new ArrayBuffer(length));
   typedArraySet.call(copy,value as Uint8Array);
   return copy;
@@ -38,7 +51,20 @@ function denseArray<T>(value:unknown,code:string):T[]{
 /** Reuses the host's existing configured Helius/Solana Connection. No new RPC URL, key, signing or send capability. */
 export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc {
  return {
-  getGenesisHash:()=>connection.getGenesisHash(),
+  // Every other answer this adapter returns is shape-checked before it
+  // reaches a caller; the genesis hash was the one passthrough, so a
+  // malformed RPC reply (a number, an object, an empty string) was
+  // served as-is by the read-only /economy/genesis route instead of
+  // failing closed. No base58 format check, matching the launch and
+  // receipt adapters, so fake fixture genesis values stay valid.
+  async getGenesisHash(){
+   const genesis=await connection.getGenesisHash();
+   // Same text standard receipt.ts applies to genesis_hash: blank,
+   // untrimmed, control-bearing, lone-surrogate and oversize answers
+   // fail closed too, not just non-string/empty ones.
+   validateText(genesis,256,'INVALID_GENESIS_HASH');
+   return genesis;
+  },
   async getSignatureStatus(signature){
    const result=await connection.getSignatureStatuses([signature],{searchTransactionHistory:true});
    requireCondition(result!=null&&typeof result==='object'&&!Array.isArray(result),'INVALID_SIGNATURE_STATUS');
@@ -73,17 +99,39 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
    const message=tx.message;
    requireCondition(message!=null&&typeof message==='object'&&typeof message.getAccountKeys==='function'&&typeof message.isAccountSigner==='function'&&typeof message.isAccountWritable==='function','MALFORMED_TRANSACTION_MESSAGE');
    const keys=message.getAccountKeys({accountKeysFromLookups:meta.loadedAddresses});
-   requireCondition(keys!=null&&typeof keys==='object'&&typeof keys.get==='function'&&Number.isSafeInteger(keys.length)&&keys.length>=0,'MALFORMED_TRANSACTION_MESSAGE');
+   // Compiled instructions address keys through u8 indexes
+   // (programIdIndex, accountKeyIndexes), so a genuine message
+   // addresses at most 256 account keys; more is a malformed RPC
+   // observation, not a transaction the runtime could have landed.
+   requireCondition(keys!=null&&typeof keys==='object'&&typeof keys.get==='function'&&Number.isSafeInteger(keys.length)&&keys.length>=0&&keys.length<=256,'MALFORMED_TRANSACTION_MESSAGE');
    const account=(index:number)=>{requireCondition(typeof index==='number'&&Number.isSafeInteger(index)&&index>=0&&index<keys.length,'MISSING_TRANSACTION_ACCOUNT');const key=keys.get(index) as {toBase58?:unknown}|undefined;requireCondition(key!=null&&typeof key==='object','MISSING_TRANSACTION_ACCOUNT');const toBase58=key.toBase58;requireCondition(typeof toBase58==='function','MALFORMED_TRANSACTION_MESSAGE');const encoded=toBase58.call(key);requireCondition(typeof encoded==='string'&&encoded.length>0,'MALFORMED_TRANSACTION_MESSAGE');return encoded;};
    const flag=(value:unknown)=>{requireCondition(typeof value==='boolean','MALFORMED_TRANSACTION_MESSAGE');return value;};
+   const networkFee=safe(meta.fee);
+   // A landed transaction always pays the protocol base fee of 5,000
+   // lamports per signature (priority fees only add to it, and the fee
+   // is charged even when execution fails), so a smaller meta.fee
+   // cannot come from the chain. Receipt reconciliation adds this fee
+   // back to the fee payer's balance delta, so admitting an
+   // understated fee would understate the payer-recipient's received
+   // lamports and overstate source dust in the finalized receipt.
+   requireCondition(BigInt(networkFee)>=5000n*BigInt(signatures.length),'INVALID_TRANSACTION_FEE');
    const preBalances=denseArray<number>(meta.preBalances,'INCOMPLETE_TRANSACTION_BALANCES');
    const postBalances=denseArray<number>(meta.postBalances,'INCOMPLETE_TRANSACTION_BALANCES');
    requireCondition(preBalances.length===keys.length&&postBalances.length===keys.length,'INCOMPLETE_TRANSACTION_BALANCES');
    const compiled=denseArray<{programIdIndex:number;accountKeyIndexes:unknown;data:Uint8Array}>(message.compiledInstructions,'MALFORMED_TRANSACTION_MESSAGE');
+   // A whole Solana transaction is at most 1,232 wire bytes and every
+   // compiled instruction serializes at least 3 of them (programIdIndex,
+   // compact-u16 account count, compact-u16 data length), so no genuine
+   // message carries more than 410 top-level instructions; refuse larger
+   // counts before building a DTO per entry.
+   requireCondition(compiled.length<=410,'MALFORMED_TRANSACTION_MESSAGE');
    const instructions:InstructionDto[]=compiled.map(ix=>{
     requireCondition(ix!==null&&typeof ix==='object','MALFORMED_TRANSACTION_MESSAGE');
-    const ixBytes=snapshotUint8Array(ix.data,'MALFORMED_TRANSACTION_MESSAGE');
+    const ixBytes=snapshotUint8Array(ix.data,'MALFORMED_TRANSACTION_MESSAGE',MAX_TRANSACTION_WIRE_BYTES);
     const accountIndexes=denseArray<number>(ix.accountKeyIndexes,'MALFORMED_TRANSACTION_MESSAGE');
+    // Each account index is one wire byte, so an instruction in a
+    // 1,232-byte transaction lists at most 1,232 of them.
+    requireCondition(accountIndexes.length<=1232,'MALFORMED_TRANSACTION_MESSAGE');
     const data_base64=Buffer.from(ixBytes).toString('base64');
     return {program_id:account(ix.programIdIndex),accounts:accountIndexes.map(index=>({public_key:account(index),is_signer:flag(message.isAccountSigner(index)),is_writable:flag(message.isAccountWritable(index))})),data_base64};
    });
@@ -105,7 +153,7 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
      });
     });
    }
-   return {slot,signatures:signatures as string[],fee_payer:account(0),meta_err:metaErr,network_fee_lamports:safe(meta.fee),instructions,inner_instructions,
+   return {slot,signatures:signatures as string[],fee_payer:account(0),meta_err:metaErr,network_fee_lamports:networkFee,instructions,inner_instructions,
     balances:Array.from({length:keys.length},(_,index)=>({address:account(index),pre_lamports:safe(preBalances[index]!),post_lamports:safe(postBalances[index]!)}))};
   }
  };

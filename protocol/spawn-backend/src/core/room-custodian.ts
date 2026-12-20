@@ -1,7 +1,7 @@
 import { z } from "zod";
 import catalogue from "../../../catalogue/backroom-manifests.v1.json";
 import { discoveryDefinitionVersion } from "../../../src/features/backrooms/discovery/catalog";
-import { assert, canonical, hash, rows, type SqlLike } from "../common";
+import { assert, canonical, hash, hasVisibleLabel, rows, type SqlLike } from "../common";
 import type { Principal } from "../contracts";
 import { jsonBody } from "./bounded-json-body";
 import { readPublicBackroomDirectory } from "../public-backroom-reader";
@@ -25,7 +25,14 @@ function catalogueSource() {
 }
 
 export function custodianManifest(digest: string) {
-  return catalogueSource().manifests.find((m) => m.manifest_sha256 === digest);
+  // The parsed catalogue is cached for the isolate's lifetime, so hand out
+  // a copy: a caller mutating the returned manifest must not rewrite the
+  // verified catalogue every later reader sees (seededCapability and
+  // resolveForkManifest already clone for the same reason).
+  const manifest = catalogueSource().manifests.find(
+    (m) => m.manifest_sha256 === digest,
+  );
+  return manifest ? structuredClone(manifest) : undefined;
 }
 
 export const custodianRoomId = z
@@ -226,11 +233,15 @@ export function deliveryManifest(
     seller.project_id,
   );
   const room: RoomWorkspace | undefined = row && JSON.parse(row.body);
-  return room?.room_id === roomId &&
+  const manifest =
+    room?.room_id === roomId &&
     !room.privacy &&
     (!requirePublic || room.visibility === "public")
-    ? workspaceManifest(sql, seller, room)
-    : null;
+      ? workspaceManifest(sql, seller, room)
+      : null;
+  // Same cached-catalogue copy as custodianManifest: the manifest a caller
+  // receives must not alias the isolate's verified catalogue.
+  return manifest ? structuredClone(manifest) : null;
 }
 
 export function workspaceCustodian(
@@ -365,7 +376,7 @@ export async function custodianPublication(
 }
 
 export const custodianQuestionSchema = z.strictObject({
-  question: z.string().trim().min(1).max(1024),
+  question: z.string().trim().min(1).max(1024).refine(hasVisibleLabel, "Question must contain visible text"),
   service_id: backroomManifestSchema.shape.services.element.shape.service_id
     .max(160)
     .optional(),
@@ -437,15 +448,23 @@ export function custodianView(
     ? services.find((s) => s.service_id === input.service_id)
     : services[0];
   assert(selected, "CUSTODIAN_SERVICE_NOT_FOUND", 404);
-  const receipt_hashes = portfolio
-    .filter((p) => p.service_id === selected.service_id)
-    .flatMap((p) => [
-      p.verification_receipt_sha256,
-      p.acceptance_receipt_sha256,
-      p.settlement_receipt_sha256,
-      p.customer_grant_sha256,
-      p.seller_grant_sha256,
-    ]);
+  // A snapshot may repeat one portfolio entry (the capability directory
+  // already counts verified work by distinct entry hash for that reason).
+  // The same receipt cited twice is one receipt, not two pieces of
+  // evidence, so list each hash once, in first-seen order.
+  const receipt_hashes = [
+    ...new Set(
+      portfolio
+        .filter((p) => p.service_id === selected.service_id)
+        .flatMap((p) => [
+          p.verification_receipt_sha256,
+          p.acceptance_receipt_sha256,
+          p.settlement_receipt_sha256,
+          p.customer_grant_sha256,
+          p.seller_grant_sha256,
+        ]),
+    ),
+  ];
   const skills = manifest.skills.map(({ skill_id, version, service_id }) => ({
     skill_id,
     version,

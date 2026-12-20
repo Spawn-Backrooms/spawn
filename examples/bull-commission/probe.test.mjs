@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { fixture } from './demo.mjs';
 import { planCommission } from './plan.mjs';
 import { readQuoteJson, summarizeFixtureQuote } from './probe.mjs';
@@ -9,13 +14,14 @@ const now = fixture().now;
 const payer = plan.request.body.payer;
 const response = {
   cluster: 'mainnet-beta',
+  chainId: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
   agreement: '6uhj2rB3axeVpHrF4vye1o8nrPkCHHUKNL8HazqDVWvf',
   asset: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
   amountRaw: '25000000',
   termsHash: plan.expectedSolanaTermsHash,
   quoteExpiresAt: now / 1000 + 600,
   expiresAt: now / 1000 + plan.request.body.expiryHours * 3600,
-  steps: [{ name: 'createAgreement', transaction: { feePayer: payer, from: payer } }],
+  steps: [{ name: 'createAgreement', transaction: { chainId: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp', feePayer: payer, from: payer } }],
 };
 
 test('reports matching quote metadata and discards transactions', () => {
@@ -86,6 +92,18 @@ test('rejects a quote whose agreement expiry does not match the requested expiry
   assert.equal(summary.agreementExpiresAt, response.expiresAt + 60);
 });
 
+test('rejects a quote that stays valid after the agreement it quotes expires', () => {
+  for (const quoteExpiresAt of [response.expiresAt + 1, now / 1000 + 365 * 24 * 3600]) {
+    assert.throws(
+      () => summarizeFixtureQuote(plan, { ...response, quoteExpiresAt }, now),
+      /quote expiry extends past the agreement expiry/,
+      `accepted quoteExpiresAt=${quoteExpiresAt}`,
+    );
+  }
+  const summary = summarizeFixtureQuote(plan, { ...response, quoteExpiresAt: response.expiresAt }, now);
+  assert.equal(summary.quoteExpiresAt, response.expiresAt);
+});
+
 test('readQuoteJson refuses duplicate object keys in a quote response', async () => {
   // JSON.parse keeps only the last duplicate, so a quote naming amountRaw
   // twice would be summarized as the second amount while a reader that
@@ -98,4 +116,38 @@ test('readQuoteJson refuses duplicate object keys in a quote response', async ()
     () => readQuoteJson(new Response('{"steps":[{"name":"other","name":"createAgreement"}]}')),
     /duplicate key "name"/,
   );
+});
+
+// The probe CLI takes no arguments: --help (or any flag) must print usage
+// and exit before any network call, never POST the example commission to
+// the live planner. A preload stub makes any fetch attempt visible.
+test('probe CLI rejects arguments before fetching', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'spawn-probe-args-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const stub = join(dir, 'no-fetch.mjs');
+  writeFileSync(stub, "globalThis.fetch = async () => { throw new Error('FETCH_ATTEMPTED'); };\n");
+  const script = fileURLToPath(new URL('./probe.mjs', import.meta.url));
+  for (const args of [['--help'], ['--unknown'], ['extra']]) {
+    const result = spawnSync(process.execPath, ['--import', stub, script, ...args], { encoding: 'utf8' });
+    assert.notEqual(result.status, 0, args.join(' '));
+    assert.ok(result.stderr.includes('Usage: node examples/bull-commission/probe.mjs'), args.join(' ') + ': ' + result.stderr);
+    assert.ok(!result.stderr.includes('FETCH_ATTEMPTED'), args.join(' ') + ' fetched despite bad arguments');
+  }
+});
+
+test('rejects a quote or step bound to another chain', () => {
+  for (const chainId of [8453, 'solana:devnet', undefined]) {
+    assert.throws(
+      () => summarizeFixtureQuote(plan, { ...response, chainId }, now),
+      /chain/,
+    );
+    const steps = [{
+      name: 'createAgreement',
+      transaction: { chainId, feePayer: payer, from: payer },
+    }];
+    assert.throws(
+      () => summarizeFixtureQuote(plan, { ...response, steps }, now),
+      /chain/,
+    );
+  }
 });

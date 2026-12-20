@@ -1,3 +1,4 @@
+import { hasVisibleLabel } from "../common";
 import { parseCommissioningJson } from "../commissioning/raw-json";
 
 /** Only the existing Go publisher owns OAuth grants, dispatch, throttling and retries. */
@@ -63,14 +64,7 @@ export class PublisherFailure extends Error {
     super(message);
   }
 }
-// A structured error field that renders as nothing (whitespace, zero-width,
-// braille blank, control, interlinear-annotation or Egyptian-format
-// characters) names no failure: trim() alone lets the blank-rendering
-// spellings through as an invisible code/message instead of the fallback.
-const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
-const hasVisibleText = (value: string) =>
-  value.replace(BLANK_RENDERING, "").trim().length > 0;
+const hasVisibleText = hasVisibleLabel;
 // The URL parser strips tab/CR/LF anywhere in the URL and replaces a lone
 // surrogate with U+FFFD, so either one in a route (including its query)
 // would silently dispatch a different request than the caller named.
@@ -290,7 +284,15 @@ export class PublisherClient {
       throw new PublisherFailure("SOCIAL_TIMEOUT_INVALID", 500);
     if (
       typeof path !== "string" ||
-      /[\t\r\n]/.test(path) ||
+      // Raw space/control/DEL/C1 bytes are refused whole-route, as the
+      // lifecycle and Circle route guards refuse them: in the pathname the
+      // URL parser percent-encodes them (so the pathname check below
+      // already refused them), but in the query it dispatched the encoded
+      // spelling silently -- "?cursor=a b" went out as "?cursor=a%20b",
+      // a different query than the caller named, like the tab/CR/LF and
+      // lone-surrogate rewrites refused here. Encoded query values the
+      // caller spelled deliberately (%20, %09) are untouched.
+      /[\x00-\x20\x7f-\x9f]/.test(path) ||
       LONE_SURROGATE.test(path) ||
       !path.startsWith("/v1/") ||
       path.includes("#") ||
@@ -325,6 +327,28 @@ export class PublisherClient {
     }
     if (target.pathname !== path.split("?", 1)[0])
       throw new PublisherFailure("SOCIAL_ROUTE_INVALID", 400);
+    // Serialize the body before minting a token or running the guard, and
+    // dispatch exactly those bytes. Serializing inside the fetch try below
+    // turned a body that can never be sent (a circular structure, a BigInt,
+    // or a body on a GET/HEAD request, which the Request constructor
+    // refuses) into PUBLISHER_SUBMISSION_UNCERTAIN — "retry its unchanged
+    // submission" — even though nothing was dispatched and the unchanged
+    // retry can only fail the same way. Snapshotting here also means a
+    // caller mutating the body object while the guard runs cannot change
+    // what is dispatched after the guard approved the request.
+    const method = input.method ?? "GET";
+    let serializedBody: string | undefined;
+    if (input.body !== undefined) {
+      if (/^(?:GET|HEAD)$/i.test(method))
+        throw new PublisherFailure("SOCIAL_BODY_INVALID", 400);
+      try {
+        serializedBody = JSON.stringify(input.body);
+      } catch {
+        throw new PublisherFailure("SOCIAL_BODY_INVALID", 400);
+      }
+      if (serializedBody === undefined)
+        throw new PublisherFailure("SOCIAL_BODY_INVALID", 400);
+    }
     // Keep the final guard in this async frame: returning a token from an
     // awaited helper would yield once more after the authority check and
     // let queued revocation work run before dispatch. A slow guard can
@@ -338,6 +362,11 @@ export class PublisherClient {
         const remainingSeconds =
           minted.expiresAtSeconds - Math.floor(this.nowMs() / 1000);
         if (remainingSeconds > TOKEN_FRESHNESS_MARGIN_SECONDS) {
+          // A clock that moved backwards during the guard computes a
+          // remaining lifetime beyond the token's whole lifetime; that
+          // reading cannot prove freshness, so it is stale like an
+          // expired token rather than fresh forever.
+          if (remainingSeconds > TOKEN_LIFETIME_SECONDS) continue;
           freshToken = minted.token;
           break;
         }
@@ -354,7 +383,7 @@ export class PublisherClient {
     const headers = new Headers({
       Authorization: "Bearer " + requestToken,
     });
-    if (input.body !== undefined)
+    if (serializedBody !== undefined)
       headers.set("Content-Type", "application/json");
     if (input.key) headers.set("Idempotency-Key", input.key);
     const controller = new AbortController();
@@ -374,10 +403,10 @@ export class PublisherClient {
           try {
             response = await this.config.binding.fetch(
               new Request(this.origin + path, {
-                method: input.method ?? "GET",
+                method,
                 headers,
-                ...(input.body !== undefined
-                  ? { body: JSON.stringify(input.body) }
+                ...(serializedBody !== undefined
+                  ? { body: serializedBody }
                   : {}),
                 redirect: "manual",
                 signal: controller.signal,
@@ -423,12 +452,28 @@ export class PublisherClient {
               else if (structured?.code === "admission_unavailable")
                 failureCategory = "admission_unavailable";
             }
+            // Visible text alone is not a bound: the reply may be up to
+            // the 2 MiB cap, and a code/message carrying control
+            // characters (newlines, escape sequences) would forge log
+            // lines wherever this failure is recorded. U+2028/U+2029
+            // break displayed lines without being Cc, and bidi
+            // controls reorder the recorded text, so reject those too
+            // (but not format characters such as ZWJ in ordinary text).
+            // Keep only a short, control-free code/message; fall back
+            // otherwise, as with a blank-rendering one.
+            const lineBreakingOrReordering =
+              /[\p{Cc}\p{Zl}\p{Zp}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
             const errorCode =
-              typeof structured?.code === "string" && hasVisibleText(structured.code)
+              typeof structured?.code === "string" &&
+              structured.code.length <= 128 &&
+              !lineBreakingOrReordering.test(structured.code) &&
+              hasVisibleText(structured.code)
                 ? structured.code
                 : "PUBLISHER_UNAVAILABLE";
             const errorMessage =
               typeof structured?.message === "string" &&
+              structured.message.length <= 1024 &&
+              !lineBreakingOrReordering.test(structured.message) &&
               hasVisibleText(structured.message)
                 ? structured.message
                 : "Publisher unavailable.";

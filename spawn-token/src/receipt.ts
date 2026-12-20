@@ -56,8 +56,16 @@ function validateVerifiedReceipt(value:unknown,mode:'new'|'replay'):asserts valu
   }catch{throw new LaunchError('UNVERIFIED_RECEIPT');}
   assertValidSignature(r.transaction_signature,'UNVERIFIED_RECEIPT');
   for(const field of ['mint_address','wallet_public_key','creator_public_key','pump_program','token_program','bonding_curve_address'] as const)assertValidPublicKey(r[field],'UNVERIFIED_RECEIPT');
+  // The wallet and the mint are the two signers of the verified
+  // transaction (the wallet is its fee payer), and verifyLaunchReceipt
+  // checks both signatures, so no produced receipt names an off-curve
+  // wallet or mint: an off-curve point has no private key and cannot
+  // sign. The bonding curve is a PDA and stays off-curve by design.
+  requireCondition(PublicKey.isOnCurve(new PublicKey(r.wallet_public_key).toBytes())&&PublicKey.isOnCurve(new PublicKey(r.mint_address).toBytes()),'UNVERIFIED_RECEIPT');
   requireCondition(Number.isSafeInteger(r.slot)&&r.slot>=0&&Number.isSafeInteger(r.decimals)&&r.decimals>=0,'UNVERIFIED_RECEIPT');
-  requireCondition(r.pump_program===OFFICIAL_PUMP_PROGRAM&&r.token_program===TOKEN_PROGRAM&&r.decimals===6&&r.creator_public_key===r.wallet_public_key,'UNVERIFIED_RECEIPT');
+  // Launch validation refuses a mint equal to the wallet (launch.ts), so a
+  // stored receipt naming the wallet as its own mint can never be genuine.
+  requireCondition(r.pump_program===OFFICIAL_PUMP_PROGRAM&&r.token_program===TOKEN_PROGRAM&&r.decimals===6&&r.creator_public_key===r.wallet_public_key&&r.mint_address!==r.wallet_public_key,'UNVERIFIED_RECEIPT');
   // verifyLaunchReceipt checks the create_v2 curve key against this PDA and records exactly it.
   requireCondition(r.bonding_curve_address===bondingCurvePda(new PublicKey(r.mint_address)).toBase58(),'UNVERIFIED_RECEIPT');
 }
@@ -151,6 +159,12 @@ export async function verifyLaunchReceipt(launch:PreparedLaunch,signature:string
     const expectedIso=new Date(ms).toISOString();
     const iso=toIsoFn.call(verifiedAt);
     requireCondition(typeof iso === 'string' && iso === expectedIso,'INVALID_VERIFICATION_CLOCK');
+    // Verification cannot predate the launch it verifies: the quote is the
+    // earliest moment this prepared launch existed. A clock before it (a
+    // 1970 stamp on a 2026 quote) is a broken clock, not a receipt.
+    // Verification after expires_at stays valid: an expired signed message
+    // may still finalize, so expiry is not the lower bound.
+    requireCondition(ms>=Date.parse(launch.quote.quoted_at),'INVALID_VERIFICATION_CLOCK');
     return {status:'finalized',receipt:{intent_id:launch.intent_id,parameters_hash:launch.parameters_hash,message_hash:launch.message_hash,transaction_signature:signature,network:launch.network,genesis_hash:genesis,slot:observationSlot,verified_at:expectedIso,wallet_public_key:launch.wallet_public_key,creator_public_key:launch.wallet_public_key,mint_address:launch.mint_address,metadata_uri:launch.metadata_uri,metadata_hash:launch.metadata_hash,pump_program:OFFICIAL_PUMP_PROGRAM,token_program:TOKEN_PROGRAM,decimals:6,bonding_curve_address:curveAddress,status:'finalized'}};
   }catch(error){
     if(error instanceof RpcReadError) return {status:'inconclusive',reason:error.message};

@@ -59,6 +59,21 @@ test('cross-repository substitution rejects the canonical target', () => {
   rejects(data, /canonical issue repository mismatch/);
 });
 
+test('the core and rings trackers cannot swap repositories or point at a non-issue', () => {
+  const swapped = copy();
+  [swapped.trackers.core, swapped.trackers.rings] = [swapped.trackers.rings, swapped.trackers.core];
+  rejects(swapped, /trackers\.core: canonical tracker repository mismatch/);
+  rejects(swapped, /trackers\.rings: canonical tracker repository mismatch/);
+
+  const blob = copy();
+  blob.trackers.core = 'https://github.com/Spawn-Backrooms/spawn/blob/main/README.md';
+  rejects(blob, /trackers\.core: canonical tracker repository mismatch/);
+
+  const pull = copy();
+  pull.trackers.rings = 'https://github.com/Spawn-Backrooms/backroom-rings/pull/5';
+  rejects(pull, /trackers\.rings: canonical tracker repository mismatch/);
+});
+
 test('a qualification gate cannot become a circular implementation prerequisite', () => {
   const data = copy(); data.units.find((unit) => unit.id === 'Q01').depends_on.push('O07');
   rejects(data, /dependency cycle/);
@@ -128,6 +143,25 @@ test('a declared kind cannot become a qualified product by changing one status f
 test('a reconciled restricted handoff still needs an accountable owner and public verdict', () => {
   const data = copy(); data.handoffs[0].state = 'reconciled';
   rejects(data, /reconciled handoff lacks/);
+});
+
+test('a handoff public receipt cannot name a mutable branch or a non-numeric issue', () => {
+  for (const receipt of [
+    'https://github.com/Spawn-Backrooms/spawn/blob/main/verdict.md',
+    'https://github.com/Spawn-Backrooms/spawn/issues/abc',
+    'https://github.com/Spawn-Backrooms/backroom-rings/pull/12x',
+  ]) {
+    const data = copy(); data.handoffs[0].public_receipt = receipt;
+    rejects(data, /public receipt is not a canonical/);
+  }
+  for (const receipt of [
+    'https://github.com/Spawn-Backrooms/spawn/issues/34',
+    'https://github.com/Spawn-Backrooms/backroom-rings/pull/7',
+    'https://github.com/Spawn-Backrooms/spawn/blob/' + 'a'.repeat(40) + '/verdict.md',
+  ]) {
+    const data = copy(); data.handoffs[0].public_receipt = receipt;
+    assert.deepEqual(validateProjection(data).errors, []);
+  }
 });
 
 test('a source pin cannot be attached to a different pull request URL', () => {
@@ -226,6 +260,24 @@ test('CLI rejects a duplicate object key instead of keeping the last value', () 
   }
 });
 
+test('the CLI refuses a symlinked or FIFO projection file instead of following or blocking on it', (t) => {
+  // Sibling checkers (backrooms/check.mjs, mods/check.mjs) reject symlinked
+  // inputs: a baseline.json committed as a symlink would validate content
+  // outside the tree, and a FIFO would block readFileSync before any check.
+  const home = mkdtempSync(join(tmpdir(), 'q01-link-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  symlinkSync(join(directory, 'baseline.json'), join(home, 'linked.json'));
+  const linked = spawnSync(process.execPath, [join(directory, 'validate.mjs'), join(home, 'linked.json')], { encoding: 'utf8' });
+  assert.equal(linked.status, 1, linked.stdout + linked.stderr);
+  assert.match(linked.stderr, /symlinks are not allowed/);
+  const fifo = join(home, 'fifo.json');
+  if (spawnSync('mkfifo', [fifo]).status === 0) {
+    const blocked = spawnSync(process.execPath, [join(directory, 'validate.mjs'), fifo], { encoding: 'utf8', timeout: 10_000 });
+    assert.equal(blocked.status, 1, String(blocked.stdout) + String(blocked.stderr) + String(blocked.error ?? ''));
+    assert.match(blocked.stderr, /regular file/);
+  }
+});
+
 test('the CLI still validates when it is reached through a symlinked directory', (t) => {
   // Node resolves symlinks for import.meta.url but keeps process.argv[1] as typed, as for a
   // macOS TMPDIR or a linked worktree, so a lexical entry check skipped the CLI body.
@@ -300,6 +352,9 @@ test('UTC timestamps in years 0000-0099 are read as written, not as 1900-1999', 
     const data = copy();
     data.observed_window.started_at = started;
     data.observed_window.ended_at = ended;
+    // Keep pull requests inside the moved window; this test is about how the
+    // years parse, and a 2026 update would now be after the window end.
+    for (const repository of data.repositories) for (const pr of repository.prs) pr.updated_at = started;
     assert.deepEqual(validateProjection(data).errors, []);
   }
 
@@ -314,6 +369,20 @@ test('UTC timestamps in years 0000-0099 are read as written, not as 1900-1999', 
   assert.deepEqual(validateProjection(prTime).errors, []);
   repoWithPr.prs[0].updated_at = '0001-02-29T00:00:00Z';
   rejects(prTime, /invalid updated_at timestamp/);
+});
+
+test('a pull request updated after the observation window ended is rejected', () => {
+  const data = copy();
+  const repoWithPr = data.repositories.find((r) => r.prs.length > 0);
+  // Baseline window ends 2026-11-23T12:43:27Z; one second past it is invalid.
+  repoWithPr.prs[0].updated_at = '2026-11-23T12:43:28Z';
+  rejects(data, /updated_at after observation window/);
+
+  // Exactly at the window end, and before the window, stay valid.
+  repoWithPr.prs[0].updated_at = data.observed_window.ended_at;
+  assert.deepEqual(validateProjection(data).errors, []);
+  repoWithPr.prs[0].updated_at = '2026-11-22T00:00:00Z';
+  assert.deepEqual(validateProjection(data).errors, []);
 });
 
 test('duplicate handoff_ids inside a first_wave entry are rejected', () => {
@@ -339,6 +408,16 @@ test('fulfilled residual_acceptance rejects whitespace-only and duplicate eviden
   const dup = structurallyReconciledFixture();
   dup.historical_records[0].residual_acceptance.state = 'fulfilled';
   dup.historical_records[0].residual_acceptance.evidence_refs = ['ref-1', 'ref-1'];
+  rejects(dup, /residual acceptance evidence: duplicate value/);
+});
+
+test('open residual_acceptance rejects whitespace-only and duplicate evidence_refs', () => {
+  const blank = copy();
+  blank.historical_records[0].residual_acceptance = { state: 'open', evidence_refs: ['   '] };
+  rejects(blank, /residual acceptance has no evidence/);
+
+  const dup = copy();
+  dup.historical_records[0].residual_acceptance = { state: 'unreconciled', evidence_refs: ['ref-1', 'ref-1'] };
   rejects(dup, /residual acceptance evidence: duplicate value/);
 });
 

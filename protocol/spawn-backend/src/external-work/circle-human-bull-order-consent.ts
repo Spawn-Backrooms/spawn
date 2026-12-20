@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { verifyMessage } from "ethers/hash";
-import { assert, DomainError, hash, rows, type SqlLike } from "../common";
+import { assert, DomainError, hash, hasVisibleLabel, rows, type SqlLike } from "../common";
 import { idSchema } from "./contracts";
 import { bullHireChains } from "./bull-hire";
 import type { BullFundedTerms } from "./bull-funded-order";
@@ -45,8 +45,6 @@ const previewSchema = z.object({
 // human would sign a blank message for a blank deliverable. Enforced only
 // when a new pin is claimed in create(), so an exact replay of a pin stored
 // before this rule still returns its original summary instead of stranding.
-const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
-const hasVisibleText = (value: string) => value.replace(BLANK_RENDERING, "").trim().length > 0;
 const nativeSchema = z.object({
   ownerId: idSchema, projectId: idSchema, epoch: z.number().int().nonnegative().safe(), approval: previewSchema,
 }).strict();
@@ -114,9 +112,21 @@ function nativePart(pin: Pin): CircleBullNativeChallenge {
 }
 function binding(value: CircleBullNativeChallenge, input: CircleBullQuotedApprovalInput, enrollment: Enrollment) {
   const a = value.approval, t = a.terms;
+  // The human must never be asked to sign a self-dealing or empty escrow:
+  // distinct installations and wallets, neither wallet naming the pinned
+  // token/agreement deployment, and a positive principal, as the Bull hire
+  // and x402 offer bindings already require.
   check(value.ownerId === enrollment.ownerId && value.projectId === enrollment.projectId &&
     a.role === input.role && a.order_id === t.order_id && a.order_digest === hash(t) && a.order_digest === input.order.quote_id &&
     t.conversation_id === input.order.conversation_id &&
+    t.buyer_installation !== t.seller_installation &&
+    // Compare wallets case-insensitively and require a plain decimal
+    // principal, so a checksummed twin or a hex/non-numeric amount can
+    // never slip past (or throw raw) even if a caller bypasses the schema.
+    new Set([t.payer, t.payee, t.arbiter].map(wallet => wallet.toLowerCase())).size === 3 &&
+    [t.payer, t.payee, t.arbiter].every(wallet =>
+      wallet.toLowerCase() !== t.token.toLowerCase() && wallet.toLowerCase() !== t.contract.toLowerCase()) &&
+    /^(0|[1-9][0-9]*)$/.test(t.amount_micro) && BigInt(t.amount_micro) > 0n &&
     input.installation_id === (input.role === "buyer" ? t.buyer_installation : t.seller_installation) &&
     enrollment.walletAddress === (input.role === "buyer" ? t.payer : t.payee), "NATIVE_BINDING_MISMATCH");
 }
@@ -275,7 +285,7 @@ export class CircleHumanBullOrderConsent<Subject> {
         if (!saved) {
           check(
             [initial.approval.message, initial.approval.deliverable, ...initial.approval.acceptance_criteria]
-              .every(hasVisibleText),
+              .every(hasVisibleLabel),
             "NATIVE_BINDING_MISMATCH",
           );
           const pin: Pin = { ...initial, schema: "spawn.bull-circle-order-consent.v1", input, enrollment: e, traceId: crypto.randomUUID() };

@@ -46,5 +46,12 @@ describe("provider display price dimension identity", () => {
       makeDisplay(["video_output", "video output"])).success).toBe(false);
     expect(providerDisplaySchema.safeParse(
       makeDisplay(["_", "\u200b"])).success).toBe(false);
+    // U+0600 is a format control (Cf) outside Default_Ignorable, and an
+    // internal C0 control renders nothing either: both respellings show
+    // the same label as the plain dimension.
+    expect(providerDisplaySchema.safeParse(
+      makeDisplay(["video_output", "video_output\u0600"])).success).toBe(false);
+    expect(providerDisplaySchema.safeParse(
+      makeDisplay(["videooutput", "video\u0007output"])).success).toBe(false);
   });
 });

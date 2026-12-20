@@ -123,7 +123,7 @@ test('encodeOfflineReleaseReceipt rejects Uint8Array subclasses spoofing length 
 test('encodeOfflineReleaseReceipt and verifyOfflineKnowledgeRelease refuse empty, blank-rendering, and control-only identifiers or canonicalRelease', async () => {
   const validEd = Buffer.from(receipt.evidence.ed25519, 'base64');
   const validMl = Buffer.from(receipt.evidence.mlDsa65, 'base64');
-  const blanks = ['', '   ', '\u2800', '\u200b', '\u3164', '\u0085', '\u0000', '\u0007', '\uFFF9', '\u{13430}'];
+  const blanks = ['', '   ', '\u2800', '\u200b', '\u3164', '\u0085', '\u0000', '\u0007', '\uFFF9', '\u{13430}', '\u0301', '\u20e3', '\uE000', '\uF8FF', '\uFDD0', '\uFFFE', '\u{1FFFE}'];
   let codecCalls = 0;
   const codec: OfflineReleaseCodec = {
     async verifyAttestedKnowledgeRelease() {
@@ -173,4 +173,59 @@ test('encodeOfflineReleaseReceipt and verifyOfflineKnowledgeRelease refuse empty
   }
 
   expect(codecCalls).toBe(0);
+});
+
+test('verifyOfflineKnowledgeRelease refuses zero observedAtMs and checkedAtMs as invalid_policy', async () => {
+  let codecCalls = 0;
+  const codec: OfflineReleaseCodec = {
+    async verifyAttestedKnowledgeRelease() {
+      codecCalls += 1;
+      return { ok: true };
+    },
+  };
+
+  const zeroObservedPolicy = { ...structuredClone(policy), observedAtMs: 0 };
+  expect(await verifyOfflineKnowledgeRelease(codec, receipt, zeroObservedPolicy, 0)).toMatchObject({
+    ok: false,
+    reason: 'invalid_policy',
+  });
+  expect(await verifyOfflineKnowledgeRelease(codec, receipt, zeroObservedPolicy, policy.observedAtMs)).toMatchObject({
+    ok: false,
+    reason: 'invalid_policy',
+  });
+  expect(await verifyOfflineKnowledgeRelease(codec, receipt, policy, 0)).toMatchObject({
+    ok: false,
+    reason: 'invalid_policy',
+  });
+  expect(codecCalls).toBe(0);
+});
+
+test('verifyOfflineKnowledgeRelease verifies the descriptor binding, not a Proxy get-trap binding', async () => {
+  // The retained evidence descriptors name an untrusted key epoch; only the
+  // get trap presents the trusted binding. Reading the binding through the
+  // trap after descriptor validation would verify a binding the receipt
+  // never retained.
+  const proxiedEvidence = new Proxy(
+    {
+      ...structuredClone(receipt.evidence),
+      binding: { ...receipt.evidence.binding, keyEpoch: receipt.evidence.binding.keyEpoch + 999 },
+    },
+    {
+      get(target, prop, receiver) {
+        return prop === 'binding' ? receipt.evidence.binding : Reflect.get(target, prop, receiver);
+      },
+    },
+  );
+  const codec: OfflineReleaseCodec = {
+    async verifyAttestedKnowledgeRelease(envelope, _scope, trustedBinding, verify) {
+      return verify({ payload: validPayload, evidence: envelope.evidence, trustedBinding });
+    },
+  };
+  const verdict = await verifyOfflineKnowledgeRelease(
+    codec,
+    { ...receipt, evidence: proxiedEvidence },
+    policy,
+    policy.observedAtMs,
+  );
+  expect(verdict).toMatchObject({ ok: false, reason: 'signature_refused' });
 });

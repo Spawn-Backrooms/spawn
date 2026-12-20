@@ -8,7 +8,14 @@ import {
   ECHO_PLATFORM_SEED_ID,
   ECHO_PUBLIC_DESCRIPTION,
 } from "../../src/features/platformRooms/platformRoomPublicCopy";
-import { assert, DomainError, hash, rows, type SqlLike } from "./common";
+import {
+  assert,
+  DomainError,
+  hash,
+  parseCommissioningJson,
+  rows,
+  type SqlLike,
+} from "./common";
 import type { Principal } from "./contracts";
 import type { PlatformRoomRegistrationProof } from "./core/platform-room-public-service";
 import { success } from "./http";
@@ -21,6 +28,48 @@ import type {
 
 const unavailable = () =>
   new DomainError("PUBLIC_BACKROOM_UNAVAILABLE", 503, true);
+// The directory envelope is a small JSON object. Read it under the same
+// 2 MiB bound the publisher client uses instead of response.json(), which
+// buffers the whole body before the envelope schema ever runs, so a broken
+// or hostile directory object cannot make this reader hold an unbounded
+// body in memory inside the timeout window.
+const MAX_RPC_RESPONSE_BYTES = 2 * 1024 * 1024;
+async function boundedRpcJson(response: Response): Promise<unknown> {
+  if (!response.body) throw unavailable();
+  const reader = response.body.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const item = await reader.read();
+      if (item.done) break;
+      size += item.value.byteLength;
+      // The byte cap alone never trips on empty chunks; bound those too.
+      if (size > MAX_RPC_RESPONSE_BYTES || parts.length >= 65_536) {
+        await reader.cancel().catch(() => {});
+        throw unavailable();
+      }
+      parts.push(item.value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const part of parts) { bytes.set(part, offset); offset += part.byteLength; }
+  try {
+    // JSON.parse alone discards duplicate members (last value wins) and
+    // turns 1e999 into Infinity; parse with the strict raw-JSON reader the
+    // other external boundaries use, at this reader's own cap, so a
+    // directory reply cannot carry two values for one field.
+    return parseCommissioningJson(
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+      MAX_RPC_RESPONSE_BYTES,
+    );
+  } catch {
+    throw unavailable();
+  }
+}
 const envelope = z
   .object({ data: z.unknown(), request_id: publicBackroomId })
   .strict();
@@ -68,6 +117,15 @@ export async function publicBackroomRpc(
   timeoutMs = 5000,
 ): Promise<unknown> {
   const controller = new AbortController();
+  // A non-finite or non-positive timeout is not a deadline: setTimeout
+  // collapses NaN, Infinity and values past the 32-bit timer range to about
+  // 1ms, so a caller asking for "no timeout" (Infinity) instead lost every
+  // RPC that took longer than a tick. Fall back to the default deadline and
+  // clamp to the largest delay timers actually honour.
+  const deadlineMs =
+    Number.isFinite(timeoutMs) && timeoutMs > 0
+      ? Math.min(timeoutMs, 2_147_483_647)
+      : 5000;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
@@ -81,11 +139,11 @@ export async function publicBackroomRpc(
             signal: controller.signal,
           });
         if (!response.ok) throw unavailable();
-        const body = envelope.parse(await response.json());
+        const body = envelope.parse(await boundedRpcJson(response));
         return body.data;
       })(),
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(unavailable()), timeoutMs);
+        timer = setTimeout(() => reject(unavailable()), deadlineMs);
       }),
     ]);
   } catch {
@@ -300,6 +358,13 @@ export async function readPublicBackroomDirectory(
     );
     const agents: PublicBackroomView["room"]["agents"] = [];
     const tasks: PublicBackroomView["room"]["tasks"] = [];
+    // A corrupt lobby projection row is a directory outage, not a caller
+    // error: surface the same retryable unavailable error the published
+    // branch below uses instead of a raw SyntaxError/ZodError (which the
+    // HTTP layer reports as a non-retryable 500). That covers an
+    // unparseable or schema-invalid body and a duplicate agent/task id
+    // the assembled view refuses.
+    try {
     for (const row of publications.slice(0, 200)) {
       if (row.kind === "agents") {
         const agent = publicationAgent.parse(JSON.parse(row.body));
@@ -332,13 +397,25 @@ export async function readPublicBackroomDirectory(
       },
       has_more_publications: publications.length > 200,
     });
+    } catch {
+      throw unavailable();
+    }
   }
 
   const record = recordFor();
   if (record?.projection != null) {
-    const principal = principalSchema.parse(JSON.parse(record.principal));
-    revision.parse(record.revision);
-    const saved = publishedRoom.parse(JSON.parse(record.projection));
+    // A corrupt directory row is a directory outage, not a caller error:
+    // surface the retryable unavailable error instead of a raw
+    // SyntaxError/ZodError, which callers report as a non-retryable 500.
+    let principal: z.infer<typeof principalSchema>;
+    let saved: z.infer<typeof publishedRoom>;
+    try {
+      principal = principalSchema.parse(JSON.parse(record.principal));
+      revision.parse(record.revision);
+      saved = publishedRoom.parse(JSON.parse(record.projection));
+    } catch {
+      throw unavailable();
+    }
     assert(saved.room_id === id, "PUBLIC_BACKROOM_UNAVAILABLE", 503);
     const proof = ownedProof.parse(await authority.readOwned(principal, id));
     return authority.transaction(() => {
@@ -377,14 +454,24 @@ export async function readPublicBackroomDirectory(
   // exact marker was generated by a token link on a never-published seed.
   let tokenMarkerRevision: number | undefined;
   if (record) {
-    const principal = principalSchema.safeParse(JSON.parse(record.principal));
+    // The safeParse below already treats a malformed principal as an
+    // authoritative rejection; an unparseable stored principal or
+    // revision is the same rejection, not a raw SyntaxError/ZodError.
+    let principalJson: unknown;
+    try {
+      principalJson = JSON.parse(record.principal);
+    } catch {
+      return null;
+    }
+    const principal = principalSchema.safeParse(principalJson);
     if (
       !principal.success ||
       hash(principal.data) !== hash(authority.configuration.operator)
     )
       return null;
-    tokenMarkerRevision = revision.parse(record.revision);
-    if (tokenMarkerRevision < 2) return null;
+    const markerRevision = revision.safeParse(record.revision);
+    if (!markerRevision.success || markerRevision.data < 2) return null;
+    tokenMarkerRevision = markerRevision.data;
   }
 
   const catalogue = () => {

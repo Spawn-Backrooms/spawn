@@ -61,12 +61,23 @@ const ident = word => [...word].map(letter => {
 const name = word => String.raw`(?<![A-Za-z0-9_$\\])${ident(word)}(?![A-Za-z0-9_$\\])`;
 const bracket = word =>
   String.raw`\[${gap}(?<q_${word}>["'\x60])${ident(word)}\k<q_${word}>${gap}\]`;
-const callSuffix = String.raw`(?:${callGap}\(|${gap}\)${gap}\(|${gap}(?:\.|\?\.)${gap}(?:call|apply|bind)${callGap}\()`;
+// A tagged template is a call too: fetch`https://...` coerces the
+// template-strings array to the URL string, and Function`return 1`
+// compiles its body, so a backtick after the name is a call suffix.
+const callSuffix = String.raw`(?:${callGap}\(|${gap}\)${gap}\(|${gap}(?:\.|\?\.)${gap}(?:call|apply|bind)${callGap}\(|${gap}\x60)`;
 const callNames = ["require", "eval", "fetch", "Function", "signTransaction",
   "signAllTransactions", "sendTransaction", "sendRawTransaction",
-  "broadcastTransaction", "placeOrder", "submitOrder"];
+  "broadcastTransaction", "placeOrder", "submitOrder",
+  // navigator.sendBeacon posts to the network like fetch, with no response
+  // to inspect: the same transport authority under a quieter name.
+  "sendBeacon"];
+// Constructors that open a network channel (WebSocket, XMLHttpRequest,
+// EventSource) or run other code that can (Worker, SharedWorker) reach the
+// same authority fetch/eval do, so `new` on any of them is banned alike.
+const constructorNames = ["WebSocket", "XMLHttpRequest", "EventSource",
+  "Worker", "SharedWorker"];
 const activeAuthority = new RegExp(
-  String.raw`\bimport${gap}\(|(?:${callNames.map(name).join("|")})${callSuffix}|new${gap}(?:${name("WebSocket")}|${name("XMLHttpRequest")})${gap}\(|${name("process")}${gap}(?:(?:\.|\?\.)${gap}${name("env")}|(?:\?\.)?${bracket("env")})|(?:${[...callNames, "WebSocket", "XMLHttpRequest"].map(bracket).join("|")})${callSuffix}`);
+  String.raw`\bimport${gap}\(|(?:${callNames.map(name).join("|")})${callSuffix}|new${gap}(?:${constructorNames.map(name).join("|")})${gap}\(|${name("process")}${gap}(?:(?:\.|\?\.)${gap}${name("env")}|(?:\?\.)?${bracket("env")})|(?:${[...callNames, ...constructorNames].map(bracket).join("|")})${callSuffix}`);
 const importSpecifier = new RegExp(String.raw`\b(?:from${gap}|import${gap})(["'])([^"'\n]+)\1`, "g");
 export function checkMarketsBoundary(sources) {
   const edges = [];

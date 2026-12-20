@@ -8,6 +8,7 @@ import {
 import {
   forkDependencies,
   resolveForkManifest,
+  selectForkManifest,
 } from "../../src/core/room-fork-manifest";
 
 const blueprint = constellation.manifests.find(
@@ -38,6 +39,20 @@ describe("public fork selection", () => {
     }
   });
 
+  it("resolves an exact room id ahead of another manifest's site alias", () => {
+    const manifests = [
+      { room_id: "OTHER-00", site: "F01-99-99" },
+      { room_id: "F01-99-99", site: "F01-99-98" },
+    ] as BackroomManifest[];
+    expect(selectForkManifest(manifests, "F01-99-99")?.room_id).toBe(
+      "F01-99-99",
+    );
+    expect(selectForkManifest(manifests, "F01-99-98")?.room_id).toBe(
+      "F01-99-99",
+    );
+    expect(selectForkManifest(manifests, "UNKNOWN-99")).toBeUndefined();
+  });
+
   it("does not turn live workspace identities or unknown names into catalogue authority", () => {
     for (const m of constellation.manifests)
       if (m.native_target_room_id)
@@ -65,6 +80,14 @@ describe("public fork selection", () => {
       m.native_stages[0].action += " changed";
       m.skills[0].dependency_digests = skillDependencyDigests(m, m.services[0]);
     });
+  });
+
+  it("refuses a missing selection with the typed incomplete error", () => {
+    for (const bad of [null, undefined, [], "UNKNOWN-99", 42]) {
+      expect(() =>
+        forkDependencies(bad as unknown as BackroomManifest),
+      ).toThrow("FORK_DEPENDENCY_INCOMPLETE");
+    }
   });
 
   it("isolates the approved release and public definitions from child edits", () => {

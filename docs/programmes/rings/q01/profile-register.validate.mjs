@@ -44,14 +44,17 @@ export function validate(data,schema,at=new Date().toISOString()){
  // distinct identity, and a blank-rendering value names nobody. Refuse
  // invisible format characters (the set mods/check.mjs refuses in mod
  // names, plus the zero-width and word-joiner characters and invisible
- // mathematical operators), non-space or repeated whitespace, and values
+ // mathematical operators), private-use characters (no assigned glyph, so
+ // a private-use-only value names nobody and a private-use suffix renders
+ // as nothing or a placeholder box rather than a distinct identity),
+ // non-space or repeated whitespace, and values
  // with no visible text: combining marks (Mn/Me) are stripped too, since
  // a lone mark renders nothing, while an accented letter (e + U+0301)
  // stays visible. U+200C/U+200D stay allowed inside visible text: real
  // scripts and emoji sequences need them.
  const identity=(value)=>typeof value==="string"&&value===value.trim()&&
   !/[^\S ]|\s{2,}/u.test(value)&&
-  !/[\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
+  !/[\p{Co}\u00ad\u034f\u180e\u200b\u2060-\u206f\ufeff\ufff9-\ufffb\u{13430}-\u{1343f}\u{e0001}\u{e0020}-\u{e007f}]/u.test(value)&&
   value.replace(/[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u3164\uffa0]/gu,"").trim().length>0;
  const unique=(xs,p)=>{if(new Set(xs).size!==xs.length)fail(p,"duplicate");};
  const expected=schema.properties.profiles.items.properties.id.enum;
@@ -62,6 +65,13 @@ export function validate(data,schema,at=new Date().toISOString()){
  if(data.common.source_contract.commit!==data.baseline.commit)fail("source contract","pin mismatch");
  unique(data.evidence.map(e=>e.id),"evidence");const em=new Map(data.evidence.map(e=>[e.id,e]));
  const now=utcTime(at);if(now === null)fail("as_of","invalid validation clock");
+ // as_of is the register's snapshot date: evidence is checked against the
+ // validation clock, so a non-date or a date after that clock would let a
+ // register claim a snapshot that has not happened yet.
+ const asOf = typeof data.as_of === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.as_of)
+  ? utcTime(data.as_of + "T00:00:00Z") : null;
+ if (asOf === null || (now !== null && data.as_of > now.slice(0, 10)))
+  fail("as_of", "must be a calendar date not after the validation clock");
  const receiptRefs = [];
  for (const e of data.evidence) {
   if (!identity(e.reviewer)) fail(e.id, "evidence reviewer must be a visible identity");
@@ -71,16 +81,27 @@ export function validate(data,schema,at=new Date().toISOString()){
       (e.expires_at !== null && (expiry === null || expiry <= now || expiry <= observed))) {
    fail(e.id, "stale or invalid evidence");
   }
+  // as_of is the snapshot date, so evidence first observed after that date
+  // cannot be part of the snapshot it is listed in, even when it precedes
+  // the validation clock.
+  if (observed !== null && asOf !== null && observed.slice(0, 10) > data.as_of)
+   fail(e.id, "evidence observed after the register as_of snapshot date");
   const receipt = e.ref.startsWith("receipt:sha256:");
   if (receipt) receiptRefs.push(e.ref);
+  const sourceRevision = receipt ? undefined
+   : /^\/Spawn-Backrooms\/(?:spawn|backroom-rings)\/(?:blob|commit)\/([a-f0-9]{40})(?:\/|$)/.exec(new URL(e.ref).pathname)?.[1];
   if (e.class === "public_source") {
-   const sourcePath = receipt ? "" : new URL(e.ref).pathname;
-   const sourceRevision = /^\/Spawn-Backrooms\/(?:spawn|backroom-rings)\/(?:blob|commit)\/([a-f0-9]{40})(?:\/|$)/.exec(sourcePath)?.[1];
    if (sourceRevision !== e.revision) {
     fail(e.id, "public evidence must pin its source revision");
    }
   } else if (e.class === "synthetic") {
    if (!/^[a-f0-9]{40}$/.test(e.revision)) fail(e.id, "synthetic evidence requires a public source revision");
+   // A synthetic record may carry a receipt instead of a public ref, but a
+   // GitHub ref names the commit the synthetic run actually exercised: it
+   // must be the revision the record claims, as for public_source above,
+   // or the stage can claim a synthetic pass at one revision while its
+   // evidence points at another.
+   else if (!receipt && sourceRevision !== e.revision) fail(e.id, "synthetic evidence must pin its source revision");
   } else {
    if (e.expires_at === null) fail(e.id, "current native evidence needs expiry");
    if (!receipt) fail(e.id, "requires release-cleared native verdict");
@@ -96,6 +117,11 @@ export function validate(data,schema,at=new Date().toISOString()){
   for(const r of p.roles)if(!identity(r.binding))fail(p.id,"role binding must be a visible identity");
   for(const [field,value] of Object.entries(p.versions))if(value!==null&&!identity(value))fail(p.id,"versions."+field+" must be a visible identity");
   unique(p.room_kinds,p.id+" room kinds");unique(p.roles.map(r=>r.role),p.id+" roles");unique(p.functions.map(f=>f.name),p.id+" functions");
+  // A repeated workflow step, input, output or acceptance criterion is one
+  // entry listed twice, not two: the same distinctness room_kinds, roles
+  // and functions already require, so a profile cannot inflate its
+  // declared surface or acceptance bar by duplication.
+  unique(p.workflow,p.id+" workflow");unique(p.inputs,p.id+" inputs");unique(p.outputs,p.id+" outputs");unique(p.acceptance,p.id+" acceptance");
   const active=p.stages;const used=[];const scopes=[];
   for(const [k,s] of Object.entries(active)){
    if(s.state==="unverified"){if(s.revision!==null||s.evidence_id!==null)fail(p.id+"."+k,"unverified stage carries a claim");continue;}

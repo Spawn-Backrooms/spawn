@@ -13,14 +13,18 @@ import { nativeWorkRequirementAnalysis, workDecisionCapabilities } from "./nativ
  * Published as part of SPAWN's open agent code.
  */
 // The existing RoomStore roles, with no workflow-specific role enum.
-export const rolesByKind: Record<RoomKind, readonly RoomRoleName[]> = {
-  trading: [],
-  coding: ["builder", "reviewer"],
-  research: ["researcher", "synthesizer"],
-  art: ["artist"],
-  video: ["director", "editor"],
-  live_avatar: ["presenter"],
-};
+// Frozen: allowedRoles hands these arrays to callers (including as a JSON
+// schema enum), so a caller mutating one must not rewrite which roles every
+// later room of that kind may use.
+export const rolesByKind: Record<RoomKind, readonly RoomRoleName[]> =
+  Object.freeze({
+    trading: Object.freeze([]),
+    coding: Object.freeze(["builder", "reviewer"] as const),
+    research: Object.freeze(["researcher", "synthesizer"] as const),
+    art: Object.freeze(["artist"] as const),
+    video: Object.freeze(["director", "editor"] as const),
+    live_avatar: Object.freeze(["presenter"] as const),
+  });
 export const maxSteps = Math.min(
   3,
   Math.floor((LIMITS.calls - 1) / 2),
@@ -43,8 +47,21 @@ const identifier = z
   .string()
   .regex(/^[A-Za-z0-9_-]{1,80}$/)
   .refine(noSecrets);
+// Plan/review text is shown and handed to specialists, so visibility of a
+// stripped copy is not enough: an embedded bidi override, C1 control or
+// lone surrogate spoofs or corrupts the text that is read, the same fence
+// the capability brief applies. Tab/newline and ZWNJ/ZWJ shaping inside
+// visible text stay allowed.
 const text = (limit: number) =>
-  z.string().refine((value) => bytes(value) <= limit && noSecrets(value));
+  z
+    .string()
+    .refine(
+      (value) =>
+        bytes(value) <= limit &&
+        noSecrets(value) &&
+        !/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(value) &&
+        !/[\x00-\x08\x0b-\x0c\x0e-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u206f]|\udb40[\udc00-\udc7f\udd00-\uddef]/.test(value),
+    );
 // The plan shape without the reference refine below, for the
 // structured-output paths: they parse this shape so a reference
 // violation keeps its contract classification (INVALID_MODEL_OUTPUT,
@@ -458,7 +475,7 @@ export function coordinatorPlanJsonSchema(
             depends_on: {
               type: "array",
               maxItems: contract.max_steps - 1,
-              items: { type: "string" },
+              items: { type: "string", pattern: "^[A-Za-z0-9_-]{1,80}$" },
             },
           },
         },

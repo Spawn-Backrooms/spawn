@@ -1,22 +1,34 @@
 import { z } from "zod";
-import { DomainError, parseCommissioningJson } from "../common";
+import { DomainError, hasVisibleLabel, parseCommissioningJson } from "../common";
 import { workerOutboundInit } from "../worker-fetch";
 import { boundedBytes, isJsonMediaType } from "./request-body";
 
 const origin = "https://www.bull.family";
 const key = z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/);
-const label = z.string().regex(/^[A-Za-z0-9 ._-]{1,64}$/);
-// A cross-chain assets description of only blank rendering names no
-// asset a bridge pair carries, and trim() alone lets it through.
-const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+// The character class admits spaces and punctuation, so without this a
+// label of only those ("   ", "...", "---") names no chain or asset yet
+// is published verbatim, and a padded label ("Base ") evades the
+// exact-match duplicate registry-name check below, as does repeated
+// internal whitespace ("Base  Sepolia"). A label must carry a letter
+// or digit, no surrounding padding and single internal spaces, like
+// the blank-rendering refusal the assets field already applies.
+const label = z
+  .string()
+  .regex(/^[A-Za-z0-9 ._-]{1,64}$/)
+  .refine(
+    (value) =>
+      /[A-Za-z0-9]/.test(value) &&
+      value === value.trim() &&
+      value === value.replace(/ +/g, " "),
+    "Must contain a letter or digit with no surrounding or repeated padding",
+  );
 const visibleText = (max: number) =>
   z
     .string()
     .min(1)
     .max(max)
     .refine(
-      (value) => value.replace(BLANK_RENDERING, "").trim().length > 0,
+      hasVisibleLabel,
       "Must contain visible text",
     );
 const registrySchema = z.object({
@@ -78,9 +90,14 @@ const x402Schema = z.object({
       x402Version: z.number().int().positive(),
       extra: z.object({
         assetSymbol: label,
-        asset: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
+        // The zero address is no asset, and a zero window is no dispute
+        // window: neither may be published as a usable x402 kind.
+        asset: z
+          .string()
+          .regex(/^0x[0-9a-fA-F]{40}$/)
+          .refine((a) => !/^0x0{40}$/i.test(a)),
         assetDecimals: z.number().int().min(0).max(255),
-        maxWindowSeconds: z.number().int().nonnegative(),
+        maxWindowSeconds: z.number().int().positive(),
       }),
     }),
   ),
@@ -127,6 +144,52 @@ async function loadCatalog(read: typeof fetch) {
       tokenTradeSchema.parse(value),
     ),
   ]);
+  // The count is the only project-token fact published below, so junk or
+  // duplicated entries would inflate it: every entry must be a token object
+  // carrying a minimum visible identity (symbol/address/mint/id), and the
+  // same entry listed twice is registry drift, not two registered tokens.
+  // This mirrors the registry-conformance checker, including folding an
+  // EVM address's checksum case before comparing entries.
+  const projectTokenEntries = new Set<string>();
+  const canonicalProjectToken = (value: unknown): string =>
+    Array.isArray(value)
+      ? "[" + value.map(canonicalProjectToken).join(",") + "]"
+      : value !== null && typeof value === "object"
+        ? "{" +
+          Object.keys(value)
+            .sort()
+            .map(
+              (field) =>
+                JSON.stringify(field) +
+                ":" +
+                canonicalProjectToken(
+                  (value as Record<string, unknown>)[field],
+                ),
+            )
+            .join(",") +
+          "}"
+        : JSON.stringify(
+            typeof value === "string" && /^0x[0-9a-fA-F]{40}$/.test(value)
+              ? value.toLowerCase()
+              : value,
+          );
+  for (const token of project.tokens) {
+    if (token === null || typeof token !== "object" || Array.isArray(token))
+      throw new Error("Invalid registered project token entry");
+    const identity = token as Record<string, unknown>;
+    if (
+      !["symbol", "address", "mint", "id"].some(
+        (field) =>
+          typeof identity[field] === "string" &&
+          hasVisibleLabel(identity[field]),
+      )
+    )
+      throw new Error("Registered project token has no identity");
+    const entry = canonicalProjectToken(token);
+    if (projectTokenEntries.has(entry))
+      throw new Error("Duplicate registered project token");
+    projectTokenEntries.add(entry);
+  }
   const registryChainNames = new Set<string>();
   for (const chain of registry.chains) {
     if (registryChainNames.has(chain.name))
@@ -134,11 +197,19 @@ async function loadCatalog(read: typeof fetch) {
     registryChainNames.add(chain.name);
   }
   const supportedChainKeys = new Set<string>();
+  const supportedChainNames = new Set<string>();
   const supportedChainIds = new Set<number>();
   for (const chain of registry.supportedChains) {
     if (supportedChainKeys.has(chain.key))
       throw new Error("Duplicate supported chain key");
     supportedChainKeys.add(chain.key);
+    // The display name is published for every live chain, so two entries
+    // under different keys naming one chain can carry conflicting
+    // stable/gas/contract facts and both publish under that name, as
+    // duplicate registry.chains names already refuse above.
+    if (supportedChainNames.has(chain.name))
+      throw new Error("Duplicate supported chain name");
+    supportedChainNames.add(chain.name);
     // The numeric id is the chain's identity just as the key is: two
     // entries under different keys naming one chain id can carry
     // conflicting stable/gas/contract facts for the same chain, and
@@ -203,7 +274,13 @@ async function loadCatalog(read: typeof fetch) {
         agreements,
         templates: supported,
         unavailable_templates: unavailable,
-        streams: agreements && Boolean(chain.contracts.stream),
+        // A stream value that renders as nothing names no stream contract,
+        // exactly like the empty string already treated as absent; it must
+        // not publish streams: true for this chain.
+        streams:
+          agreements &&
+          typeof chain.contracts.stream === "string" &&
+          hasVisibleLabel(chain.contracts.stream),
         rfq_market: surface.rfqMarket,
         identity: surface.agentIdentity,
         bridge: surface.bridge,

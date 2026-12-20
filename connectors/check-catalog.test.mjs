@@ -119,6 +119,21 @@ test('matching capture is not authenticated qualification and never echoes IDs',
   assert.doesNotMatch(JSON.stringify(result), /fixture_(owner|project|bot|install|grant)/);
 });
 
+test('a large identity binding compares without the schema canonicalization budget', () => {
+  const f = fixture();
+  // room_ids/job_ids carry no count bound (only scopes do), and the capture
+  // file bound is 8 MiB: 8,000 UUID-shaped room ids are a legitimate
+  // identity, yet their canonical form exceeds the 262,144-char budget that
+  // exists to bound shared-object schema expansion.
+  const roomIds = Array.from({ length: 8000 }, (_, i) =>
+    `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`);
+  f.capture.before.room_ids = roomIds;
+  f.capture.after.room_ids = [...roomIds].reverse();
+  assert.equal(run(f).overallMatch, true);
+  f.capture.after.room_ids[0] = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+  assert.throws(() => run(f), /authority_changed/);
+});
+
 test('rejects changes to each authority field, extra identity fields, and revoked/missing identity', () => {
   for (const key of ['owner_id', 'project_id', 'bot_id', 'installation_id', 'grant_id', 'grant_epoch', 'room_policy_revision', 'scopes', 'room_ids', 'job_ids', 'room_access', 'room_creation_allowed', 'home_room_id', 'client_id']) {
     const f = fixture();
@@ -898,6 +913,21 @@ test('bounded read returns the identity of the same handle it read', async () =>
   }
 });
 
+test('bounded read refuses a FIFO instead of blocking on open', { skip: process.platform === 'win32' }, async () => {
+  // A FIFO swapped in after the lstat check must reach the isFile refusal:
+  // without O_NONBLOCK the open itself blocks until a writer appears, so
+  // the CLI would hang rather than exit 2. A FIFO present from the start
+  // pins the refusal; the swap race is what the flag closes.
+  const dir = mkdtempSync(join(tmpdir(), 'check-catalog-fifo-'));
+  try {
+    const fifo = join(dir, 'capture.json');
+    execFileSync('mkfifo', [fifo]);
+    await assert.rejects(readRegularFileBoundedWithIdentity(fifo, 1024), /file_not_regular/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('interlinear annotation and Egyptian format controls do not bind an identity', () => {
   // U+FFF9-U+FFFB and U+13430-U+1343F render as nothing yet are not
      // Default_Ignorable_Code_Point, so the visible-text strip never removes
@@ -976,5 +1006,41 @@ test('identity validation requires a base character but preserves accents and pr
     const next = structuredClone(capture);
     next.before.owner_id = owner_id; next.after = structuredClone(next.before);
     assert.equal(checkCatalog(next, contract).overallMatch, true);
+  }
+});
+
+test('embedded bidi marks do not bind an identity', () => {
+  const { contract, capture } = fixture();
+  for (const mark of ['\u061c', '\u200e', '\u200f']) {
+    const owner = structuredClone(capture);
+    owner.before.owner_id = `fixture${mark}owner`;
+    owner.after = structuredClone(owner.before);
+    assert.throws(() => checkCatalog(owner, contract), /identity_binding_missing/);
+    const room = structuredClone(capture);
+    room.before.room_ids = [`r${mark}1`];
+    room.after = structuredClone(room.before);
+    assert.throws(() => checkCatalog(room, contract), /identity_sets_invalid/);
+  }
+});
+
+test('CLI runs exactly once when a suffixed instance is preloaded or entered', () => {
+  const entryUrl = pathToFileURL(CLI_PATH).href;
+  const cases = [
+    ['--import', entryUrl + '?v=2', CLI_PATH],
+    ['--import', entryUrl + '#v2', CLI_PATH],
+    ['--import', CLI_PATH, '--entry-url', entryUrl + '?v=2'],
+    ['--import', CLI_PATH, '--entry-url', entryUrl + '#v2'],
+    ['--import', entryUrl + '?', CLI_PATH],
+    ['--import', CLI_PATH, '--entry-url', entryUrl + '#'],
+    // URL schemes are case-insensitive: an uppercase FILE: entry-url names
+    // the same suffixed instance and must still be counted exactly once.
+    ['--import', CLI_PATH, '--entry-url', entryUrl.replace('file:', 'FILE:')],
+    ['--import', CLI_PATH, '--entry-url', entryUrl.replace('file:', 'FILE:') + '?v=2'],
+  ];
+  for (const args of cases) {
+    const result = spawnSync(process.execPath, args, { encoding: 'utf8', env: { ...process.env, NODE_NO_WARNINGS: '1' } });
+    assert.equal(result.status, 2, args.join(' '));
+    assert.equal(result.stdout, '', args.join(' '));
+    assert.deepEqual(result.stderr.trim().split('\n'), ['{"status":"comparison_refused","reason":"usage_error"}'], args.join(' '));
   }
 });

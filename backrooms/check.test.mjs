@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkTemplate, roomNameKey } from "./check.mjs";
 
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -125,6 +125,94 @@ test("clean catalogue still passes", () => {
   assert.match(result.stdout, /6 rooms/);
 });
 
+test("a symlinked catalogue fails like a symlinked proposal", () => {
+  // Scanned proposals and explicitly named paths both reject symlinks, but
+  // the catalogue was opened by path with no lstat, so replacing it with a
+  // symlink to a valid catalogue outside catalogue/ passed CI while the
+  // seeded rooms came from a file the checker never vouched for.
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    const catalogue = join(dir, "catalogue", "platform-rooms.v1.json");
+    const outside = join(dir, "outside-catalogue.json");
+    writeFileSync(outside, readFileSync(catalogue, "utf8"));
+    rmSync(catalogue);
+    symlinkSync(outside, catalogue);
+    const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /catalogue\/platform-rooms\.v1\.json/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a hard-linked catalogue fails like a symlinked catalogue", () => {
+  // O_NOFOLLOW refuses a symlink, but a hard link is the same inode under
+  // another name: replacing the catalogue with a hard link to a valid
+  // catalogue outside catalogue/ passed while the seeded rooms came from
+  // a file the checker never vouched for.
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    const catalogue = join(dir, "catalogue", "platform-rooms.v1.json");
+    const outside = join(dir, "outside-catalogue.json");
+    writeFileSync(outside, readFileSync(catalogue, "utf8"));
+    rmSync(catalogue);
+    linkSync(outside, catalogue);
+    const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /catalogue\/platform-rooms\.v1\.json/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a catalogue reached through a symlinked directory fails", () => {
+  // O_NOFOLLOW covers only the final path component: replacing the
+  // catalogue/ directory itself with a symlink to an outside directory
+  // holding a valid catalogue seeded rooms from that outside file.
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
+  const outside = mkdtempSync(join(tmpdir(), "backrooms-outside-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    writeFileSync(
+      join(outside, "platform-rooms.v1.json"),
+      readFileSync(join(dir, "catalogue", "platform-rooms.v1.json"), "utf8"),
+    );
+    rmSync(join(dir, "catalogue"), { recursive: true, force: true });
+    symlinkSync(outside, join(dir, "catalogue"));
+    const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /catalogue\/platform-rooms\.v1\.json/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test("a FIFO catalogue is refused instead of blocking the checker", () => {
+  // open(O_RDONLY) on a FIFO blocks until a writer appears, so the
+  // isFile() refusal on the opened handle never ran and CI hung instead
+  // of failing; the open must be non-blocking for the check to happen.
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    const catalogue = join(dir, "catalogue", "platform-rooms.v1.json");
+    rmSync(catalogue);
+    const made = spawnSync("mkfifo", [catalogue], { encoding: "utf8" });
+    if (made.status !== 0) return; // no mkfifo on this platform
+    const result = spawnSync(process.execPath, ["check.mjs"], {
+      cwd: dir,
+      encoding: "utf8",
+      timeout: 10_000,
+    });
+    assert.equal(result.status, 1, String(result.stdout) + String(result.stderr) + String(result.error ?? ""));
+    assert.match(result.stderr, /catalogue\/platform-rooms\.v1\.json/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("catalogue with no rooms fails", () => {
   // The catalogue seeds the platform rooms; a truncated templates list
   // used to pass as a valid catalogue of zero rooms.
@@ -132,7 +220,20 @@ test("catalogue with no rooms fails", () => {
     catalogue.templates = [];
   });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /templates: must be a list of at least one room/);
+  assert.match(result.stderr, /templates: must be a list of 1-1024 rooms/);
+});
+
+test("catalogue with an oversized templates list fails by length, not per entry", () => {
+  // The 8 MiB file cap still admits ~1.6M null templates; validating each
+  // one produced one error per entry, joined into a ~100 MB report. The
+  // length gate must refuse the list before the per-template pass, so the
+  // report stays a single line however many entries the file carries.
+  const result = runChecker((catalogue) => {
+    catalogue.templates = Array(100_000).fill(null);
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /templates: must be a list of 1-1024 rooms/);
+  assert.ok(result.stderr.length < 4096, `report flooded: ${result.stderr.length} chars`);
 });
 
 test("catalogue with a duplicate key fails", () => {
@@ -298,6 +399,16 @@ test("catalogue_id rejects control characters and lone surrogates", () => {
     assert.match(result.stderr, message);
   }
   const clean = runChecker((catalogue) => { catalogue.catalogue_id = "spawn-demo-platform-rooms"; });
+  assert.equal(clean.status, 0, clean.stderr);
+});
+
+test("catalogue_id rejects an oversized id", () => {
+  // Every other identifier is length-capped; a megabyte-long catalogue_id
+  // used to pass every check and become the catalogue's stored identity.
+  const result = runChecker((catalogue) => { catalogue.catalogue_id = "spawn-" + "a".repeat(1000000); });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /catalogue_id: must be at most 200 bytes/);
+  const clean = runChecker((catalogue) => { catalogue.catalogue_id = "a".repeat(200); });
   assert.equal(clean.status, 0, clean.stderr);
 });
 
@@ -501,6 +612,28 @@ test("template text rejects zero-width format characters", () => {
   template.description = "\u200B\u200B";
   assert.deepEqual(checkTemplate(template, "test", "proposed"),
     ["test.description: must contain visible text"]);
+});
+
+test("template text rejects private-use characters", () => {
+  // Private-use characters (category Co) have no agreed glyph: they need a
+  // separately agreed font mapping the catalogue does not carry, so
+  // "Neon\uE003Room" renders as the taken name "NeonRoom" (or with a box)
+  // while roomNameKey keeps them distinct — only the U+E000-U+E002 marks
+  // the key itself uses are stripped. A name of only private-use characters
+  // displays as nothing. Same rule mods/check.mjs applies to mod text.
+  const template = researchTemplate(["Only one question?"]);
+  template.name = "Neon\uE003Room";
+  template.description = "A test\uF8FF room.";
+  template.purpose = "Answer\u{F0000} questions.";
+  const errors = checkTemplate(template, "test", "proposed");
+  assert.equal(errors.filter((error) => error.includes("must not contain private-use characters")).length, 3);
+  template.name = "\uE003\uE004";
+  template.description = "A test room.";
+  template.purpose = "Answer questions.";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"),
+    ["test.name: must not contain private-use characters"]);
+  template.name = "Neon Room";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
 test("research rooms need at least one question", () => {
@@ -1362,6 +1495,38 @@ test("a bare JWT is rejected, the same credential rejected after Bearer", () => 
   assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
 });
 
+test("Authorization Basic credentials and any-case Bearer scheme are rejected", () => {
+  for (const secret of [
+    "Authorization: Basic dXNlcjpwYXNzd29yZA==",
+    "authorization: basic dXNlcjpwYXNzd29yZA==",
+    // A credential merely prefixed by a marker word is still a credential.
+    "Authorization: Basic redacted12345678",
+    "Authorization: bearer abcdef1234567890XYZ",
+    "Authorization: BEARER abcdef1234567890XYZ",
+  ]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.input_brief = `Draw [reference]. ${secret}`;
+    assert.ok(
+      checkTemplate(template, "test", "proposed").includes("test.input_brief: looks like it contains a secret"),
+      secret,
+    );
+  }
+  for (const prose of [
+    "Basic cooking lessons for the old guild.",
+    "Authorization: Basic redacted",
+    "Authorization: Basic example",
+    // Sentence punctuation after an exact marker does not turn the
+    // marker itself into a credential.
+    "Authorization: Basic redacted.",
+    "(Authorization: Basic redacted)",
+    "Authorization: Basic placeholder.",
+  ]) {
+    const template = artTemplate(["art.image_generate"]);
+    template.description = prose;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"), [], prose);
+  }
+});
+
 test("catalogue with a flipped safety policy fails", () => {
   for (const mutate of [
     (catalogue) => { catalogue.policy.automatic_provider_calls = true; },
@@ -1687,4 +1852,85 @@ test('question keys retain mathematical operators while normalizing filler split
   }
   const template = researchTemplate(['Cafe\u2800\u0301?', 'Café?']);
   assert.ok(checkTemplate(template, 'test', 'proposed').some(error => error.includes('without duplicates')));
+});
+
+test("template text must not contain Unicode noncharacters", () => {
+  // A noncharacter is permanently unassigned and renders as nothing of its
+  // own, but it is neither a format character nor Default_Ignorable, so it
+  // passed every text check: a name of only U+FDD0 displayed blank, and
+  // "Neon\uFDD0Room" rendered as "NeonRoom" while roomNameKey kept it a
+  // different key, defeating the catalogue uniqueness rule. mods/check.mjs
+  // refuses noncharacters in catalogue text outright.
+  for (const value of ["Neon\uFDD0Room", "Neon\uFFFERoom", "Neon\u{1FFFE}Room"]) {
+    const template = researchTemplate(["Only one question?"]);
+    template.name = value;
+    assert.deepEqual(checkTemplate(template, "test", "proposed"),
+      ["test.name: must not contain Unicode noncharacters"], JSON.stringify(value));
+  }
+  const blank = researchTemplate(["Only one question?"]);
+  blank.name = "\uFDD0";
+  const blankErrors = checkTemplate(blank, "test", "proposed");
+  assert.ok(blankErrors.some((error) => error.includes(".name:") && error.includes("visible text")), JSON.stringify(blankErrors));
+  assert.ok(blankErrors.some((error) => error.includes(".name:") && error.includes("noncharacters")), JSON.stringify(blankErrors));
+  const prose = researchTemplate(["Only one question?"]);
+  prose.description = "Fees\uFDD0apply.";
+  assert.deepEqual(checkTemplate(prose, "test", "proposed"),
+    ["test.description: must not contain Unicode noncharacters"]);
+  // Astral characters are surrogate pairs, not noncharacters: emoji and
+  // joiner sequences keep working.
+  const template = researchTemplate(["Only one question?"]);
+  template.name = "Neon \u{1F3AE} Room";
+  assert.deepEqual(checkTemplate(template, "test", "proposed"), []);
+});
+
+test("noncharacters are rejected in shot ids, the catalogue id and placeholders", () => {
+  const shots = videoTemplate([{ shot_id: "open\uFDD0", description: "Open.", duration_seconds: 5 }]);
+  assert.ok(checkTemplate(shots, "test", "proposed").some(
+    (error) => error.includes(".config.shots[0].shot_id:") && error.includes("noncharacters")));
+  const blankShot = videoTemplate([{ shot_id: "\uFDD0", description: "Open.", duration_seconds: 5 }]);
+  assert.ok(checkTemplate(blankShot, "test", "proposed").some(
+    (error) => error.includes(".config.shots[0].shot_id:") && error.includes("visible text")));
+  const result = runChecker((catalogue) => { catalogue.catalogue_id = "spawn\uFDD0rooms"; });
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /catalogue_id: must not contain Unicode noncharacters/);
+  const template = researchTemplate(["Only one question?"]);
+  template.input_brief = "Ask [\uFDD0].";
+  assert.ok(checkTemplate(template, "test", "proposed").some(
+    (error) => error.includes(".input_brief") && error.includes("must contain at least one [placeholder]")));
+});
+
+test('refuses consolidated provider secret patterns without false positives on prose', () => {
+  const secrets = [
+    `-----BEGIN PGP PRIVATE KEY BLOCK-----`,
+    `whsec_${'a1B2'.repeat(5)}`,
+    `hooks.slack.com/services/T00000001/B00000002/${'aB3c'.repeat(6)}`,
+    `discord.com/api/webhooks/123456789012345678/${'xy9Z_'.repeat(11)}`,
+    `hf_${'aB1c'.repeat(9)}`,
+    `gsk_${'aB1c'.repeat(13)}`,
+    `glpat-${'aB1c-'.repeat(4)}z9`,
+    `npm_${'aB1c'.repeat(9)}`,
+    `xai-${'aB1c'.repeat(12)}`,
+    `pplx-${'aB1c'.repeat(12)}`,
+    `client_secret="not_redacted_1234"`,
+  ];
+  for (const s of secrets) {
+    const template = researchTemplate([`Check ${s}.`, 'Control check.']);
+    assert.ok(checkTemplate(template, 'test', 'proposed').length > 0, `expected secret error for ${s}`);
+  }
+  const benign = researchTemplate(['Use client_secret=placeholder and Hugging Face.', 'Second question?']);
+  assert.deepEqual(checkTemplate(benign, 'test', 'proposed'), []);
+});
+
+test("a template with a flood of unknown fields reports a bounded error list", () => {
+  const template = researchTemplate(["Only one question?"]);
+  for (let i = 0; i < 200000; i++) template[`x${i}`] = 1;
+  const errors = checkTemplate(template, "test", "proposed");
+  // One error per unknown key made main() crash spreading 200,000 errors
+  // into errors.push(...): a RangeError stack trace instead of a report.
+  assert.ok(errors.length <= 11, `expected a bounded list, got ${errors.length} errors`);
+  assert.ok(errors.some((error) => error.includes('unknown field "x0"')));
+  assert.ok(errors.some((error) => error.includes("199990 more unknown fields")));
+  const single = researchTemplate(["Only one question?"]);
+  single.extra = 1;
+  assert.deepEqual(checkTemplate(single, "test", "proposed"), ['test: unknown field "extra"']);
 });

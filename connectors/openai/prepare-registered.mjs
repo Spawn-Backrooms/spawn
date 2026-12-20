@@ -1,5 +1,5 @@
 import { realpathSync } from "node:fs";
-import { cp, lstat, mkdir, readFile, readlink, writeFile } from "node:fs/promises";
+import { cp, lstat, mkdir, readFile, readdir, readlink, rm, writeFile } from "node:fs/promises";
 import { dirname, join, parse, resolve, relative, isAbsolute, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -94,7 +94,38 @@ export function isOutsideTemplate(
   // the template be copied into itself. Fold both sides before comparing;
   // on a case-sensitive filesystem this only refuses an output that differs
   // from a template ancestor by casing or normalization alone.
-  const fold = (path) => path.normalize("NFC").toLowerCase();
+  // toLowerCase() alone is not simple case folding: ς, µ and ſ lowercase to
+  // themselves while a case-insensitive filesystem equates them with Σ, Μ
+  // and S, so fold those three onto σ, μ and s explicitly.
+  const fold = (path) => {
+    const folded = path
+      .normalize("NFC")
+      .toLowerCase()
+      .replaceAll("\u03c2", "\u03c3")
+      .replaceAll("\u00b5", "\u03bc")
+      .replaceAll("\u017f", "s");
+    if (pathOps.sep !== "\\") return folded;
+    // Win32 also strips trailing dots/spaces from each component, so
+    // `spawn \pkg` and `spawn.\pkg` name the template directory itself.
+    // A dot-only component keeps its meaning under that stripping.
+    return folded
+      .split(/[\\/]+/)
+      .map((segment) => {
+        const stripped = segment.replace(/[. ]+$/, "");
+        if (stripped) return stripped;
+        return segment.replace(/ +$/, "") === ".." ? ".." : ".";
+      })
+      .join(pathOps.sep);
+  };
+  // A longer dot run (`...`) or a spaces-only component names nothing
+  // Win32 can create; refuse such an output instead of guessing a folding.
+  if (
+    pathOps.sep === "\\" &&
+    outputDir
+      .split(/[\\/]+/)
+      .some((segment) => /^[. ]+$/.test(segment) && !/^\.{1,2} *$/.test(segment))
+  )
+    return false;
   const relation = pathOps.relative(fold(templateDir), fold(outputDir));
   return Boolean(
     relation &&
@@ -102,6 +133,25 @@ export function isOutsideTemplate(
         relation.startsWith(`..${pathOps.sep}`) ||
         pathOps.isAbsolute(relation)),
   );
+}
+
+
+/**
+ * The template is copied with cp, which preserves symlinks as symlinks, and
+ * the packaged manifest is then rewritten in place. A symlinked template
+ * file would therefore be read from — and overwritten at — its target
+ * outside the package, breaking the "never overwrite user files" promise
+ * the output guards enforce. Refuse any symlink or non-regular entry in
+ * the template before copying.
+ */
+async function assertTemplateHasNoLinks(dir) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    if (entry.isSymbolicLink())
+      throw new Error(`Template must not contain symlinks: ${join(dir, entry.name)}`);
+    if (entry.isDirectory()) await assertTemplateHasNoLinks(join(dir, entry.name));
+    else if (!entry.isFile())
+      throw new Error(`Template must contain only regular files: ${join(dir, entry.name)}`);
+  }
 }
 
 /** Package only: does not install, register, authenticate or change host settings. */
@@ -118,17 +168,27 @@ export async function prepareRegistered(appId, outputDirectory) {
     !isOutsideTemplate(canonicalTemplate, canonicalPhysicalOutput)
   )
     throw new Error("Output must be outside the template");
+  await assertTemplateHasNoLinks(template);
   await mkdir(dirname(output), { recursive: true });
   await mkdir(output); // Fail if it already exists. Never overwrite user files.
-  await cp(template, output, { recursive: true });
-  const path = resolve(output, ".codex-plugin/plugin.json");
-  const manifest = JSON.parse(await readFile(path, "utf8"));
-  manifest.apps = "./.app.json";
-  await writeFile(path, JSON.stringify(manifest, null, 2) + "\n");
-  await writeFile(
-    resolve(output, ".app.json"),
-    JSON.stringify(mapping, null, 2) + "\n",
-  );
+  try {
+    await cp(template, output, { recursive: true });
+    const path = resolve(output, ".codex-plugin/plugin.json");
+    const manifest = JSON.parse(await readFile(path, "utf8"));
+    manifest.apps = "./.app.json";
+    await writeFile(path, JSON.stringify(manifest, null, 2) + "\n");
+    await writeFile(
+      resolve(output, ".app.json"),
+      JSON.stringify(mapping, null, 2) + "\n",
+    );
+  } catch (error) {
+    // This call created the output directory, so remove the partial
+    // package: leaving it behind makes every retry into the same
+    // NEW_OUTPUT_DIRECTORY fail with EEXIST until removed by hand.
+    // Best-effort only; the packaging error is the one that matters.
+    await rm(output, { recursive: true, force: true }).catch(() => {});
+    throw error;
+  }
   return {
     status: "packaged_not_installed",
     format: "codex-compatibility",
@@ -143,11 +203,24 @@ function isCliEntry(entryArg = process.argv[1]) {
   if (typeof import.meta.main === "boolean" && import.meta.main) return true;
   if (!entryArg || process.execArgv.some((arg) => /^(?:-[ep]+|--eval|--print)(?:=|$)/.test(arg))) return false;
   // A --entry-url entry arrives as a file: URL, not a filesystem path.
+  // fileURLToPath drops the query/hash, but a suffixed instance
+  // (prepare-registered.mjs?v=2) is a different module from the plain entry
+  // instance, so compare suffixes too or both instances run the CLI body
+  // and the second fails with EEXIST after the first packaged successfully.
+  // Node drops empty delimiters, so a bare "?" or "#" still matches the
+  // plain module. Mirrors isCliEntry in connectors/check-connector.mjs.
+  const moduleUrl = new URL(import.meta.url);
   let entryPath = entryArg;
+  let entrySuffix = "";
   if (entryPath.startsWith("file:")) {
-    try { entryPath = fileURLToPath(entryPath); } catch { return false; }
+    try {
+      const url = new URL(entryPath);
+      entrySuffix = url.search + url.hash;
+      entryPath = fileURLToPath(url);
+    } catch { return false; }
   }
-  const self = fileURLToPath(import.meta.url);
+  if (moduleUrl.search + moduleUrl.hash !== entrySuffix) return false;
+  const self = fileURLToPath(moduleUrl);
   const entry = resolve(entryPath);
   try {
     return realpathSync(self) === realpathSync(entry);

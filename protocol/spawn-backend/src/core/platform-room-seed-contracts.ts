@@ -3,7 +3,7 @@ import { assert, hash } from "../common";
 import type { Principal } from "../contracts";
 import type { RoomKind } from "../room-contracts";
 import {
-  buildPlatformRoomSeedPacket,
+  rebuildPlatformSeedPacket,
   type PlatformSeedPacket,
   type RegisteredPlatformSeed,
 } from "../../../src/features/platformRooms/platformRoomSeedPlan";
@@ -45,17 +45,11 @@ export function parsePlatformSeedConfiguration(
     "INVALID_PLATFORM_SEED_CONFIGURATION",
     422,
   );
-  const expected = buildPlatformRoomSeedPacket({
-    scope: packet.plan.scope,
-    templates: packet.templates,
-    model_route_ids: Object.fromEntries(
-      packet.draft.agents.map((agent) => [
-        agent.key,
-        agent.input.model_route_id,
-      ]),
-    ),
-  });
-  assert(hash(expected) === hash(packet), "PLATFORM_SEED_PACKET_CHANGED", 409);
+  assert(
+    hash(rebuildPlatformSeedPacket(packet)) === hash(packet),
+    "PLATFORM_SEED_PACKET_CHANGED",
+    409,
+  );
   return result;
 }
 export function platformSeedScope(

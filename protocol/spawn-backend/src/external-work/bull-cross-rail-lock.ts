@@ -44,6 +44,24 @@ export function requireBaseBullCrossRailExclusive(sql:SqlLike,rail:Rail,lock:Loc
   assert(!rows(sql,query,snap.fundingTx,snap.agreementId).length,"BULL_CROSS_RAIL_ORIGINAL_LOCK_CONFLICT",409);
 }
 
+function ownData(obj:unknown,key:string):{ok:true;value:unknown}|{ok:false}{
+  try{
+    if(!obj||typeof obj!=="object"||Array.isArray(obj))return {ok:false};
+    const desc=Object.getOwnPropertyDescriptor(obj,key);
+    if(!desc?.enumerable||!("value" in desc))return {ok:false};
+    return {ok:true,value:desc.value};
+  }catch{return {ok:false};}
+}
+function optionalOwnData(obj:unknown,key:string):{ok:true;value:unknown}|{ok:false}{
+  try{
+    if(!obj||typeof obj!=="object"||Array.isArray(obj))return {ok:false};
+    const desc=Object.getOwnPropertyDescriptor(obj,key);
+    if(desc===undefined)return key in obj?{ok:false}:{ok:true,value:undefined};
+    if(!desc.enumerable||!("value" in desc))return {ok:false};
+    return {ok:true,value:desc.value};
+  }catch{return {ok:false};}
+}
+
 /** When co-located, refuse a legacy order with a hidden/mismatched original
  * in its body versus its indexed columns. Do not rewrite an index or choose
  * a winning rail based on an index mismatch. */
@@ -51,10 +69,29 @@ export function requireBaseBullOrderLockIndex(sql:SqlLike,row:{
   order_id:string;chain:string;funding_tx:string|null;agreement_id:string|null;
 },order:{terms?:{order_id?:unknown;chain?:unknown};funding_tx?:unknown;lock?:{agreement_id?:unknown}|null}){
   if(!exists(sql,x402Table))return;
-  assert(order.terms?.order_id===row.order_id&&order.terms.chain===row.chain&&
-    (order.funding_tx??null)===row.funding_tx&&(order.lock?.agreement_id??null)===row.agreement_id,
+  const rowOrderId=ownData(row,"order_id");
+  const rowChain=ownData(row,"chain");
+  const rowFundingTx=ownData(row,"funding_tx");
+  const rowAgreementId=ownData(row,"agreement_id");
+  const orderTerms=ownData(order,"terms");
+  const orderOrderId=orderTerms.ok?ownData(orderTerms.value,"order_id"):{ok:false as const};
+  const orderChain=orderTerms.ok?ownData(orderTerms.value,"chain"):{ok:false as const};
+  const orderFundingTx=optionalOwnData(order,"funding_tx");
+  const orderLock=optionalOwnData(order,"lock");
+  const orderAgreementId=orderLock.ok&&(orderLock.value===null||orderLock.value===undefined)
+    ?{ok:true as const,value:null}
+    :orderLock.ok?optionalOwnData(orderLock.value,"agreement_id"):{ok:false as const};
+  assert(
+    rowOrderId.ok&&rowChain.ok&&rowFundingTx.ok&&rowAgreementId.ok&&
+    orderOrderId.ok&&orderChain.ok&&orderFundingTx.ok&&orderAgreementId.ok&&
+    typeof rowOrderId.value==="string"&&typeof rowChain.value==="string"&&
+    (rowFundingTx.value===null||typeof rowFundingTx.value==="string")&&
+    (rowAgreementId.value===null||typeof rowAgreementId.value==="string")&&
+    orderOrderId.value===rowOrderId.value&&orderChain.value===rowChain.value&&
+    (orderFundingTx.value??null)===rowFundingTx.value&&
+    (orderAgreementId.value??null)===rowAgreementId.value,
     "BULL_CROSS_RAIL_LOCK_INDEX_INVALID",500);
-  if(row.chain==="base")requireBaseBullCrossRailExclusive(sql,"funded-order",{fundingTx:row.funding_tx,agreementId:row.agreement_id});
+  if(rowChain.value==="base")requireBaseBullCrossRailExclusive(sql,"funded-order",{fundingTx:rowFundingTx.value,agreementId:rowAgreementId.value});
 }
 
 /** Presence is a necessary per-transaction guard, not the mount audit or
@@ -100,7 +137,12 @@ export function requireBaseBullCrossRailMount(sql:SqlLike){
     (funding_tx IS NOT NULL AND
       (length(funding_tx)<>66 OR substr(funding_tx,1,2)<>'0x' OR substr(funding_tx,3) GLOB '*[^0-9a-f]*')) OR
     (agreement_id IS NOT NULL AND (length(agreement_id) NOT BETWEEN 1 AND 78 OR substr(agreement_id,1,1)='0' OR
-      agreement_id GLOB '*[^0-9]*' OR (length(agreement_id)=78 AND agreement_id>'115792089237316195423570985008687907853269984665640564039457584007913129639935'))) LIMIT 1`);
+      agreement_id GLOB '*[^0-9]*' OR (length(agreement_id)=78 AND agreement_id>'115792089237316195423570985008687907853269984665640564039457584007913129639935'))) OR
+    (reservation_id IS NOT NULL AND (typeof(reservation_id)<>'text' OR length(reservation_id)<>71 OR
+      substr(reservation_id,1,7)<>'sha256:' OR substr(reservation_id,8) GLOB '*[^0-9a-f]*' OR
+      instr(reservation_id,char(0))>0)) OR
+    (reserved_at_seconds IS NOT NULL AND (typeof(reserved_at_seconds)<>'integer' OR
+      reserved_at_seconds<1 OR reserved_at_seconds>9007199254740991)) LIMIT 1`);
   assert(!bad.length&&!badX.length,"BULL_CROSS_RAIL_LOCK_INDEX_INVALID",500);
   const collision=rows(sql,`SELECT 1 FROM bull_funded_orders o WHERE o.chain='base' AND
     (EXISTS(SELECT 1 FROM bull_x402_nonce_journal x WHERE x.funding_tx=o.funding_tx) OR
@@ -115,15 +157,32 @@ export function requireBaseBullCrossRailMount(sql:SqlLike){
 // digest audit may populate it. NULL is a retained unqualified legacy scope.
 // Reject NUL explicitly: SQLite length/GLOB can stop at the first NUL.
 const x402SellerIndex="bull_x402_capacity_seller";
-const x402UnknownScopeIndex="bull_x402_capacity_unknown_scope";
+// v2: the invalid-scope predicate below also rejects duplicate/escaped
+// seller members. A partial index created under the old predicate cannot
+// serve the stronger query (SQLite reports no query solution for INDEXED
+// BY), so the stronger predicate gets a new index name and the legacy
+// index is dropped on mount; until remount, counts fail closed as
+// unverified rather than reading the weaker index.
+const x402UnknownScopeIndex="bull_x402_capacity_unknown_scope_v2";
 const x402DispositionIndex="bull_x402_capacity_disposition";
 const dispositionScanLimit=1024;
+// json_extract returns the first duplicate member while JSON.parse keeps
+// the last, so an offer naming seller_installation twice (indexed seller
+// first, another seller last) passed the extract comparison and was
+// counted only for the indexed seller, even though decodeBullX402Original
+// rejects the non-canonical text. A canonical offer contains the key once
+// and no backslash escapes at all (every value is a restricted-charset
+// identity, digest, address or number), so a second key occurrence or any
+// escape makes the scope ambiguous: unknown, denying capacity globally.
+// Scalar expressions only, so the predicate stays usable in the partial
+// unknown-scope index (no subquery/json_tree there).
 const x402InvalidScopeSql=`CASE
   WHEN typeof(seller_installation)<>'text' THEN 1
   WHEN length(seller_installation) NOT BETWEEN 1 AND 128 THEN 1
   WHEN instr(seller_installation,char(0))>0 OR seller_installation GLOB '*[^A-Za-z0-9_-]*' THEN 1
   WHEN typeof(offer)<>'text' OR json_valid(offer)=0 THEN 1
-  WHEN instr(offer,char(0))>0 OR instr(offer,char(92)||'u0000')>0 THEN 1
+  WHEN instr(offer,char(0))>0 OR instr(offer,char(92))>0 THEN 1
+  WHEN length(offer)-length(replace(offer,'"seller_installation"',''))>21 THEN 1
   WHEN json_type(offer,'$.seller_installation') IS NOT 'text' THEN 1
   WHEN instr(json_extract(offer,'$.seller_installation'),char(0))>0 THEN 1
   WHEN json_extract(offer,'$.seller_installation') IS NOT seller_installation THEN 1
@@ -132,6 +191,7 @@ const x402InvalidScopeSql=`CASE
 export function indexBaseBullX402Capacity(sql:SqlLike){
   sql.exec("CREATE INDEX IF NOT EXISTS "+x402SellerIndex+" ON bull_x402_nonce_journal(seller_installation)");
   sql.exec("CREATE INDEX IF NOT EXISTS "+x402UnknownScopeIndex+" ON bull_x402_nonce_journal(nonce) WHERE "+x402InvalidScopeSql);
+  sql.exec("DROP INDEX IF EXISTS bull_x402_capacity_unknown_scope");
   sql.exec("CREATE INDEX IF NOT EXISTS "+x402DispositionIndex+" ON bull_x402_nonce_journal(seller_installation,nonce) WHERE disposition IS NOT NULL");
 }
 

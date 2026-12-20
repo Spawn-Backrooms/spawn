@@ -117,6 +117,18 @@ async function readInvocationDetails(account: string, signature: string, rpc: Bu
   const addresses = tx.meta.loadedAddresses;
   const writable = tableLookups.reduce((n, entry) => n + entry.writableIndexes.length, 0);
   const readonly = tableLookups.reduce((n, entry) => n + entry.readonlyIndexes.length, 0);
+  // One table index names one stored address: it cannot resolve to two
+  // loaded addresses, nor load both writable and readonly, even when the
+  // same table is split across lookup entries.
+  const lookupIndexes = new Map<string, Set<number>>();
+  for (const entry of tableLookups) {
+    const seen = lookupIndexes.get(entry.accountKey) ?? new Set<number>();
+    for (const i of [...entry.writableIndexes, ...entry.readonlyIndexes]) {
+      check(!seen.has(i));
+      seen.add(i);
+    }
+    lookupIndexes.set(entry.accountKey, seen);
+  }
   check(tx.version === 0 || tableLookups.length === 0);
   // Resolve v0 lookup addresses using historical transaction metadata, not the
   // current contents of lookup tables (which can change or be closed).
@@ -223,8 +235,12 @@ export async function readBullSolanaHistoricalPair(
 // https://github.com/solana-program/token/blob/main/interface/src/instruction.rs
 const splToken="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const mint=bullHireChains.solana.token;
-const u64=z.string().regex(/^(0|[1-9][0-9]{0,19})$/)
-  .refine(v=>BigInt(v)<=(1n<<64n)-1n);
+const u64Text=/^(0|[1-9][0-9]{0,19})$/;
+// Zod runs this refine even after the regex failed; never hand BigInt
+// non-digits, or a malformed amount leaks a raw SyntaxError instead of
+// the typed archive-mismatch refusal.
+const u64=z.string().regex(u64Text)
+  .refine(v=>!u64Text.test(v)||BigInt(v)<=(1n<<64n)-1n);
 const principalInput=z.object({
   agreement_account:key,original_signature:sig,candidate_signature:sig,
   payer_token_account:key,payer_owner:key,

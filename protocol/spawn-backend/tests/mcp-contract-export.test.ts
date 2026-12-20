@@ -16,6 +16,8 @@ describe("generated native and reference-host MCP catalogue", () => {
     expect(native.tools).toHaveLength(82);
     const result = composePublishedMcpCatalogue(native);
     expect(result.tools).toHaveLength(85);
+    const names = result.tools.map(tool => tool.name);
+    expect(names).toEqual([...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
     const text = JSON.stringify(result, null, 2) + "\n";
     if (process.env.SPAWN_WRITE_MCP_CONTRACT === "1") writeFileSync(contractPath, text);
     expect(readFileSync(contractPath, "utf8")).toBe(text);
@@ -48,5 +50,26 @@ describe("generated native and reference-host MCP catalogue", () => {
     const invalidScope = structuredClone(native);
     invalidScope.tools[0].required_scopes.push("ungranted:scope");
     expect(() => composePublishedMcpCatalogue(invalidScope)).toThrow("INVALID_NATIVE_MCP_TOOL");
+  });
+
+  it("refuses a reshaped native capture with the catalogue codes, not a raw TypeError", () => {
+    const reshaped = [
+      null,
+      { schema_version: "spawn.mcp-contract.v1", tools: [] },
+      { schema_version: "spawn.mcp-contract.v1", auth: { scopes: [] } },
+      { schema_version: "spawn.mcp-contract.v1", auth: { scopes: [1] }, tools: [] },
+    ];
+    for (const capture of reshaped)
+      expect(() => composePublishedMcpCatalogue(capture as never))
+        .toThrow("INVALID_NATIVE_MCP_CATALOGUE");
+    const malformedTool = structuredClone(native) as unknown as { tools: unknown[] };
+    malformedTool.tools = [null];
+    expect(() => composePublishedMcpCatalogue(malformedTool as never))
+      .toThrow("INVALID_NATIVE_MCP_TOOL");
+    const scopesNotList = structuredClone(native) as unknown as
+      { tools: { required_scopes: unknown }[] };
+    scopesNotList.tools[0]!.required_scopes = "conversations:read";
+    expect(() => composePublishedMcpCatalogue(scopesNotList as never))
+      .toThrow("INVALID_NATIVE_MCP_TOOL");
   });
 });

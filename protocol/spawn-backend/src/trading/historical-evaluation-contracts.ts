@@ -7,28 +7,28 @@ import {
 } from "./trusted-research-contracts";
 
 export const HISTORICAL_IMPLEMENTATION = "historical-evaluation-kernel.v4";
-export const HISTORICAL_ARMS = ["sentiment-flow", "price-flow-only", "quote-residual",
-  "delayed-residual", "earlier-semantic-donor", "training-average-exposure"] as const;
+export const HISTORICAL_ARMS = Object.freeze(["sentiment-flow", "price-flow-only", "quote-residual",
+  "delayed-residual", "earlier-semantic-donor", "training-average-exposure"] as const);
 export type HistoricalArm = typeof HISTORICAL_ARMS[number];
-export const HISTORICAL_STRESSES = [
-  { id: "fee1-min-delay500", fee_multiplier: 1, minimum_delay_ms: 500 },
-  { id: "fee2-min-delay2000", fee_multiplier: 2, minimum_delay_ms: 2000 },
-] as const;
+export const HISTORICAL_STRESSES = Object.freeze([
+  Object.freeze({ id: "fee1-min-delay500", fee_multiplier: 1, minimum_delay_ms: 500 } as const),
+  Object.freeze({ id: "fee2-min-delay2000", fee_multiplier: 2, minimum_delay_ms: 2000 } as const),
+] as const);
 export const HISTORICAL_LIMITS = Object.freeze({
   cells: 48, decisions: 64, samples: 32, assets: 8, record_bytes: 8192,
   attempt_bytes: 3072, inference_bytes: 384 * 1024, refusal_bytes: 16 * 1024,
   slot_bytes: 2 * 1024 * 1024, total_work: 20_000_000, chunk_work: 4096,
   replicates: 1999, tail_size: 52, minimum_units: 20,
 });
-export const HISTORICAL_FIXED_RISK = {
+export const HISTORICAL_FIXED_RISK = Object.freeze({
   target_weight_bps: 5000, max_position_bps: 6000, max_order_bps: 2500,
-  daily_turnover_bps: 10000, daily_loss_bps: 500, minimum_order_value: { numerator: "25", denominator: "1" },
+  daily_turnover_bps: 10000, daily_loss_bps: 500, minimum_order_value: Object.freeze({ numerator: "25", denominator: "1" } as const),
   max_spread_bps: 100, max_impact_bps: 100, max_slippage_bps: 50, max_all_in_cost_bps: 100,
-} as const;
-export const HISTORICAL_FIXED_SUCCESS = {
-  minimum_coverage_bps: 10000, minimum_mean_effect: { numerator: "1", denominator: "10000" },
+} as const);
+export const HISTORICAL_FIXED_SUCCESS = Object.freeze({
+  minimum_coverage_bps: 10000, minimum_mean_effect: Object.freeze({ numerator: "1", denominator: "10000" } as const),
   drawdown_rule: "sentiment-not-worse-than-every-control", family_rule: "all-ten-final-contrasts",
-} as const;
+} as const);
 export const HISTORICAL_FAMILY = HISTORICAL_STRESSES.flatMap(stress =>
   HISTORICAL_ARMS.slice(1).map(control => `${stress.id}:sentiment-flow-minus-${control}`));
 
@@ -209,9 +209,17 @@ export const historicalAttemptSchema = z.object({
   // charged (which also sets the delay and its cost input), and a
   // valuation only completes off a scoring pair: completeness
   // without that evidence is a claim advanceCell never makes.
+  // Conversely, any recorded charge only comes from chargeCosts once
+  // execution succeeded, so non-empty charges require costs_complete.
   if (attempt.costs_complete && attempt.actual_delay_ms === null)
     return false;
+  if (attempt.charges.length > 0 && !attempt.costs_complete)
+    return false;
   if (attempt.valuation_complete && attempt.score_input_hash === null)
+    return false;
+  // policy() only emits target or reduce after features() computed feature_hash.
+  if ((attempt.action === "target" || attempt.action === "reduce") &&
+    attempt.feature_hash === null)
     return false;
   // A retained fill hash needs execution evidence. The byte-limit rewrite
   // deliberately keeps this evidence while marking the attempt failed/refused.
@@ -289,7 +297,8 @@ export const historicalAttemptSchema = z.object({
     !(attempt.action === "hold" && attempt.fill_at_ms === null)) return false;
   if (attempt.outcome === "no_fill" &&
     !((attempt.action === "target" || attempt.action === "reduce") &&
-      attempt.fill_at_ms === null)) return false;
+      attempt.fill_at_ms === null && attempt.actual_delay_ms !== null))
+    return false;
   // fill_at_ms and fill_input_hash are set only once a fill is
   // attempted, which leaves the outcome filled or no_fill (the
   // byte-limit rewrite then marks it failed, retaining both); a
@@ -436,10 +445,19 @@ export const historicalCellSchema = z.object({
     cell.attempts.some(attempt => attempt.action === "target" &&
       attempt.target_weight_bps !== 5000)) return false;
   // Only the earlier-semantic-donor arm selects a donor; every
-  // other arm records donor_at_ms null.
+  // other arm records donor_at_ms null. Non-delayed arms cut features
+  // at the decision timestamp; only delayed-residual cuts earlier.
   if (cell.arm !== "earlier-semantic-donor" &&
     cell.attempts.some(attempt => attempt.donor_at_ms !== null))
     return false;
+  if (cell.arm !== "delayed-residual" &&
+    cell.attempts.some(attempt => attempt.feature_at_ms !== attempt.decision_at_ms))
+    return false;
+  if (cell.attempts.length > 1) {
+    const horizon = cell.attempts[0].score_at_ms - cell.attempts[0].decision_at_ms;
+    if (cell.attempts.some(attempt => attempt.score_at_ms - attempt.decision_at_ms !== horizon))
+      return false;
+  }
   if (cell.state === "pending")
     // createCells seeds exactly the two registration assets: zero
     // base and the positive initial quote.
@@ -490,7 +508,8 @@ export const historicalFitSchema = z.object({
     fit.samples.every(sample => sample.achieved_base_weight_bps !== null) &&
     fit.target_weight_bps === Math.floor(fit.samples.reduce(
       (total, sample) => total + sample.achieved_base_weight_bps!, 0) / fit.samples.length)
-: fit.target_weight_bps === null && fit.reason !== null));
+: fit.target_weight_bps === null &&
+    fit.reason === "HISTORICAL_TRAINING_EXPOSURE_UNAVAILABLE"));
 export type HistoricalFit = z.infer<typeof historicalFitSchema>;
 
 const interval = z.object({ low: historicalRatioSchema, high: historicalRatioSchema }).strict()
@@ -698,7 +717,8 @@ export const historicalInferenceSchema = z.object({
   if (value.state === "pending")
     return value.contrast_index === 0 && value.replicate === 0 && value.reason === null;
   if (value.state === "running")
-    return value.contrast_index < HISTORICAL_FAMILY.length &&
+    return (value.contrast_index > 0 || value.replicate > 0) &&
+      value.contrast_index < HISTORICAL_FAMILY.length &&
       value.replicate < HISTORICAL_LIMITS.replicates && value.reason === null;
   if (value.state === "complete")
     return value.contrast_index === HISTORICAL_FAMILY.length && value.replicate === 0 &&
@@ -785,11 +805,19 @@ export const historicalReportSchema = z.object({
       // finished with at least one incomparable attempt.
       (summary.state !== "incomparable" || summary.coverage_bps === 0) &&
       (summary.state !== "partial" || summary.coverage_bps < 10000) &&
-      // Timing copies the attempts, and a fill clears the stress
-      // minimum delay (500ms fee1, 2000ms fee2).
-      summary.timing.every(row => row.outcome !== "filled" ||
-        (row.actual_delay_ms !== null && row.actual_delay_ms >=
-          (summary.stress_id === "fee2-min-delay2000" ? 2000 : 500))) &&
+      // Timing copies the attempts: a fill clears the stress minimum
+      // delay (500ms fee1, 2000ms fee2) and no_fill keeps its delay.
+      summary.timing.every(row =>
+        (row.outcome !== "filled" ||
+          (row.actual_delay_ms !== null && row.actual_delay_ms >=
+            (summary.stress_id === "fee2-min-delay2000" ? 2000 : 500))) &&
+        (row.outcome !== "no_fill" || row.actual_delay_ms !== null)) &&
+      // Aggregate charges count at most one venue fee row (always on quote)
+      // and sum attempt charges: native/venue only from fills, failed-attempt
+      // only from no_fill/refused.
+      summary.aggregate_charges.filter(charge => charge.kind === "venue").length <= 1 &&
+      (summary.state !== "failed" ||
+        (summary.mean_base_weight_bps === null && summary.failed >= 1)) &&
       // Aggregate charges sum attempt charges: native/venue only
       // from fills, failed-attempt only from no_fill/refused.
       summary.aggregate_charges.every(charge =>
@@ -859,12 +887,22 @@ export const historicalReportSchema = z.object({
   if (report.cells.length !== 36 || family.size !== 36) return false;
   // Finished (complete/partial/incomparable) cells ran every
   // planned decision of their split, so same-partition finished
-  // summaries share the planned attempt count.
+  // summaries share the planned attempt count, partition_input_hash,
+  // initial_equity, and scheduled decision timestamps.
   for (const partition of ["train", "calibration", "final"]) {
     const finished = report.cells.filter(cell =>
       cell.partition === partition && cell.state !== "failed");
-    if (finished.some(cell => cell.attempts !== finished[0].attempts))
-      return false;
+    if (finished.length > 1) {
+      const ref = finished[0];
+      const refInitial = JSON.stringify(ref.initial_equity);
+      const refTimes = JSON.stringify(ref.timing.map(row => row.decision_at_ms));
+      if (finished.some(cell =>
+        cell.attempts !== ref.attempts ||
+        cell.partition_input_hash !== ref.partition_input_hash ||
+        JSON.stringify(cell.initial_equity) !== refInitial ||
+        JSON.stringify(cell.timing.map(row => row.decision_at_ms)) !== refTimes))
+        return false;
+    }
   }
   const familyComplete = report.inference.state === "complete" &&
     report.cells.every(cell => cell.state === "complete" &&

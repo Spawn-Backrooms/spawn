@@ -118,11 +118,16 @@ function contextsFromAtlas(o,atlas){
  const nativeRoomIds=atlas.native_targets.map(t=>t.room_id);
  check(nativeRoomIds.every(id=>typeof id==='string'&&id.length>0)&&new Set(nativeRoomIds).size===nativeRoomIds.length,'native target room identities');
  const validId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v);
+ const visibleLabel=v=>typeof v==='string'&&
+  v.replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu,'').length>0;
  check([...ids,...targets].every(validId),'room id');
  const known=new Set([...ids,...targets]),contexts=[];
  let stages=0,directions=0;
  for(const room of atlas.rooms){
-  check(/^sha256:[a-f0-9]{64}$/.test(room.definition_hash)&&Array.isArray(room.stages)&&Array.isArray(room.exchanges),'room definition '+room.id);
+  // The coverage schema requires stages.min(1) per room and the atlas
+  // projection refuses an empty workflow; the stage total below cannot
+  // see a stageless room whose stages moved into another room.
+  check(/^sha256:[a-f0-9]{64}$/.test(room.definition_hash)&&Array.isArray(room.stages)&&room.stages.length>0&&Array.isArray(room.exchanges),'room definition '+room.id);
   contexts.push({key:'room:'+room.id,kind:'room',room:room.id,definition_hash:room.definition_hash});
   const stageIds=new Set();
   for(const stage of room.stages){
@@ -137,7 +142,7 @@ function contextsFromAtlas(o,atlas){
    // One peer named twice is one direction, not two: the coverage schema
    // requires exchange targets unique per room, and counting the repeat
    // would inflate this room's peer-direction contexts.
-   check(known.has(exchange.target)&&!exchangeTargets.has(exchange.target)&&typeof exchange.request==='string'&&exchange.request.length>0,'peer direction '+room.id);
+   check(known.has(exchange.target)&&!exchangeTargets.has(exchange.target)&&visibleLabel(exchange.request),'peer direction '+room.id);
    exchangeTargets.add(exchange.target);
    directions++;contexts.push({key:'direction:'+room.id+':'+i+':'+exchange.target,kind:'peer_direction',room:room.id,
     definition_hash:room.definition_hash,target:exchange.target,target_kind:targets.includes(exchange.target)?'native_target':'blueprint',direction_index:i});
@@ -300,7 +305,7 @@ export function buildAcceptanceRegister(observation,atlasBytes){
     supported?'advertised_pair_and_asset_path; original_origin_destination_receipts_missing':'upstream_pair_or_asset_path_exclusion',
     ['/api/v1','/openapi.json'],{destination:b,asset_path,origin_asset:asset_path.startsWith('stable')?chainPins[a].stable:chainPins[a].gas,
       destination_asset:asset_path.endsWith('stable')?chainPins[b].stable:chainPins[b].gas,
-      provider_route:[a,b].includes('near')?'near_intents':supported?'relay':'not_applicable'}));
+      provider_route:supported?([a,b].includes('near')?'near_intents':'relay'):'not_applicable'}));
  }
  check(new Set(capabilities.map(c=>c.key)).size===capabilities.length,'capability identity');
  const n=contexts.length,role_rows=capabilities.reduce((sum,c)=>sum+c.roles.length*n,0);
@@ -338,12 +343,15 @@ export function* enumerateAcceptanceRows(register,filters={}){
    if(filters.room!==undefined&&filters.room!==context.room)continue;
    for(const role of c.roles){
     if(filters.role!==undefined&&filters.role!==role)continue;
+    // Copy the mutable fields: every row for one capability otherwise
+    // aliases the register's own source_paths/required_evidence/reference_evidence, so a
+    // consumer editing one row rewrites the register and later rows.
     yield {capability_key:c.key,context_key:context.key,network:c.network,kind:c.kind,capability:c.capability,
      destination:c.destination,asset_path:c.asset_path,provider:c.provider,scope:c.scope,
      context_kind:context.kind,room:context.room,definition_hash:context.definition_hash,stage:context.stage,
      contributor:context.contributor,evidence_kind:context.evidence_kind,target:context.target,role,
-     room_role_binding:'unassigned',disposition:c.disposition,reason:c.reason,source_paths:c.source_paths,
-     required_evidence:c.required_evidence,reference_evidence:c.reference_evidence,accepted:false,
+     room_role_binding:'unassigned',disposition:c.disposition,reason:c.reason,source_paths:[...c.source_paths],
+     required_evidence:{...c.required_evidence},reference_evidence:[...c.reference_evidence],accepted:false,
      authorized_to_spend:false,authorized_to_serve:false};
    }
   }

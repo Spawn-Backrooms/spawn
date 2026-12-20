@@ -132,11 +132,19 @@ function requireValue(
   if (!valid) throw new SocialMediaError(code, status);
 }
 
+// Identifiers must name something visible: trim() alone lets a value of
+// only zero-width, Braille-blank, Hangul-filler, format or private-use
+// characters through as an owner, project, artifact or room that renders
+// as nothing. Same blank-rendering set as common.ts hasVisibleText.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Noncharacter_Code_Point}\uFFFC\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+
 function identity(value: unknown): value is string {
   return (
     typeof value === "string" &&
     value.length > 0 &&
     value === value.trim() &&
+    value.replace(BLANK_RENDERING, "").trim().length > 0 &&
     !/[\u0000-\u001f\u007f]/.test(value) &&
     new TextEncoder().encode(value).byteLength <= 160
   );
@@ -245,8 +253,9 @@ function jpeg(bytes: Uint8Array): Measurement {
   let markers = 0;
   let restartInterval = 0;
   let jfif = false;
+  let exif = false;
   let iccCount = 0;
-  const iccChunks = new Set<number>();
+  const iccChunks = new Map<number, Uint8Array>();
   while (offset < bytes.length) {
     requireValue(++markers <= 4096 && bytes[offset++] === 0xff);
     while (offset < bytes.length && bytes[offset] === 0xff) offset++;
@@ -259,13 +268,51 @@ function jpeg(bytes: Uint8Array): Measurement {
           offset === bytes.length &&
           iccChunks.size === iccCount,
       );
+      if (iccCount > 0) {
+        // Tiling the sequence is not enough: the assembled bytes must
+        // be a readable ICC profile, a 128-byte header whose first
+        // word is the profile size and which carries the "acsp"
+        // signature at offset 36, as the WebP ICCP check requires.
+        // Chunks may arrive out of order and split the header, so
+        // read the header fields across the sequence order.
+        let total = 0;
+        const header: number[] = [];
+        for (let sequence = 1; sequence <= iccCount; sequence++) {
+          const chunk = iccChunks.get(sequence)!;
+          total += chunk.length;
+          for (const byte of chunk)
+            if (header.length < 40) header.push(byte);
+        }
+        requireValue(
+          total >= 128 &&
+            ((header[0] << 24) |
+              (header[1] << 16) |
+              (header[2] << 8) |
+              header[3]) >>>
+              0 ===
+              total &&
+            ascii(Uint8Array.from(header), 36, 4) === "acsp",
+        );
+      }
       return { mime_type: "image/jpeg", ...imageDimensions(width, height) };
     }
+    // Only the markers this inspector measures may carry a length it
+    // skips by. RES (0x02-0xbf), JPG (0xc8) and JPGn (0xf0-0xfd) are
+    // reserved with no parameters defined (ITU-T T.81 Table B.1), so
+    // treating the next two bytes as a segment length invents a shape
+    // no decoder agrees on. DHP (0xde) and EXP (0xdf) belong to the
+    // hierarchical process, whose differential frames expand to
+    // dimensions the single SOF here does not state; like the
+    // unsupported SOF markers below, they are refused rather than
+    // measured as a plain frame.
     requireValue(
-      marker !== 0 &&
+      marker >= 0xc0 &&
+        marker !== 0xc8 &&
         marker !== 0xd8 &&
-        marker !== 0x01 &&
+        marker !== 0xde &&
+        marker !== 0xdf &&
         !(marker >= 0xd0 && marker <= 0xd7) &&
+        !(marker >= 0xf0 && marker <= 0xfd) &&
         offset + 2 <= bytes.length,
     );
     const length = view.getUint16(offset);
@@ -433,6 +480,34 @@ function jpeg(bytes: Uint8Array): Measurement {
       }
     }
     if (
+      marker === 0xe1 &&
+      length >= 8 &&
+      ascii(bytes, payload, 6) === "Exif\0\0"
+    ) {
+      // An APP1 segment that claims Exif must carry the TIFF header that
+      // name defines, as the PNG eXIf chunk check requires: a byte order
+      // (II or MM), the 42 magic in that order, and a first IFD offset
+      // inside the segment. A second Exif header leaves readers two to
+      // pick from. Other APP1 identifiers (XMP) stay generic.
+      const tiff = payload + 6;
+      const tiffLength = length - 8;
+      requireValue(!exif && tiffLength >= 8);
+      const little = bytes[tiff] === 0x49 && bytes[tiff + 1] === 0x49;
+      const big = bytes[tiff] === 0x4d && bytes[tiff + 1] === 0x4d;
+      requireValue(little || big);
+      const ifd = little
+        ? view.getUint32(tiff + 4, true)
+        : view.getUint32(tiff + 4);
+      requireValue(
+        (little
+          ? bytes[tiff + 2] === 42 && bytes[tiff + 3] === 0
+          : bytes[tiff + 2] === 0 && bytes[tiff + 3] === 42) &&
+          ifd >= 8 &&
+          ifd < tiffLength,
+      );
+      exif = true;
+    }
+    if (
       marker === 0xe2 &&
       length >= 14 &&
       ascii(bytes, payload, 12) === "ICC_PROFILE\0"
@@ -452,7 +527,7 @@ function jpeg(bytes: Uint8Array): Measurement {
           !iccChunks.has(sequence),
       );
       iccCount = count;
-      iccChunks.add(sequence);
+      iccChunks.set(sequence, bytes.subarray(payload + 14, offset + length));
     }
     offset += length;
     if (marker === 0xda) {
@@ -659,8 +734,92 @@ function png(bytes: Uint8Array): Measurement {
         // PNG3 section 11.3.1.1 requires decoders to mask unused high
         // sample bits. They do not make the image structurally invalid.
         transparency = true;
+      } else if (type === "pCAL") {
+        // pCAL (PNG Extensions 1.2) calibrates sample values: a keyword
+        // calibration name, the original sample minimum and maximum as
+        // signed 32-bit integers (which must differ), an equation type
+        // (0-3) fixing the parameter count (2, 3, 3 or 4), a Latin-1
+        // unit name, then that many ASCII floating-point parameters,
+        // each null-separated. It appears at most once and precedes
+        // IDAT, as mods/check.mjs already requires of a preview PNG.
+        // Treating it as generic ancillary let a malformed name,
+        // identical limits, a bad equation or parameter count, a
+        // non-numeric parameter, a duplicate, or one placed after IDAT
+        // measure as a valid PNG. Parameters are checked as text, never
+        // rounded through Number, so 1e999 and -2e-999 stay numbers
+        // instead of over/underflowing.
+        requireValue(!singletons.has(type) && !dataStarted);
+        singletons.add(type);
+        const floatOk = (from: number, to: number) => {
+          let state = "start";
+          let digits = false;
+          for (let at = from; at < to; at++) {
+            const byte = bytes[at];
+            if (byte >= 48 && byte <= 57) {
+              if (state === "exponent" || state === "exponent-sign")
+                state = "exponent-digits";
+              else if (state !== "exponent-digits") {
+                digits = true;
+                if (state === "start" || state === "sign") state = "integer";
+              }
+            } else if ((byte === 43 || byte === 45) && state === "start")
+              state = "sign";
+            else if ((byte === 43 || byte === 45) && state === "exponent")
+              state = "exponent-sign";
+            else if (
+              byte === 46 &&
+              ["start", "sign", "integer"].includes(state)
+            )
+              state = "fraction";
+            else if (
+              (byte === 69 || byte === 101) &&
+              digits &&
+              ["integer", "fraction"].includes(state)
+            )
+              state = "exponent";
+            else return false;
+          }
+          return (
+            digits &&
+            ["integer", "fraction", "exponent-digits"].includes(state)
+          );
+        };
+        let nameEnd = start;
+        while (nameEnd < end && bytes[nameEnd] !== 0) nameEnd++;
+        const name = bytes.subarray(start, nameEnd);
+        requireValue(
+          nameEnd < end &&
+            name.length >= 1 &&
+            name.length <= 79 &&
+            nameEnd + 11 <= end &&
+            name.every((byte) => (byte >= 32 && byte <= 126) || byte >= 161) &&
+            name[0] !== 32 &&
+            name[name.length - 1] !== 32 &&
+            !name.some((byte, i) => byte === 32 && name[i + 1] === 32),
+        );
+        const equation = bytes[nameEnd + 9];
+        const parameters = bytes[nameEnd + 10];
+        requireValue(
+          equation <= 3 &&
+            parameters === [2, 3, 3, 4][equation] &&
+            view.getInt32(nameEnd + 1) !== view.getInt32(nameEnd + 5),
+        );
+        let at = nameEnd + 11;
+        while (at < end && bytes[at] !== 0) {
+          requireValue(bytes[at] >= 32 && (bytes[at] <= 126 || bytes[at] >= 161));
+          at++;
+        }
+        requireValue(at < end);
+        at++;
+        for (let i = 0; i < parameters; i++) {
+          let stop = at;
+          if (i === parameters - 1) stop = end;
+          else while (stop < end && bytes[stop] !== 0) stop++;
+          requireValue(stop > at && stop <= end && floatOk(at, stop));
+          at = stop + 1;
+        }
       } else if (
-        ["gAMA", "cHRM", "sRGB", "iCCP", "sBIT", "bKGD", "hIST", "pHYs", "tIME"].includes(type)
+        ["gAMA", "cHRM", "sRGB", "iCCP", "sBIT", "bKGD", "hIST", "pHYs", "tIME", "oFFs", "sTER"].includes(type)
       ) {
         // Known singleton ancillary chunks (ISO/IEC 15948): each appears at
         // most once, with a fixed length (or one the colour type fixes) and
@@ -704,8 +863,25 @@ function png(bytes: Uint8Array): Measurement {
           requireValue(
             !dataStarted && length === 9 && bytes[start + 8] <= 1,
           );
+        } else if (type === "oFFs" || type === "sTER") {
+          // PNG extension chunks (the mods preview checker enforces the
+          // same rule): oFFs carries signed x/y offsets and a unit byte
+          // (0 = pixel, 1 = micrometre) in nine bytes; sTER carries one
+          // stereoscopic mode byte (0 or 1). Both are singletons that
+          // precede IDAT, so a duplicated, misplaced or malformed one
+          // must not measure as a valid PNG.
+          requireValue(
+            !dataStarted &&
+              (type === "oFFs"
+                ? length === 9 && bytes[start + 8] <= 1
+                : length === 1 && bytes[start] <= 1),
+          );
         } else {
-          requireValue(!palette && !dataStarted);
+          requireValue(
+            !palette &&
+              !dataStarted &&
+              (type === "sBIT" || !hdrExif.has("cICP")),
+          );
           if (type === "gAMA") requireValue(length === 4);
           else if (type === "cHRM") requireValue(length === 32);
           else if (type === "sRGB")
@@ -765,13 +941,21 @@ function png(bytes: Uint8Array): Measurement {
               ? bytes[start + 2] === 42 && bytes[start + 3] === 0
               : bytes[start + 2] === 0 && bytes[start + 3] === 42) &&
               ifd >= 8 &&
-              ifd < length,
+              // The IFD opens with a 2-byte entry count, so an offset
+              // leaving only one byte in the chunk names no readable IFD
+              // (the mods preview checker refuses the same shape).
+              ifd + 2 <= length,
           );
         } else {
           requireValue(!palette);
           if (type === "cICP")
             requireValue(
-              length === 4 && bytes[start + 2] === 0 && bytes[start + 3] <= 1,
+              length === 4 &&
+                bytes[start + 2] === 0 &&
+                bytes[start + 3] <= 1 &&
+                !["gAMA", "cHRM", "sRGB", "iCCP"].some((chunk) =>
+                  singletons.has(chunk),
+                ),
             );
           else if (type === "cLLI") requireValue(length === 8);
           else
@@ -955,6 +1139,18 @@ function webp(bytes: Uint8Array): Measurement {
           ((type !== "ICCP" && type !== "ALPH") || !frame) &&
           !extended.has(type),
       );
+      if (type === "ALPH") {
+        const header = bytes[start];
+        requireValue(
+          (header & 0xc0) === 0 &&
+            (header & 0x03) <= 1 &&
+            ((header >> 4) & 0x03) <= 1 &&
+            ((header & 0x03) === 1
+              ? length > 1
+              : canvas !== undefined &&
+                length - 1 === canvas.width * canvas.height),
+        );
+      }
       extended.add(type);
     }
     offset = end + (length & 1);
@@ -1072,6 +1268,10 @@ class Mp4Inspection {
   }
   private table(box: Box, entrySize: number) {
     this.full(box, 8);
+    // ISO/IEC 14496-12 defines no flags for the sample tables (stts,
+    // ctts, stsc, stco, co64): the flag bytes are reserved and 0, so a
+    // table claiming undefined flag semantics does not read.
+    requireValue((this.u32(box.data) & 0xffffff) === 0);
     const count = this.u32(box.data + 4);
     this.tableEntries += count;
     requireValue(
@@ -1147,6 +1347,7 @@ class Mp4Inspection {
   ) {
     const stsz = this.one(stbl, "stsz");
     this.full(stsz, 12);
+    requireValue((this.u32(stsz.data) & 0xffffff) === 0);
     const sampleSize = this.u32(stsz.data + 4);
     const samples = this.u32(stsz.data + 8);
     this.tableEntries += samples;
@@ -1155,6 +1356,31 @@ class Mp4Inspection {
         this.tableEntries <= 200_000 &&
         stsz.end - stsz.data === 12 + (sampleSize ? 0 : samples * 4),
     );
+    // An sdtp box (ISO 14496-12 SampleDependencyTypeBox) carries one
+    // dependency byte per sample, in sample order: is_leading,
+    // sample_depends_on, sample_is_depended_on and
+    // sample_has_redundancy, two bits each. A player reads it to find
+    // I pictures and disposable samples, so a table that names fewer
+    // or more samples than the track has shifts every later sample's
+    // flags onto the wrong sample. The dependency, depended-on and
+    // redundancy fields reserve the value 3; 0 (unknown) and every
+    // is_leading value read fine, so those are not second-guessed.
+    const dependency = stbl.filter((box) => box.type === "sdtp");
+    requireValue(dependency.length <= 1);
+    if (dependency.length === 1) {
+      const sdtp = dependency[0];
+      requireValue(
+        sdtp.end - sdtp.data === 4 + samples && this.u32(sdtp.data) === 0,
+      );
+      for (let i = 0; i < samples; i++) {
+        const flags = this.bytes[sdtp.data + 4 + i];
+        requireValue(
+          (flags & 0x30) !== 0x30 &&
+            (flags & 0x0c) !== 0x0c &&
+            (flags & 0x03) !== 0x03,
+        );
+      }
+    }
     const stts = this.one(stbl, "stts");
     const timingCount = this.table(stts, 8);
     let countedSamples = 0;
@@ -1182,6 +1408,18 @@ class Mp4Inspection {
       }
     }
     requireValue(countedSamples === samples && ticks === mdhdTicks);
+    const syncTables = stbl.filter((box) => box.type === "stss");
+    requireValue(syncTables.length <= 1);
+    if (syncTables.length === 1) {
+      const entries = this.table(syncTables[0], 4);
+      requireValue(entries > 0);
+      let previous = 0;
+      for (let i = 0; i < entries; i++) {
+        const sampleNumber = this.u32(syncTables[0].data + 8 + i * 4);
+        requireValue(sampleNumber > previous && sampleNumber <= samples);
+        previous = sampleNumber;
+      }
+    }
     if (editStart !== undefined && !stbl.some((box) => box.type === "ctts")) {
       // ffmpeg writes a unit-rate edit list for video even without a B-frame
       // delay (`-bf 0`, baseline, zerolatency, ultrafast, mpeg4): its media time
@@ -1299,6 +1537,30 @@ class Mp4Inspection {
     }
     requireValue(sample === samples);
   }
+  /** A track reference box names, by reference type, the tracks this track
+   * refers to: one box per type, each payload an array of track_IDs. A
+   * duplicated tref or reference type leaves a reader two lists to pick
+   * from, and a payload that is not whole, distinct, nonzero track_IDs
+   * names no track a reader can follow. The references themselves are not
+   * resolved here; an unknown reference type is read the same way. */
+  private trackReferences(children: Box[]) {
+    const references = children.filter((box) => box.type === "tref");
+    requireValue(references.length <= 1);
+    if (!references.length) return;
+    const types = new Set<string>();
+    for (const reference of this.boxes(references[0].data, references[0].end)) {
+      requireValue(!types.has(reference.type));
+      types.add(reference.type);
+      const payload = reference.end - reference.data;
+      requireValue(payload > 0 && payload % 4 === 0);
+      const trackIds = new Set<number>();
+      for (let at = reference.data; at < reference.end; at += 4) {
+        const trackId = this.u32(at);
+        requireValue(trackId > 0 && !trackIds.has(trackId));
+        trackIds.add(trackId);
+      }
+    }
+  }
   inspect(): Measurement {
     const top = this.boxes(0, this.bytes.length);
     requireValue(
@@ -1325,6 +1587,30 @@ class Mp4Inspection {
           /^(avif|avis|mif1|msf1|heic|heix|hevc|hevx)$/.test(brand),
         ),
     );
+    // A pdin (ISO/IEC 14496-12 ProgressiveDownloadInfoBox) is zero or
+    // one at file level: a full box holding (rate, initial_delay)
+    // pairs to the end of the box, the rate in bytes/sec and the
+    // delay in milliseconds. A receiving party interpolates a
+    // suitable initial delay from the download rate it is
+    // experiencing, so a duplicated pdin, version/flags, a payload
+    // that is not whole pairs, no pair at all, or a rate that is
+    // zero, repeated or slower than the pair before it names no
+    // delay a reader could use.
+    const progressive = top.filter((box) => box.type === "pdin");
+    requireValue(progressive.length <= 1);
+    if (progressive.length === 1) {
+      const pdin = progressive[0];
+      this.full(pdin, 12);
+      requireValue(
+        this.u32(pdin.data) === 0 && (pdin.end - pdin.data - 4) % 8 === 0,
+      );
+      let previousRate = 0;
+      for (let at = pdin.data + 4; at < pdin.end; at += 8) {
+        const rate = this.u32(at);
+        requireValue(rate > previousRate);
+        previousRate = rate;
+      }
+    }
     const mdats = top.filter(
       (box) => box.type === "mdat" && box.end > box.data,
     );
@@ -1332,6 +1618,59 @@ class Mp4Inspection {
     const moov = this.one(top, "moov");
     const movie = this.boxes(moov.data, moov.end);
     requireValue(!movie.some((box) => box.type === "mvex"));
+    // An iods (ISO/IEC 14496-12 InitialObjectDescriptorBox) is zero
+    // or one in the moov: a full box holding one ISO/IEC 14496-1
+    // InitialObjectDescriptor (tag 0x10), whose body opens with a
+    // 10-bit ObjectDescriptorID, a URL flag, an inline profile flag
+    // and a reserved nibble of all ones, then names either a
+    // length-prefixed URL or the five profile level indications,
+    // followed by any further descriptors. A reader honouring the
+    // declared profiles can only use a descriptor that tiles the
+    // box that way, so a duplicated iods, version/flags, another
+    // tag, a length that overruns or trails the box, a reserved
+    // nibble that is not all ones, a URL that is not exactly its
+    // string, missing profile indications, or a trailing descriptor
+    // that does not tile the rest names no profiles it could use.
+    const initial = movie.filter((box) => box.type === "iods");
+    requireValue(initial.length <= 1);
+    if (initial.length === 1) {
+      const iods = initial[0];
+      this.full(iods, 6);
+      requireValue(this.u32(iods.data) === 0);
+      // A descriptor is a one-byte tag, then an expandable length of
+      // up to four 7-bit groups, most significant first, each but
+      // the last flagged 0x80, then that many body bytes.
+      const descriptor = (at: number, end: number) => {
+        requireValue(at + 2 <= end);
+        const tag = this.bytes[at++];
+        let size = 0;
+        let group = 0x80;
+        for (let i = 0; i < 4 && group & 0x80; i++) {
+          requireValue(at < end);
+          group = this.bytes[at++];
+          size = (size << 7) | (group & 0x7f);
+        }
+        requireValue(!(group & 0x80) && at + size <= end);
+        return { tag, start: at, end: at + size };
+      };
+      const body = descriptor(iods.data + 4, iods.end);
+      requireValue(body.tag === 0x10 && body.end === iods.end);
+      requireValue(
+        body.end - body.start >= 2 &&
+          (this.bytes[body.start + 1] & 0x0f) === 0x0f,
+      );
+      if (this.bytes[body.start + 1] & 0x20) {
+        requireValue(
+          body.end - body.start >= 3 &&
+            this.bytes[body.start + 2] === body.end - body.start - 3,
+        );
+      } else {
+        requireValue(body.end - body.start >= 7);
+        let at = body.start + 7;
+        while (at < body.end) at = descriptor(at, body.end).end;
+        requireValue(at === body.end);
+      }
+    }
     const movieTime = this.time(this.one(movie, "mvhd"), true);
     const tracks = movie.filter((box) => box.type === "trak");
     requireValue(tracks.length > 0 && tracks.length <= 16);
@@ -1340,6 +1679,7 @@ class Mp4Inspection {
     const trackIds = new Set<number>();
     for (const track of tracks) {
       const children = this.boxes(track.data, track.end);
+      this.trackReferences(children);
       const edits = children.filter((box) => box.type === "edts");
       requireValue(
         edits.length <= 1,
@@ -1349,6 +1689,7 @@ class Mp4Inspection {
       const tkhd = this.one(children, "tkhd");
       const version = this.full(tkhd, 4, [0, 1]);
       this.full(tkhd, version ? 96 : 84, [version]);
+      requireValue((this.u32(tkhd.data) & 1) === 1);
       // track_ID (ISO/IEC 14496-12) names the track for every reference
       // to it, so it is never zero and never shared by two tracks.
       const trackId = this.u32(tkhd.data + (version ? 20 : 12));
@@ -1359,11 +1700,80 @@ class Mp4Inspection {
         : this.u32(tkhd.data + 20);
       requireValue(trackTicks > 0 && trackTicks <= movieTime.ticks);
       longestTrack = Math.max(longestTrack, trackTicks);
+      // The tkhd record past its track_ID and duration (ISO/IEC 14496-12):
+      // only the enabled, in_movie and in_preview flag bits are defined,
+      // the record is exactly 84 bytes (96 in version 1), the reserved
+      // words and the reserved halfword after the volume are 0, and the
+      // volume is not negative. Layer and alternate_group are the
+      // record's own choices and are not read here.
+      const volume = tkhd.data + (version ? 48 : 36);
+      requireValue(
+        tkhd.end - tkhd.data === (version ? 96 : 84) &&
+          ((this.u32(tkhd.data) & 0xffffff) & ~7) === 0 &&
+          this.u32(tkhd.data + (version ? 24 : 16)) === 0 &&
+          this.u32(tkhd.data + (version ? 36 : 24)) === 0 &&
+          this.u32(tkhd.data + (version ? 40 : 28)) === 0 &&
+          this.view.getInt16(volume) >= 0 &&
+          this.view.getUint16(volume + 2) === 0,
+      );
       const mdia = this.one(children, "mdia");
       const media = this.boxes(mdia.data, mdia.end);
-      const mediaTime = this.time(this.one(media, "mdhd"), false);
+      const mdhd = this.one(media, "mdhd");
+      // The mdhd record (ISO/IEC 14496-12), checked on its own before
+      // anything reads inside it: exactly 24 bytes in version 0 or 36
+      // in version 1 — no other version is defined — the flags are 0,
+      // the language is a zero pad bit and three 5-bit values each
+      // naming a lowercase letter (its ASCII value less 0x60, so 1 to
+      // 26), and pre_defined is 0. The creation and modification times
+      // are the record's own. The size is settled first, so a
+      // truncated record is refused here rather than read past.
+      const mdhdSize = mdhd.end - mdhd.data;
+      requireValue(mdhdSize === 24 || mdhdSize === 36);
+      const mdhdVersion = this.bytes[mdhd.data];
+      requireValue(
+        (mdhdVersion === 0 && mdhdSize === 24) ||
+          (mdhdVersion === 1 && mdhdSize === 36),
+      );
+      const languageAt = mdhd.data + (mdhdVersion === 1 ? 32 : 20);
+      const language = this.view.getUint16(languageAt);
+      requireValue(
+        (this.u32(mdhd.data) & 0xffffff) === 0 &&
+          language >> 15 === 0 &&
+          [10, 5, 0].every((shift) => {
+            const letter = (language >> shift) & 0x1f;
+            return letter >= 1 && letter <= 26;
+          }) &&
+          this.view.getUint16(languageAt + 2) === 0,
+      );
+      const mediaTime = this.time(mdhd, false);
       const handler = this.one(media, "hdlr");
       this.full(handler, 24);
+      // The handler record (ISO/IEC 14496-12) is version/flags 0, a
+      // pre_defined word 0, the handler type, three reserved words 0, and
+      // a NUL-terminated UTF-8 name (ffmpeg writes "VideoHandler" /
+      // "SoundHandler"; an absent or empty name reads the same). Any
+      // other fixed word, an unterminated name, bytes after the
+      // terminator, or a name that is not UTF-8 does not read as the
+      // handler this track declares.
+      const handlerName = this.bytes.subarray(handler.data + 24, handler.end);
+      let handlerNameReads =
+        handlerName.length === 0 ||
+        (handlerName[handlerName.length - 1] === 0 &&
+          !handlerName.subarray(0, -1).includes(0));
+      if (handlerNameReads && handlerName.length > 1)
+        try {
+          new TextDecoder("utf-8", { fatal: true }).decode(
+            handlerName.subarray(0, -1),
+          );
+        } catch {
+          handlerNameReads = false;
+        }
+      requireValue(
+        this.u32(handler.data) === 0 &&
+          this.u32(handler.data + 4) === 0 &&
+          [12, 16, 20].every((at) => this.u32(handler.data + at) === 0) &&
+          handlerNameReads,
+      );
       const kind = ascii(this.bytes, handler.data + 8, 4);
       requireValue(kind === "vide" || kind === "soun");
       const minf = this.one(media, "minf");
@@ -1371,6 +1781,8 @@ class Mp4Inspection {
       const dinf = this.one(info, "dinf");
       const dref = this.one(this.boxes(dinf.data, dinf.end), "dref");
       this.full(dref, 8);
+      // dref and stsd likewise define no flags; theirs are reserved 0.
+      requireValue((this.u32(dref.data) & 0xffffff) === 0);
       const references = this.boxes(dref.data + 8, dref.end);
       requireValue(this.u32(dref.data + 4) === 1 && references.length === 1);
       const self = references[0];
@@ -1379,10 +1791,50 @@ class Mp4Inspection {
           self.end - self.data === 4 &&
           this.u32(self.data) === 1,
       );
+      // The media header describes this track's kind: a vmhd on a video
+      // track, an smhd on a sound track, at most one (ISO/IEC 14496-12).
+      // A vmhd is version 0 with flags 1 (0 reads the same), the one
+      // graphicsmode the standard defines (0, copy), and three opcolor
+      // values; an smhd is version/flags 0, a balance in signed 8.8 fixed
+      // point from -1 (full left) to 1 (full right), and a reserved field
+      // that must be zero. Either record at any other length, or the other
+      // kind's header, does not read as this track's header.
+      const headers = info.filter((box) =>
+        ["vmhd", "smhd", "nmhd", "hmhd"].includes(box.type),
+      );
+      requireValue(
+        headers.length <= 1 &&
+          headers.every(
+            (box) => box.type === (kind === "vide" ? "vmhd" : "smhd"),
+          ),
+      );
+      if (headers.length === 1) {
+        const header = headers[0];
+        if (header.type === "vmhd")
+          requireValue(
+            header.end - header.data === 12 &&
+              this.u32(header.data) <= 1 &&
+              this.view.getUint16(header.data + 4) === 0,
+          );
+        else {
+          const balance =
+            header.end - header.data === 8
+              ? this.view.getInt16(header.data + 4)
+              : 0;
+          requireValue(
+            header.end - header.data === 8 &&
+              this.u32(header.data) === 0 &&
+              balance >= -256 &&
+              balance <= 256 &&
+              this.view.getUint16(header.data + 6) === 0,
+          );
+        }
+      }
       const stbl = this.one(info, "stbl");
       const tables = this.boxes(stbl.data, stbl.end);
       const stsd = this.one(tables, "stsd");
       this.full(stsd, 8);
+      requireValue((this.u32(stsd.data) & 0xffffff) === 0);
       const descriptions = this.boxes(stsd.data + 8, stsd.end);
       requireValue(this.u32(stsd.data + 4) === 1 && descriptions.length === 1);
       const entry = descriptions[0];
@@ -1481,6 +1933,35 @@ class Mp4Inspection {
           vp09: "vpcC",
         };
         requireValue(Object.hasOwn(configs, entry.type));
+        // The 78 fixed bytes before the codec boxes are the
+        // VisualSampleEntry record (ISO/IEC 14496-12): six reserved bytes,
+        // pre_defined and a reserved halfword, three pre_defined words, the
+        // coded size, horizontal and vertical resolution, a reserved word,
+        // frame_count, the 32-byte compressorname, depth and a last
+        // pre_defined. The reserved and pre_defined fields are defined as
+        // 0, frame_count as 1, depth as 0x0018 and the last pre_defined as
+        // -1; a zero resolution names no display density, and
+        // compressorname is a length byte of at most 31, that many bytes of
+        // text, then zero padding. Only the size and the data reference
+        // index were read, so a record no encoder writes measured as valid.
+        const nameLength = this.bytes[entry.data + 42];
+        requireValue(
+          this.bytes
+            .subarray(entry.data, entry.data + 6)
+            .every((byte) => byte === 0) &&
+            this.u32(entry.data + 8) === 0 &&
+            [12, 16, 20].every((at) => this.u32(entry.data + at) === 0) &&
+            this.u32(entry.data + 28) > 0 &&
+            this.u32(entry.data + 32) > 0 &&
+            this.u32(entry.data + 36) === 0 &&
+            this.view.getUint16(entry.data + 40) === 1 &&
+            nameLength <= 31 &&
+            this.bytes
+              .subarray(entry.data + 43 + nameLength, entry.data + 74)
+              .every((byte) => byte === 0) &&
+            this.view.getUint16(entry.data + 74) === 0x18 &&
+            this.view.getUint16(entry.data + 76) === 0xffff,
+        );
         const details = this.boxes(entry.data + 78, entry.end);
         const config = this.one(details, configs[entry.type]);
         requireValue(
@@ -1489,6 +1970,49 @@ class Mp4Inspection {
         );
         if (config.type === "avcC" || config.type === "hvcC")
           requireValue(this.bytes[config.data] === 1);
+        if (config.type === "avcC") {
+          // An AVCDecoderConfigurationRecord (ISO/IEC 14496-15) is more
+          // than its version byte: reserved bits, then the SPS and PPS
+          // NAL units a decoder needs before the first sample, each
+          // length-prefixed. The profile bytes summarize the first SPS,
+          // so a record whose parameter sets do not tile the box, or
+          // disagree with that summary, names a stream no decoder can
+          // start. Bytes after the PPS (the high-profile extension)
+          // stay unread.
+          const at = config.data;
+          requireValue(
+            (this.bytes[at + 4] & 0xfc) === 0xfc &&
+              // Byte 4 ends in lengthSizeMinusOne: only 0, 1 and 3 name a
+              // NAL length prefix a decoder reads; 2 is reserved.
+              (this.bytes[at + 4] & 0x03) !== 2 &&
+              (this.bytes[at + 5] & 0xe0) === 0xe0,
+          );
+          let cursor = at + 6;
+          const parameterSets = (count: number, nalType: number) => {
+            requireValue(count > 0);
+            for (let i = 0; i < count; i++) {
+              requireValue(cursor + 2 <= config.end);
+              const length = this.view.getUint16(cursor);
+              cursor += 2;
+              requireValue(
+                length > 0 &&
+                  cursor + length <= config.end &&
+                  (this.bytes[cursor] & 0x9f) === nalType,
+              );
+              if (nalType === 7 && i === 0)
+                requireValue(
+                  length >= 4 &&
+                    this.bytes[cursor + 1] === this.bytes[at + 1] &&
+                    this.bytes[cursor + 2] === this.bytes[at + 2] &&
+                    this.bytes[cursor + 3] === this.bytes[at + 3],
+                );
+              cursor += length;
+            }
+          };
+          parameterSets(this.bytes[at + 5] & 0x1f, 7);
+          requireValue(cursor < config.end);
+          parameterSets(this.bytes[cursor++], 8);
+        }
         const pixelAspect = details.filter((box) => box.type === "pasp");
         requireValue(
           pixelAspect.length <= 1 &&
@@ -1521,6 +2045,21 @@ class Mp4Inspection {
             this.u32(at + 4) === dimensions.height * 65536,
         );
         video = dimensions;
+      } else {
+        // An audio track presents no picture (ISO/IEC 14496-12): its
+        // tkhd width and height are 0, and a matrix other than identity
+        // transforms a presentation it does not have.
+        const matrix = tkhd.data + (version ? 52 : 40);
+        const identityMatrix = [0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000];
+        requireValue(
+          identityMatrix.every(
+            (value, i) => this.u32(matrix + i * 4) === value,
+          ),
+          "SOCIAL_MEDIA_MP4_MEASUREMENT_UNSUPPORTED",
+          415,
+        );
+        const at = tkhd.data + (version ? 88 : 76);
+        requireValue(this.u32(at) === 0 && this.u32(at + 4) === 0);
       }
       // The audio trim is bounded as AAC-LC priming, and samples() refuses
       // any nonzero ctts offset on it; the presentation tiling check is for

@@ -58,6 +58,9 @@ test('read-only Flue lookup refuses crossed original identity and malformed rece
     f.insert();
     await assert.rejects(recoverFlueAdmission(agent, f.sql, intent, async () => ({ exists: false })), /NATIVE_ADMISSION_RECOVERY_MISMATCH/);
     await assert.rejects(recoverFlueAdmission(agent, f.sql, intent, async () => ({ exists: true, uid: '' })));
+    await assert.rejects(
+      recoverFlueAdmission(agent, f.sql, intent, async () => null as never),
+      /NATIVE_ADMISSION_RECOVERY_MISMATCH/);
   } finally { f.db.close(); }
 });
 
@@ -66,4 +69,14 @@ test('native admission lookup treats only a missing receipt as absence', async (
   assert.equal(await existingAdmission(async () => { throw new Error('NATIVE_ADMISSION_NOT_RECORDED'); }, 'NATIVE_ADMISSION_NOT_RECORDED'), null);
   await assert.rejects(existingAdmission(async () => { throw new Error('NATIVE_AUTHORITY_REVOKED'); }, 'NATIVE_ADMISSION_NOT_RECORDED'), /NATIVE_AUTHORITY_REVOKED/);
   await assert.rejects(existingAdmission(async () => ({ submissionId: 'incomplete' }), 'NATIVE_ADMISSION_NOT_RECORDED'));
+});
+
+test('read-only Flue lookup refuses a canonical-ready time before acceptance', async () => {
+  const f = await fixture();
+  try {
+    f.insert(f.input, Date.parse(acceptedAt) - 1);
+    await assert.rejects(recoverFlueAdmission(agent, f.sql, intent, f.info), /NATIVE_ADMISSION_RECOVERY_MISMATCH/);
+    f.insert();
+    assert.equal((await recoverFlueAdmission(agent, f.sql, intent, f.info))?.acceptedAt, acceptedAt);
+  } finally { f.db.close(); }
 });

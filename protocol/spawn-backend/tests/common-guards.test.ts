@@ -249,6 +249,44 @@ describe("common.ts guards", () => {
     expect(noSecrets("xoxb-short and xapp-1 ids")).toBe(true);
     expect(noSecrets("ordinary text about Slack bot tokens")).toBe(true);
   });
+
+  it("noSecrets refuses an unlabeled Google API key, which has no secret label", () => {
+    // The documented Google API key shape is AIza plus 35 URL-safe
+    // characters; pasted bare into a plan or conversation it is the same
+    // credential the api_key label clause already refuses when labeled.
+    expect(noSecrets(`use AIza${"a1-_".repeat(8)}abc here`)).toBe(false);
+    expect(noSecrets(`"AIza${"b2".repeat(17)}c"`)).toBe(false);
+    expect(noSecrets(`key=AIza${"c3".repeat(17)}d`)).toBe(false);
+    // Short lookalikes, the lower-case spelling and prose still pass.
+    expect(noSecrets(`AIza${"a1".repeat(10)} short`)).toBe(true);
+    expect(noSecrets(`aiza${"a1".repeat(17)}b lower`)).toBe(true);
+    expect(noSecrets("ordinary text about AIza prefixes and Google keys")).toBe(true);
+  });
+
+  it("noSecrets refuses consolidated bare provider credentials without false positives", () => {
+    const bareSecrets = [
+      "-----BEGIN PGP PRIVATE KEY BLOCK-----",
+      `whsec_${"a1B2".repeat(5)}`,
+      `hooks.slack.com/services/T00000001/B00000002/${"aB3c".repeat(6)}`,
+      `discord.com/api/webhooks/123456789012345678/${"xy9Z_".repeat(11)}`,
+      `SG.${"a1B2c3D4e5F6g7H8i9J0kL"}.${"m1N2o3P4q5R6s7T8u9V0wX1yZ2a3B4c5D6e7F8g9H0i"}`,
+      `123456789:${"aB1c_".repeat(7)}`,
+      `hf_${"aB1c".repeat(9)}`,
+      `gsk_${"aB1c".repeat(13)}`,
+      `glpat-${"aB1c-".repeat(4)}z9`,
+      `npm_${"aB1c".repeat(9)}`,
+      `pypi-${"aB1c_".repeat(11)}`,
+      `dop_v1_${"0123456789abcdef".repeat(4)}`,
+      `xai-${"aB1c".repeat(12)}`,
+      `pplx-${"aB1c".repeat(12)}`,
+      `figd_${"aB1c".repeat(10)}`,
+      `ntn_${"aB1c".repeat(10)}`,
+    ];
+    for (const s of bareSecrets) {
+      expect(noSecrets(`config uses ${s}`), s).toBe(false);
+    }
+    expect(noSecrets("Discuss Slack, Discord, GitLab, npm, Figma, Notion, and Anthropic safely.")).toBe(true);
+  });
 });
 
 

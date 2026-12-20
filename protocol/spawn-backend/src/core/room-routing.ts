@@ -38,7 +38,14 @@ export const roomRoutingRequest = z
       .refine((values) => new Set(values).size === values.length)
       .default([]),
   })
-  .strict();
+  .strict()
+  // Both lists are sets (duplicates are refused above): canonicalize their
+  // order so the same selection requested in another order is the same
+  // request, with the same selection_hash.
+  .transform((request) => ({
+    required_capabilities: [...request.required_capabilities].sort(),
+    exclude_room_ids: [...request.exclude_room_ids].sort(),
+  }));
 export type RoomRoutingRequest = z.infer<typeof roomRoutingRequest>;
 
 /** Only the primary service. Variants need their own identity and readiness. */
@@ -47,6 +54,11 @@ export function supportedRoomCapabilities(
 ): RoomRoutingCapability[] {
   const service = room.public_service;
   if (
+    // An explicitly blocked readiness is not a routable service, even when
+    // the commission projection still says quote_required with no blockers:
+    // capabilityItem already requires readiness "ready" before it will
+    // call a room quote-ready, so routing must not select it either.
+    service.readiness?.status === "blocked" ||
     service.commission.status !== "quote_required" ||
     service.commission.blockers.length ||
     !service.contact ||

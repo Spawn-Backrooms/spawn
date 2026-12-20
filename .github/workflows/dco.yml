@@ -23,7 +23,12 @@ jobs:
           missing=0
           for commit in $(git rev-list --no-merges "$BASE..$HEAD"); do
             author="$(git log -1 --format='%an <%ae>' "$commit")"
-            if ! git log -1 --format='%B' "$commit" | grep -qiF "Signed-off-by: $author"; then
+            # Whole-line match only: a substring match lets a body that merely
+            # quotes a sign-off (a revert or cherry-pick note naming the
+            # original trailer) pass without the author's own trailer line.
+            # Trailing whitespace is trimmed so a trailer padded by an editor
+            # still counts, exactly as the substring check allowed.
+            if ! git log -1 --format='%B' "$commit" | sed -e 's/[[:space:]]*$//' | grep -qiFx "Signed-off-by: $author"; then
               echo "::error::$(git log -1 --format='%h %s' "$commit") is not signed off by its author ($author)."
               missing=1
             fi

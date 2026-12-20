@@ -255,8 +255,11 @@ describe("scoped capability exchange", () => {
     const receipt = await bus.run(session, first);
     for (let i = 1; i < 60; i++)
       await bus.run(session, send(0, 1 + (i % 2), "page" + i));
-    expect((await inbox(1)).next_cursor).toBe("20");
-    expect((await inbox(1, 20)).items).toHaveLength(10);
+    // The cursor is the sequence of the last delivered message: room_1
+    // holds every other sequence here, so its twentieth message is
+    // sequence 39, and resuming after it yields the remaining ten.
+    expect((await inbox(1)).next_cursor).toBe("39");
+    expect((await inbox(1, 39)).items).toHaveLength(10);
     await expect(bus.run(session, send(0, 1, "new"))).rejects.toThrow(
       "CAPABILITY_RATE_LIMITED",
     );
@@ -265,5 +268,41 @@ describe("scoped capability exchange", () => {
     await expect(bus.run(session, send(0, 1, "new"))).resolves.toMatchObject({
       state: "committed",
     });
+  });
+  it("resumes after the last seen sequence when admission is reconfigured", async () => {
+    const { bus, enable, send, claims, inbox } = fixture();
+    await enable(1);
+    const session = claims[0].binding;
+    for (let i = 0; i < 25; i++)
+      await bus.run(session, send(0, 1, "first-" + i));
+    const page = await inbox(1);
+    expect(page.items).toHaveLength(20);
+    expect(page.next_cursor).toBe("20");
+    // Withdraw and re-admit: generation 1 closes, generation 3 opens.
+    const configure = (key: string, enabled: boolean, expected: number) =>
+      bus.run(claims[1].binding, {
+        action: "configure",
+        room_id: claims[1].pin.room_id,
+        key,
+        body: {
+          enabled,
+          expected_revision: 1,
+          expected_admission_revision: expected,
+        },
+      });
+    await configure("close", false, 1);
+    await configure("reopen", true, 2);
+    for (let i = 0; i < 5; i++) {
+      const next = send(0, 1, "second-" + i);
+      await bus.run(session, {
+        ...next,
+        body: { ...next.body, admission_revision: 3 },
+      });
+    }
+    // The cursor from generation 1 must not skip the new generation's
+    // first page: all five new inquiries follow sequence 20.
+    const resumed = await inbox(1, Number(page.next_cursor));
+    expect(resumed.items).toHaveLength(5);
+    expect(resumed.next_cursor).toBeNull();
   });
 });

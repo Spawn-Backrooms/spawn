@@ -1,5 +1,5 @@
 import { hasVisibleContent } from "../../../src/features/models/providerDisplaySchema";
-import { rows, type SqlLike } from "../common";
+import { hash, rows, type SqlLike } from "../common";
 import type { SocialJournal, SocialReview } from "./journal";
 import type {
   PublisherClient,
@@ -280,6 +280,13 @@ export class SocialExportLedger {
     );
   }
   async backfill(scope: SocialScope, origin: string): Promise<boolean> {
+    // An origin the exporter itself refuses derives no key for any row:
+    // that is a configuration failure, not malformed stored data, so it
+    // must not consume the one-pass cursor below. Advancing past every
+    // legacy review would leak those exports permanently, because fixing
+    // the origin afterwards could never re-register them.
+    if (!canonicalHttpsOrigin(origin))
+      throw new Error("SOCIAL_EXPORT_ORIGIN_INVALID");
     const cursor =
       rows<{ after_rowid: number }>(
         this.sql,
@@ -296,11 +303,18 @@ export class SocialExportLedger {
       BATCH,
     );
     for (const row of page) {
+      let review: SocialReview;
+      let key: string | null;
       try {
-        const review = JSON.parse(row.body) as SocialReview;
-        const key = await socialExportKey(review.preview?.url, origin);
+        review = JSON.parse(row.body) as SocialReview;
+        key = await socialExportKey(review.preview?.url, origin);
         if (!key || !validReview(review, scope) || !identity(review.id))
           continue;
+      } catch {
+        // Malformed/unknown old data confers no deletion authority.
+        continue;
+      }
+      try {
         this.transaction(() => {
           this.register({
             key,
@@ -314,8 +328,19 @@ export class SocialExportLedger {
           // This is an old persisted review, not an in-flight new export write.
           this.confirm(key, scope);
         });
-      } catch {
-        // Malformed/unknown old data confers no deletion authority.
+      } catch (error) {
+        // A receipt conflict/invalid receipt is permanent for this row, so
+        // skip it like malformed data. Any other failure is infrastructure
+        // (e.g. a locked/full database): rethrow without advancing the
+        // cursor so the page is retried instead of leaking the export.
+        // Rows already registered in this page re-register idempotently.
+        if (
+          error instanceof Error &&
+          (error.message === "SOCIAL_EXPORT_RECEIPT_CONFLICT" ||
+            error.message === "SOCIAL_EXPORT_RECEIPT_INVALID")
+        )
+          continue;
+        throw error;
       }
     }
     if (page.length)
@@ -338,6 +363,13 @@ function validReview(review: SocialReview, scope: SocialScope): boolean {
   const previewSha = review?.preview?.content_sha256;
   const previewExpires = review?.preview?.expires_at;
   return (
+    // The request body is what the publisher acts on, and finished() judges
+    // the post against the top-level targets copy. A body naming targets
+    // the copy does not (the journal's qualifiedPost already refuses that
+    // disagreement) may still fetch the export for the unlisted target, so
+    // it confers no deletion authority.
+    Array.isArray(review?.targets) &&
+    hash(review.body?.targets) === hash(review.targets) &&
     (previewSha === undefined ||
       (HASH.test(hex(previewSha)) &&
         hex(previewSha) === hex(review.artifact?.content_sha256))) &&
@@ -379,13 +411,29 @@ function finished(review: SocialReview, post: PublisherPost): boolean {
   )
     return false;
   const accounts = review.targets.map((target) => target.account_id);
+  // A remote post belongs to one account on its platform: two published
+  // targets on one platform naming the same remote_id leave the second
+  // publication unproven, so the publisher may still fetch the export.
+  // Remote IDs are platform-scoped; the same spelling elsewhere is fine.
+  const remotePosts = post.targets.map(
+    (target) => `${target?.platform}\u0000${target?.remote_id}`,
+  );
+  // A target the journal's qualifiedPost() would refuse to record — no
+  // distinct target identity, or a platform outside the publisher's set —
+  // is a malformed publisher reply, and confers no deletion authority.
   return (
     accounts.every(identity) &&
     new Set(accounts).size === accounts.length &&
-    new Set(post.targets.map((target) => target.account_id)).size ===
+    (cancelled || new Set(remotePosts).size === accounts.length) &&
+    new Set(post.targets.map((target) => target?.id)).size ===
+      accounts.length &&
+    new Set(post.targets.map((target) => target?.account_id)).size ===
       accounts.length &&
     post.targets.every(
       (target) =>
+        target &&
+        identity(target.id) &&
+        ["x", "instagram", "tiktok"].includes(target.platform) &&
         accounts.includes(target.account_id) &&
         (cancelled
           ? target.status === "cancelled"
@@ -434,7 +482,15 @@ export class SocialExportCleanup {
     this.now = deps.now ?? Date.now;
   }
   private currentTime(): number {
-    const value = this.now();
+    if (typeof this.now !== "function") {
+      throw new Error("SOCIAL_EXPORT_CLOCK_INVALID");
+    }
+    let value: number;
+    try {
+      value = this.now();
+    } catch {
+      throw new Error("SOCIAL_EXPORT_CLOCK_INVALID");
+    }
     if (!validClock(value)) throw new Error("SOCIAL_EXPORT_CLOCK_INVALID");
     return value;
   }

@@ -14,6 +14,7 @@ function cases(register,schema,validate){
  }
  test("missing profile",x=>x.profiles.pop(),false);
  test("duplicate profile",x=>x.profiles.push(x.profiles[0]),false);
+ for(const field of ["workflow","inputs","outputs","acceptance"])test("duplicate "+field+" entry",x=>x.profiles[0][field].push(x.profiles[0][field][0]),false);
  test("missing room kind",x=>x.declared_room_kinds.pop(),false);
  test("unknown field/private payload",x=>x.profiles[0].private_notes="sentinel",false);
  test("source pin mismatch",x=>x.common.source_contract.commit="0".repeat(40),false);
@@ -35,6 +36,8 @@ function cases(register,schema,validate){
  test("one receipt cannot impersonate two stages",x=>{ready(x);x.evidence.find(e=>e.class==="activation").ref=x.evidence.find(e=>e.class==="serving").ref;},false);
  test("public source cannot substitute for native source verdict",x=>{ready(x);const s=x.profiles[0].stages.source;s.state="observed";const e=x.evidence.find(e=>e.class==="native_source");e.class="public_source";e.ref="https://github.com/Spawn-Backrooms/spawn/commit/"+x.baseline.commit;},false);
  test("public source reference revision mismatch",x=>{observed(x);x.evidence[0].ref="https://github.com/Spawn-Backrooms/spawn/commit/"+"0".repeat(40);},false);
+ test("synthetic evidence reference revision mismatch",x=>{synthetic(x);x.evidence.find(e=>e.class==="synthetic").ref="https://github.com/Spawn-Backrooms/spawn/commit/"+"0".repeat(40);},false);
+ test("synthetic evidence pins its matching public revision",x=>{synthetic(x);x.evidence.find(e=>e.class==="synthetic").ref="https://github.com/Spawn-Backrooms/spawn/commit/"+x.baseline.commit;},true);
  test("native qualification reviewer must match",x=>{ready(x);x.evidence.find(e=>e.class==="native_qualification").reviewer="other";},false);
  test("native revision must be exact opaque release identity",x=>{ready(x);for(const e of x.evidence)e.revision="main";for(const s of Object.values(x.profiles[0].stages))s.revision="main";},false);
  test("self-review cannot enable",x=>{ready(x);x.profiles[0].reviewer=x.profiles[0].implementation_owner;},false);
@@ -138,11 +141,30 @@ function cases(register,schema,validate){
   ready(x);
   x.profiles[0].roles[0].binding = "unassigned\u00ad";
  }, false);
+ test("a private-use-only owner is not an assigned owner", x => {
+  ready(x);
+  x.profiles[0].implementation_owner = "\uE000";
+ }, false);
+ test("a private-use suffix cannot make the owner their own reviewer", x => {
+  ready(x);
+  x.profiles[0].reviewer = "implementer\uE000";
+  for (const e of x.evidence) e.reviewer = "implementer\uE000";
+ }, false);
+ test("a private-use suffix cannot disguise an unassigned role binding", x => {
+  ready(x);
+  x.profiles[0].roles[0].binding = "unassigned\u{F0000}";
+ }, false);
  test("a lone surrogate in register text is refused", x => {
   x.profiles[0].objective = "ship \ud800 it";
  }, false);
  test("a bidi override in register text is refused", x => {
   x.profiles[0].next_blocker = "blocked \u202euntil review";
+ }, false);
+ test("as_of must be a calendar date", x => { x.as_of = "garbage"; }, false);
+ test("as_of must be a real calendar date", x => { x.as_of = "2026-02-30"; }, false);
+ test("as_of cannot be after the validation clock", x => { x.as_of = "2026-12-01"; }, false);
+ test("evidence cannot be observed after the as_of snapshot date", x => {
+  observed(x); x.as_of = "2026-11-29";
  }, false);
  return result;
 }

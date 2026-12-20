@@ -13,7 +13,18 @@ import { commerceDefinitions } from "./definitions/commerce";
 
 export const discoveryDefinitionVersion = 1 as const;
 
-export const discoveryDistricts: readonly DiscoveryDistrict[] = [
+// The catalogue is shared, read-only data: `readonly` is compile-time only, so
+// freeze it deeply or one caller writing through a room/district (whose nested
+// arrays are shared with the definition modules) rewrites it for everyone.
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const child of Object.values(value)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+export const discoveryDistricts: readonly DiscoveryDistrict[] = deepFreeze([
   {
     id: "visual",
     name: "Film & visual art",
@@ -115,13 +126,31 @@ export const discoveryDistricts: readonly DiscoveryDistrict[] = [
       { id: "finance", name: "Finance & decisions" },
     ],
   },
-];
+]);
 
 /** Stable public IDs for the native peers named by these proposals. Resolve each
  * against the directory visible to the visitor before offering navigation. */
 // Resolve native peers from the directory authorized for the current visitor.
 // A shared catalogue contains no live workspace IDs or inherited access.
-export const nativeExchangeTargets: ReadonlyMap<string, string> = new Map();
+// A Map cannot be frozen against set/delete/clear, and this exported
+// catalogue constant is read as the atlas export's native-target list: one
+// caller writing through it would register a native peer the shared
+// catalogue does not carry, for every later reader in the process. The
+// read-only type is the contract; enforce it at runtime too, like the
+// deep-frozen districts and rooms above.
+class ImmutableNativeExchangeTargets extends Map<string, string> {
+  set(): this {
+    throw new TypeError("nativeExchangeTargets is read-only");
+  }
+  delete(): boolean {
+    throw new TypeError("nativeExchangeTargets is read-only");
+  }
+  clear(): void {
+    throw new TypeError("nativeExchangeTargets is read-only");
+  }
+}
+export const nativeExchangeTargets: ReadonlyMap<string, string> =
+  new ImmutableNativeExchangeTargets();
 
 export function resolveNativeExchangeTarget(
   id: string,
@@ -143,22 +172,58 @@ const definitions: readonly DiscoveryDefinition[] = [
   ...commerceDefinitions,
 ];
 
-export const discoveryRooms: readonly DiscoveryRoom[] = definitions.map((definition) => ({
-  ...definition,
-  residents: definition.residents.map((resident) => ({
-    ...resident,
-    // An enrolled specialist receives the exact duties assigned to their role.
-    instruction: definition.workflow
-      .filter((step) => step.roleId === resident.id)
-      .map((step) => step.action)
-      .join(" "),
-  })),
-}));
+// Build the rooms with their catalogue identities checked: a duplicated room
+// id would silently shadow the earlier room in the lookup index, a duplicated
+// resident id would hand two residents one role's duties, and a workflow step
+// naming no resident would drop its action from every instruction.
+export function buildDiscoveryRooms(
+  catalogue: readonly DiscoveryDefinition[],
+): readonly DiscoveryRoom[] {
+  const seenRoomIds = new Set<string>();
+  const rooms = catalogue.map((definition) => {
+    if (seenRoomIds.has(definition.id)) {
+      throw new Error(`DUPLICATE_DISCOVERY_ROOM:${definition.id}`);
+    }
+    seenRoomIds.add(definition.id);
+    const residentIds = new Set<string>();
+    for (const resident of definition.residents) {
+      if (residentIds.has(resident.id)) {
+        throw new Error(
+          `DUPLICATE_DISCOVERY_RESIDENT:${definition.id}:${resident.id}`,
+        );
+      }
+      residentIds.add(resident.id);
+    }
+    for (const step of definition.workflow) {
+      if (!residentIds.has(step.roleId)) {
+        throw new Error(
+          `UNKNOWN_DISCOVERY_WORKFLOW_ROLE:${definition.id}:${step.id}:${step.roleId}`,
+        );
+      }
+    }
+    return {
+      ...definition,
+      residents: definition.residents.map((resident) => ({
+        ...resident,
+        // An enrolled specialist receives the exact duties assigned to their role.
+        instruction: definition.workflow
+          .filter((step) => step.roleId === resident.id)
+          .map((step) => step.action)
+          .join(" "),
+      })),
+    };
+  });
+  return deepFreeze(rooms);
+}
 
-export const discoveryRoomById: ReadonlyMap<string, DiscoveryRoom> = new Map(
-  discoveryRooms.map((room) => [room.id, room]),
-);
+export const discoveryRooms: readonly DiscoveryRoom[] =
+  buildDiscoveryRooms(definitions);
+
+// A Map cannot be frozen against set/delete, so lookups use a private index
+// and the exported map is a copy a caller cannot use to rewrite the catalogue.
+const roomById = new Map(discoveryRooms.map((room) => [room.id, room]));
+export const discoveryRoomById: ReadonlyMap<string, DiscoveryRoom> = new Map(roomById);
 
 export function getDiscoveryRoom(id: string): DiscoveryRoom | undefined {
-  return discoveryRoomById.get(id);
+  return roomById.get(id);
 }

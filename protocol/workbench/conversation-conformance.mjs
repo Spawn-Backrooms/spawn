@@ -23,9 +23,22 @@ const READ = 'conversations:read', WRITE = 'conversations:write';
 const DENIED = 'CONVERSATION_NOT_AUTHORIZED';
 
 function must(ok, what) { if (ok !== true) throw Error('CONFORMANCE_FAILED: ' + what); }
-/** Deep equality of plain JSON values, whatever their key order. */
-const sorted = v => Array.isArray(v) ? v.map(sorted) : v !== null && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v;
-const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+/** Deep equality of plain JSON values, whatever their key order. Key
+ * presence counts: JSON.stringify drops undefined-valued keys and writes
+ * NaN as null, so comparing stringified copies let a host answer with an
+ * extra undefined field, or NaN where the contract carries null, and still
+ * pass the case that was meant to pin the exact shape. */
+const plain = v => { const proto = Object.getPrototypeOf(v); return proto === Object.prototype || proto === null; };
+function same(a, b) {
+  if (a === b) return true;
+  if (typeof a === 'number' && typeof b === 'number') return Number.isNaN(a) && Number.isNaN(b);
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (!Array.isArray(a) && (!plain(a) || !plain(b))) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length &&
+    keys.every(k => Object.hasOwn(b, k) && same(a[k], b[k]));
+}
 /** The typed refusal code of `fn`, or 'ACCEPTED' when it did not refuse. */
 function refusal(fn) {
   try { fn(); } catch (error) { return error instanceof Error ? error.message : String(error); }

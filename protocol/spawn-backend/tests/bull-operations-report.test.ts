@@ -130,3 +130,12 @@ it("downgrades locked and deferred exposure when the lock is not the exact origi
     expect(r.principalByAsset[0].recordedMicro).toMatchObject({funded:"50000000",settlement_intent:"75000000"});
   } finally {f.sql.db.close();}
 });
+
+it("rejects zero and non-positive now timestamps in readBullOperationsSnapshot",()=>{
+  const f=fixture();
+  try {
+    for (const badNow of [0,-1,Number.NaN,Number.POSITIVE_INFINITY,1.5]) {
+      expect(()=>readBullOperationsSnapshot(f.sql,f.tx,f.journal,()=>null,badNow,100)).toThrow(RangeError);
+    }
+  } finally {f.sql.db.close();}
+});

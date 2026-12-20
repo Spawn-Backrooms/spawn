@@ -92,6 +92,15 @@ describe("direct Base settlement sign-only adapter", () => {
     expect(tx.value).toBe(0n);
     const signed = await payer.signTransaction(tx);
     expect(verifyBaseBullSettlementSignature(order, req, signed, journal, expiry)).toBe(Transaction.from(signed).hash);
+    // An own enumerable __proto__ member is part of the request handed over,
+    // so it must reach the exact-request hash: the same signature must not
+    // verify a request that differs only by that member.
+    const withProto = { ...req };
+    Object.defineProperty(withProto, "__proto__", {
+      value: { extra: "member" }, enumerable: true, writable: true, configurable: true,
+    });
+    expect(() => verifyBaseBullSettlementSignature(order, withProto, signed, journal, expiry))
+      .toThrow("BULL_SETTLEMENT_SIGNING_MISMATCH");
     const bad = await payer.signTransaction({ ...tx.toJSON(), data: abi.encodeFunctionData("refund", [22]) });
     expect(() => verifyBaseBullSettlementSignature(order, req, bad, journal, expiry)).toThrow();
     const wrong = new Wallet("0x" + "63".repeat(32));
@@ -100,6 +109,11 @@ describe("direct Base settlement sign-only adapter", () => {
     expect(() => prepareBaseBullSettlementRequest(order, "refund", { ...terminalGas, nonce: gas.nonce + 1 }, "0", journal, expiry)).toThrow();
     expect(() => prepareBaseBullSettlementRequest(order, "refund", terminalGas, "0", journal, terms.expires_at_seconds)).toThrow("BULL_REFUND_NOT_AVAILABLE");
     expect(() => prepareBaseBullSettlementRequest(order, "refund", terminalGas, "0", { read: () => null, readAttestation: () => null }, expiry)).toThrow("BULL_ORIGINAL_BUYER_FEE_EVIDENCE_REQUIRED");
+    // Agreement ids start at 1 (attestation refuses zero the same way): a
+    // stored lock naming agreement 0 must not mint a refund(0) request.
+    const zeroAgreement = { ...order, lock: { ...order.lock!, agreement_id: "0" } };
+    expect(() => prepareBaseBullSettlementRequest(zeroAgreement, "refund", terminalGas, "7000", journal, expiry))
+      .toThrow("BULL_SETTLEMENT_SIGNING_MISMATCH");
     const otherSigned = await wrong.signTransaction(tx);
     expect(() => verifyBaseBullSettlementSignature(order, req, otherSigned, journal, expiry)).toThrow();
   });
