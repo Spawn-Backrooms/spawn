@@ -150,6 +150,11 @@ describe("capacity harness", () => {
     expect(summarize([]).p50).toBeNull();
     expect(jain([4, 4, 4])).toBe(1);
     expect(jain([3, 1])).toBeCloseTo(0.8);
+    // Large finite samples stay finite: the mean, the rounded extremes and
+    // Jain's index must not overflow to Infinity or NaN.
+    expect(summarize([1e308, 1e308])).toMatchObject({ min: 1e308, p50: 1e308, max: 1e308, mean: 1e308 });
+    expect(jain([1e308, 1e308])).toBe(1);
+    expect(jain([3e307, 1e307])).toBeCloseTo(0.8);
   });
 
   // Two full harness runs on file-backed SQLite stores (synchronous=FULL):
