@@ -1876,3 +1876,17 @@ test('refuses consolidated provider secret patterns without false positives on p
   const benign = researchTemplate(['Use client_secret=placeholder and Hugging Face.', 'Second question?']);
   assert.deepEqual(checkTemplate(benign, 'test', 'proposed'), []);
 });
+
+test("a template with a flood of unknown fields reports a bounded error list", () => {
+  const template = researchTemplate(["Only one question?"]);
+  for (let i = 0; i < 200000; i++) template[`x${i}`] = 1;
+  const errors = checkTemplate(template, "test", "proposed");
+  // One error per unknown key made main() crash spreading 200,000 errors
+  // into errors.push(...): a RangeError stack trace instead of a report.
+  assert.ok(errors.length <= 11, `expected a bounded list, got ${errors.length} errors`);
+  assert.ok(errors.some((error) => error.includes('unknown field "x0"')));
+  assert.ok(errors.some((error) => error.includes("199990 more unknown fields")));
+  const single = researchTemplate(["Only one question?"]);
+  single.extra = 1;
+  assert.deepEqual(checkTemplate(single, "test", "proposed"), ['test: unknown field "extra"']);
+});

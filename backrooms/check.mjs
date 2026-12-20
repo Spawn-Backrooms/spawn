@@ -249,8 +249,15 @@ function check(errors, where, condition, message) {
 function exactKeys(errors, where, value, required, optional = []) {
   if (!check(errors, where, value && typeof value === "object" && !Array.isArray(value), "must be an object")) return false;
   for (const key of required) check(errors, where, Object.hasOwn(value, key), `missing "${key}"`);
-  for (const key of Object.keys(value))
-    check(errors, where, required.includes(key) || optional.includes(key), `unknown field "${key}"`);
+  // Name only the first few unknown fields, then summarize the rest: one
+  // error per key let a proposal inside the 8 MiB input bound carry
+  // 200,000 unknown fields, and spreading that error list into
+  // errors.push(...) in main() crashed the checker with a RangeError
+  // instead of reporting the proposal invalid. Same bound the capability
+  // lists below apply to their per-entry errors.
+  const unknown = Object.keys(value).filter((key) => !required.includes(key) && !optional.includes(key));
+  for (const key of unknown.slice(0, 10)) errors.push(`${where}: unknown field "${key}"`);
+  if (unknown.length > 10) errors.push(`${where}: and ${unknown.length - 10} more unknown fields`);
   return true;
 }
 // Default-ignorable format characters and the blank-rendering fillers
@@ -709,7 +716,7 @@ async function main() {
         check(errors, `${catalogueWhere}.policy.${field}`, catalogue.policy[field] === expected,
           `must be ${JSON.stringify(expected)}`);
     catalogue.templates.forEach((template, i) => {
-      errors.push(...checkTemplate(template, `${catalogueWhere} templates[${i}]`, "editable_proposed_default"));
+      for (const error of checkTemplate(template, `${catalogueWhere} templates[${i}]`, "editable_proposed_default")) errors.push(error);
       if (!template || typeof template !== "object" || Array.isArray(template)) return;
       // The catalogue is the store list: two entries under one seed_id or
       // name leave one room unreachable by that key, so the catalogue itself
@@ -750,7 +757,7 @@ async function main() {
       errors.push(`${where}: ${error.message}`);
       continue;
     }
-    errors.push(...checkTemplate(template, where, "proposed"));
+    for (const error of checkTemplate(template, where, "proposed")) errors.push(error);
     // A non-object JSON value is already reported by checkTemplate. The
     // field checks below assume an object and would throw on null/[]/42.
     if (!template || typeof template !== "object" || Array.isArray(template)) continue;
