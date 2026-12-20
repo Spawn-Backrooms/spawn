@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assert, DomainError, hash, rows, type SqlLike } from "../common";
+import { assert, DomainError, hash, rows, type SqlLike, parseStoredJson } from "../common";
 import {
   bullHireChains,
   bullHireInput,
@@ -304,7 +304,7 @@ export class BullFundedOrderStore {
   private decode<T>(body: string): T {
     let parsed: unknown;
     try {
-      parsed = JSON.parse(body);
+      parsed = parseStoredJson(body);
     } catch {
       throw new DomainError("BULL_ORDER_CORRUPT", 500);
     }

@@ -61,6 +61,20 @@ const publicCapabilityPage = z.strictObject({
         path: ["commission"],
         message: "A quote-required room names the manifest, capabilities, skills and services behind the quote",
       });
+  }).superRefine((item, context) => {
+    // One room listing the same capability, skill or service twice is one
+    // entry repeated, not two: the manifest schema already refuses duplicate
+    // declared capabilities, skill ids and service ids, so a directory page
+    // carrying them is not a projection of any valid manifest.
+    if (
+      new Set(item.declared_capabilities).size !== item.declared_capabilities.length ||
+      new Set(item.skills.map((skill) => skill.skill_id)).size !== item.skills.length ||
+      new Set(item.services.map((service) => service.service_id)).size !== item.services.length
+    )
+      context.addIssue({
+        code: "custom",
+        message: "Duplicate capability, skill or service in public capability item",
+      });
   })).max(20),
   next_cursor: z.string().nullable(),
 });

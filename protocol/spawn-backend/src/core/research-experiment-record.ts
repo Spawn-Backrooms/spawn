@@ -371,9 +371,12 @@ export function validateResearchExperimentRecord(
       RESEARCH_INHERITED_COST_BINDING: [4, 2],
       RESEARCH_TRANSFER_DUPLICATES_USAGE: [4, 3],
       RESEARCH_HUMAN_EFFORT_MISSING: [4, 4],
+      RESEARCH_HUMAN_EFFORT_MISFILED: [4, 4],
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
+      RESEARCH_RECORDED_RESOURCE_ZERO: [5, 2],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
+      RESEARCH_SERVING_COST_UNACCOUNTED: [6, 1],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
       RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
       RESEARCH_ANALYSIS_DROPPED_ATTEMPT: [8, 1],
@@ -568,6 +571,12 @@ export function validateResearchExperimentRecord(
       assert(entry.usage.length === 0, "RESEARCH_TRANSFER_DUPLICATES_USAGE", 422);
     if (entry.category === "human" && !financialAnnotation) assert(entry.usage.some((item) => item.unit === "human_ms"),
       "RESEARCH_HUMAN_EFFORT_MISSING", 422);
+    // The pairing runs both ways: actual human effort belongs in a
+    // separate human entry, so human_ms filed under another category
+    // would let human coverage declare the effort not applicable
+    // while the summary still reports the human_ms consumption.
+    assert(entry.category === "human" || !entry.usage.some((item) => item.unit === "human_ms"),
+      "RESEARCH_HUMAN_EFFORT_MISFILED", 422);
   }
   for (const coverage of record.resources.coverage) {
     const entries = record.resources.entries.filter((item) => item.category === coverage.category &&
@@ -580,6 +589,21 @@ export function validateResearchExperimentRecord(
       item.usage.length > 0 || item.money.kind === "external_cost");
     assert(coverage.status !== "recorded" || recordedEntries.length > 0, "RESEARCH_RECORDED_RESOURCE_MISSING", 422);
     assert(coverage.status !== "not_applicable" || entries.length === 0, "RESEARCH_RESOURCE_NOT_APPLICABLE", 422);
+    // Presence is not substance: usage and money amounts are canonical
+    // non-negative integer strings, so entries whose usage amounts are
+    // all zero and whose external amount (if any) is zero record no
+    // consumption and no cost. Alone they cannot back "recorded"
+    // coverage -- generation entries priced at zero with no usage
+    // would otherwise account provider, serving or native generation
+    // while the summary reports a complete actual total excluding it.
+    // Positive usage beside not_applicable money (honest zero-cost
+    // work) and a positive amount without usage rows remain recorded
+    // substance, and zero entries under unknown coverage stay
+    // accepted with no complete total.
+    assert(coverage.status !== "recorded" || entries.some((item) =>
+      item.usage.some((usage) => usage.amount !== "0") ||
+      (item.money.kind === "external_cost" && item.money.micro_usd !== "0")),
+      "RESEARCH_RECORDED_RESOURCE_ZERO", 422);
   }
   if (record.attempts.some((item) => item.evidence_classes.includes("real_provider"))) {
     // Real provider generation cannot be declared away entry by entry:
@@ -592,6 +616,24 @@ export function validateResearchExperimentRecord(
     assert(generationCoverage?.status !== "not_applicable" &&
       (generationCoverage?.status !== "recorded" || generationAccounted),
       "RESEARCH_PROVIDER_COST_UNACCOUNTED", 422);
+  }
+  if (record.attempts.some((item) => item.evidence_classes.includes("production_serving"))) {
+    // Production serving is generation performed by the serving path:
+    // declaring generation not applicable, at coverage level or entry
+    // by entry through not_applicable money beside recorded usage,
+    // would report a complete actual total excluding the serving
+    // generation the attempts' evidence claims happened. The per-entry
+    // money check is deliberately stricter than the real_provider rule
+    // above: a serving entry is the generation being served, so its own
+    // money must account it, while provider cost is accounted at
+    // coverage level against the provider bill. A self-hosted serving
+    // setup with no external spend records external_cost 0 or unknown.
+    const generationCoverage = record.resources.coverage.find((item) => item.category === "generation");
+    const generationAccounted = record.resources.entries.some((item) => item.category === "generation" &&
+      (item.money.kind === "external_cost" || item.money.kind === "unknown"));
+    assert(generationCoverage?.status !== "not_applicable" &&
+      (generationCoverage?.status !== "recorded" || generationAccounted),
+      "RESEARCH_SERVING_COST_UNACCOUNTED", 422);
   }
   unique(record.analyses.map((item) => item.endpoint_id), "RESEARCH_DUPLICATE_ANALYSIS");
   if (record.record_status === "closed")

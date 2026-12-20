@@ -86,6 +86,27 @@ describe("durable original validity authorization",()=>{
     expect(buyer.read(id,"approve")?.transaction_hash).toBe(retained.transactionHash);
     expect(orders.read(id)?.funding_tx).toBeNull();
   });
+  it("refuses a stored validity pin carrying two values for one field",async()=>{
+    await approve();const reserved=journal.reserve(subject,id,"approve",window);
+    expect(journal.status(id,"approve")?.state).toBe("reserved");
+    const row=sql.db.prepare("SELECT pin FROM bull_base_validity_journal_v1 WHERE order_id=? AND slot='approve'")
+      .get(id) as {pin:string};
+    // A foreign wallet first inside scope, the pinned wallet spelled last
+    // (escaped): JSON.parse collapses to the pinned pin, so the scope schema,
+    // candidate reconstruction, pin_digest and scope bindings all still pass.
+    const pin=JSON.parse(row.pin);
+    const dupScope='{"wallet":"0x'+"11".repeat(20)+'",'+
+      JSON.stringify(pin.scope).slice(1,-1)+
+      ',"wall\u0065t":"'+pin.scope.wallet+'"}';
+    const dupPin='{"scope":'+dupScope+","+row.pin.slice(1,-1)+"}";
+    expect(JSON.parse(dupPin)).toEqual(pin);
+    sql.db.prepare("UPDATE bull_base_validity_journal_v1 SET pin=? WHERE order_id=? AND slot='approve'")
+      .run(dupPin,id);
+    restart();
+    expect(()=>journal.status(id,"approve")).toThrow("BULL_BASE_VALIDITY_JOURNAL_CORRUPT");
+    expect(()=>journal.claimAuthorization(subject,id,"approve")).toThrow("BULL_BASE_VALIDITY_JOURNAL_CORRUPT");
+    expect(reserved.state).toBe("reserved");
+  });
   it("rejects changed window, grant, enrollment, candidate digest and another subject",async()=>{
     const f=await retainApproval();
     expect(()=>journal.reserve(subject,id,"approve",{...window,lastBlock:window.lastBlock+1})).toThrow("BULL_BASE_ORIGINAL_VALIDITY_REQUIRED");

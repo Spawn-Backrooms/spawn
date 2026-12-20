@@ -157,6 +157,39 @@ describe("deferred-credit sign-only wallet journal", () => {
       JSON.stringify({ ...extraBody, request_id: hash(extraBody) }), id);
     expect(() => credit.read(id)).toThrow("BULL_CREDIT_WALLET_REQUEST_CORRUPT");
   });
+  it("reports a twice-spelled stored credit request as BULL_CREDIT_WALLET_REQUEST_CORRUPT", async () => {
+    await defer();
+    const req = credit.prepare(id, claimGas, "0", mandate);
+    const stored = sql.db
+      .prepare("SELECT body FROM bull_credit_wallet_requests WHERE order_id=?")
+      .get(id) as { body: string };
+    // request_id hashes only the parsed request, where the last spelling
+    // wins: a body carrying destination twice (attacker first, the pinned
+    // sender last) hashes and reads as the original request, hiding the
+    // first value from the mandate. It must refuse instead.
+    const twice =
+      stored.body.slice(0, -1) +
+      ',"destination":"0x0000000000000000000000000000000000000001","dest\\u0069nation":' +
+      JSON.stringify(req.destination) +
+      "}";
+    sql.db
+      .prepare("UPDATE bull_credit_wallet_requests SET body=? WHERE order_id=?")
+      .run(twice, id);
+    expect(() => credit.read(id)).toThrow(
+      expect.objectContaining({ code: "BULL_CREDIT_WALLET_REQUEST_CORRUPT", status: 500 }),
+    );
+    // The signing path must refuse before the mandate's signOnly (or any
+    // pool/RPC check) can see the collapsed request.
+    const signOnly = vi.fn(mandate.signOnly);
+    const rpc = vi.fn(async () => { throw Error("unexpected RPC"); });
+    await expect(
+      credit.sign(id, { ...mandate, signOnly }, pool, rpc),
+    ).rejects.toThrow(
+      expect.objectContaining({ code: "BULL_CREDIT_WALLET_REQUEST_CORRUPT", status: 500 }),
+    );
+    expect(signOnly).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
   it("prevents a buyer request from reusing a retained credit nonce", () => {
     sql.exec("INSERT INTO bull_credit_wallet_requests(order_id,sender,nonce,body) VALUES(?,?,?,?)",
       "other-order",terms.payer,gas.nonce,"{}");

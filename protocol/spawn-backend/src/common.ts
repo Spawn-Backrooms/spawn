@@ -405,6 +405,10 @@ export function noSecrets(s: string): boolean {
 const MAX_JSON_BYTES = 131072;
 const MAX_DEPTH = 64;
 
+/** Read JSON this backend stored. A row naming one member twice is corrupt, not last-wins. */
+export const parseStoredJson = (source: string): unknown =>
+  parseCommissioningJson(source, Number.MAX_SAFE_INTEGER);
+
 /** Validate raw JSON before JSON.parse can discard duplicate object members. */
 export function parseCommissioningJson(
   source: string,

@@ -1058,12 +1058,16 @@ export const researchExperimentRecord = z.object({
     // attempt that never started, inherited-knowledge
     // cost not bound to a knowledge artifact (or bound to an attempt), a
     // transfer/subsidy annotation that also carries usage, human effort
-    // with no human_ms usage, coverage claiming "recorded" with no
-    // recorded entry or "not_applicable" beside entries, and real
+    // with no human_ms usage, human_ms usage filed outside the human
+    // category, coverage claiming "recorded" with no
+    // recorded entry or only zero-usage, zero-amount entries or
+    // "not_applicable" beside entries, and real
     // provider evidence while generation cost is declared
     // not_applicable, at coverage level or entry by entry through
-    // not_applicable money beside recorded usage. A record parsed
-    // through the schema alone must not
+    // not_applicable money beside recorded usage, and production
+    // serving evidence while generation cost is declared
+    // not_applicable at coverage level or entry by entry. A record
+    // parsed through the schema alone must not
     // accept any of those either; each issue is tagged with the domain
     // code so the parse boundary keeps the typed refusal.
     const attemptIdSet = new Set(attemptIds);
@@ -1132,6 +1136,16 @@ export const researchExperimentRecord = z.object({
           message: "Human resource entry must carry human_ms usage",
           params: { researchCode: "RESEARCH_HUMAN_EFFORT_MISSING" },
         });
+      if (
+        entry.category !== "human" &&
+        entry.usage.some((item) => item.unit === "human_ms")
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "entries", i, "usage"],
+          message: "human_ms usage must be filed in a human resource entry",
+          params: { researchCode: "RESEARCH_HUMAN_EFFORT_MISFILED" },
+        });
     }
     for (let i = 0; i < value.resources.coverage.length; i++) {
       const coverage = value.resources.coverage[i]!;
@@ -1158,6 +1172,22 @@ export const researchExperimentRecord = z.object({
           message: "Not-applicable resource coverage must not carry entries",
           params: { researchCode: "RESEARCH_RESOURCE_NOT_APPLICABLE" },
         });
+      if (
+        coverage.status === "recorded" &&
+        !entries.some(
+          (entry) =>
+            entry.usage.some((usage) => usage.amount !== "0") ||
+            (entry.money.kind === "external_cost" &&
+              entry.money.micro_usd !== "0"),
+        )
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["resources", "coverage", i, "status"],
+          message:
+            "Recorded resource coverage requires positive usage or a positive amount",
+          params: { researchCode: "RESEARCH_RECORDED_RESOURCE_ZERO" },
+        });
     }
     const generationIndex = value.resources.coverage.findIndex(
       (item) => item.category === "generation",
@@ -1182,6 +1212,27 @@ export const researchExperimentRecord = z.object({
         message:
           "Real provider evidence requires generation cost coverage",
         params: { researchCode: "RESEARCH_PROVIDER_COST_UNACCOUNTED" },
+      });
+    const servingGenerationAccounted = value.resources.entries.some(
+      (item) =>
+        item.category === "generation" &&
+        (item.money.kind === "external_cost" || item.money.kind === "unknown"),
+    );
+    if (
+      generationIndex !== -1 &&
+      (value.resources.coverage[generationIndex]!.status === "not_applicable" ||
+        (value.resources.coverage[generationIndex]!.status === "recorded" &&
+          !servingGenerationAccounted)) &&
+      value.attempts.some((item) =>
+        item.evidence_classes.includes("production_serving"),
+      )
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["resources", "coverage", generationIndex, "status"],
+        message:
+          "Production serving evidence requires generation cost coverage",
+        params: { researchCode: "RESEARCH_SERVING_COST_UNACCOUNTED" },
       });
     // An analysis is judged against the preregistration and the attempt
     // ledger: the domain validator refuses a closed record whose

@@ -309,7 +309,10 @@ export function friendlyRouteName(
   const shown = (model.model.split("/").at(-1) ?? "")
     .replace(/[-_]/g, " ")
     .trim()
-    .replace(/^gpt\b/i, "GPT");
+    // A digit can follow the brand directly in a slug ("gpt4o", "gpt5"):
+    // \b does not fire between "gpt" and a digit, so those kept the
+    // lowercase slug spelling while "gpt-4o" was shown as "GPT 4o".
+    .replace(/^gpt(?=\b|\d)/i, "GPT");
   return hasVisibleContent(shown) ? shown : "Model name unavailable";
 }
 /** Exact decimal display; no floating-point conversion or billing mutation. */
@@ -400,7 +403,11 @@ export function executionRoute(
 export function priceDetails(model: CatalogueModel) {
   return model.display.additional_prices.map((price) => ({
     key: price.dimension,
-    label: hasVisibleContent(price.dimension.replaceAll("_", " "))
+    // A private-use-only dimension has no glyph without an agreed font
+    // mapping, so it takes the unavailable label like a blank dimension.
+    label: hasVisibleContent(
+      price.dimension.replaceAll("_", " ").replace(/\p{Co}/gu, ""),
+    )
       ? price.dimension.replaceAll("_", " ")
       : "Price dimension unavailable",
     price:

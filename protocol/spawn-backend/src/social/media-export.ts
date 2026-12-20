@@ -1052,6 +1052,115 @@ function png(bytes: Uint8Array): Measurement {
   throw new SocialMediaError("SOCIAL_MEDIA_INVALID");
 }
 
+// A readable XMP packet is well-formed XML whose one root element is
+// exactly x:xmpmeta, optionally wrapped in xpacket processing
+// instructions. Substring checks cannot establish that: an xmpmetafoo
+// element, a closing tag before the body, or an unclosed inner RDF all
+// contain the right substrings. No XML parser is available to this
+// inspector, so walk the markup with an element stack: exact names,
+// quoted attributes, and every element closed in order. A self-closing
+// root carries no packet body and is refused, as before.
+function xmpPacket(packet: string): boolean {
+  const name = /^[A-Za-z_][\w.-]*(?::[A-Za-z_][\w.-]*)?/;
+  const reference = /^&(?:#\d+|#x[0-9a-fA-F]+|amp|lt|gt|quot|apos);/;
+  const references = (text: string) => {
+    for (let i = text.indexOf("&"); i >= 0; i = text.indexOf("&", i + 1))
+      if (!reference.test(text.slice(i))) return false;
+    return true;
+  };
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\uFFFE\uFFFF]/.test(packet))
+    return false;
+  const stack: string[] = [];
+  let root = false;
+  let closed = false;
+  let at = 0;
+  while (at < packet.length) {
+    const lt = packet.indexOf("<", at);
+    const text = packet.slice(at, lt < 0 ? packet.length : lt);
+    if (((!root || closed) && text.trim()) || text.includes("]]>"))
+      return false;
+    if (!references(text)) return false;
+    if (lt < 0) break;
+    if (packet.startsWith("<!--", lt)) {
+      const end = packet.indexOf("-->", lt + 4);
+      if (end < 0 || packet.slice(lt + 4, end).includes("--")) return false;
+      at = end + 3;
+      continue;
+    }
+    if (packet.startsWith("<![CDATA[", lt)) {
+      if (!root || closed) return false;
+      const end = packet.indexOf("]]>", lt + 9);
+      if (end < 0) return false;
+      at = end + 3;
+      continue;
+    }
+    if (packet.startsWith("<?", lt)) {
+      const pi = name.exec(packet.slice(lt + 2));
+      if (!pi) return false;
+      const after = packet[lt + 2 + pi[0].length];
+      if (after !== "?" && !/\s/.test(after ?? "")) return false;
+      // Outside the root only the xpacket wrapper (and an XML
+      // declaration first) belongs; inside, any instruction but xml.
+      if (pi[0] === "xml" ? lt !== 0 : (!root || closed) && pi[0] !== "xpacket")
+        return false;
+      const end = packet.indexOf("?>", lt + 2 + pi[0].length);
+      if (end < 0) return false;
+      at = end + 2;
+      continue;
+    }
+    if (packet.startsWith("<!", lt)) return false;
+    if (packet.startsWith("</", lt)) {
+      const tag = name.exec(packet.slice(lt + 2));
+      if (!tag) return false;
+      let i = lt + 2 + tag[0].length;
+      while (/\s/.test(packet[i] ?? "")) i++;
+      if (packet[i] !== ">" || stack.pop() !== tag[0]) return false;
+      if (stack.length === 0) closed = true;
+      at = i + 1;
+      continue;
+    }
+    const tag = name.exec(packet.slice(lt + 1));
+    if (!tag || closed || (!root && tag[0] !== "x:xmpmeta")) return false;
+    let i = lt + 1 + tag[0].length;
+    const attributes = new Set<string>();
+    for (;;) {
+      let spaced = false;
+      while (/\s/.test(packet[i] ?? "")) {
+        i++;
+        spaced = true;
+      }
+      if (packet.startsWith("/>", i)) {
+        if (!root) return false;
+        at = i + 2;
+        break;
+      }
+      if (packet[i] === ">") {
+        if (stack.length >= 256) return false;
+        stack.push(tag[0]);
+        root = true;
+        at = i + 1;
+        break;
+      }
+      if (!spaced) return false;
+      const attribute = name.exec(packet.slice(i));
+      if (!attribute || attributes.has(attribute[0])) return false;
+      attributes.add(attribute[0]);
+      i += attribute[0].length;
+      while (/\s/.test(packet[i] ?? "")) i++;
+      if (packet[i] !== "=") return false;
+      i++;
+      while (/\s/.test(packet[i] ?? "")) i++;
+      const quote = packet[i];
+      if (quote !== '"' && quote !== "'") return false;
+      const end = packet.indexOf(quote, i + 1);
+      const value = packet.slice(i + 1, end);
+      if (end < 0 || value.includes("<") || !references(value)) return false;
+      i = end + 1;
+    }
+  }
+  return root && closed && stack.length === 0;
+}
+
 function webp(bytes: Uint8Array): Measurement {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   requireValue(
@@ -1150,6 +1259,58 @@ function webp(bytes: Uint8Array): Measurement {
               : canvas !== undefined &&
                 length - 1 === canvas.width * canvas.height),
         );
+      }
+      if (type === "EXIF") {
+        // The EXIF chunk holds a TIFF header, as the PNG eXIf check
+        // requires: a byte order (II or MM), the 42 magic in that order,
+        // and a first IFD offset inside the chunk whose declared entries
+        // (12 bytes each) and next-IFD offset fit before the chunk ends.
+        // Bytes behind the VP8X flag that no metadata reader can parse
+        // are not an EXIF packet.
+        requireValue(length >= 8);
+        const little = bytes[start] === 0x49 && bytes[start + 1] === 0x49;
+        const big = bytes[start] === 0x4d && bytes[start + 1] === 0x4d;
+        requireValue(little || big);
+        const ifd = little
+          ? view.getUint32(start + 4, true)
+          : view.getUint32(start + 4);
+        requireValue(
+          (little
+            ? bytes[start + 2] === 42 && bytes[start + 3] === 0
+            : bytes[start + 2] === 0 && bytes[start + 3] === 42) &&
+            ifd >= 8 &&
+            ifd + 2 <= length,
+        );
+        const entries = view.getUint16(start + ifd, little);
+        requireValue(ifd + 2 + entries * 12 + 4 <= length);
+      }
+      if (type === "ICCP") {
+        // The chunk payload is an ICC profile: a 128-byte header whose
+        // first word is the profile size in bytes and which carries the
+        // "acsp" signature at offset 36. Anything shorter, mis-sized, or
+        // unsigned is not a profile a colour reader can apply, however
+        // confidently the VP8X flag declares one.
+        requireValue(
+          length >= 128 &&
+            view.getUint32(start, false) === length &&
+            ascii(bytes, start + 36, 4) === "acsp",
+        );
+      }
+      if (type === "XMP ") {
+        // The chunk holds an XMP packet: UTF-8 XML whose serialization
+        // is an x:xmpmeta element, usually wrapped in xpacket
+        // processing instructions. Non-empty garbage satisfies the
+        // VP8X flag above while naming no metadata a reader could
+        // parse, the same gap an unreadable EXIF or ICCP chunk left.
+        let packet: string;
+        try {
+          packet = new TextDecoder("utf-8", { fatal: true })
+            .decode(bytes.subarray(start, end))
+            .trim();
+        } catch {
+          packet = "";
+        }
+        requireValue(xmpPacket(packet));
       }
       extended.add(type);
     }
@@ -1280,6 +1441,23 @@ class Mp4Inspection {
     );
     return count;
   }
+  /** One ISO 14496-1 descriptor at `at`: a one-byte tag, then a size of
+   * up to four 7-bit groups, most significant first, each but the last
+   * flagged 0x80. Undefined when it does not fit before `end`. */
+  private descriptor(at: number, end: number) {
+    if (at + 2 > end) return undefined;
+    const tag = this.bytes[at++];
+    let size = 0;
+    let group = 0x80;
+    for (let i = 0; i < 4 && group & 0x80; i++) {
+      if (at >= end) return undefined;
+      group = this.bytes[at++];
+      size = (size << 7) | (group & 0x7f);
+    }
+    if (group & 0x80) return undefined;
+    const start = at;
+    return start + size <= end ? { tag, start, end: start + size } : undefined;
+  }
   /** Decoded samples per AAC-LC frame, when media ticks use the codec's
    * sampling rate. Both values come from the entry's AudioSpecificConfig. */
   private aacFrameSamples(entry: Box, timescale: number) {
@@ -1291,31 +1469,13 @@ class Mp4Inspection {
     const config = configs[0];
     if (config.end - config.data < 4 || this.u32(config.data) !== 0)
       return undefined;
-    // ISO 14496-1 descriptors: a one-byte tag, then a size of up to four
-    // 7-bit groups, most significant first, each but the last flagged 0x80.
-    const descriptor = (at: number, end: number) => {
-      if (at + 2 > end) return undefined;
-      const tag = this.bytes[at++];
-      let size = 0;
-      let group = 0x80;
-      for (let i = 0; i < 4 && group & 0x80; i++) {
-        if (at >= end) return undefined;
-        group = this.bytes[at++];
-        size = (size << 7) | (group & 0x7f);
-      }
-      if (group & 0x80) return undefined;
-      const start = at;
-      return start + size <= end
-        ? { tag, start, end: start + size }
-        : undefined;
-    };
-    const stream = descriptor(config.data + 4, config.end);
+    const stream = this.descriptor(config.data + 4, config.end);
     // The ES_Descriptor's flags byte follows its 2-byte ID; a URL flag would
     // add a string with no set length.
     if (stream?.tag !== 0x03 || stream.end - stream.start < 3) return undefined;
     const flags = this.bytes[stream.start + 2];
     if (flags & 0x40) return undefined;
-    const decoder = descriptor(
+    const decoder = this.descriptor(
       stream.start + 3 + (flags & 0x80 ? 2 : 0) + (flags & 0x20 ? 2 : 0),
       stream.end,
     );
@@ -1324,7 +1484,7 @@ class Mp4Inspection {
     // and next four the sampling rate index.
     if (decoder?.tag !== 0x04 || this.bytes[decoder.start] !== 0x40)
       return undefined;
-    const specific = descriptor(decoder.start + 13, decoder.end);
+    const specific = this.descriptor(decoder.start + 13, decoder.end);
     if (
       specific?.tag !== 0x05 ||
       specific.end - specific.start < 2 ||
@@ -1336,6 +1496,78 @@ class Mp4Inspection {
       ((this.bytes[specific.start] & 0x07) << 1) | (configByte >> 7);
     if (AAC_SAMPLE_RATES[rateIndex] !== timescale) return undefined;
     return configByte & 0x04 ? 960 : 1024; // GASpecificConfig.frameLengthFlag
+  }
+  /** Sample groups (ISO/IEC 14496-12 `sgpd`/`sbgp`): descriptions of a
+   * grouping type, and the runs of samples belonging to each. ffmpeg writes
+   * a `roll` pair into every AAC and Opus track, and a player seeking into
+   * such a track pre-rolls the decoder by the roll distance, so a run that
+   * does not cover the track or names a description that is not there
+   * breaks playback even though every sample table reads. One box of each
+   * kind per grouping type; descriptions tile their box, runs tile the
+   * track's samples, and index 0 is the one run that needs no description. */
+  private sampleGroups(stbl: Box[], samples: number) {
+    const descriptions = new Map<string, number>();
+    for (const box of stbl.filter((box) => box.type === "sgpd")) {
+      const version = this.full(box, 16, [1, 2]);
+      requireValue((this.u32(box.data) & 0xffffff) === 0);
+      this.full(box, version === 2 ? 20 : 16, [version]);
+      const groupingType = ascii(this.bytes, box.data + 4, 4);
+      requireValue(!descriptions.has(groupingType));
+      const defaultLength = this.u32(box.data + 8);
+      const countAt = box.data + (version === 2 ? 16 : 12);
+      const count = this.u32(countAt);
+      this.tableEntries += count;
+      requireValue(this.tableEntries <= 200_000);
+      if (version === 2)
+        requireValue(this.u32(box.data + 12) <= count);
+      let at = countAt + 4;
+      for (let i = 0; i < count; i++) {
+        let length = defaultLength;
+        if (!length) {
+          requireValue(at + 4 <= box.end);
+          length = this.u32(at);
+          at += 4;
+        }
+        requireValue(length > 0 && at + length <= box.end);
+        // A `roll`/`prol` description is one signed roll distance; zero
+        // names no sample to pre-roll from, so it describes nothing.
+        if (groupingType === "roll" || groupingType === "prol")
+          requireValue(
+            length === 2 && this.view.getInt16(at) !== 0,
+          );
+        at += length;
+      }
+      requireValue(at === box.end);
+      descriptions.set(groupingType, count);
+    }
+    const grouped = new Set<string>();
+    for (const box of stbl.filter((box) => box.type === "sbgp")) {
+      const version = this.full(box, 12, [0, 1]);
+      requireValue((this.u32(box.data) & 0xffffff) === 0);
+      const groupingType = ascii(this.bytes, box.data + 4, 4);
+      requireValue(!grouped.has(groupingType));
+      grouped.add(groupingType);
+      this.full(box, version === 1 ? 16 : 12, [version]);
+      const header = version === 1 ? 16 : 12;
+      const count = this.u32(box.data + header - 4);
+      this.tableEntries += count;
+      requireValue(
+        this.tableEntries <= 200_000 &&
+          box.end - box.data === header + count * 8,
+      );
+      let covered = 0;
+      for (let i = 0; i < count; i++) {
+        const at = box.data + header + i * 8;
+        const run = this.u32(at);
+        requireValue(
+          run > 0 &&
+            this.u32(at + 4) <= (descriptions.get(groupingType) ?? 0),
+        );
+        covered += run;
+        requireValue(covered <= samples);
+      }
+      requireValue(covered === samples);
+    }
   }
   private samples(
     stbl: Box[],
@@ -1381,6 +1613,175 @@ class Mp4Inspection {
         );
       }
     }
+    // An stdp box (ISO 14496-12 DegradationPriorityBox) carries one
+    // unsigned 16-bit priority per sample, in sample order, and no
+    // count of its own: the sample count comes from stsz, so the
+    // box's length alone says how many samples it names. A table
+    // that names fewer or more samples than the track has shifts
+    // every later sample's priority onto the wrong sample when a
+    // player decides what to drop under load. Derived
+    // specifications define what the values mean, so no priority
+    // value is second-guessed.
+    const priorities = stbl.filter((box) => box.type === "stdp");
+    requireValue(priorities.length <= 1);
+    if (priorities.length === 1) {
+      const stdp = priorities[0];
+      requireValue(
+        stdp.end - stdp.data === 4 + samples * 2 && this.u32(stdp.data) === 0,
+      );
+    }
+    // A padb (ISO/IEC 14496-12 PaddingBitsBox) names the padding bits in
+    // every sample of the track: version/flags 0, a sample_count, then a
+    // reserved bit (0) and a 3-bit pad per sample, two samples to a byte.
+    // A table counting other samples, packed bytes that do not tile it,
+    // or a set reserved bit does not read as this track's padding. An odd
+    // count leaves the final byte's low nibble naming no sample; that
+    // nibble must be zero whole, reserved and pad bits alike, rather
+    // than carry bits nothing reads.
+    const padding = stbl.filter((box) => box.type === "padb");
+    requireValue(padding.length <= 1);
+    if (padding.length === 1) {
+      const padb = padding[0];
+      requireValue(
+        padb.end - padb.data === 8 + Math.ceil(samples / 2) &&
+          this.u32(padb.data) === 0 &&
+          this.u32(padb.data + 4) === samples,
+      );
+      for (let i = 0; i < samples; i++) {
+        const packed = this.bytes[padb.data + 8 + (i >> 1)];
+        requireValue(((packed >> (i % 2 ? 0 : 4)) & 0x8) === 0);
+      }
+      if (samples % 2 === 1)
+        requireValue(
+          (this.bytes[padb.data + 8 + (samples >> 1)] & 0x0f) === 0,
+        );
+    }
+    // A subs (ISO/IEC 14496-12 SubSampleInformationBox) names sub-sample
+    // ranges inside samples of the track: version 0 or 1, flags 0, an
+    // entry_count, then per entry a sample_delta (the first is the
+    // 1-based sample number, later ones the gap to the previous entry),
+    // a subsample_count, and per sub-sample its size (u16 in version 0,
+    // u32 in version 1), priority, discardable flag and codec-specific
+    // parameters. An entry naming no sample of this track, ranges that
+    // do not fit inside their sample, or entries that do not tile the
+    // box do not read as this track's sub-sample information.
+    const subSamples = stbl.filter((box) => box.type === "subs");
+    requireValue(subSamples.length <= 1);
+    if (subSamples.length === 1) {
+      const subs = subSamples[0];
+      const version = this.full(subs, 8, [0, 1]);
+      requireValue(this.u32(subs.data) === version << 24);
+      const entries = this.u32(subs.data + 4);
+      this.tableEntries += entries;
+      requireValue(this.tableEntries <= 200_000);
+      let at = subs.data + 8;
+      let sampleNumber = 0;
+      for (let i = 0; i < entries; i++) {
+        requireValue(at + 6 <= subs.end);
+        const delta = this.u32(at);
+        const count = this.view.getUint16(at + 4);
+        at += 6;
+        sampleNumber += delta;
+        requireValue(delta > 0 && sampleNumber <= samples);
+        this.tableEntries += count;
+        requireValue(this.tableEntries <= 200_000);
+        const size = sampleSize || this.u32(stsz.data + 8 + sampleNumber * 4);
+        let covered = 0;
+        for (let j = 0; j < count; j++) {
+          const width = version === 1 ? 10 : 8;
+          requireValue(at + width <= subs.end);
+          const subSize =
+            version === 1 ? this.u32(at) : this.view.getUint16(at);
+          covered += subSize;
+          requireValue(subSize > 0 && covered <= size);
+          at += width;
+        }
+      }
+      requireValue(at === subs.end);
+    }
+    // A stsh (ISO/IEC 14496-12 ShadowSyncSampleBox) maps each shadowed
+    // sample to the sync sample that shadows it: version 0, flags 0, an
+    // entry_count, then per entry the shadowed and sync sample numbers,
+    // both 1-based numbers of samples of this track. An entry naming
+    // sample 0, a sample past the end of the track, or a sample as its
+    // own shadow does not read as this track's shadow sync table, and
+    // neither do entries that do not tile the box.
+    const shadowSync = stbl.filter((box) => box.type === "stsh");
+    requireValue(shadowSync.length <= 1);
+    if (shadowSync.length === 1) {
+      const stsh = shadowSync[0];
+      const entries = this.table(stsh, 8);
+      requireValue(this.u32(stsh.data) === 0);
+      for (let i = 0; i < entries; i++) {
+        const shadowed = this.u32(stsh.data + 8 + i * 8);
+        const sync = this.u32(stsh.data + 12 + i * 8);
+        requireValue(
+          shadowed >= 1 &&
+            shadowed <= samples &&
+            sync >= 1 &&
+            sync <= samples &&
+            sync !== shadowed,
+        );
+      }
+    }
+    // A stz2 (ISO/IEC 14496-12 CompactSampleSizeBox) restates the same
+    // sample sizes packed at 4, 8 or 16 bits each, after three reserved
+    // bytes and the field_size byte. It is the compact alternative to
+    // stsz, so a reader may take either table: one that names another
+    // sample count, packs at another width, or disagrees with stsz on
+    // any size slices the samples two ways and must not measure. The
+    // packed entries tile the box exactly, and an odd 4-bit count pads
+    // the last byte's low nibble with zero.
+    const compact = stbl.filter((box) => box.type === "stz2");
+    requireValue(compact.length <= 1);
+    if (compact.length === 1) {
+      const stz2 = compact[0];
+      this.full(stz2, 12);
+      const fieldSize = this.bytes[stz2.data + 7];
+      requireValue(
+        this.u32(stz2.data) === 0 &&
+          (this.u32(stz2.data + 4) & 0xffffff00) === 0 &&
+          [4, 8, 16].includes(fieldSize) &&
+          this.u32(stz2.data + 8) === samples &&
+          stz2.end - stz2.data ===
+            12 + Math.ceil((samples * fieldSize) / 8),
+      );
+      for (let i = 0; i < samples; i++) {
+        const at = stz2.data + 12 + Math.floor((i * fieldSize) / 8);
+        const size =
+          fieldSize === 4
+            ? i % 2
+              ? this.bytes[at] & 0x0f
+              : this.bytes[at] >> 4
+            : fieldSize === 8
+              ? this.bytes[at]
+              : this.view.getUint16(at);
+        requireValue(
+          size === (sampleSize || this.u32(stsz.data + 12 + i * 4)),
+        );
+      }
+      if (fieldSize === 4 && samples % 2)
+        requireValue((this.bytes[stz2.end - 1] & 0x0f) === 0);
+    }
+    // An stps (ISO/IEC 14496-12 PartialSyncSampleBox) lists the samples
+    // a reader may decode from on their own even though they may not
+    // present correctly: a full box whose entry_count sample_number
+    // values are in increasing order. One that is duplicated, carries
+    // version/flags, does not tile, is empty, repeats or steps
+    // backwards, or names a sample outside the track points a seeking
+    // reader at media the track does not have.
+    const partialSync = stbl.filter((box) => box.type === "stps");
+    requireValue(partialSync.length <= 1);
+    if (partialSync.length === 1) {
+      const entries = this.table(partialSync[0], 4);
+      requireValue(this.u32(partialSync[0].data) === 0 && entries > 0);
+      let previous = 0;
+      for (let i = 0; i < entries; i++) {
+        const sample = this.u32(partialSync[0].data + 8 + i * 4);
+        requireValue(sample > previous && sample <= samples);
+        previous = sample;
+      }
+    }
     const stts = this.one(stbl, "stts");
     const timingCount = this.table(stts, 8);
     let countedSamples = 0;
@@ -1419,6 +1820,34 @@ class Mp4Inspection {
         requireValue(sampleNumber > previous && sampleNumber <= samples);
         previous = sampleNumber;
       }
+    }
+    this.sampleGroups(stbl, samples);
+    // A saiz (ISO/IEC 14496-12 SampleAuxiliaryInformationSizesBox,
+    // version 0) sizes one kind of this track's sample auxiliary
+    // information: flags bit 0 adds an aux_info_type and
+    // aux_info_type_parameter pair naming that kind, then a one-byte
+    // default_sample_info_size, the track's sample_count, and one size
+    // byte per sample only when the default size is 0. A box counting
+    // samples this track does not have, carrying sizes its default
+    // leaves no room for, or repeating a kind another saiz already
+    // sizes does not read as this track's saiz.
+    const auxKinds = new Set<string>();
+    for (const saiz of stbl.filter((box) => box.type === "saiz")) {
+      this.full(saiz, 4);
+      const flags = this.u32(saiz.data) & 0xffffff;
+      requireValue(flags <= 1);
+      const at = saiz.data + 4 + (flags ? 8 : 0);
+      requireValue(saiz.end - at >= 5);
+      const kind = flags
+        ? `${this.u32(saiz.data + 4)}/${this.u32(saiz.data + 8)}`
+        : "";
+      requireValue(!auxKinds.has(kind));
+      auxKinds.add(kind);
+      const defaultSize = this.bytes[at];
+      requireValue(
+        this.u32(at + 1) === samples &&
+          saiz.end - at === 5 + (defaultSize ? 0 : samples),
+      );
     }
     if (editStart !== undefined && !stbl.some((box) => box.type === "ctts")) {
       // ffmpeg writes a unit-rate edit list for video even without a B-frame
@@ -1561,6 +1990,98 @@ class Mp4Inspection {
       }
     }
   }
+  // A meta (ISO/IEC 14496-12 MetaBox) is zero or one at each of file,
+  // moov, trak, mdia, minf and stbl level: a full box whose contained boxes tile it
+  // exactly, and which is required to contain an hdlr declaring the
+  // format of the metadata it carries. A reader honouring that
+  // metadata can only use a meta that reads that way, so a second
+  // meta at one level, version/flags, children that trail or overrun
+  // the box, or a missing, duplicated or truncated handler names no
+  // format it could read the rest by.
+  private meta(boxes: Box[]) {
+    const metas = boxes.filter((box) => box.type === "meta");
+    requireValue(metas.length <= 1);
+    if (metas.length === 0) return;
+    const meta = metas[0];
+    this.full(meta, 4);
+    requireValue(this.u32(meta.data) === 0);
+    const handler = this.one(this.boxes(meta.data + 4, meta.end), "hdlr");
+    this.full(handler, 24);
+    // The handler type names the metadata format, between the zero
+    // pre-defined word and the three zero reserved words; a zero or
+    // non-printable type names no format a reader could read by.
+    requireValue(
+      this.u32(handler.data) === 0 &&
+        this.u32(handler.data + 4) === 0 &&
+        /^[\x20-\x7e]{4}$/.test(ascii(this.bytes, handler.data + 8, 4)) &&
+        this.u32(handler.data + 12) === 0 &&
+        this.u32(handler.data + 16) === 0 &&
+        this.u32(handler.data + 20) === 0,
+    );
+  }
+  // A sidx (ISO/IEC 14496-12 SegmentIndexBox) is zero or more at file
+  // level: a full box, version 0 or 1 with flags zero, naming the
+  // reference stream and its timescale, then the earliest
+  // presentation time and first offset (32-bit in version 0, 64-bit
+  // in version 1), a zero reserved halfword, and reference_count
+  // twelve-byte references, each a reference_type bit with a 31-bit
+  // referenced_size, a subsegment_duration, and the SAP word. A
+  // reader seeking by that index can only use one whose references
+  // tile it exactly and each name bytes and a duration, so a
+  // reserved word, a zero timescale, or a reference to no bytes for
+  // no time seeks nowhere it could read.
+  private segmentIndexes(top: Box[]) {
+    for (const index of top.filter((box) => box.type === "sidx")) {
+      const version = this.full(index, 4, [0, 1]);
+      requireValue((this.u32(index.data) & 0xffffff) === 0);
+      const header = version === 1 ? 28 : 20;
+      this.full(index, header + 4, [version]);
+      requireValue(
+        this.u32(index.data + 4) > 0 && this.u32(index.data + 8) > 0,
+      );
+      const at = index.data + header;
+      const count = this.view.getUint16(at + 2);
+      requireValue(
+        this.view.getUint16(at) === 0 &&
+          count > 0 &&
+          index.end - (at + 4) === count * 12,
+      );
+      for (let i = 0; i < count; i++) {
+        const reference = at + 4 + i * 12;
+        requireValue(
+          (this.u32(reference) & 0x7fffffff) > 0 &&
+            this.u32(reference + 4) > 0,
+        );
+      }
+    }
+  }
+  // A udta (ISO/IEC 14496-12 UserDataBox) is zero or one in the moov
+  // and zero or one in each trak -- QuickTime also puts one in the
+  // mdia -- holding a list of boxes that declare user information
+  // about the movie or track; ffmpeg writes the movie's metadata as
+  // a meta box inside the moov's udta. The list tiles the box,
+  // apart from the terminating 32-bit zero QuickTime's list may end
+  // with. A second udta at one level, or a list whose boxes do not
+  // tile it, leaves a reader honouring that information guessing
+  // which list declares it, or reading past the one it picked.
+  private userData(boxes: Box[]) {
+    const lists = boxes.filter((box) => box.type === "udta");
+    requireValue(lists.length <= 1);
+    if (lists.length === 0) return;
+    const list = lists[0];
+    // Read the list as tiling the box first: a child whose own last
+    // four bytes are zero is not the terminator. Only when that
+    // reading fails and a lone zero word ends the box is it
+    // QuickTime's terminator, with the list tiling what precedes it.
+    const counted = this.boxCount;
+    try {
+      this.boxes(list.data, list.end);
+    } catch (error) {
+      if (list.end - list.data < 4 || this.u32(list.end - 4) !== 0) throw error;
+      this.boxCount = counted;
+      this.boxes(list.data, list.end - 4);
+    }
+  }
   inspect(): Measurement {
     const top = this.boxes(0, this.bytes.length);
     requireValue(
@@ -1615,8 +2136,11 @@ class Mp4Inspection {
       (box) => box.type === "mdat" && box.end > box.data,
     );
     requireValue(mdats.length > 0);
+    this.meta(top);
+    this.segmentIndexes(top);
     const moov = this.one(top, "moov");
     const movie = this.boxes(moov.data, moov.end);
+    this.userData(movie);
     requireValue(!movie.some((box) => box.type === "mvex"));
     // An iods (ISO/IEC 14496-12 InitialObjectDescriptorBox) is zero
     // or one in the moov: a full box holding one ISO/IEC 14496-1
@@ -1671,6 +2195,7 @@ class Mp4Inspection {
         requireValue(at === body.end);
       }
     }
+    this.meta(movie);
     const movieTime = this.time(this.one(movie, "mvhd"), true);
     const tracks = movie.filter((box) => box.type === "trak");
     requireValue(tracks.length > 0 && tracks.length <= 16);
@@ -1680,6 +2205,8 @@ class Mp4Inspection {
     for (const track of tracks) {
       const children = this.boxes(track.data, track.end);
       this.trackReferences(children);
+      this.meta(children);
+      this.userData(children);
       const edits = children.filter((box) => box.type === "edts");
       requireValue(
         edits.length <= 1,
@@ -1718,6 +2245,8 @@ class Mp4Inspection {
       );
       const mdia = this.one(children, "mdia");
       const media = this.boxes(mdia.data, mdia.end);
+      this.userData(media);
+      this.meta(media);
       const mdhd = this.one(media, "mdhd");
       // The mdhd record (ISO/IEC 14496-12), checked on its own before
       // anything reads inside it: exactly 24 bytes in version 0 or 36
@@ -1746,6 +2275,29 @@ class Mp4Inspection {
           this.view.getUint16(languageAt + 2) === 0,
       );
       const mediaTime = this.time(mdhd, false);
+      // An elng (ISO/IEC 14496-12 ExtendedLanguageTagBox) refines the
+      // packed language code in mdhd: a full box whose only field is a
+      // null-terminated UTF-8 string holding an RFC 5646 language tag.
+      // A player picking a track by language reads this tag when it is
+      // present, so one that is duplicated, carries version/flags, is
+      // not terminated, has bytes after its terminator, or does not
+      // read as a tag (subtags of 1-8 letters/digits joined by single
+      // hyphens after a 2-8 letter language, or a grandfathered i- /
+      // private-use x- marker) names no language the track can be
+      // measured under.
+      const languageTags = media.filter((box) => box.type === "elng");
+      requireValue(languageTags.length <= 1);
+      if (languageTags.length === 1) {
+        const tag = languageTags[0];
+        requireValue(
+          tag.end - tag.data >= 7 &&
+            this.u32(tag.data) === 0 &&
+            this.bytes[tag.end - 1] === 0 &&
+            /^(?:[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*|[iIxX](?:-[A-Za-z0-9]{1,8})+)$/.test(
+              ascii(this.bytes, tag.data + 4, tag.end - tag.data - 5),
+            ),
+        );
+      }
       const handler = this.one(media, "hdlr");
       this.full(handler, 24);
       // The handler record (ISO/IEC 14496-12) is version/flags 0, a
@@ -1778,6 +2330,7 @@ class Mp4Inspection {
       requireValue(kind === "vide" || kind === "soun");
       const minf = this.one(media, "minf");
       const info = this.boxes(minf.data, minf.end);
+      this.meta(info);
       const dinf = this.one(info, "dinf");
       const dref = this.one(this.boxes(dinf.data, dinf.end), "dref");
       this.full(dref, 8);
@@ -1832,6 +2385,7 @@ class Mp4Inspection {
       }
       const stbl = this.one(info, "stbl");
       const tables = this.boxes(stbl.data, stbl.end);
+      this.meta(tables);
       const stsd = this.one(tables, "stsd");
       this.full(stsd, 8);
       requireValue((this.u32(stsd.data) & 0xffffff) === 0);
@@ -2013,6 +2567,234 @@ class Mp4Inspection {
           requireValue(cursor < config.end);
           parameterSets(this.bytes[cursor++], 8);
         }
+        if (config.type === "hvcC") {
+          // An HEVCDecoderConfigurationRecord (ISO/IEC 14496-15) is more
+          // than its version byte: a fixed header whose reserved bits are
+          // set, then numOfArrays length-prefixed NAL units grouped by
+          // type. An hvc1 stream keeps its VPS, SPS and PPS only here, so
+          // a record whose arrays do not tile the box, or whose NAL units
+          // are not the type their array names, is a stream no decoder
+          // can start. A hev1 stream may carry its parameter sets in
+          // band, so only the tiling is required of it.
+          const at = config.data;
+          requireValue(
+            (this.bytes[at + 13] & 0xf0) === 0xf0 &&
+              (this.bytes[at + 15] & 0xfc) === 0xfc &&
+              (this.bytes[at + 16] & 0xfc) === 0xfc &&
+              (this.bytes[at + 17] & 0xf8) === 0xf8 &&
+              (this.bytes[at + 18] & 0xf8) === 0xf8 &&
+              // Byte 21 ends in lengthSizeMinusOne: only 0, 1 and 3 name a
+              // NAL length prefix a decoder reads; 2 is reserved.
+              (this.bytes[at + 21] & 0x03) !== 2,
+          );
+          let cursor = at + 23;
+          const parameterSets = new Set<number>();
+          for (let array = 0; array < this.bytes[at + 22]; array++) {
+            requireValue(cursor + 3 <= config.end);
+            const header = this.bytes[cursor];
+            const nalType = header & 0x3f;
+            const count = this.view.getUint16(cursor + 1);
+            requireValue((header & 0x40) === 0 && count > 0);
+            parameterSets.add(nalType);
+            cursor += 3;
+            for (let i = 0; i < count; i++) {
+              requireValue(cursor + 2 <= config.end);
+              const length = this.view.getUint16(cursor);
+              cursor += 2;
+              // The two-byte NAL header: forbidden_zero_bit, the unit
+              // type the array names, then layer and temporal IDs whose
+              // temporal_id_plus1 is never zero.
+              requireValue(
+                length >= 2 &&
+                  cursor + length <= config.end &&
+                  (this.bytes[cursor] & 0x80) === 0 &&
+                  ((this.bytes[cursor] >> 1) & 0x3f) === nalType &&
+                  (this.bytes[cursor + 1] & 0x07) !== 0,
+              );
+              cursor += length;
+            }
+          }
+          requireValue(cursor === config.end);
+          if (entry.type === "hvc1")
+            requireValue(
+              [32, 33, 34].every((type) => parameterSets.has(type)),
+            );
+        }
+        if (config.type === "av1C") {
+          // AV1CodecConfigurationRecord: marker and version in the first
+          // byte, then profile/level, tier and colour flags, and a byte of
+          // reserved bits around the presentation-delay flag. Whatever
+          // follows is configOBUs, which must tile the box: each OBU has
+          // its size field present (LEB128) and its payload inside the
+          // box, and a sequence header may appear only once, first, and
+          // naming the record's profile.
+          const at = config.data;
+          // The fixed header is four bytes; reads past config.end would
+          // coerce to zero under the masks below, so state the length
+          // here rather than rely on the generic config minimum above.
+          requireValue(config.end - at >= 4);
+          const profile = this.bytes[at + 1] >> 5;
+          requireValue(
+            this.bytes[at] === 0x81 &&
+              profile <= 2 &&
+              // twelve_bit is only read when high_bitdepth is set.
+              (this.bytes[at + 2] & 0x60) !== 0x20 &&
+              (this.bytes[at + 3] & 0xe0) === 0 &&
+              ((this.bytes[at + 3] & 0x10) !== 0 ||
+                (this.bytes[at + 3] & 0x0f) === 0),
+          );
+          let obu = at + 4;
+          let first = true;
+          while (obu < config.end) {
+            const header = this.bytes[obu++];
+            const type = (header >> 3) & 0x0f;
+            requireValue(
+              (header & 0x80) === 0 && type !== 0 && (header & 0x02) !== 0,
+            );
+            if (header & 0x04) {
+              requireValue(obu < config.end && (this.bytes[obu++] & 0x07) === 0);
+            }
+            let size = 0;
+            let shift = 0;
+            let group = 0x80;
+            while (group & 0x80) {
+              requireValue(obu < config.end && shift < 56);
+              group = this.bytes[obu++];
+              size += (group & 0x7f) * 2 ** shift;
+              shift += 7;
+            }
+            requireValue(obu + size <= config.end);
+            if (type === 1)
+              requireValue(
+                first && size > 0 && this.bytes[obu] >> 5 === profile,
+              );
+            obu += size;
+            first = false;
+          }
+        }
+        if (config.type === "vpcC") {
+          // VPCodecConfigurationBox is a FullBox (version 1, flags 0)
+          // holding one twelve-byte record: profile, level, bit depth and
+          // chroma subsampling packed with the full-range flag, the three
+          // colour bytes, and a codecInitializationDataSize that must be 0
+          // for VP9, so nothing may trail the record. The profile bounds
+          // the depth and subsampling it can carry, and RGB matrix
+          // coefficients (0) require 4:4:4.
+          const at = config.data;
+          const profile = this.bytes[at + 4];
+          const level = this.bytes[at + 5];
+          const bitDepth = this.bytes[at + 6] >> 4;
+          const chroma = (this.bytes[at + 6] >> 1) & 0x07;
+          requireValue(
+            config.end - at === 12 &&
+              this.u32(at) === 0x01000000 &&
+              profile <= 3 &&
+              [
+                0, 10, 11, 20, 21, 30, 31, 40, 41, 50, 51, 52, 60, 61, 62,
+              ].includes(level) &&
+              (profile < 2
+                ? bitDepth === 8
+                : bitDepth === 10 || bitDepth === 12) &&
+              (profile % 2 === 0 ? chroma <= 1 : chroma === 2 || chroma === 3) &&
+              (this.bytes[at + 9] !== 0 || chroma === 3) &&
+              this.view.getUint16(at + 10) === 0,
+          );
+        }
+        if (entry.type === "mp4v") {
+          // An mp4v entry keeps its decoder configuration in an esds
+          // (ISO 14496-14): an ES_Descriptor holding a
+          // DecoderConfigDescriptor for MPEG-4 Visual (object type
+          // 0x20, visual stream type 4) whose DecoderSpecificInfo is
+          // the visual object sequence a decoder starts from, then an
+          // optional SLConfigDescriptor. Presence alone names nothing
+          // a decoder can start.
+          requireValue(this.u32(config.data) === 0);
+          const stream = this.descriptor(config.data + 4, config.end);
+          requireValue(
+            stream?.tag === 0x03 &&
+              stream.end === config.end &&
+              stream.end - stream.start >= 3,
+          );
+          const flags = this.bytes[stream!.start + 2];
+          // A URL flag would add a string with no set length.
+          requireValue((flags & 0x40) === 0);
+          const decoder = this.descriptor(
+            stream!.start + 3 + (flags & 0x80 ? 2 : 0) + (flags & 0x20 ? 2 : 0),
+            stream!.end,
+          );
+          requireValue(
+            decoder?.tag === 0x04 &&
+              decoder.end - decoder.start >= 13 &&
+              this.bytes[decoder.start] === 0x20 &&
+              this.bytes[decoder.start + 1] >> 2 === 4 &&
+              (this.bytes[decoder.start + 1] & 0x01) === 1,
+          );
+          // The 13 fixed bytes precede the DecoderSpecificInfo, which
+          // tiles the rest of the DecoderConfigDescriptor and opens
+          // with the visual object sequence start code and its
+          // profile/level byte.
+          const specific = this.descriptor(decoder!.start + 13, decoder!.end);
+          requireValue(
+            specific?.tag === 0x05 &&
+              specific.end === decoder!.end &&
+              specific.end - specific.start >= 5 &&
+              this.bytes[specific.start] === 0 &&
+              this.bytes[specific.start + 1] === 0 &&
+              this.bytes[specific.start + 2] === 1 &&
+              this.bytes[specific.start + 3] === 0xb0,
+          );
+          if (decoder!.end < stream!.end) {
+            const sync = this.descriptor(decoder!.end, stream!.end);
+            requireValue(sync?.tag === 0x06 && sync.end === stream!.end);
+          }
+        }
+        const colour = details.filter((box) => box.type === "colr");
+        requireValue(colour.length <= 1);
+        if (colour.length === 1) {
+          // ColourInformationBox (ISO/IEC 14496-12) opens with a
+          // colour_type: "nclx" carries primaries, transfer and matrix
+          // code points plus a full-range flag whose low seven bits are
+          // reserved, "nclc" (QuickTime) the same code points with no
+          // range byte, and "rICC"/"prof" an ICC profile whose size word
+          // covers it and whose "acsp" signature sits at offset 36, as
+          // the WebP/JPEG ICC checks require. Anything else names a
+          // colour description no reader could apply, so the measured
+          // dimensions would be served with colour left to guesswork.
+          const box = colour[0];
+          const length = box.end - box.data;
+          const type = length >= 4 ? ascii(this.bytes, box.data, 4) : "";
+          requireValue(
+            type === "nclx"
+              ? length === 11 && (this.bytes[box.data + 10] & 0x7f) === 0
+              : type === "nclc"
+                ? length === 10
+                : (type === "rICC" || type === "prof") &&
+                  length >= 4 + 128 &&
+                  this.u32(box.data + 4) === length - 4 &&
+                  ascii(this.bytes, box.data + 4 + 36, 4) === "acsp",
+          );
+        }
+        const fieldOrder = details.filter((box) => box.type === "fiel");
+        requireValue(
+          fieldOrder.length <= 1 &&
+            fieldOrder.every((box) => {
+              // The QuickTime field-order extension is exactly two
+              // bytes: a field count (1 progressive, 2 interlaced) and
+              // an ordering. Progressive carries ordering 0 (TN2162);
+              // interlaced carries 0 unknown, 1 top field first or 2
+              // bottom field first in the original dominance values, or
+              // TN2162's 6, 9 and 14 stored/temporal layouts. Anything
+              // else names a scan no reader could apply, so the
+              // measured dimensions would be served with the field
+              // order left to guesswork.
+              if (box.end - box.data !== 2) return false;
+              const count = this.bytes[box.data];
+              const ordering = this.bytes[box.data + 1];
+              return count === 1
+                ? ordering === 0
+                : count === 2 && [0, 1, 2, 6, 9, 14].includes(ordering);
+            }),
+        );
         const pixelAspect = details.filter((box) => box.type === "pasp");
         requireValue(
           pixelAspect.length <= 1 &&

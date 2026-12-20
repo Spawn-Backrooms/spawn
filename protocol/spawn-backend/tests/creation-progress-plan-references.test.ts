@@ -101,6 +101,26 @@ describe("creation progress plan references", () => {
     expect(() => createCreationProgress(forged)).toThrow("CREATION_PLAN_INVALID");
   });
 
+  it("refuses a role step naming a role the builder cannot emit", () => {
+    const plan = buildCreationPlan(draft, "owner-project");
+    const forged = structuredClone(plan);
+    const roleStep = forged.steps[2];
+    if (roleStep.kind !== "role") throw new Error("Expected role fixture");
+    roleStep.role = "owner" as typeof roleStep.role;
+    forged.digest = creationPlanDigest(forged);
+    expect(() => createCreationProgress(forged)).toThrow("CREATION_PLAN_INVALID");
+  });
+
+  it("refuses a role step whose key is not its room key", () => {
+    const plan = buildCreationPlan(draft, "owner-project");
+    const forged = structuredClone(plan);
+    const roleStep = forged.steps[2];
+    if (roleStep.kind !== "role") throw new Error("Expected role fixture");
+    roleStep.key = "other-room";
+    forged.digest = creationPlanDigest(forged);
+    expect(() => createCreationProgress(forged)).toThrow("CREATION_PLAN_INVALID");
+  });
+
   it("accepts the same identifier for a created agent and a created room", () => {
     const plan = buildCreationPlan(draft, "owner-project");
     let progress = createCreationProgress(plan);

@@ -143,6 +143,30 @@ test('on re-upgrade, earlier owner writes charge new obligations and retire prio
   assert.deepEqual(scopes.map(([kind,room])=>f.count(kind,room,2000)),[1,2,2]);
 });
 
+test('indexing a prior delivery does not hide earlier-binary writes from the generation recheck',t=>{
+  const f=fixture(t),scopes=[['outbox','main'],['inbox','author'],['consent',null]];
+  f.add(1);
+  for(const [kind,room] of scopes)f.migrate(kind,room);
+  assert.deepEqual(scopes.map(([kind,room])=>f.count(kind,room,2000)),[0,0,0]);
+  // Earlier code commits a new consent/original without secondary accounting,
+  // then re-upgraded code indexes a previously admitted delivery before any
+  // prepare can observe the consent watermark change.
+  f.add(2,{state:'leased',threadState:'requested'});
+  f.index(1);
+  for(const [kind,room] of scopes)f.migrate(kind,room);
+  assert.deepEqual(scopes.map(([kind,room])=>f.count(kind,room,2000)),[1,1,1]);
+});
+
+test('indexing the single new consent still advances the watermark without a generation bump',t=>{
+  const f=fixture(t),scopes=[['outbox','main'],['inbox','author'],['consent',null]];
+  f.add(1);
+  for(const [kind,room] of scopes)f.migrate(kind,room);
+  f.add(2,{state:'leased',threadState:'requested'});f.index(2);
+  for(const [kind,room] of scopes)f.advance(kind,room);
+  assert.equal(f.db.prepare('SELECT generation FROM research_capacity_generation_v1 WHERE id=1').get().generation,1);
+  assert.deepEqual(scopes.map(([kind,room])=>f.count(kind,room,2000)),[1,1,1]);
+});
+
 test('a stored packet, thread, or consent body carrying two values for one field does not retire capacity',t=>{
   const f=fixture(t);
   // Packet expiry spelled twice: SQL json_extract reads the first (past)

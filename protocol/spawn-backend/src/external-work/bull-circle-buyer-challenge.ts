@@ -1,5 +1,5 @@
 import { Transaction } from "ethers/transaction";
-import { assert, DomainError, hash, rows, type SqlLike } from "../common";
+import { assert, DomainError, hash, rows, type SqlLike, parseStoredJson } from "../common";
 import type { BullBaseBuyerWalletJournal, BullBuyerWalletRequest } from "./bull-base-buyer-wallet";
 import type { BullBaseRpc } from "./bull-base-funding";
 import type { BullBuyerStep } from "./bull-base-signed";
@@ -178,7 +178,7 @@ export class CircleBuyerChallengeJournal<Subject> {
     const row = rows<Row>(this.sql, "SELECT * FROM bull_circle_buyer_challenges_v1 WHERE request_id=?", requestId)[0];
     if (!row) return null;
     try {
-      const pin = JSON.parse(row.pin) as Pin;
+      const pin = parseStoredJson(row.pin) as Pin;
       unsigned(pin.request);
       if (hash(pin.scope) !== hash(scopeShape(pin.scope)) || pin.scope.walletAddress !== pin.request.sender ||
         pin.request.request_id !== requestId || row.request_id !== requestId || !uuid(pin.traceId) ||

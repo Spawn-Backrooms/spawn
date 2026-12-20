@@ -983,6 +983,20 @@ test('bounded read refuses a FIFO instead of blocking on open', { skip: process.
   }
 });
 
+test('bounded read does not allocate the whole bound for a small file', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'check-catalog-bound-'));
+  try {
+    const file = join(dir, 'evidence.json');
+    writeFileSync(file, '{"ok":true}\n');
+    // The cap is a refusal threshold, not an allocation size: a cap past
+    // the maximum Buffer length used to fail this small read outright.
+    const { bytes } = await readRegularFileBoundedWithIdentity(file, 2 ** 33);
+    assert.equal(bytes.toString('utf8'), '{"ok":true}\n');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('interlinear annotation and Egyptian format controls do not bind an identity', () => {
   // U+FFF9-U+FFFB and U+13430-U+1343F render as nothing yet are not
      // Default_Ignorable_Code_Point, so the visible-text strip never removes

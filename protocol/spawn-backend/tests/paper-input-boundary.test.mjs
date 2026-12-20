@@ -110,6 +110,17 @@ test("quote selection preserves absent expiry and refuses only expired observati
   assert.equal(selectPaperAdmissionQuote(v,decision),null);
 });
 
+test("an expired first post-latency quote does not shadow a later live fill",()=>{
+  const v=input();v.quote_observations=[quote("a"),{...quote("expired",600),valid_until_ms:599},{...quote("live",700),valid_until_ms:10000}];
+  const q=selectPaperAdmissionQuote(v,decision);
+  assert.equal(selectPaperFillObservation(v,q,500).quote_id,"live");
+  v.quote_observations=v.quote_observations.filter(x=>x.quote_id!=="live");
+  assert.equal(selectPaperFillObservation(v,q,500),null);
+  // Expiry is inclusive at availability, matching quoteFailure.
+  v.quote_observations=[quote("a"),{...quote("edge",600),valid_until_ms:600}];
+  assert.equal(selectPaperFillObservation(v,q,500).quote_id,"edge");
+});
+
 test("a stale-observed latest quote does not shadow an earlier fresh quote",()=>{
   const v=input();
   // Decision at 100, max age 50: "stale" was delivered last (available 100)

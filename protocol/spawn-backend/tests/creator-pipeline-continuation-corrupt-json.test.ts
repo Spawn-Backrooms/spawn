@@ -147,4 +147,51 @@ describe("creator-pipeline-continuation corrupt stored JSON", () => {
       }
     }
   });
+
+  it("refuses a twice-spelled run state instead of collapsing last-wins", () => {
+    const { db, sql } = makeDb();
+    try {
+      const runId = seedRun(sql);
+      const stored = {
+        run: {
+          run_id: runId,
+          room_id: "room-1",
+          pipeline_id: "pipe-1",
+          progression: "automatic",
+          state: "running",
+          nodes: [{ state: "running" }],
+          revision: 1,
+          updated_at: "2026-12-01T00:00:00.000Z",
+          automation: { state: "ready", next_attempt_at: 1000 },
+        },
+        continuation_session: session,
+      };
+      // SQL json_extract readers (retention) see the first spelling
+      // ("completed"); JSON.parse sees the last ("running"). The hash
+      // matches the parsed value, so only the duplicate spelling is wrong.
+      const body = JSON.stringify(stored).replace(
+        '"state":"running"',
+        '"state":"completed","st\\u0061te":"running"',
+      );
+      db.prepare(
+        "UPDATE creator_records SET body=?, body_hash=? WHERE kind='run' AND id=?",
+      ).run(body, hash(stored), runId);
+      expect(() => creatorContinuations(sql, scope, 2000)).toThrow(
+        expect.objectContaining({ code: "CREATOR_RECORD_CORRUPT", status: 500 }),
+      );
+      const original: CreatorContinuation = {
+        run_id: runId,
+        room_id: "room-1",
+        session,
+        next_at: 1000,
+      };
+      expect(() =>
+        recordCreatorContinuationFailure(sql, scope, original, new Error("boom"), 2000),
+      ).toThrow(
+        expect.objectContaining({ code: "CREATOR_RECORD_CORRUPT", status: 500 }),
+      );
+    } finally {
+      db.close();
+    }
+  });
 });

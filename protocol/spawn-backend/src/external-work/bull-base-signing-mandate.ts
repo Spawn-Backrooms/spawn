@@ -1,6 +1,6 @@
 import { Transaction } from "ethers/transaction";
 import { z } from "zod";
-import { assert, DomainError, hash, rows, type SqlLike } from "../common";
+import { assert, DomainError, hash, rows, type SqlLike, parseStoredJson } from "../common";
 import type { BullOrder, BullFundedOrderStore } from "./bull-funded-order";
 import { idSchema } from "./contracts";
 import type { BullBuyerWalletRequest } from "./bull-base-buyer-wallet";
@@ -162,7 +162,7 @@ export class BaseBullSigningMandates<Subject> {
     const row = rows<Row>(this.sql, "SELECT * FROM bull_base_sign_only_mandates_v1 WHERE grant_id=?", grantId)[0];
     if (!row) return null;
     try {
-      const raw = JSON.parse(row.pin);
+      const raw = parseStoredJson(row.pin);
       const pin = pinSchema.parse(raw);
       if (hash(raw) !== hash(pin) || hash(pin) !== row.pin_digest || pin.scope.grantId !== grantId ||
         pin.scope.requestId !== row.request_id || pin.scope.expiresAtMs !== row.expires_at_ms ||
