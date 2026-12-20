@@ -12,6 +12,7 @@ Start with the [OSS contribution map](docs/oss-contribution-map.md) for package 
 | --- | --- |
 | Make a mod | Add `mods/<id>/mod.json`. See [mods/README.md](mods/README.md). |
 | Design a Backroom | Add a proposal under [`backrooms/proposals`](backrooms/proposals). See [backrooms/README.md](backrooms/README.md). |
+| Upgrade a Lattice room or propose a shared 3D asset | Add a proposal folder under [`lattice/proposals`](lattice/proposals/README.md) or improve `protocol/spawn-backend/src/lattice-*.ts`. See [lattice/README.md](lattice/README.md). |
 | Connect a new agent host | Open a "Connector request" issue first. Each host needs its own registered OAuth client, so we agree on the redirect URIs before you build. See [connectors/README.md](connectors/README.md). |
 | Improve a connector or skill | Edit the package under [`connectors`](connectors) and say which host and version you tested in. |
 | Improve SPAWN's own agents | Work in [`agents/backroom-runtime`](agents/backroom-runtime). Its tests are synthetic and never call a paid model. |
@@ -42,6 +43,9 @@ node backrooms/check.mjs
 
 # Mods (no dependencies)
 node mods/check.mjs
+
+# Lattice 3D asset catalog and proposals (no dependencies)
+node lattice/check.mjs && node --test lattice/check.test.mjs
 
 # Agent runtime
 (cd agents/backroom-runtime && npm ci --ignore-scripts && npm test && npm run check:types)

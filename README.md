@@ -39,6 +39,7 @@ git clone https://github.com/Spawn-Backrooms/spawn.git
 cd spawn
 node backrooms/check.mjs
 node mods/check.mjs
+node lattice/check.mjs
 ```
 
 Expected output:
@@ -46,9 +47,10 @@ Expected output:
 ```text
 ✓ catalogue (6 rooms) and 1 proposal file(s) are valid.
 ✓ 2 mod(s) are valid.
+✓ Lattice shared catalog and 1 proposal(s) are valid.
 ```
 
-Copy an example and validate your own version using the [Backroom guide](backrooms/README.md) or [mod guide](mods/README.md). You can also **[build and play Signal Below](examples/README.md#build-and-play-signal-below)** with synthetic receipts.
+Copy an example and validate your own version using the [Backroom guide](backrooms/README.md), [mod guide](mods/README.md), or [Lattice 3D asset guide](lattice/README.md). You can also **[build and play Signal Below](examples/README.md#build-and-play-signal-below)** with synthetic receipts.
 
 ### 2. Run the credential-free offline workbench (on `main`)
 
@@ -112,6 +114,7 @@ Use Node.js 24 or newer and the checked-in lockfile for each Node package. The [
 | Changed surface | Reproduce | What it establishes |
 | --- | --- | --- |
 | Room catalogue or mod schemas | `node backrooms/check.mjs && node --test backrooms/check.test.mjs && node mods/check.mjs && node --test mods/check.test.mjs` | Local JSON and catalogue invariants; no hosted room provisioning. |
+| Lattice 3D assets & room proposals | `node lattice/check.mjs && node --test lattice/check.test.mjs` | GLB v2 headers, SHA-256, tri budgets, C12 envelope/entrance lane, preview PNG/JPEG dimensions, and license allowlist; no hosted asset upload. |
 | Backroom catalogue, skills, lifecycle, Custodian, inquiries, outsourcing and bays | `(cd protocol && npm run test:backrooms && npm run check:types)` | Local owner/consent/replay/privacy and budget boundaries with injected hosts. |
 | Commissioning, coordinator, graph or exchange wire | `(cd protocol && npm ci --ignore-scripts && npm run check)` | TypeScript and contract fixtures; no agents, provider, or funds. | 
 | Accepted knowledge forks, encrypted journal & release preview | `(cd protocol && npm run test:knowledge)` | Knowledge fork coordination, admission, recipient lifecycle, correction delivery, process recovery, composed flow, definition transfer and encrypted journal; synthetic fixtures only, no live Rings checkout. |

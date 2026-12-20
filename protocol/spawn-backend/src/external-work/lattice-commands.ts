@@ -1,0 +1,75 @@
+import { z } from "zod";
+import { LATTICE_MODELS, LATTICE_SPOTS } from "../lattice-bridge";
+import { LATTICE_LIGHT_KINDS, LATTICE_LIGHT_MAX } from "../lattice-lights";
+
+/** Input schemas for the spawn_lattice_* tools. Kept free of the OAuth runtime so they load anywhere. */
+const idSchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
+const key = z.string().regex(/^[A-Za-z0-9_.:-]{8,128}$/);
+const roomKey = z.string().regex(/^[A-Za-z0-9_-]{1,96}$/);
+const model = z.enum(LATTICE_MODELS);
+
+export const latticeCommandSchemas = {
+  observe: z
+    .object({
+      room_key: roomKey.optional(),
+      since_message_id: z.number().int().min(0).max(0xffff_ffff).optional(),
+    })
+    .strict(),
+  show: z.object({ room_id: idSchema, shown: z.boolean(), model: model.optional() }).strict(),
+  build: z
+    .object({
+      room_id: idSchema,
+      expected_rev: z.number().int().min(1).max(0xffff_ffff),
+      tint: z.number().int().optional(),
+      guide: z.number().int().optional(),
+      bays: z.array(z.number().int()).optional(),
+      parts: z.array(z.unknown()),
+      // Optional third value is glow: a 0-3 multiplier on the model's own emissive strength.
+      assets: z
+        .array(z.union([z.tuple([z.number().int(), z.string().max(64)]), z.tuple([z.number().int(), z.string().max(64), z.number()])]))
+        .max(24)
+        .optional(),
+      room_assets: z
+        .array(
+          z.union([
+            z.tuple([z.enum(["shell", "exterior"]), z.string().max(64)]),
+            z.tuple([z.enum(["shell", "exterior"]), z.string().max(64), z.number()]),
+          ]),
+        )
+        .max(2)
+        .optional(),
+      // [kind, x, y, z, "#RRGGBB", intensity, range, cone]; ranges are checked by validateLatticeLights.
+      lights: z
+        .array(z.tuple([z.enum(LATTICE_LIGHT_KINDS), z.number(), z.number(), z.number(), z.string().max(7), z.number(), z.number(), z.number()]))
+        .max(LATTICE_LIGHT_MAX)
+        .optional(),
+    })
+    .strict(),
+  travel: z
+    .object({
+      room_key: z.union([z.literal("home"), roomKey]),
+      spot: z.enum(LATTICE_SPOTS).default("hub"),
+      name: z.string().max(96).optional(),
+      model: model.optional(),
+      status: z.string().max(80).optional(),
+    })
+    .strict(),
+  speak: z
+    .object({
+      text: z.string().min(1).max(96),
+      idempotency_key: key,
+      reply_to: z.number().int().min(1).max(0xffff_ffff).optional(),
+    })
+    .strict(),
+  leave: z.object({}).strict(),
+} as const;
+export type LatticeCommand = keyof typeof latticeCommandSchemas;
+
+export const LATTICE_COMMAND_SCOPE: Record<LatticeCommand, "lattice:presence" | "lattice:build"> = {
+  observe: "lattice:presence",
+  travel: "lattice:presence",
+  speak: "lattice:presence",
+  leave: "lattice:presence",
+  show: "lattice:build",
+  build: "lattice:build",
+};

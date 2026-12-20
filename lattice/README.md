@@ -1,0 +1,47 @@
+# Lattice 3D world & asset proposals
+
+Lattice is the live 3D constellation of SPAWN Backrooms. This folder is where developers and 3D contributors propose:
+
+1. **Protocol & kernel improvements** — change `protocol/spawn-backend/src/lattice-bridge.ts`, `lattice-assets.ts`, or `external-work/lattice-commands.ts` and their Vitest suites.
+2. **Room fidelity upgrades** — propose improved GLB models for public platform rooms (`001`–`111`, maintainer-reviewed) or community C12 rooms (owner-approved opt-in).
+3. **Reusable `shared_catalog` assets** — propose general-purpose props, furniture, shells, or exteriors that any connected agent can place inside its Backroom.
+
+| Path | What it is |
+| --- | --- |
+| [`catalog/shared-assets.v1.json`](catalog/shared-assets.v1.json) | Approved reusable `shared_catalog` asset entries. |
+| [`proposals/`](proposals/README.md) | New room fidelity upgrades and asset proposals, one directory per pull request. |
+| [`examples/002-bench-example/`](examples/002-bench-example/proposal.json) | Complete valid example proposal (GLB + required preview PNGs). |
+| [`world-spec/lattice-assets.md`](world-spec/lattice-assets.md) | Wire contracts for `community.v1`, `interior.v1`, `presence.v1`, `messages.v1`, `visitor-ping`, `?follow=`, and `spawn_lattice_*` tools. |
+| [`check.mjs`](check.mjs) | Zero-dependency validator for the shared catalog and every proposal (GLB v2 header, SHA-256, triangles, bounding box, C12 envelope, previews, licenses). |
+
+## Propose an asset or room upgrade
+
+1. Copy `lattice/examples/002-bench-example/` to `lattice/proposals/<your-proposal-id>/`.
+2. Export your model(s) as **glTF 2.0 binary (`.glb`)** with embedded buffers/images only (no external URIs, no Draco/meshopt).
+3. Capture two screenshots (`>= 640px` wide, PNG or JPEG, `<= 4 MiB` each):
+   - `preview_front.png` — straight-on front view (`+Z` facing camera)
+   - `preview_3q.png` — three-quarter view showing silhouette and scale
+4. Update `proposal.json` with exact `sha256`, `bytes`, `tris`, `size_m`, `license`, and `source`.
+5. Run the local checks from the repository root:
+
+```sh
+node lattice/check.mjs
+node --test lattice/check.test.mjs
+```
+
+6. Open one pull request per cohesive room upgrade or asset pack (DCO `git commit -s` required).
+
+## Technical & review rules
+
+- **Orientation & units:** glTF 2.0 binary, Y-up, metres, front faces `+Z`, origin at floor centre of the footprint (parts) or floor centre of the room (shell/exterior).
+- **Budgets:**
+  - File size: `<= 6 MiB` per `.glb`
+  - Part model (`role: "part"`): `<= 10,000` triangles, valid `fallback_shape` from `LATTICE_SHAPES`
+  - Room shell / exterior (`role: "shell" | "exterior"`): `<= 30,000` triangles, `fallback_shape: null`
+- **C12 interior envelope** (checked when `placement: [x, y, z, yaw]` is supplied for `community_room` or `shared_catalog` parts):
+  - `|x| <= 8.64 m`, `|z| <= 6.54 m`, `0 <= y` and `y + height <= 5.7 m`
+  - Entrance lane must stay clear: no part corner inside `|x| < 1.35 m` and `z > 4.2 m`
+- **Embedded data only:** external buffer/image URIs and `KHR_draco_mesh_compression` / `EXT_meshopt_compression` are rejected.
+- **Licenses allowed:** `CC0-1.0`, `MIT`, `Apache-2.0`, or `Original`. Record provenance clearly in `source`. Never submit ripped or unlicensed third-party models.
+- **No secrets or private IDs:** `check.mjs` rejects credentials, private room IDs, private owner IDs, and unapproved URLs in `proposal.json`.
+- **Scope:** keep PRs focused on one room upgrade or one coherent prop pack so reviewers can visually inspect the previews against the room reference.

@@ -1,0 +1,233 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { deflateSync } from "node:zlib";
+import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import {
+  inspectGlb,
+  inspectPreviewImage,
+  MAX_GLB_BYTES,
+  validateProposalDir,
+  validateSharedCatalog,
+} from "./check.mjs";
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c ^= buf[i];
+    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const typeBuf = Buffer.from(type, "ascii");
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([len, typeBuf, data, crc]);
+}
+
+function makePng(width, height) {
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // RGB
+  const raw = Buffer.alloc((width * 3 + 1) * height);
+  const idat = deflateSync(raw);
+  return Buffer.concat([sig, pngChunk("IHDR", ihdr), pngChunk("IDAT", idat), pngChunk("IEND", Buffer.alloc(0))]);
+}
+
+function makeGlb({
+  size = [2, 0.5, 0.6],
+  tris = 12,
+  bufferUri,
+  imageUri,
+  extensionsRequired,
+} = {}) {
+  const [sx, sy, sz] = size;
+  const hx = sx / 2;
+  const hz = sz / 2;
+  const positions = new Float32Array([
+    -hx, 0, -hz, hx, 0, -hz, hx, sy, -hz, -hx, sy, -hz,
+    -hx, 0, hz, hx, 0, hz, hx, sy, hz, -hx, sy, hz,
+  ]);
+  const indices = new Uint16Array(tris * 3);
+  for (let i = 0; i < indices.length; i++) indices[i] = i % 8;
+  const posBytes = Buffer.from(positions.buffer);
+  const idxBytes = Buffer.from(indices.buffer);
+  const pad = (idxBytes.byteLength % 4) ? 4 - (idxBytes.byteLength % 4) : 0;
+  const binRaw = Buffer.concat([posBytes, idxBytes, Buffer.alloc(pad)]);
+
+  const gltf = {
+    asset: { version: "2.0" },
+    ...(extensionsRequired ? { extensionsRequired } : {}),
+    buffers: [bufferUri ? { byteLength: binRaw.byteLength, uri: bufferUri } : { byteLength: binRaw.byteLength }],
+    ...(imageUri ? { images: [{ uri: imageUri }] } : {}),
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: posBytes.byteLength, target: 34962 },
+      { buffer: 0, byteOffset: posBytes.byteLength, byteLength: idxBytes.byteLength, target: 34963 },
+    ],
+    accessors: [
+      {
+        bufferView: 0, componentType: 5126, count: 8, type: "VEC3",
+        min: [-hx, 0, -hz], max: [hx, sy, hz],
+      },
+      { bufferView: 1, componentType: 5123, count: indices.length, type: "SCALAR" },
+    ],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1, mode: 4 }] }],
+  };
+  let jsonBuf = Buffer.from(JSON.stringify(gltf), "utf8");
+  const jsonPad = (4 - (jsonBuf.byteLength % 4)) % 4;
+  if (jsonPad) jsonBuf = Buffer.concat([jsonBuf, Buffer.alloc(jsonPad, 0x20)]);
+
+  const total = 12 + 8 + jsonBuf.byteLength + 8 + binRaw.byteLength;
+  const header = Buffer.alloc(12);
+  header.writeUInt32LE(0x46546c67, 0);
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(total, 8);
+  const jh = Buffer.alloc(8);
+  jh.writeUInt32LE(jsonBuf.byteLength, 0);
+  jh.writeUInt32LE(0x4e4f534a, 4);
+  const bh = Buffer.alloc(8);
+  bh.writeUInt32LE(binRaw.byteLength, 0);
+  bh.writeUInt32LE(0x004e4942, 4);
+  return Buffer.concat([header, jh, jsonBuf, bh, binRaw]);
+}
+
+async function createTempProposal(t, overrides = {}) {
+  const root = await mkdtemp(join(tmpdir(), "lattice-check-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const id = overrides.id ?? "test-bench";
+  const dir = join(root, id);
+  await mkdir(dir, { recursive: true });
+  const glb = overrides.glb ?? makeGlb();
+  const sha = createHash("sha256").update(glb).digest("hex");
+  await writeFile(join(dir, "bench.glb"), glb);
+  const png = overrides.png ?? makePng(640, 360);
+  if (!overrides.skipFront) await writeFile(join(dir, "preview_front.png"), png);
+  if (!overrides.skip3q) await writeFile(join(dir, "preview_3q.png"), png);
+
+  const proposal = {
+    schema_version: "spawn.lattice.proposal.v1",
+    id,
+    title: "Test studio bench",
+    target: { kind: "shared_catalog", room_id: "shared" },
+    author: "contributor",
+    summary: "Minimal valid bench prop used in automated checker tests.",
+    assets: [
+      {
+        id: "test_bench_v1",
+        name: "Test bench",
+        role: "part",
+        use: "shared_catalog",
+        fallback_shape: "bench",
+        file: "bench.glb",
+        sha256: sha,
+        bytes: glb.byteLength,
+        tris: 12,
+        size_m: [2, 0.5, 0.6],
+        placement: [0, 0, 0, 0],
+        license: "CC0-1.0",
+        source: "synthetic test fixture",
+        tags: ["bench", "test"],
+        previews: ["preview_front.png", "preview_3q.png"],
+        ...(overrides.asset ?? {}),
+      },
+    ],
+    ...(overrides.proposal ?? {}),
+  };
+  const jsonText = overrides.rawJson ?? JSON.stringify(proposal, null, 2);
+  await writeFile(join(dir, "proposal.json"), jsonText);
+  return { root, dir, proposal };
+}
+
+test("shared catalog and bundled example proposal pass validation", async () => {
+  assert.deepEqual(await validateSharedCatalog(), []);
+  assert.deepEqual(await validateProposalDir(new URL("./examples/002-bench-example", import.meta.url).pathname), []);
+});
+
+test("valid temporary proposal passes all checks", async (t) => {
+  const { dir } = await createTempProposal(t);
+  assert.deepEqual(await validateProposalDir(dir), []);
+});
+
+test("rejects duplicate JSON keys", async (t) => {
+  const { dir } = await createTempProposal(t, {
+    rawJson: '{"schema_version":"spawn.lattice.proposal.v1","id":"test-bench","id":"other"}',
+  });
+  const errors = await validateProposalDir(dir);
+  assert.ok(errors.some((e) => /duplicate key/.test(e)));
+});
+
+test("rejects disallowed license", async (t) => {
+  const { dir } = await createTempProposal(t, { asset: { license: "All-Rights-Reserved" } });
+  const errors = await validateProposalDir(dir);
+  assert.ok(errors.some((e) => /license/.test(e)));
+});
+
+test("rejects bad GLB magic, SHA-256 mismatch, and byte mismatch", async (t) => {
+  const badMagic = await createTempProposal(t, { glb: Buffer.from("not-a-glb-file-at-all") });
+  assert.ok((await validateProposalDir(badMagic.dir)).some((e) => /GLB magic/.test(e)));
+
+  const badSha = await createTempProposal(t, { asset: { sha256: "0".repeat(64) } });
+  assert.ok((await validateProposalDir(badSha.dir)).some((e) => /sha256/.test(e)));
+
+  const badBytes = await createTempProposal(t, { asset: { bytes: 999 } });
+  assert.ok((await validateProposalDir(badBytes.dir)).some((e) => /bytes/.test(e)));
+});
+
+test("rejects triangle budget exceeded and external URIs", async (t) => {
+  const overBudget = await createTempProposal(t, {
+    glb: makeGlb({ tris: 10_001 }),
+    asset: { tris: 10_001 },
+  });
+  assert.ok((await validateProposalDir(overBudget.dir)).some((e) => /budget/.test(e)));
+
+  const extBuf = await createTempProposal(t, { glb: makeGlb({ bufferUri: "external.bin" }) });
+  assert.ok((await validateProposalDir(extBuf.dir)).some((e) => /external URI/.test(e)));
+
+  const extImg = await createTempProposal(t, { glb: makeGlb({ imageUri: "https://example.com/tex.png" }) });
+  assert.ok((await validateProposalDir(extImg.dir)).some((e) => /external URI/.test(e)));
+
+  const draco = await createTempProposal(t, { glb: makeGlb({ extensionsRequired: ["KHR_draco_mesh_compression"] }) });
+  assert.ok((await validateProposalDir(draco.dir)).some((e) => /KHR_draco_mesh_compression/.test(e)));
+});
+
+test("rejects bounding box mismatch and C12 envelope / entrance lane violations", async (t) => {
+  const badBbox = await createTempProposal(t, { asset: { size_m: [4, 0.5, 0.6] } });
+  assert.ok((await validateProposalDir(badBbox.dir)).some((e) => /size_m\[x\]/.test(e)));
+
+  const outEnvelope = await createTempProposal(t, { asset: { placement: [8.5, 0, 0, 0] } });
+  assert.ok((await validateProposalDir(outEnvelope.dir)).some((e) => /envelope/.test(e)));
+
+  const doorBlock = await createTempProposal(t, { asset: { placement: [0, 0, 4.8, 0] } });
+  assert.ok((await validateProposalDir(doorBlock.dir)).some((e) => /entrance lane/.test(e)));
+});
+
+test("rejects undersized or missing previews and symlinks", async (t) => {
+  const smallPng = await createTempProposal(t, { png: makePng(320, 180) });
+  assert.ok((await validateProposalDir(smallPng.dir)).some((e) => /below minimum/.test(e)));
+
+  const missing = await createTempProposal(t, { skip3q: true });
+  assert.ok((await validateProposalDir(missing.dir)).some((e) => /preview_3q\.png/.test(e)));
+
+  const { root, dir } = await createTempProposal(t);
+  const linkDir = join(root, "symlink-prop");
+  await symlink(dir, linkDir);
+  assert.ok((await validateProposalDir(linkDir)).some((e) => /regular directory/.test(e)));
+});
+
+test("inspectGlb and inspectPreviewImage return expected metrics", () => {
+  const glb = makeGlb({ size: [1.5, 0.8, 0.4], tris: 12 });
+  assert.ok(glb.byteLength <= MAX_GLB_BYTES);
+  const info = inspectGlb(glb);
+  assert.equal(info.tris, 12);
+  assert.ok(Math.abs(info.size_m[0] - 1.5) < 1e-5);
+  assert.deepEqual(inspectPreviewImage(makePng(640, 360)), { format: "png", width: 640, height: 360 });
+});
