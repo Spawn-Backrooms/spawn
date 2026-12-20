@@ -199,7 +199,20 @@ test("catalogue with no rooms fails", () => {
     catalogue.templates = [];
   });
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /templates: must be a list of at least one room/);
+  assert.match(result.stderr, /templates: must be a list of 1-1024 rooms/);
+});
+
+test("catalogue with an oversized templates list fails by length, not per entry", () => {
+  // The 8 MiB file cap still admits ~1.6M null templates; validating each
+  // one produced one error per entry, joined into a ~100 MB report. The
+  // length gate must refuse the list before the per-template pass, so the
+  // report stays a single line however many entries the file carries.
+  const result = runChecker((catalogue) => {
+    catalogue.templates = Array(100_000).fill(null);
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /templates: must be a list of 1-1024 rooms/);
+  assert.ok(result.stderr.length < 4096, `report flooded: ${result.stderr.length} chars`);
 });
 
 test("catalogue with a duplicate key fails", () => {
