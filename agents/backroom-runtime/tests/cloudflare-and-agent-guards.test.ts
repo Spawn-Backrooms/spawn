@@ -40,11 +40,11 @@ registerHooks({
 
 (globalThis as unknown as { __spawnCapturedTools: CapturedTool[] }).__spawnCapturedTools = registeredTools;
 
-const { BackroomRuntime, NativeResearchRuntime } = await import('../src/cloudflare.ts');
+const { BackroomRuntime, NativeResearchRuntime, PrivateNativeRuntime } = await import('../src/cloudflare.ts');
 const { Backroom } = await import('../src/agents/backroom.ts');
 const { nativeExecutionInstrumentation } = await import('../src/execution-context.ts');
 
-test('BackroomRuntime and NativeResearchRuntime fail closed when authority bindings or env are missing', () => {
+test('BackroomRuntime, NativeResearchRuntime and PrivateNativeRuntime fail closed when authority bindings or env are missing', () => {
   const backroomNoBinding = new BackroomRuntime({} as never, {} as never);
   assert.throws(() => backroomNoBinding.send('b-1'), /NATIVE_AUTHORITY_UNAVAILABLE/);
   assert.throws(() => backroomNoBinding.read('b-1', 'sub-1'), /NATIVE_AUTHORITY_UNAVAILABLE/);
@@ -58,6 +58,19 @@ test('BackroomRuntime and NativeResearchRuntime fail closed when authority bindi
     () => researchNoEnv.send({ binding_ref: 'b-1', binding_hash: 'sha256:' + 'a'.repeat(64) } as never),
     /NATIVE_RESEARCH_AUTHORITY_UNAVAILABLE/,
   );
+
+  const privateNoBinding = new PrivateNativeRuntime({} as never, {} as never);
+  assert.throws(() => privateNoBinding.send({} as never), /PRIVATE_ROOM_RUNTIME_AUTHORITY_UNAVAILABLE/);
+  assert.throws(() => privateNoBinding.read({} as never), /PRIVATE_ROOM_RUNTIME_AUTHORITY_UNAVAILABLE/);
+  assert.throws(() => privateNoBinding.abort({} as never), /PRIVATE_ROOM_RUNTIME_AUTHORITY_UNAVAILABLE/);
+
+  // Without env at all the private entrypoint must fail with the same
+  // typed authority error as its siblings, not a TypeError from reading
+  // PRIVATE_AGENTS off undefined.
+  const privateNoEnv = new PrivateNativeRuntime({} as never, undefined as never);
+  assert.throws(() => privateNoEnv.send({} as never), /PRIVATE_ROOM_RUNTIME_AUTHORITY_UNAVAILABLE/);
+  assert.throws(() => privateNoEnv.read({} as never), /PRIVATE_ROOM_RUNTIME_AUTHORITY_UNAVAILABLE/);
+  assert.throws(() => privateNoEnv.abort({} as never), /PRIVATE_ROOM_RUNTIME_AUTHORITY_UNAVAILABLE/);
 });
 
 test('Backroom native_summarize_v1 validates summary schema and operation_id on live and replayed results', async () => {

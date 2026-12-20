@@ -36,7 +36,10 @@ export class NativeResearchRuntime extends WorkerEntrypoint<RuntimeEnv> {
 
 export class PrivateNativeRuntime extends WorkerEntrypoint<RuntimeEnv> {
   private bridge(): PrivateAgentBridge {
-    if (!this.env.PRIVATE_AGENTS) throw new Error('PRIVATE_ROOM_RUNTIME_AUTHORITY_UNAVAILABLE');
+    // Same missing-env guard as the sibling entrypoints: an entrypoint
+    // constructed without env must fail with the typed authority error,
+    // not a TypeError from reading PRIVATE_AGENTS off undefined.
+    if (!this.env?.PRIVATE_AGENTS) throw new Error('PRIVATE_ROOM_RUNTIME_AUTHORITY_UNAVAILABLE');
     return new PrivateAgentBridge(this.env.PRIVATE_AGENTS, id => init(PrivateNativeAgent, { id }));
   }
   send(selector: PrivateAgentSelector) { return this.bridge().send(selector); }
