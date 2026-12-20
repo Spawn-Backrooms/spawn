@@ -76,6 +76,21 @@ test('junk or duplicated registered-token entries do not inflate the count', () 
   assert.equal(checkRegistry(f).registered_project_tokens, 2);
 });
 
+test('a blank-rendering registered-token identity names no token', () => {
+  // A zero-width, braille-blank, lone combining-mark or lone-surrogate
+  // symbol renders as nothing, so it is no more an identity than the
+  // empty and whitespace-only symbols refused above.
+  for (const symbol of ['\u200b', '\u2800', '\u0301', '\ud800']) {
+    const f = fixture(); f.project.tokens = [{ symbol }];
+    assert.throws(() => checkRegistry(f), /registered token identity/,
+      JSON.stringify(symbol));
+  }
+  // An accented symbol and a blank symbol beside a real address stay valid.
+  const f = fixture();
+  f.project.tokens = [{ symbol: 'Cafe\u0301' }, { symbol: '\u200b', address: '0x' + 'ab'.repeat(20) }];
+  assert.equal(checkRegistry(f).registered_project_tokens, 2);
+});
+
 test('the same EVM token address in checksum and lowercase form is one token, not two', () => {
   const checksummed = '0x' + 'Ab'.repeat(20);
   const f = fixture();
