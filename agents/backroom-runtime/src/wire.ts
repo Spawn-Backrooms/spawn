@@ -572,7 +572,12 @@ export function assistantFromResponse(rawText: string, model: Model<Api>, httpSt
       raw.usage.total_tokens === raw.usage.prompt_tokens + raw.usage.completion_tokens) &&
     (content.length === 0 || raw.usage.completion_tokens > 0) &&
     Number.isSafeInteger(modelContextWindow) && (modelContextWindow as number) > 0 &&
-    raw.usage.prompt_tokens <= (modelContextWindow as number),
+    raw.usage.prompt_tokens <= (modelContextWindow as number) &&
+    // The completion is bounded by the same window: a reply cannot have
+    // generated more tokens than the model can hold, so a completion
+    // count beyond the window is false accounting evidence, the mirror
+    // of the prompt bound above.
+    raw.usage.completion_tokens <= (modelContextWindow as number),
   'NATIVE_USAGE_REQUIRED');
   return {
     role: 'assistant', content, api: WIRE_PROTOCOL, provider: PROVIDER_ID, model: modelId,
