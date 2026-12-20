@@ -177,7 +177,7 @@ const visibleText = (max: number) =>
     .trim()
     .min(1)
     .max(max)
-    .refine((value) => value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, "").trim().length > 0, {
+    .refine(hasVisibleText, {
       message: "Text must contain visible characters",
     });
 // Tags are display labels, so two spellings that render as one tag are
@@ -340,16 +340,7 @@ const visibleOwnerId = z
   .trim()
   .min(1)
   .max(200)
-  .refine(
-    (value) =>
-      value
-        .replace(
-          /[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
-          "",
-        )
-        .trim().length > 0,
-    { message: "Text must contain visible characters" },
-  );
+  .refine(hasVisibleText, { message: "Text must contain visible characters" });
 const contentWorkflowEvaluationBase = (
   notes: z.ZodType<string>,
   ownerId: z.ZodType<string> = visibleOwnerId,
@@ -462,10 +453,7 @@ export const comfyGraphInspection = z
             class_type: z
               .string()
               .max(160)
-              .refine(
-                (value) => value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, "").length > 0,
-                "Text must contain visible characters",
-              ),
+              .refine(hasVisibleText, "Text must contain visible characters"),
             node_count: z.number().int().positive(),
             dependency_status: z.literal("unverified"),
             output_count: z.number().int().nonnegative().nullable(),
@@ -593,6 +581,35 @@ export const comfyGraphInspection = z
         message:
           "Structurally valid inspection classes must account for every node",
       });
+    }
+    // A null output_count means the class has no reference signature, and
+    // the inspector always says so with an UNKNOWN_NODE_CLASS warning
+    // naming the class. A report that drops that warning presents the
+    // class as merely uncounted, hiding that its outputs, dependencies
+    // and effects are unverified. The warning may legitimately be among
+    // the findings an ISSUES_TRUNCATED report omitted.
+    if (
+      !inspection.issues.some((entry) => entry.code === "ISSUES_TRUNCATED")
+    ) {
+      for (let i = 0; i < inspection.classes.length; i++) {
+        const entry = inspection.classes[i]!;
+        if (
+          entry.output_count === null &&
+          !inspection.issues.some(
+            (issue) =>
+              issue.severity === "warning" &&
+              issue.code === "UNKNOWN_NODE_CLASS" &&
+              issue.message.includes(entry.class_type),
+          )
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["classes", i, "output_count"],
+            message:
+              "A class with null output_count requires an UNKNOWN_NODE_CLASS warning naming the class",
+          });
+        }
+      }
     }
   });
 export type ComfyGraphInspection = z.infer<typeof comfyGraphInspection>;

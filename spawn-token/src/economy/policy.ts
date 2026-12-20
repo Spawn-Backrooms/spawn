@@ -24,8 +24,12 @@ export function publicKey(value:string):string {requireCondition(typeof value===
 // frozen verdict (for example a cyclic proposal agent_id, which evaluates
 // to a blocked identity mismatch) must not recurse until the stack
 // overflows, and a doubling shared-object DAG must not be re-walked per
-// reference.
-export function frozen<T>(value:T,seen=new Set<object>()):T {if(value!==null&&typeof value==='object'&&!seen.has(value)){seen.add(value);for(const item of Object.values(value))frozen(item,seen);Object.freeze(value);}return value;}
+// reference. A cloneable typed-array identity value (agent_id holding a
+// Uint8Array) reaches the same freeze, and Object.freeze throws a raw
+// TypeError on array-buffer views with elements, so views are left as
+// they are: the verdict container still freezes, and no validated value
+// this helper is applied to holds a view.
+export function frozen<T>(value:T,seen=new Set<object>()):T {if(value!==null&&typeof value==='object'&&!ArrayBuffer.isView(value)&&!seen.has(value)){seen.add(value);for(const item of Object.values(value))frozen(item,seen);Object.freeze(value);}return value;}
 function isDeeplyFrozen(value:unknown,seen=new Set<object>()):boolean{
  try{
   if(value===null||typeof value!=='object')return true;
@@ -55,7 +59,10 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  requireCondition(launch!==null&&typeof launch==='object'&&!Array.isArray(launch),'INVALID_LAUNCH_RECEIPT');
  const launchSnapshot=cloneStructured(launch,'INVALID_LAUNCH_RECEIPT');
  requireCondition(launchSnapshot.status==='finalized','UNFINALIZED_LAUNCH');requireCondition(inputSnapshot.launch_intent_id===launchSnapshot.intent_id,'LAUNCH_INTENT_MISMATCH');
- requireCondition(Number.isSafeInteger(launchSnapshot.slot)&&launchSnapshot.slot>=0,'INVALID_LAUNCH_SLOT');publicKey(launchSnapshot.mint_address);publicKey(launchSnapshot.creator_public_key);
+ // Slot 0 is the genesis slot and carries no transactions, so a finalized
+ // launch receipt can never name it: verifyLaunchReceipt records the slot of
+ // the finalized signature status, which must carry the create_v2 transaction.
+ requireCondition(Number.isSafeInteger(launchSnapshot.slot)&&launchSnapshot.slot>=1,'INVALID_LAUNCH_SLOT');publicKey(launchSnapshot.mint_address);publicKey(launchSnapshot.creator_public_key);
  requireCondition(['mainnet-beta','devnet'].includes(launchSnapshot.network),'INVALID_LAUNCH_RECEIPT');
  validateText(launchSnapshot.genesis_hash,160,'INVALID_LAUNCH_RECEIPT');
  validateText(launchSnapshot.transaction_signature,160,'INVALID_LAUNCH_RECEIPT');

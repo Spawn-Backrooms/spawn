@@ -10,6 +10,14 @@ const s = z.string(),
   id = s.min(1),
   n = z.number().int().nonnegative(),
   pos = z.number().int().positive();
+// A record cannot be updated before it exists. Only refuse the pair when
+// both stamps parse as dates, so retained non-date text keeps its current
+// visible-text-only rule (the same rule creatorDraft/creatorRun apply).
+const timestampPrecedes = (later: string, earlier: string) => {
+  const a = Date.parse(later);
+  const b = Date.parse(earlier);
+  return Number.isFinite(a) && Number.isFinite(b) && a < b;
+};
 // Blank-rendering text (Default_Ignorable, U+2800, Hangul fillers,
 // White_Space, Cc, annotation U+FFF9..U+FFFB and Egyptian format
 // U+13430..U+1343F) displays as nothing, so it cannot name a file or
@@ -316,6 +324,13 @@ export const artifact = z.object({
   created_at: s,
   updated_at: s,
 }).superRefine((value, ctx) => {
+  if (timestampPrecedes(value.updated_at, value.created_at)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["updated_at"],
+      message: "updated_at must not precede created_at",
+    });
+  }
   const validContent =
     value.kind === "image"
       ? value.content.type === "media" &&
@@ -590,6 +605,23 @@ export const room = z
     updated_at: s,
   })
   .superRefine((value, ctx) => {
+    if (timestampPrecedes(value.updated_at, value.created_at)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["updated_at"],
+        message: "updated_at must not precede created_at",
+      });
+    }
+    if (
+      value.session &&
+      timestampPrecedes(value.session.updated_at, value.session.created_at)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["session", "updated_at"],
+        message: "updated_at must not precede created_at",
+      });
+    }
     if (value.config.kind !== value.kind) {
       ctx.addIssue({
         code: "custom",
@@ -763,6 +795,13 @@ export const workflow = z.object({
   created_at: s,
   updated_at: s,
 }).superRefine((value, ctx) => {
+  if (timestampPrecedes(value.updated_at, value.created_at)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["updated_at"],
+      message: "updated_at must not precede created_at",
+    });
+  }
   if (
     value.state === "blocked" &&
     (value.reason === null || !hasVisibleReasonText(value.reason))

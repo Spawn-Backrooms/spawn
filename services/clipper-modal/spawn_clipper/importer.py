@@ -35,6 +35,10 @@ from spawn_clipper.policy import (
 )
 
 MAX_REDIRECTS = 5
+# A resolver answer can name many addresses; try the preferred few in
+# order on a connect failure, as an unpinned HTTP client would, without
+# spending the import timeout walking a long dead list.
+MAX_PINNED_TARGETS = 4
 AUDIO_KBPS = 64
 MIN_VIDEO_KBPS = 120
 # Leave room for MP4 container overhead when fitting a bitrate to the byte cap.
@@ -99,7 +103,7 @@ def resolve_public(host: str) -> list[str]:
         raise PolicyError("IMPORT_FETCH_FAILED") from error
     # Keep the resolver's order without duplicates. getaddrinfo returns the
     # RFC 6724 destination preference (for example, IPv6 answers last on a
-    # host with no IPv6 route), and pinned_target connects to the first one.
+    # host with no IPv6 route), and the pinned targets are tried in it.
     addresses = list(dict.fromkeys(info[4][0] for info in infos))
     assert_public_addresses(addresses)
     return addresses
@@ -148,18 +152,28 @@ def _public_dns_guard():
                 _getaddrinfo_saved = None
 
 
-def pinned_target(url: str) -> tuple[str, str]:
-    """Resolve a URL's host once and return (IP-target URL, host).
+def pinned_targets(url: str) -> tuple[list[str], str]:
+    """Resolve a URL's host once and return (IP-target URLs, host).
 
-    Callers connect to the returned IP literal while sending the original
-    host as Host/SNI, so the address that was checked is the address that
-    is used — no DNS-rebinding window between check and connect.
+    Callers connect to a returned IP literal while sending the original
+    host as Host/SNI, so every address that may be used was checked — no
+    DNS-rebinding window between check and connect. The targets keep the
+    resolver's preference order: pinning to only the first answer would
+    fail an import whose preferred address is down while a later checked
+    address serves, where an unpinned client tries the next address.
     """
     parsed = urlparse(url)
     host = (parsed.hostname or "").lower().rstrip(".")
-    address = resolve_public(host)[0]
-    target = parsed._replace(netloc=f"[{address}]" if ":" in address else address).geturl()
-    return target, host
+    targets = [
+        parsed._replace(netloc=f"[{address}]" if ":" in address else address).geturl()
+        for address in resolve_public(host)[:MAX_PINNED_TARGETS]
+    ]
+    return targets, host
+
+
+def pinned_target(url: str) -> tuple[str, str]:
+    targets, host = pinned_targets(url)
+    return targets[0], host
 
 
 def _fetch_direct(url: str, dest: Path) -> Path:
@@ -173,17 +187,26 @@ def _fetch_direct(url: str, dest: Path) -> Path:
             # _fetch_platform, with its extractor allowlist and live/duration
             # checks. Direct CDN redirects still classify as "direct".
             raise PolicyError("IMPORT_URL_UNSUPPORTED")
-        target, host = pinned_target(current)
+        targets, host = pinned_targets(current)
         with httpx.Client(follow_redirects=False, timeout=httpx.Timeout(30.0, read=120.0), trust_env=False) as client:
-            request = client.build_request(
-                "GET",
-                target,
-                headers={"host": host, "user-agent": "spawn-source-import/1", "accept": "video/*,*/*;q=0.5", "accept-encoding": "identity"},
-                extensions={"sni_hostname": host},
-            )
             response = None
             try:
-                response = client.send(request, stream=True)
+                # Try the checked addresses in resolver order. Only a
+                # connect failure falls through to the next address: the
+                # request never reached a server, so nothing is replayed.
+                for index, target in enumerate(targets):
+                    request = client.build_request(
+                        "GET",
+                        target,
+                        headers={"host": host, "user-agent": "spawn-source-import/1", "accept": "video/*,*/*;q=0.5", "accept-encoding": "identity"},
+                        extensions={"sni_hostname": host},
+                    )
+                    try:
+                        response = client.send(request, stream=True)
+                        break
+                    except (httpx.ConnectError, httpx.ConnectTimeout):
+                        if index == len(targets) - 1:
+                            raise
                 if response.status_code in (301, 302, 303, 307, 308):
                     location = response.headers.get("location")
                     if not location:
@@ -721,6 +744,7 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
             continue
         tried.add(attempt)
         height = 720 if attempt >= 1500 else 480 if attempt >= 450 else 360
+        long_side = ((height * 16 // 9) + 1) // 2 * 2
         _ffmpeg(
             [
                 "-i", str(source), "-t", limit, *maps,
@@ -728,10 +752,18 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
                 # rather than 406x720. libx264 with yuv420p needs even sides: round an
                 # odd one down one row, and derive the other with -2. A one-pixel side
                 # would round to 0, which scale reads as "keep the odd side" and the
-                # encoder then rejects, so floor the capped side at two pixels.
+                # encoder then rejects, so floor the capped side at two pixels. The
+                # second scale caps the long side at the tier's 16:9 length too: an
+                # extreme-aspect source (a 3840x360 panorama, a 360x3840 tall strip)
+                # has a short side already under the tier, so the first scale alone
+                # kept every long-side pixel and encoded far more frame than the
+                # tier's bitrate was budgeted for.
                 "-vf", (
                     f"scale=w='if(gte(iw,ih),-2,min({height},max(2,trunc(iw/2)*2)))'"
-                    f":h='if(gte(iw,ih),min({height},max(2,trunc(ih/2)*2)),-2)'"
+                    f":h='if(gte(iw,ih),min({height},max(2,trunc(ih/2)*2)),-2)',"
+                    f"scale=w='min(if(gte(iw,ih),{long_side},{height}),iw)'"
+                    f":h='min(if(gte(iw,ih),{height},{long_side}),ih)'"
+                    ":force_original_aspect_ratio=decrease:force_divisible_by=2"
                 ),
                 "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "main", "-pix_fmt", "yuv420p",
                 "-b:v", f"{attempt}k", "-maxrate", f"{int(attempt * 1.2)}k", "-bufsize", f"{attempt * 2}k",
@@ -787,7 +819,7 @@ def _sha256(path: Path) -> str:
 def _put_file(url: str, path: Path, size: int) -> None:
     assert_direct_source_url(url)
     try:
-        target, host = pinned_target(url)
+        targets, host = pinned_targets(url)
     except PolicyError as error:
         raise PolicyError("IMPORT_UPLOAD_FAILED") from error
 
@@ -798,17 +830,27 @@ def _put_file(url: str, path: Path, size: int) -> None:
 
     try:
         with httpx.Client(follow_redirects=False, timeout=httpx.Timeout(30.0, write=600.0, read=120.0), trust_env=False) as client:
-            request = client.build_request(
-                "PUT",
-                target,
-                content=body(),
-                headers={"content-type": "video/mp4", "content-length": str(size), "host": host},
-                extensions={"sni_hostname": host},
-            )
-            # Only the status is read: without stream=True httpx reads
-            # the whole response body into memory to report it, however
-            # large the upload endpoint's reply is.
-            response = client.send(request, stream=True)
+            # As in _fetch_direct, only a connect failure tries the next
+            # checked address, with a fresh body stream: no bytes reached
+            # a server, so the PUT is not replayed.
+            response = None
+            for index, target in enumerate(targets):
+                request = client.build_request(
+                    "PUT",
+                    target,
+                    content=body(),
+                    headers={"content-type": "video/mp4", "content-length": str(size), "host": host},
+                    extensions={"sni_hostname": host},
+                )
+                try:
+                    # Only the status is read: without stream=True httpx reads
+                    # the whole response body into memory to report it, however
+                    # large the upload endpoint's reply is.
+                    response = client.send(request, stream=True)
+                    break
+                except (httpx.ConnectError, httpx.ConnectTimeout):
+                    if index == len(targets) - 1:
+                        raise
             try:
                 status = response.status_code
             finally:

@@ -534,6 +534,43 @@ const attempt = z.object({
     }
     seenClasses.add(evidenceClass);
   }
+  // One listing per evidence artifact and per native reference: the
+  // evidence_classes and measurements lists above refuse a repeated
+  // entry, but evidence and native_references accepted the same
+  // artifact twice, so one receipt could be counted as two pieces of
+  // evidence for the attempt. Tag the issues with the domain codes so
+  // the record parse boundary keeps those specific refusals.
+  const seenEvidence = new Set<string>();
+  for (const [i, evidence] of attempt.evidence.entries()) {
+    const key = JSON.stringify([evidence.ref, evidence.sha256, evidence.version]);
+    if (seenEvidence.has(key)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["evidence", i],
+        message: "Duplicate evidence artifact in evidence",
+        params: { researchDuplicateCode: "RESEARCH_DUPLICATE_EVIDENCE" },
+      });
+    }
+    seenEvidence.add(key);
+  }
+  const seenNative = new Set<string>();
+  for (const [i, reference] of attempt.native_references.entries()) {
+    const key = JSON.stringify([
+      reference.kind,
+      reference.artifact.ref,
+      reference.artifact.sha256,
+      reference.artifact.version,
+    ]);
+    if (seenNative.has(key)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["native_references", i],
+        message: "Duplicate native reference in native_references",
+        params: { researchDuplicateCode: "RESEARCH_DUPLICATE_NATIVE_REFERENCE" },
+      });
+    }
+    seenNative.add(key);
+  }
   const seen = new Set<string>();
   for (const [i, measurement] of attempt.measurements.entries()) {
     if (seen.has(measurement.endpoint_id)) {

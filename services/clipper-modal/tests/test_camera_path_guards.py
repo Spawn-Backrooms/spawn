@@ -1,5 +1,5 @@
 import unittest
-from spawn_clipper.camera_path import _interpolate_boxes, frame_aligned_commands
+from spawn_clipper.camera_path import _interpolate_boxes, frame_aligned_commands, smooth_scene_camera
 
 
 class CameraPathGuardsTest(unittest.TestCase):
@@ -60,6 +60,16 @@ class CameraPathGuardsTest(unittest.TestCase):
         self.assertEqual(out, [(10.0, 20.0, 30.0, 40.0), (15.0, 20.0, 30.0, 40.0), (20.0, 20.0, 30.0, 40.0)])
         for box in out:
             self.assertIsInstance(box, tuple)
+
+    def test_smooth_scene_camera_falls_back_on_fractional_pixel_dimensions(self):
+        xs = [90, 95, 100]
+        boxes = [None, None, None]
+        # Fractional crop/video widths are not pixel counts: rounding
+        # a position clamped to a fractional max_x could land past it.
+        self.assertEqual(smooth_scene_camera(xs, boxes, 30.0, 100.5, 200), xs)
+        self.assertEqual(smooth_scene_camera(xs, boxes, 30.0, 100, 200.5), xs)
+        # Integral float dimensions keep smoothing.
+        self.assertEqual(len(smooth_scene_camera(xs, boxes, 30.0, 100.0, 200.0)), 3)
 
 
 if __name__ == "__main__":

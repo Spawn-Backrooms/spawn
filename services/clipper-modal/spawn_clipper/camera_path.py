@@ -81,6 +81,14 @@ def smooth_scene_camera(
         return list(xs)
     if crop_val is None or video_val is None or crop_val <= 0 or video_val < crop_val:
         return list(xs)
+    # Crop/video widths are pixel counts. A fractional width makes
+    # max_x fractional, and rounding the clamped position can then
+    # land past max_x, emitting a crop that extends beyond the
+    # video's right edge. Integral floats keep working; a
+    # fractional dimension falls back to the unsmoothed path like
+    # the other dimension guards.
+    if not crop_val.is_integer() or not video_val.is_integer():
+        return list(xs)
     max_x = video_val - crop_val
     if not math.isfinite(max_x):
         return list(xs)

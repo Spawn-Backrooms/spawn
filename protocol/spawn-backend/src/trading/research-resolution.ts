@@ -30,6 +30,7 @@ export function resolveResearchRecords(dataset: ResearchDataset, records: readon
       "RESEARCH_DATASET_UNAVAILABLE", 409);
     const part = dataset.partitions.find(p => p.partition === records[0]?.partition);
     assert(part && hash(part.record_hashes) === hash(records.map(r => r.record_hash)), "RESEARCH_MANIFEST_MISMATCH", 422);
+    const sourceEvents = new Set(dataset.source_event_ids);
     const lineage = new Map<string, TrustedResearchRecord>();
     for (const record of records) {
       parse(trustedResearchRecordSchema, record);
@@ -37,6 +38,8 @@ export function resolveResearchRecords(dataset: ResearchDataset, records: readon
       const prior = lineage.get(record.lineage);
       assert(record.dataset_id === dataset.id && hash(record.scope) === hash(dataset.scope) &&
         record.partition === part.partition && record_hash === hash(body) && record.payload_hash === hash(record.payload) &&
+        sourceEvents.has(record.source_event_id) &&
+        record.source.producer_policy_hash === dataset.producer_policy_hash &&
         record.revision === (prior?.revision ?? 0) + 1 && record.previous_hash === (prior?.record_hash ?? null) &&
         record.clocks.recorded_at_ms <= dataset.seal_at_ms && record.clocks.locally_usable_at_ms <= dataset.seal_at_ms,
         "RESEARCH_RECORD_SCOPE_MISMATCH", 422);
@@ -64,9 +67,14 @@ export function resolveResearchRecords(dataset: ResearchDataset, records: readon
       // effective revision already proves, just as a future-effective
       // revision with known availability is skipped below.
       if (c.effective_from_ms > atMs) continue;
-      if (c.historical_first_available_at_ms === null || c.available_at_ms === null) { pendingReasons.set(record.lineage, "RESEARCH_FIRST_AVAILABILITY_UNKNOWN"); continue; }
+      // A revision already expired at the cut is not applicable evidence
+      // there, so its unknown first availability (or late local usability)
+      // cannot refuse a cut the still-live evidence proves, just as a
+      // future-effective revision above cannot. While it is still live it
+      // keeps refusing, because it may have superseded the selected word.
+      if (c.historical_first_available_at_ms === null || c.available_at_ms === null) { if (c.expires_at_ms > atMs) pendingReasons.set(record.lineage, "RESEARCH_FIRST_AVAILABILITY_UNKNOWN"); continue; }
       if (c.available_at_ms > atMs || c.historical_first_available_at_ms > atMs) continue;
-      if (mode === "contemporaneous" && c.locally_usable_at_ms > atMs) { pendingReasons.set(record.lineage, "RESEARCH_NOT_LOCALLY_AVAILABLE"); continue; }
+      if (mode === "contemporaneous" && c.locally_usable_at_ms > atMs) { if (c.expires_at_ms > atMs) pendingReasons.set(record.lineage, "RESEARCH_NOT_LOCALLY_AVAILABLE"); continue; }
       selected.set(record.lineage, record);
       pendingReasons.delete(record.lineage);
     }

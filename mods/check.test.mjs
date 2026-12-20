@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkManifest } from "./check.mjs";
 
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, linkSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -531,6 +531,33 @@ test("CLI runs when invoked through a symlinked directory path", () => {
     });
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /\d+ mod\(s\) are valid\./);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("CLI runs when invoked through a hard link", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mods-check-hardlink-"));
+  try {
+    const hardlink = join(dir, "check.mjs");
+    linkSync(join(here, "check.mjs"), hardlink);
+    const modDir = join(dir, validStyle.id);
+    mkdirSync(modDir);
+    const manifest = join(modDir, "mod.json");
+    writeFileSync(manifest, JSON.stringify(validStyle));
+    const valid = spawnSync(process.execPath, [hardlink, manifest], {
+      encoding: "utf8",
+    });
+    assert.equal(valid.status, 0, valid.stderr);
+    assert.match(valid.stdout, /1 mod\(s\) are valid\./);
+    // An invalid manifest must fail through the hard link too: silently
+    // exiting 0 without running main() would read as a pass.
+    writeFileSync(manifest, "{}\n");
+    const invalid = spawnSync(process.execPath, [hardlink, manifest], {
+      encoding: "utf8",
+    });
+    assert.equal(invalid.status, 1, invalid.stdout + invalid.stderr);
+    assert.match(invalid.stderr, /problem\(s\)/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -2022,6 +2049,32 @@ test("CLI does not run when imported by an inline caller, but still runs preload
   }
 });
 
+test("CLI runs exactly once when a suffixed instance of the checker is also loaded", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mods-check-cli-suffix-"));
+  try {
+    const modDir = join(dir, validStyle.id);
+    mkdirSync(modDir);
+    const file = join(modDir, "mod.json");
+    writeFileSync(file, JSON.stringify(validStyle));
+    const script = join(here, "check.mjs");
+    const url = pathToFileURL(script).href;
+    // check.mjs?v=2 is a different module from check.mjs: only the instance
+    // Node started as the entry point may print the report.
+    for (const args of [
+      ["--import", url + "?v=2", script, file],
+      ["--import", script, "--entry-url", url + "?v=2", file],
+      ["--import", script, "--entry-url", url + "#v2", file],
+      ["--import", url + "?v=1", "--entry-url", url + "?v=2", file],
+    ]) {
+      const result = spawnSync(process.execPath, args, { encoding: "utf8" });
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout.match(/mod\(s\) are valid/g)?.length, 1, args.join(" ") + "\n" + result.stdout);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("CLI default scan rejects stray root files instead of skipping them", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-stray-file-"));
   try {
@@ -2377,6 +2430,7 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
   const exif = encodedWebpChunk("EXIF",Buffer.from("Exif\0\0","latin1"));
   const xmp = encodedWebpChunk("XMP ",Buffer.from("<x:xmpmeta/>"));
   const profile = encodedWebpChunk("ICCP",Buffer.from("AAACTGxjbXMEQAAAbW50clJHQiBYWVogB+oADAAOAAgAAwA2YWNzcEFQUEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1sY21zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALZGVzYwAAAQgAAAA2Y3BydAAAAUAAAABMd3RwdAAAAYwAAAAUY2hhZAAAAaAAAAAsclhZWgAAAcwAAAAUYlhZWgAAAeAAAAAUZ1hZWgAAAfQAAAAUclRSQwAAAggAAAAgZ1RSQwAAAggAAAAgYlRSQwAAAggAAAAgY2hybQAAAigAAAAkbWx1YwAAAAAAAAABAAAADGVuVVMAAAAaAAAAHABzAFIARwBCACAAYgB1AGkAbAB0AC0AaQBuAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAADAAAAAcAE4AbwAgAGMAbwBwAHkAcgBpAGcAaAB0ACwAIAB1AHMAZQAgAGYAcgBlAGUAbAB5WFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDEIAAAXe///zJQAAB5MAAP2Q///7of///aIAAAPcAADAblhZWiAAAAAAAABvoAAAOPUAAAOQWFlaIAAAAAAAACSfAAAPhAAAtsNYWVogAAAAAAAAYpcAALeHAAAY2XBhcmEAAAAAAAMAAAACZmYAAPKnAAANWQAAE9AAAApbY2hybQAAAAAAAwAAAACj1wAAVHsAAEzNAACZmgAAJmYAAA9c","base64"));
+  const lossy = webpChunks(decoded.lossy)[0];
   const alpha = webpChunks(decoded.alpha);
   const badAlpha = Buffer.from(alpha[1]); badAlpha[8] = (badAlpha[8]&~3)|2;
   // RFC 9649: the pad byte after an odd-sized chunk MUST be 0.
@@ -2415,6 +2469,12 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
     ["reserved alpha bits ignored", encodedWebpFile([alpha[0],reservedAlpha,alpha[2]]),0],
     ["duplicate alpha", encodedWebpFile([alpha[0],alpha[1],alpha[1],alpha[2]]),1],
     ["alpha after image", encodedWebpFile([alpha[0],alpha[2],alpha[1]]),1],
+    // The VP8X Alpha flag names alpha data the file must actually carry,
+    // like the ICC/EXIF/XMP flags above: a lossy frame with no ALPH chunk
+    // has no alpha source for the flag to index. A lossless bitstream
+    // carries its alpha in-band, so the same flag over VP8L stays valid.
+    ["alpha flag without alpha data", extended(16,lossy),1],
+    ["alpha flag over lossless image", extended(16,image),0],
   );
   checkEncodedPreviews(cases,"webp");
 });

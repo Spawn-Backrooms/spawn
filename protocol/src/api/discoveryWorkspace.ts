@@ -1,6 +1,9 @@
 import { z } from "zod";
+import { hasVisibleText } from "./visibleText";
 
-const identity = z.string().min(1);
+// An identity made only of private-use/noncharacter (or other blank-rendering)
+// code points passes min(1) yet names, instructs and titles nothing.
+const identity = z.string().min(1).refine(hasVisibleText);
 const digest = z.string().regex(/^sha256:[0-9a-f]{64}$/);
 const resident = z
   .object({
@@ -77,12 +80,24 @@ export const discoveryWorkspace = z
   .strict()
   .refine(
     (plan) => {
+      // A capability, exchange target, step input or task listed twice is
+      // one entry, not two: duplicates would double-count the request, the
+      // peer edge, the dependency and the work the step claims to run.
+      if (
+        new Set(plan.requestedCapabilities).size !==
+          plan.requestedCapabilities.length ||
+        new Set(plan.exchanges.map((exchange) => exchange.target)).size !==
+          plan.exchanges.length
+      )
+        return false;
       const roles = new Set(plan.agentRoles.map((role) => role.id));
       const prior = new Set<string>();
       let unfinished = false;
       for (const step of plan.steps) {
         if (
           prior.has(step.id) ||
+          new Set(step.inputStepIds).size !== step.inputStepIds.length ||
+          new Set(step.taskIds).size !== step.taskIds.length ||
           !roles.has(step.roleId) ||
           step.inputStepIds.some((id) => !prior.has(id)) ||
           (step.attemptInputs && (step.attemptInputs.some((attempt) => !step.taskIds.includes(attempt.taskId) || new Set(attempt.inputs.map((input) => input.artifactId)).size !== attempt.inputs.length) || new Set(step.attemptInputs.map((attempt) => attempt.taskId)).size !== step.attemptInputs.length)) ||

@@ -145,6 +145,7 @@ def _cues(values: object, duration: int, words: bool = False) -> None:
             or 0x7F <= ord(char) <= 0x9F
             or 0x202A <= ord(char) <= 0x202E
             or 0x2066 <= ord(char) <= 0x2069
+            or 0xE0000 <= ord(char) <= 0xE007F
             for char in text
         ):
             _invalid()

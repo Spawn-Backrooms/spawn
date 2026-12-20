@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import unicodedata
+from decimal import Decimal, InvalidOperation, localcontext
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlparse
@@ -61,6 +62,25 @@ def _read_render(path: Path) -> bytes:
     return body
 
 
+def _probe_ms(raw: object) -> Decimal:
+    """ffprobe's decimal seconds as exact milliseconds.
+
+    Compare the decimal ffprobe reported, not a binary float:
+    float("2.007000") * 1000 is 2007.0000000000002, which put a render
+    exactly on the 250 ms tolerance edge past it (the importer's
+    duration checks already compare the decimal the same way).
+    """
+    if not math.isfinite(float(raw)):
+        raise ValueError(raw)
+    try:
+        seconds = Decimal(str(raw))
+    except InvalidOperation as error:
+        raise ValueError(raw) from error
+    with localcontext() as context:
+        context.prec = max(28, len(seconds.as_tuple().digits) + 4)
+        return seconds * 1000
+
+
 def _assert_render_output(path: Path, expected_ms: int) -> None:
     try:
         probe = subprocess.run(
@@ -72,7 +92,7 @@ def _assert_render_output(path: Path, expected_ms: int) -> None:
         )
         document = json.loads(probe.stdout)
         durations = [
-            float(stream["duration"]) * 1000
+            _probe_ms(stream["duration"])
             for stream in document["streams"]
             if stream.get("codec_type") == "video"
         ]
@@ -85,12 +105,12 @@ def _assert_render_output(path: Path, expected_ms: int) -> None:
         # duration already probed above -- to the same 250 ms
         # tolerance frame/AAC padding gets on the short side.
         reported = [
-            float(stream["duration"]) * 1000
+            _probe_ms(stream["duration"])
             for stream in document["streams"]
         ]
         format_duration = document.get("format", {}).get("duration")
         if format_duration is not None:
-            reported.append(float(format_duration) * 1000)
+            reported.append(_probe_ms(format_duration))
     except (OSError, subprocess.TimeoutExpired, ValueError, TypeError, KeyError, AttributeError) as error:
         raise PolicyError("RENDER_FAILED") from error
     if (
@@ -346,6 +366,7 @@ def _refused_transcript_text(text: str) -> bool:
         or 0x7F <= ord(char) <= 0x9F
         or 0x202A <= ord(char) <= 0x202E
         or 0x2066 <= ord(char) <= 0x2069
+        or 0xE0000 <= ord(char) <= 0xE007F
         for char in text
     )
 
@@ -374,6 +395,7 @@ def _transcript(raw: object, duration_ms: int) -> dict:
     raw_segments = payload.get("segments")
     segment_list = raw_segments if isinstance(raw_segments, list) else []
     segments = []
+    seen_segments = set()
     # The 512 cap is on retained segments (below), so blank or invalid
     # segments must not consume it: scan up to the same input bound
     # normalize_transcript enforces, then keep the earliest 512 retained.
@@ -398,6 +420,17 @@ def _transcript(raw: object, duration_ms: int) -> dict:
             words = _transcript_words(segment.get("words"), start, end)
             if words:
                 normalized["words"] = words
+            # Match normalize_transcript: an exact repeat of a retained
+            # segment is the same speech reported twice, not a second
+            # voice; it must not consume the retained cap or double the
+            # caption text when overlapping rows merge.
+            key = (start, end, text, tuple(
+                (word["start_ms"], word["end_ms"], word["text"])
+                for word in normalized.get("words", [])
+            ))
+            if key in seen_segments:
+                continue
+            seen_segments.add(key)
             segments.append(normalized)
     # Match normalize_transcript (transcript.py): segment order from the
     # transcriber is not guaranteed chronological, and window/caption
@@ -1512,14 +1545,14 @@ def _ass_intervals(
     Intervals that are representable on their own -- at least 10 ms, or
     already disjoint from their neighbours after centisecond rounding --
     are anchored at their _ass_interval centiseconds and never moved by
-    neighbouring states, unless another long interval's centiseconds
-    overlap theirs (possible at the clip tail, across a short separator),
-    in which case neither is anchored. The remaining intervals are
-    resolved in the segments between anchored intervals: a consecutive
-    subset that has
-    more states than centiseconds in its local time window
-    [floor(start / 10), ceil(end / 10)) is coalesced by merging its
-    shortest adjacent states (merged entries return None), so a dense
+    neighbouring states, unless another interval's centiseconds overlap
+    theirs (a short state rounding into a long neighbour's first
+    centisecond, or two long intervals clamped at the clip tail across a
+    short separator), in which case neither is anchored. The remaining
+    intervals are resolved in the segments between anchored intervals: a
+    consecutive subset that has more states than centiseconds in its
+    local time window [floor(start / 10), ceil(end / 10)) is coalesced
+    by merging its shortest adjacent states (merged entries return None), so a dense
     cluster cannot repack its way into a following anchored cue. Each
     segment is then clamped/shifted apart within its bounds (forward
     pass, then backward from the segment end), so 987-996 ms and
@@ -1537,21 +1570,26 @@ def _ass_intervals(
             desired[index][1] <= desired[other][0] or desired[other][1] <= desired[index][0]
             for other in neighbours
         )
-        # Two long intervals can still overlap after rounding when both
-        # are clamped at the clip end, even when a short interval
-        # separates them in ms (1985-2005 and 2008-2018 ms in a 2018 ms
-        # clip both reach 2.01 s); neither is anchored then, so the
-        # segment resolver shrinks/shifts them apart instead. Check
-        # every other long interval, not only the immediate neighbours,
-        # so retained anchors are pairwise disjoint.
-        long_overlap = any(
-            intervals_ms[other][1] - intervals_ms[other][0] >= 10
-            and desired[index][0] < desired[other][1]
+        # A long interval can still overlap another interval after
+        # rounding: a short state just before it can round into its
+        # first centisecond (511-513 ms and 514-600 ms both start at
+        # 0.51 s), and two long intervals clamped at the clip end can
+        # overlap even when a short interval separates them in ms
+        # (1985-2005 and 2008-2018 ms in a 2018 ms clip both reach
+        # 2.01 s). Anchoring the long interval then left the short
+        # state no centisecond of its own -- coalesced away on the
+        # karaoke path, emitted overlapping on the sentence path -- so
+        # neither is anchored and the segment resolver shifts them
+        # apart instead. Check every other interval, not only the
+        # immediate neighbours, so retained anchors are pairwise
+        # disjoint.
+        desired_overlap = any(
+            desired[index][0] < desired[other][1]
             and desired[other][0] < desired[index][1]
             for other in range(len(intervals_ms))
             if other != index
         )
-        anchored.append(disjoint or (end - start >= 10 and not long_overlap))
+        anchored.append(disjoint or (end - start >= 10 and not desired_overlap))
     resolved: list[tuple[int, int] | None] = [
         desired[index] if anchored[index] else None for index in range(len(intervals_ms))
     ]

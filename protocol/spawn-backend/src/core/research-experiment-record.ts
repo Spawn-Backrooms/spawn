@@ -460,6 +460,11 @@ export function validateResearchExperimentRecord(
     assert(sameMembers(attempt.measurements.map((item) => item.endpoint_id), [...endpoints.keys()]),
       "RESEARCH_MEASUREMENT_COVERAGE", 422);
     unique(attempt.evidence_classes, "RESEARCH_DUPLICATE_EVIDENCE_CLASS");
+    unique(attempt.evidence.map((item) => JSON.stringify([item.ref, item.sha256, item.version])),
+      "RESEARCH_DUPLICATE_EVIDENCE");
+    unique(attempt.native_references.map((item) => JSON.stringify(
+      [item.kind, item.artifact.ref, item.artifact.sha256, item.artifact.version])),
+      "RESEARCH_DUPLICATE_NATIVE_REFERENCE");
     assert(record.evidence_mode === "synthetic"
       ? attempt.evidence_classes.every((item) => item === "synthetic")
       : !attempt.evidence_classes.includes("synthetic"), "RESEARCH_EVIDENCE_MODE_MISMATCH", 422);

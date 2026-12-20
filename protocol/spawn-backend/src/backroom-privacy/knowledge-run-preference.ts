@@ -41,6 +41,20 @@ export function buildAcceptedPreferencePin(scope: RecipientScope, state: Recipie
     typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(value);
   const digest = (value: unknown): value is string =>
     typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+  // The receiving runtime's preferenceTaskMessage only carries text that
+  // is well-formed, visible and at most 32,768 code units, and it refuses
+  // after preparePreferenceDispatch has recorded the immutable intent.
+  // Refuse unusable text here, before the pin is sealed: a lone surrogate
+  // has no UTF-8 encoding (its hash below is the hash of U+FFFD, so it
+  // collides with that replacement character's object), and an empty,
+  // blank-rendering or overlong text can never be dispatched either.
+  // The visible set mirrors the runtime's: default-ignorable, white
+  // space, C0/C1 controls, U+2800, U+FFF9-U+FFFB, U+13430-U+1343F and
+  // lone Mn/Me combining marks render as nothing on their own.
+  const usableText = (value: unknown): value is string =>
+    typeof value === 'string' && value.length > 0 && value.length <= 32_768 &&
+    !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(value) &&
+    value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Mn}\p{Me}]/gu, '').length > 0;
   // Scope and recipient owner/project are checked before their equality
   // test below: matching malformed values on both sides must not satisfy it
   // and seal an unusable recipient into the pin.
@@ -62,7 +76,7 @@ export function buildAcceptedPreferencePin(scope: RecipientScope, state: Recipie
   if (!accepted || recipientLocalReuse(state) !== accepted.revision || view.purpose !== 'retrieve' ||
       view.mediaType !== 'text/plain' || view.recipient.ownerId !== scope.ownerId ||
       view.recipient.projectId !== scope.projectId || accepted.candidate !== view.objectSha256 ||
-      typeof view.text !== 'string' ||
+      !usableText(view.text) ||
       createHash('sha256').update(view.text, 'utf8').digest('hex') !== view.objectSha256 ||
       accepted.sources.length !== 1 || !source || source.releaseDigest !== view.manifestSha256 ||
       source.revisionDigest !== view.revisionBindingDigest) {
