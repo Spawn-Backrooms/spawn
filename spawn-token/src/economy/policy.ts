@@ -59,7 +59,10 @@ export function registerEconomy(existing:readonly Readonly<EconomyBinding>[],inp
  requireCondition(launch!==null&&typeof launch==='object'&&!Array.isArray(launch),'INVALID_LAUNCH_RECEIPT');
  const launchSnapshot=cloneStructured(launch,'INVALID_LAUNCH_RECEIPT');
  requireCondition(launchSnapshot.status==='finalized','UNFINALIZED_LAUNCH');requireCondition(inputSnapshot.launch_intent_id===launchSnapshot.intent_id,'LAUNCH_INTENT_MISMATCH');
- requireCondition(Number.isSafeInteger(launchSnapshot.slot)&&launchSnapshot.slot>=0,'INVALID_LAUNCH_SLOT');publicKey(launchSnapshot.mint_address);publicKey(launchSnapshot.creator_public_key);
+ // Slot 0 is the genesis slot and carries no transactions, so a finalized
+ // launch receipt can never name it: verifyLaunchReceipt records the slot of
+ // the finalized signature status, which must carry the create_v2 transaction.
+ requireCondition(Number.isSafeInteger(launchSnapshot.slot)&&launchSnapshot.slot>=1,'INVALID_LAUNCH_SLOT');publicKey(launchSnapshot.mint_address);publicKey(launchSnapshot.creator_public_key);
  requireCondition(['mainnet-beta','devnet'].includes(launchSnapshot.network),'INVALID_LAUNCH_RECEIPT');
  validateText(launchSnapshot.genesis_hash,160,'INVALID_LAUNCH_RECEIPT');
  validateText(launchSnapshot.transaction_signature,160,'INVALID_LAUNCH_RECEIPT');
