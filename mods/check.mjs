@@ -599,6 +599,28 @@ async function webpContainerOk(readAt, size, header) {
       counts[type]++;
       if (counts[type] === 1 && length === 0) return false;
       if (counts[type] === 1 && type === "ICCP" && (imageCount || frameCount)) return false;
+      if (counts[type] === 1 && type === "EXIF") {
+        // The first EXIF chunk is the one readers use, and it holds a TIFF
+        // header, as the PNG eXIf check requires: a byte order (II or MM),
+        // the 42 magic in that order, and a first IFD inside the chunk
+        // whose declared entries (12 bytes each) and next-IFD offset fit
+        // before the chunk ends. Bytes behind the VP8X flag that no
+        // metadata reader can parse are not an EXIF packet. Duplicate
+        // EXIF chunks stay ignored, as above.
+        if (length < 8) return false;
+        const head = await readAt(at + 8, 8);
+        const little = head[0] === 0x49 && head[1] === 0x49;
+        const big = head[0] === 0x4d && head[1] === 0x4d;
+        if (!little && !big) return false;
+        if (little ? head[2] !== 42 || head[3] !== 0 : head[2] !== 0 || head[3] !== 42)
+          return false;
+        const ifd = little ? head.readUInt32LE(4) : head.readUInt32BE(4);
+        if (ifd < 8 || ifd + 2 > length) return false;
+        const countBytes = await readAt(at + 8 + ifd, 2);
+        if (countBytes.length < 2) return false;
+        const entries = little ? countBytes.readUInt16LE(0) : countBytes.readUInt16BE(0);
+        if (ifd + 2 + entries * 12 + 4 > length) return false;
+      }
     } else if (type === "ALPH") {
       if (animated || alpha || imageCount || !await alphaOk(at + 8, length, ...canvas)) return false;
       alpha = true;

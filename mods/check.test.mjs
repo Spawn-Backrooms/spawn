@@ -2457,7 +2457,7 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
   const stillHeader = Buffer.alloc(10); stillHeader.writeUIntLE(5,4,3); stillHeader.writeUIntLE(3,7,3);
   const image = webpChunks(decoded.lossless)[0];
   const extended = (flags,...chunks) => { const h=Buffer.from(stillHeader);h[0]=flags;return encodedWebpFile([encodedWebpChunk("VP8X",h),...chunks]); };
-  const exif = encodedWebpChunk("EXIF",Buffer.from("Exif\0\0","latin1"));
+  const exif = encodedWebpChunk("EXIF",Buffer.from([0x49,0x49,42,0,8,0,0,0,0,0,0,0,0,0]));
   const xmp = encodedWebpChunk("XMP ",Buffer.from("<x:xmpmeta/>"));
   const profile = encodedWebpChunk("ICCP",Buffer.from("AAACTGxjbXMEQAAAbW50clJHQiBYWVogB+oADAAOAAgAAwA2YWNzcEFQUEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y1sY21zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALZGVzYwAAAQgAAAA2Y3BydAAAAUAAAABMd3RwdAAAAYwAAAAUY2hhZAAAAaAAAAAsclhZWgAAAcwAAAAUYlhZWgAAAeAAAAAUZ1hZWgAAAfQAAAAUclRSQwAAAggAAAAgZ1RSQwAAAggAAAAgYlRSQwAAAggAAAAgY2hybQAAAigAAAAkbWx1YwAAAAAAAAABAAAADGVuVVMAAAAaAAAAHABzAFIARwBCACAAYgB1AGkAbAB0AC0AaQBuAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAADAAAAAcAE4AbwAgAGMAbwBwAHkAcgBpAGcAaAB0ACwAIAB1AHMAZQAgAGYAcgBlAGUAbAB5WFlaIAAAAAAAAPbWAAEAAAAA0y1zZjMyAAAAAAABDEIAAAXe///zJQAAB5MAAP2Q///7of///aIAAAPcAADAblhZWiAAAAAAAABvoAAAOPUAAAOQWFlaIAAAAAAAACSfAAAPhAAAtsNYWVogAAAAAAAAYpcAALeHAAAY2XBhcmEAAAAAAAMAAAACZmYAAPKnAAANWQAAE9AAAApbY2hybQAAAAAAAwAAAACj1wAAVHsAAEzNAACZmgAAJmYAAA9c","base64"));
   const lossy = webpChunks(decoded.lossy)[0];
@@ -2486,6 +2486,9 @@ test("WebP repair validates every frame, canvas and metadata while retaining leg
     ["flag with missing metadata", extended(8,image),1],
     ["duplicate EXIF uses first metadata", extended(8,image,exif,exif),0],
         ["empty first EXIF", extended(8,image,encodedWebpChunk("EXIF",Buffer.alloc(0))),1],
+        ["first EXIF without a TIFF header", extended(8,image,encodedWebpChunk("EXIF",Buffer.from("Exif\0\0","latin1"))),1],
+        ["first EXIF with a truncated IFD entry", extended(8,image,encodedWebpChunk("EXIF",Buffer.from([0x49,0x49,42,0,8,0,0,0,1,0,0,0]))),1],
+        ["first EXIF big-endian TIFF header", extended(8,image,encodedWebpChunk("EXIF",Buffer.from([0x4d,0x4d,0,42,0,0,0,8,0,0,0,0,0,0]))),0],
         ["empty first XMP", extended(4,image,encodedWebpChunk("XMP ",Buffer.alloc(0))),1],
         ["empty first ICC profile", extended(32,encodedWebpChunk("ICCP",Buffer.alloc(0)),image),1],
         ["duplicate empty EXIF after real metadata is ignored", extended(8,image,exif,encodedWebpChunk("EXIF",Buffer.alloc(0))),0],
