@@ -91,6 +91,16 @@ const endpoint = z.object({
   uncertainty_method: researchArtifactReference,
 }).strict();
 
+// Endpoint metric and unit are display text naming one measure, so two
+// spellings the shared workflowTagKey fold renders as one entry (an
+// internal whitespace run, a tab, an invisible format character, a
+// compatibility spelling) name the same measure. The fold preserves
+// case and marks superscript/subscript position, so a differently
+// cased or differently quantified label stays a different entry.
+// Single-sourced here so the schema and domain endpoint-identity
+// checks cannot drift apart.
+export const endpointTextKey = workflowTagKey;
+
 export const researchPreregistration = z.object({
   schema_version: z.literal("spawn.research-preregistration.v1"),
   experiment_id: id,
@@ -196,6 +206,53 @@ export const researchPreregistration = z.object({
       "endpoints",
       "endpoint_id",
     );
+    // A mirrored endpoint whose metric or unit is also respelled is
+    // still one contrast listed twice: the domain validator refuses
+    // two endpoint ids naming the same claim, evaluator, decision
+    // rule and uncertainty method over the same two conditions when
+    // the framing differs (control/treatment swapped, direction
+    // flipped, or both) and the metric/unit text differs only by a
+    // respelling the endpoint text fold erases
+    // (RESEARCH_DUPLICATE_ENDPOINT), so the schema alone must not
+    // accept a preregistration whose copies could report both arms
+    // as beating each other. An exact mirror and a same-framing
+    // respelled repeat keep their own refusals; tag the issue with
+    // the domain code so the parse boundary keeps that refusal.
+    const mirroredRespelled = new Map<string, { framing: string; trimmed: string }>();
+    for (let i = 0; i < value.endpoints.length; i++) {
+      const endpoint = value.endpoints[i]!;
+      const pair = [
+        endpoint.control_condition_id,
+        endpoint.treatment_condition_id,
+      ].sort();
+      const contrast = JSON.stringify([
+        endpoint.claim, endpointTextKey(endpoint.metric),
+        endpointTextKey(endpoint.unit), pair,
+        endpoint.evaluator.ref, endpoint.evaluator.sha256,
+        endpoint.evaluator.version.trim(),
+        endpoint.decision_rule.ref, endpoint.decision_rule.sha256,
+        endpoint.decision_rule.version.trim(),
+        endpoint.uncertainty_method.ref, endpoint.uncertainty_method.sha256,
+        endpoint.uncertainty_method.version.trim(),
+      ]);
+      const framing = JSON.stringify([
+        endpoint.control_condition_id, endpoint.treatment_condition_id,
+        endpoint.direction,
+      ]);
+      const trimmed = JSON.stringify([
+        endpoint.metric.trim(), endpoint.unit.trim(),
+      ]);
+      const earlier = mirroredRespelled.get(contrast);
+      if (earlier !== undefined && earlier.framing !== framing && earlier.trimmed !== trimmed) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["endpoints", i, "endpoint_id"],
+          message: "endpoint mirrors an earlier endpoint under a respelled metric or unit",
+          params: { researchCode: "RESEARCH_DUPLICATE_ENDPOINT" },
+        });
+      }
+      if (earlier === undefined) mirroredRespelled.set(contrast, { framing, trimmed });
+    }
     // Reference lists are rosters too: the domain validator rejects a
     // repeated model/tool/control reference (RESEARCH_DUPLICATE_*_REFERENCE),
     // so the schema alone must not accept one either.
