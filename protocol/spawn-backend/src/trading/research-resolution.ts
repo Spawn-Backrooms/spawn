@@ -30,6 +30,7 @@ export function resolveResearchRecords(dataset: ResearchDataset, records: readon
       "RESEARCH_DATASET_UNAVAILABLE", 409);
     const part = dataset.partitions.find(p => p.partition === records[0]?.partition);
     assert(part && hash(part.record_hashes) === hash(records.map(r => r.record_hash)), "RESEARCH_MANIFEST_MISMATCH", 422);
+    const sourceEvents = new Set(dataset.source_event_ids);
     const lineage = new Map<string, TrustedResearchRecord>();
     for (const record of records) {
       parse(trustedResearchRecordSchema, record);
@@ -37,6 +38,8 @@ export function resolveResearchRecords(dataset: ResearchDataset, records: readon
       const prior = lineage.get(record.lineage);
       assert(record.dataset_id === dataset.id && hash(record.scope) === hash(dataset.scope) &&
         record.partition === part.partition && record_hash === hash(body) && record.payload_hash === hash(record.payload) &&
+        sourceEvents.has(record.source_event_id) &&
+        record.source.producer_policy_hash === dataset.producer_policy_hash &&
         record.revision === (prior?.revision ?? 0) + 1 && record.previous_hash === (prior?.record_hash ?? null) &&
         record.clocks.recorded_at_ms <= dataset.seal_at_ms && record.clocks.locally_usable_at_ms <= dataset.seal_at_ms,
         "RESEARCH_RECORD_SCOPE_MISMATCH", 422);
