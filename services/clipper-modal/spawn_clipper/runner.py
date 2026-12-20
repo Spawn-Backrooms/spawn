@@ -570,12 +570,18 @@ def _from_shorts(shorts: list, transcript: dict, job: dict, frame: dict | None) 
         end = _seconds_to_ms(short.get("end", 0))
         if start is None or end is None:
             continue
+        # A suggestion that starts before the source clamps to its head,
+        # like one that ends past the tail clamps below: dropping it lost
+        # a usable opening moment over a start the picker placed a little
+        # early. Clamp before the 60s cap so the cap measures from the
+        # retained start, not from before the source.
+        start = max(0, start)
         end = min(end, start + 60_000, duration)
         # A render clip must span at least one second (parse_render_request
         # and windows_from_transcript enforce the same floor); a shorter
         # suggestion, including one clamped at the source tail, can never
         # be rendered and only consumes a max_clips slot.
-        if start < 0 or end - start < 1000:
+        if end - start < 1000:
             continue
         # The upstream picker can return the same moment twice, and two
         # different raw ranges can also clamp to the same clip above
