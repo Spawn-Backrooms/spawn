@@ -31,6 +31,14 @@ export function existingResearchFiles(sql, assignments, uploads, artifacts, wire
       authorInst = author.installation_id;
       authorAgent = author.agent_id;
       authorEpoch = author.installation_epoch;
+      // Equality alone cannot bind identity: a damaged author and assignment
+      // that are both missing these fields compare equal (undefined ===
+      // undefined) and would pin the file to nobody. The author binding must
+      // name a concrete owner/project/room/installation/agent and epoch, as
+      // bindingValid requires for the same binding shape.
+      require(id(authorOwner) && id(authorProject) && id(authorRoom) &&
+        id(authorInst) && id(authorAgent) &&
+        Number.isSafeInteger(authorEpoch) && authorEpoch > 0, 'RESEARCH_FILE_SOURCE');
     } catch {
       require(false, 'RESEARCH_FILE_SOURCE');
     }
@@ -43,7 +51,7 @@ export function existingResearchFiles(sql, assignments, uploads, artifacts, wire
         a.grant_epoch===authorEpoch && sub && rawDigest(sub.manifest_hash) &&
         sourceManifestSha==='sha256:'+sub.manifest_hash && m?.version===1 && m.provenance_kind==='external_executor' &&
         m.job_id===a.assignment_id && m.installation_id===a.installation_id && m.grant_epoch===a.grant_epoch &&
-        m.lease_generation===a.lease_generation && denseEvery(m.artifacts, x => plain(x) && id(x.upload_id)) && m.artifacts.length>0 && m.artifacts.length<=10 &&
+        nat(a.lease_generation) && m.lease_generation===a.lease_generation && denseEvery(m.artifacts, x => plain(x) && id(x.upload_id)) && m.artifacts.length>0 && m.artifacts.length<=10 &&
         new Set(m.artifacts.map(x=>x.upload_id)).size===m.artifacts.length,'RESEARCH_FILE_SOURCE');
       manifestDigest = hash(wire.canonicalJson(m));
     } catch {
