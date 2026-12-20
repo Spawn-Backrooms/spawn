@@ -77,6 +77,17 @@ describe("SECRET_PATTERNS", () => {
       }
   });
 
+  it("stays fast on long hostile text, in noSecrets too", () => {
+    for (const unit of ["KEY-", "KEY_", "st.", "prd:", "sbx:", "xaat-", "BSA-", "fnA_", "perm:a.", "dev:a-", "-----BEGIN ", "a1-", "0f", "eyJ", "cloudinary://1"]) {
+      const text = unit.repeat(Math.ceil(60_000 / unit.length));
+      for (const pattern of SECRET_PATTERNS) {
+        const started = performance.now();
+        pattern.test(text);
+        expect(performance.now() - started, `${pattern} on ${unit}`).toBeLessThan(500);
+      }
+    }
+  });
+
   it("holds each pattern once, without the stateful g or y flags", () => {
     const sources = SECRET_PATTERNS.map(String);
     expect(new Set(sources).size).toBe(sources.length);

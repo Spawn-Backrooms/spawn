@@ -4,7 +4,7 @@
   "files": [
     {
       "path": "protocol/spawn-backend/src/secret-patterns.mjs",
-      "git_blob_sha1": "903f16c8ea6ced73b3f76983a9b5d66082138154"
+      "git_blob_sha1": "840b3d52d232b97477fc047ef7eec9574286c1e8"
     },
     {
       "path": "protocol/spawn-backend/src/stock-assets/amounts.ts",
