@@ -18,10 +18,14 @@ MAX_TEXT_BYTES = 256 * 1024
 
 
 def _forbidden_text_characters(text: str) -> bool:
+    # TAG characters (U+E0000-U+E007F) are in the set for the same reason
+    # policy._caption_text_invalid refuses them: invisible payload in text
+    # that is reviewed and later burned in as captions.
     return any((ord(char) < 0x20 and char not in "\t\n\r")
                or 0x7F <= ord(char) <= 0x9F
                or 0x202A <= ord(char) <= 0x202E
-               or 0x2066 <= ord(char) <= 0x2069 for char in text)
+               or 0x2066 <= ord(char) <= 0x2069
+               or 0xE0000 <= ord(char) <= 0xE007F for char in text)
 
 
 def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict:
@@ -42,10 +46,7 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
         # Prohibited bidi/control characters are rejected even when the
         # segment is otherwise blank-rendering-only: keep this rejection
         # before blank-segment accounting below.
-        if any((ord(char) < 0x20 and char not in "\t\n\r")
-               or 0x7F <= ord(char) <= 0x9F
-               or 0x202A <= ord(char) <= 0x202E
-               or 0x2066 <= ord(char) <= 0x2069 for char in text):
+        if _forbidden_text_characters(text):
             raise PolicyError("TRANSCRIPT_TEXT_INVALID")
         # A blank-rendering-only segment is empty speech, exactly like a
         # whitespace-only one: retaining it would burn a blank caption and
