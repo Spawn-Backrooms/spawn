@@ -258,7 +258,16 @@ function snapshotAttestationRequest(request: unknown): BullBaseAttestationReques
       check(false);
     }
     check(desc !== undefined && desc.enumerable === true && "value" in desc);
-    out[key] = desc.value;
+    // defineProperty, not assignment: an own enumerable "__proto__" member
+    // must stay an own member of the snapshot so it reaches the hash below.
+    // Plain assignment would set the snapshot's prototype instead and the
+    // member would drop out of the exact-request comparison entirely.
+    Object.defineProperty(out, key, {
+      value: desc.value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
   }
   check(typeof out.unsigned_transaction === "string");
   return out as unknown as BullBaseAttestationRequest;

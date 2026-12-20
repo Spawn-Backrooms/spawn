@@ -398,7 +398,10 @@ export function portfolioView(state: PaperPortfolio, at?: number) {
     evidence_mode: "fixture" as const,
     numeraire: "USDC" as const,
     valuation: qualified ? ("available" as const) : ("unavailable" as const),
-    last_mark: state.last_mark,
+    // A copy, not the state's own mark: a caller writing through the view
+    // (repricing the mark it was handed) must not rewrite the valuation
+    // every later view and decision reads from the state.
+    last_mark: state.last_mark ? structuredClone(state.last_mark) : null,
     mark_age_ms: state.last_mark
       ? max(0n, BigInt(at - state.last_mark.observed_at_ms)).toString()
       : null,

@@ -1,4 +1,4 @@
-import { assert, hash, rows, type SqlLike } from "../common";
+import { assert, hash, rows, type SqlLike, parseStoredJson } from "../common";
 import { sessionBinding, type CoreSessionBinding } from "../session-fence";
 import type { CreatorRun } from "../../../src/api/creatorPipelineSchemas";
 
@@ -29,7 +29,7 @@ function parseStoredRunRecord(
 ): { run: CreatorRun; continuation_session?: CoreSessionBinding } {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(body);
+    parsed = parseStoredJson(body);
   } catch {
     assert(false, "CREATOR_RECORD_CORRUPT", 500);
   }

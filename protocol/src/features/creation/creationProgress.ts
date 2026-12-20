@@ -1,6 +1,10 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
-import { creationPlanDigest, freshCreationStepInputValid } from "./creationPlan";
+import {
+  creationPlanDigest,
+  freshCreationStepInputValid,
+  rolesByKind,
+} from "./creationPlan";
 import type { CreationPlan, CreationStep } from "./creationTypes";
 
 export type CreationStepState =
@@ -99,6 +103,7 @@ function validatePlan(plan: CreationPlan): void {
   const seen = new Set<string>();
   const agentKeys = new Set<string>();
   const roomKeys = new Set<string>();
+  const roomKinds = new Map<string, string>();
   const roleAssignments = new Map<string, Set<string>>();
   const roleCounts = new Map<string, Map<string, number>>();
   for (const step of plan.steps) {
@@ -122,8 +127,36 @@ function validatePlan(plan: CreationPlan): void {
     // and never repeats an agent or room key (validateProgress already
     // refuses a second success under one key), so require the same here.
     if (step.kind === "role") {
+      // The builder only emits the eight RoomRoleName values, keyed by
+      // the room they assign in: a retained plan naming another role
+      // (or carrying a different key) was never builder-emitted, and
+      // offering it as ready would dispatch a role assignment the room
+      // service must refuse, leaving the journal retrying it forever.
       requireValue(
-        roomKeys.has(step.room_key) && agentKeys.has(step.agent_key),
+        roomKeys.has(step.room_key) &&
+          agentKeys.has(step.agent_key) &&
+          step.key === step.room_key &&
+          [
+            "builder",
+            "reviewer",
+            "researcher",
+            "synthesizer",
+            "artist",
+            "director",
+            "editor",
+            "presenter",
+          ].includes(step.role),
+        "CREATION_PLAN_INVALID",
+      );
+      // The builder only assigns a role its room kind supports
+      // (ROOM_ROLE_UNSUPPORTED in parseCreationDraft), so a retained
+      // plan pairing e.g. an artist with a coding room was never
+      // builder-emitted: it would be offered as ready and only fail
+      // when the host dispatched the assignment.
+      requireValue(
+        (rolesByKind[roomKinds.get(step.room_key) ?? ""] ?? []).includes(
+          step.role,
+        ),
         "CREATION_PLAN_INVALID",
       );
       // The builder assigns each agent once per room and caps each role
@@ -152,6 +185,7 @@ function validatePlan(plan: CreationPlan): void {
         "CREATION_PLAN_INVALID",
       );
       keys.add(step.key);
+      if (step.kind === "room") roomKinds.set(step.key, step.input?.kind);
     }
     seen.add(step.step_id);
   }
@@ -317,7 +351,12 @@ export function nextCreationStep(
   // already-attempted command keeps the original intent/key so a response
   // lost under the previous policy remains recoverable by the host.
   if (progress.steps[index].state === "pending") {
-    requireValue(freshCreationStepInputValid(step), "CREATION_ROOM_CONFIG_INVALID");
+    requireValue(
+      freshCreationStepInputValid(step),
+      step.kind === "room"
+        ? "CREATION_ROOM_CONFIG_INVALID"
+        : "CREATION_STEP_INPUT_INVALID",
+    );
   }
   return structuredClone(step);
 }

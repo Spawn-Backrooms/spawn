@@ -34,6 +34,43 @@ import {
   privateAgentReceiptSchema,
 } from './private-agent-schemas.ts';
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+const DATE_LABEL_PATTERN = /^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) ([1-9][0-9]?), ([0-9]{4})$/;
+
+// The date suffix is the one part of the sealed prompt allowed to
+// change, so it must still be a date: a shape-only check accepted
+// `Xyz, Abc 99, 2026`, `Sat, Feb 30, 2026` and a weekday that does
+// not match the day, qualifying a prompt Flue never rendered. The
+// research wire validates the same suffix as a real calendar date.
+function isValidCalendarDateLabel(value: string): boolean {
+  const match = DATE_LABEL_PATTERN.exec(value);
+  if (!match) return false;
+  const [, weekday, month, dayText, yearText] = match;
+  const monthIndex = MONTHS.indexOf(month as typeof MONTHS[number]);
+  const day = Number(dayText);
+  const year = Number(yearText);
+  const date = new Date(0);
+  date.setUTCFullYear(year, monthIndex, day);
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === monthIndex &&
+    date.getUTCDate() === day &&
+    WEEKDAYS[date.getUTCDay()] === weekday;
+}
+
+// trim() removes neither default-ignorable format characters (U+200B,
+// U+2060, joiners on their own) nor blank fillers (U+2800) nor lone
+// combining marks (Mn/Me, e.g. U+0301), so a conversation ID made only
+// of them passed the blank check while naming nothing visible. Strip
+// them from a validation copy only, so marks on a visible base and
+// joiners inside visible text keep working, and the ID itself is
+// passed through unchanged. Same guard the native and research
+// providers apply to their instance IDs.
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u115f\u1160\u3164\uffa0\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+const hasVisibleText = (value: string): boolean =>
+  value.replace(BLANK_RENDERING, '').trim().length > 0;
+
 export function privateAgentProvider(
   authority: () => PrivateAgentAuthority,
 ): Provider {
@@ -81,9 +118,7 @@ export function privateAgentProvider(
       requireCondition(
         typeof system === 'string' &&
           system.startsWith(prefix) &&
-          /^[A-Za-z]{3}, [A-Za-z]{3} [0-9]{1,2}, [0-9]{4}$/.test(
-            system.slice(prefix.length),
-          ),
+          isValidCalendarDateLabel(system.slice(prefix.length)),
         'PRIVATE_ROOM_RUNTIME_PROMPT_CHANGED',
       );
       const messages = context.messages.filter(
@@ -106,8 +141,44 @@ export function privateAgentProvider(
           ),
         'PRIVATE_ROOM_RUNTIME_PROMPT_CHANGED',
       );
-      const native = authority(),
-        instance = execution.flue.eventContext?.id ?? execution.flue.instanceId;
+      const native = authority();
+      // The event context and the runtime instance name the same Flue
+      // instance from two sources, as in the native and research
+      // providers: when they disagree the context is confused, and
+      // preferring the event id would resolve and execute another
+      // room's retained work inside this instance's turn. Fail closed
+      // on a malformed context or a mismatch instead of executing
+      // whichever conversation the event id happens to name.
+      const flue = execution.flue;
+      requireCondition(
+        flue !== null && typeof flue === 'object' && !Array.isArray(flue),
+        'PRIVATE_ROOM_RUNTIME_CONTEXT_REQUIRED',
+      );
+      const eventContext = flue.eventContext;
+      requireCondition(
+        eventContext === undefined ||
+          (eventContext !== null &&
+            typeof eventContext === 'object' &&
+            !Array.isArray(eventContext)),
+        'PRIVATE_ROOM_RUNTIME_CONTEXT_REQUIRED',
+      );
+      const eventId = eventContext?.id;
+      const runtimeInstanceId = flue.instanceId;
+      requireCondition(
+        (eventId === undefined ||
+          (typeof eventId === 'string' && hasVisibleText(eventId))) &&
+          (runtimeInstanceId === undefined ||
+            (typeof runtimeInstanceId === 'string' &&
+              hasVisibleText(runtimeInstanceId))),
+        'PRIVATE_ROOM_RUNTIME_CONTEXT_REQUIRED',
+      );
+      requireCondition(
+        eventId === undefined ||
+          runtimeInstanceId === undefined ||
+          eventId === runtimeInstanceId,
+        'PRIVATE_ROOM_RUNTIME_CONTEXT_CHANGED',
+      );
+      const instance = eventId ?? runtimeInstanceId;
       requireCondition(instance, 'PRIVATE_ROOM_RUNTIME_CONTEXT_REQUIRED');
       const binding = await parsePrivateAgentBinding(
         await native.resolveConversation(instance),

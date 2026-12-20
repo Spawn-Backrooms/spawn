@@ -48,6 +48,31 @@ class CaptionBlankRenderingTest(unittest.TestCase):
         validate_captions([{"from_ms": 0, "to_ms": 1000, "text": text}], 1000)
         validate_caption_words([{"from_ms": 0, "to_ms": 1000, "text": text}], 1000)
 
+    def test_tag_characters_inside_visible_caption_and_word_are_refused(self):
+        # TAG characters render as nothing: "Hello<TAG A>world" displays as
+        # a different caption than the reviewed bytes, and two visually
+        # identical captions can carry different invisible payloads. The
+        # word-break/joiner hints inside visible text stay allowed.
+        text = "Hello\U000e0041world"
+        with self.assertRaises(PolicyError):
+            validate_captions([{"from_ms": 0, "to_ms": 1000, "text": text}], 1000)
+        with self.assertRaises(PolicyError):
+            validate_caption_words([{"from_ms": 0, "to_ms": 1000, "text": text}], 1000)
+        validate_captions(
+            [{"from_ms": 0, "to_ms": 1000, "text": "hello\u200b\u200c\u200dworld"}], 1000)
+
+    def test_tag_characters_inside_visible_manifest_cues_are_refused(self):
+        fixture = json.loads(
+            (Path(__file__).parent / "fixtures" / "clip-edit-v2.json").read_text())
+        plan = read_edit_manifest(fixture)
+        # Keep captions consistent with the words so the refusal can only
+        # come from the tag character itself.
+        plan["caption_words"][0]["text"] += "\U000e0041"
+        plan["captions"][0]["text"] = " ".join(
+            word["text"] for word in plan["caption_words"])
+        with self.assertRaises(PolicyError):
+            read_edit_manifest(envelope(plan))
+
     def test_blank_rendering_manifest_cues_are_refused(self):
         fixture = json.loads(
             (Path(__file__).parent / "fixtures" / "clip-edit-v2.json").read_text())

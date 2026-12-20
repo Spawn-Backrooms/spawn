@@ -1,5 +1,5 @@
 import { Transaction } from "ethers/transaction";
-import { assert, DomainError, hash, rows, type SqlLike } from "../common";
+import { assert, DomainError, hash, rows, type SqlLike, parseStoredJson } from "../common";
 import { BullFundedOrderStore, type BullOrder } from "./bull-funded-order";
 import { readBullAttestationHold } from "./bull-base-attestation-reservation";
 import type { BullBaseRpc } from "./bull-base-funding";
@@ -122,7 +122,7 @@ export class BullBaseBuyerWalletJournal {
   }
   private request(row: Row): BullBuyerWalletRequest {
     try {
-      const request = JSON.parse(row.body) as BullBuyerWalletRequest;
+      const request = parseStoredJson(row.body) as BullBuyerWalletRequest;
       if ((Object.keys(request).length !== REQUEST_FIELDS.size ||
       Object.keys(request).some((key) => !REQUEST_FIELDS.has(key))))
         throw Error("invalid request");

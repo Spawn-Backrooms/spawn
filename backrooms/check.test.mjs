@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkTemplate, roomNameKey } from "./check.mjs";
 
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -138,6 +138,27 @@ test("a symlinked catalogue fails like a symlinked proposal", () => {
     writeFileSync(outside, readFileSync(catalogue, "utf8"));
     rmSync(catalogue);
     symlinkSync(outside, catalogue);
+    const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /catalogue\/platform-rooms\.v1\.json/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a hard-linked catalogue fails like a symlinked catalogue", () => {
+  // O_NOFOLLOW refuses a symlink, but a hard link is the same inode under
+  // another name: replacing the catalogue with a hard link to a valid
+  // catalogue outside catalogue/ passed while the seeded rooms came from
+  // a file the checker never vouched for.
+  const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
+  try {
+    cpSync(here, dir, { recursive: true });
+    const catalogue = join(dir, "catalogue", "platform-rooms.v1.json");
+    const outside = join(dir, "outside-catalogue.json");
+    writeFileSync(outside, readFileSync(catalogue, "utf8"));
+    rmSync(catalogue);
+    linkSync(outside, catalogue);
     const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
     assert.equal(result.status, 1, result.stdout + result.stderr);
     assert.match(result.stderr, /catalogue\/platform-rooms\.v1\.json/);
@@ -389,6 +410,14 @@ test("catalogue_id rejects an oversized id", () => {
   assert.match(result.stderr, /catalogue_id: must be at most 200 bytes/);
   const clean = runChecker((catalogue) => { catalogue.catalogue_id = "a".repeat(200); });
   assert.equal(clean.status, 0, clean.stderr);
+});
+
+test("catalogue_id rejects private-use characters", () => {
+  for (const catalogueId of ["spawn\uE003demo", "\uE003\uE004"]) {
+    const result = runChecker((catalogue) => { catalogue.catalogue_id = catalogueId; });
+    assert.equal(result.status, 1, result.stdout);
+    assert.match(result.stderr, /catalogue_id: must not contain private-use characters/);
+  }
 });
 
 test("catalogue_id rejects secret-shaped text", () => {
@@ -1166,6 +1195,25 @@ test("video shot_id rejects secret-shaped text", () => {
   }
   assert.deepEqual(
     checkTemplate(videoTemplate([shot("s1")]), "test", "proposed"),
+    [],
+  );
+});
+
+test("video shot_id rejects private-use characters", () => {
+  // text() rejects private-use characters in prose fields; a shot id is
+  // checked inline, so it needs the same guard here. Without it an id of
+  // only U+E003 displays as nothing, and "intro" plus "intro\uE003" pass
+  // uniqueness while rendering as the same id.
+  const shot = (shot_id) => ({ shot_id, description: "Shot.", duration_seconds: null });
+  for (const bad of ["\uE003", "intro\uE003"]) {
+    const errors = checkTemplate(videoTemplate([shot(bad)]), "test", "proposed");
+    assert.ok(
+      errors.includes("test.config.shots[0].shot_id: must not contain private-use characters"),
+      `expected private-use shot_id error for ${JSON.stringify(bad)}: ${JSON.stringify(errors)}`,
+    );
+  }
+  assert.deepEqual(
+    checkTemplate(videoTemplate([shot("intro"), shot("outro")]), "test", "proposed"),
     [],
   );
 });

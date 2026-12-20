@@ -94,6 +94,13 @@ async function snapshot(rpc: BullDeploymentRpc, chain: Chain, block: Header) {
   const at = { blockHash: block.hash, requireCanonical: true as const };
   const agreement = await target(rpc, config.agreement, at);
   const payment = await target(rpc, config.token, at);
+  // A proxy slot naming the other deal contract (including a mutual cycle)
+  // has no distinct logic or beacon behind it, like the self-proxy target()
+  // already refuses.
+  const proxyTarget = (t: typeof agreement) =>
+    t.implementation?.address ?? t.beacon?.address;
+  check(proxyTarget(agreement) !== config.token &&
+    proxyTarget(payment) !== config.agreement);
   const decimals = parse(digest, await read(rpc, "eth_call", [{ to: config.token, data: "0x313ce567" }, at]));
   check(decimals === decimalsSix);
   return { agreement, payment, payment_decimals: 6 as const };

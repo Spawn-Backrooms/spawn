@@ -40,6 +40,12 @@ class ImportPortraitShortSideTest(unittest.TestCase):
         # A lower bitrate tier caps the short side the same way.
         self.assertEqual(self.fit(1080, 1920, max_bytes=140_000), (360, 640))
 
+    def test_extreme_aspect_source_is_capped_on_its_long_side_too(self):
+        # The short side (360) is already under the 720 tier, so capping only
+        # the short side kept all 3840 long-side pixels at the tier bitrate.
+        self.assertEqual(self.fit(3840, 360), (1280, 120))
+        self.assertEqual(self.fit(360, 3840), (120, 1280))
+
     def test_landscape_and_small_sources_are_unchanged(self):
         self.assertEqual(self.fit(1920, 1080), (1280, 720))
         self.assertEqual(self.fit(1080, 1080), (720, 720))

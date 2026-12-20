@@ -130,6 +130,15 @@ export function assertCreatorVideoHeader(
     let value = keepMarker ? first : first & ((1 << (8 - width)) - 1);
     for (let i = 1; i < width; i++) value = value * 256 + bytes[offset + i];
     assert(Number.isSafeInteger(value), "CREATOR_CLIP_CONTAINER_INVALID", 422);
+    // An all-ones data value is the reserved unknown-size marker
+    // (RFC 8794), not a length: no element inside the EBML header may
+    // use it, and reading it as 127 (width 1) verifies an extent a
+    // conforming reader does not consume.
+    assert(
+      keepMarker || value !== 2 ** (7 * width) - 1,
+      "CREATOR_CLIP_CONTAINER_INVALID",
+      422,
+    );
     return { width, value };
   };
   const header = vint(4);
@@ -237,7 +246,16 @@ export function assertCreatorSourceHeader(
     return { state: "verified" };
   }
   if (text(bytes, 4, "moov") || text(bytes, 4, "mdat")) return { state: "verified" };
-  assert(text(bytes, 4, "wide") || text(bytes, 4, "free") || text(bytes, 4, "skip"), "CREATOR_SOURCE_CONTAINER_INVALID", 422);
+  // QTFF basic atoms also include the preview atom ("pnot") and, in a
+  // single-fork file, its preview data atom (typically "PICT"); atoms
+  // may appear in any order when no ftyp precedes them, so walk past
+  // them like the free-space atoms instead of refusing the source.
+  assert(
+    text(bytes, 4, "wide") || text(bytes, 4, "free") || text(bytes, 4, "skip") ||
+      text(bytes, 4, "pnot") || text(bytes, 4, "PICT"),
+    "CREATOR_SOURCE_CONTAINER_INVALID",
+    422,
+  );
   assert(offset + size < expectedBytes, "CREATOR_SOURCE_CONTAINER_INVALID", 422);
   return { state: "next", offset: offset + size };
 }

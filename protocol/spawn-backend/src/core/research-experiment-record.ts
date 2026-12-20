@@ -260,9 +260,33 @@ export function hashResearchAssignmentManifest(record: Pick<ResearchExperimentRe
       );
       attempts.push({ attempt_id, assignment_id, task_id });
     }
+    // Order independence must cover the whole entry, not only its id:
+    // sorting by id alone leaves entries that share an id in caller
+    // order (Array.prototype.sort is stable), so the same manifest
+    // permuted hashed differently and a frozen manifest could read as
+    // changed. Break id ties on the remaining fields.
+    const compareAttemptIds = (a: string[], b: string[]): number => {
+      for (let i = 0; i < Math.min(a.length, b.length); i++) {
+        const order = compareIds(a[i], b[i]);
+        if (order) return order;
+      }
+      return a.length - b.length;
+    };
     return hash({
-      assignments: assignments.sort((a, b) => compareIds(a.assignment_id, b.assignment_id)),
-      attempts: attempts.sort((a, b) => compareIds(a.attempt_id, b.attempt_id)),
+      assignments: assignments.sort(
+        (a, b) =>
+          compareIds(a.assignment_id, b.assignment_id) ||
+          compareIds(a.unit_id, b.unit_id) ||
+          compareIds(a.lineage_id, b.lineage_id) ||
+          compareIds(a.condition_id, b.condition_id) ||
+          compareAttemptIds(a.attempt_ids, b.attempt_ids),
+      ),
+      attempts: attempts.sort(
+        (a, b) =>
+          compareIds(a.attempt_id, b.attempt_id) ||
+          compareIds(a.assignment_id, b.assignment_id) ||
+          compareIds(a.task_id, b.task_id),
+      ),
     });
   } catch {
     throw new DomainError("RESEARCH_RECORD_INVALID", 422);
@@ -347,9 +371,12 @@ export function validateResearchExperimentRecord(
       RESEARCH_INHERITED_COST_BINDING: [4, 2],
       RESEARCH_TRANSFER_DUPLICATES_USAGE: [4, 3],
       RESEARCH_HUMAN_EFFORT_MISSING: [4, 4],
+      RESEARCH_HUMAN_EFFORT_MISFILED: [4, 4],
       RESEARCH_RECORDED_RESOURCE_MISSING: [5, 0],
       RESEARCH_RESOURCE_NOT_APPLICABLE: [5, 1],
+      RESEARCH_RECORDED_RESOURCE_ZERO: [5, 2],
       RESEARCH_PROVIDER_COST_UNACCOUNTED: [6, 0],
+      RESEARCH_SERVING_COST_UNACCOUNTED: [6, 1],
       RESEARCH_ANALYSIS_COVERAGE: [7, 0],
       RESEARCH_ANALYSIS_ENDPOINT: [8, 0],
       RESEARCH_ANALYSIS_DROPPED_ATTEMPT: [8, 1],
@@ -460,6 +487,11 @@ export function validateResearchExperimentRecord(
     assert(sameMembers(attempt.measurements.map((item) => item.endpoint_id), [...endpoints.keys()]),
       "RESEARCH_MEASUREMENT_COVERAGE", 422);
     unique(attempt.evidence_classes, "RESEARCH_DUPLICATE_EVIDENCE_CLASS");
+    unique(attempt.evidence.map((item) => JSON.stringify([item.ref, item.sha256, item.version])),
+      "RESEARCH_DUPLICATE_EVIDENCE");
+    unique(attempt.native_references.map((item) => JSON.stringify(
+      [item.kind, item.artifact.ref, item.artifact.sha256, item.artifact.version])),
+      "RESEARCH_DUPLICATE_NATIVE_REFERENCE");
     assert(record.evidence_mode === "synthetic"
       ? attempt.evidence_classes.every((item) => item === "synthetic")
       : !attempt.evidence_classes.includes("synthetic"), "RESEARCH_EVIDENCE_MODE_MISMATCH", 422);
@@ -539,6 +571,12 @@ export function validateResearchExperimentRecord(
       assert(entry.usage.length === 0, "RESEARCH_TRANSFER_DUPLICATES_USAGE", 422);
     if (entry.category === "human" && !financialAnnotation) assert(entry.usage.some((item) => item.unit === "human_ms"),
       "RESEARCH_HUMAN_EFFORT_MISSING", 422);
+    // The pairing runs both ways: actual human effort belongs in a
+    // separate human entry, so human_ms filed under another category
+    // would let human coverage declare the effort not applicable
+    // while the summary still reports the human_ms consumption.
+    assert(entry.category === "human" || !entry.usage.some((item) => item.unit === "human_ms"),
+      "RESEARCH_HUMAN_EFFORT_MISFILED", 422);
   }
   for (const coverage of record.resources.coverage) {
     const entries = record.resources.entries.filter((item) => item.category === coverage.category &&
@@ -551,6 +589,21 @@ export function validateResearchExperimentRecord(
       item.usage.length > 0 || item.money.kind === "external_cost");
     assert(coverage.status !== "recorded" || recordedEntries.length > 0, "RESEARCH_RECORDED_RESOURCE_MISSING", 422);
     assert(coverage.status !== "not_applicable" || entries.length === 0, "RESEARCH_RESOURCE_NOT_APPLICABLE", 422);
+    // Presence is not substance: usage and money amounts are canonical
+    // non-negative integer strings, so entries whose usage amounts are
+    // all zero and whose external amount (if any) is zero record no
+    // consumption and no cost. Alone they cannot back "recorded"
+    // coverage -- generation entries priced at zero with no usage
+    // would otherwise account provider, serving or native generation
+    // while the summary reports a complete actual total excluding it.
+    // Positive usage beside not_applicable money (honest zero-cost
+    // work) and a positive amount without usage rows remain recorded
+    // substance, and zero entries under unknown coverage stay
+    // accepted with no complete total.
+    assert(coverage.status !== "recorded" || entries.some((item) =>
+      item.usage.some((usage) => usage.amount !== "0") ||
+      (item.money.kind === "external_cost" && item.money.micro_usd !== "0")),
+      "RESEARCH_RECORDED_RESOURCE_ZERO", 422);
   }
   if (record.attempts.some((item) => item.evidence_classes.includes("real_provider"))) {
     // Real provider generation cannot be declared away entry by entry:
@@ -563,6 +616,24 @@ export function validateResearchExperimentRecord(
     assert(generationCoverage?.status !== "not_applicable" &&
       (generationCoverage?.status !== "recorded" || generationAccounted),
       "RESEARCH_PROVIDER_COST_UNACCOUNTED", 422);
+  }
+  if (record.attempts.some((item) => item.evidence_classes.includes("production_serving"))) {
+    // Production serving is generation performed by the serving path:
+    // declaring generation not applicable, at coverage level or entry
+    // by entry through not_applicable money beside recorded usage,
+    // would report a complete actual total excluding the serving
+    // generation the attempts' evidence claims happened. The per-entry
+    // money check is deliberately stricter than the real_provider rule
+    // above: a serving entry is the generation being served, so its own
+    // money must account it, while provider cost is accounted at
+    // coverage level against the provider bill. A self-hosted serving
+    // setup with no external spend records external_cost 0 or unknown.
+    const generationCoverage = record.resources.coverage.find((item) => item.category === "generation");
+    const generationAccounted = record.resources.entries.some((item) => item.category === "generation" &&
+      (item.money.kind === "external_cost" || item.money.kind === "unknown"));
+    assert(generationCoverage?.status !== "not_applicable" &&
+      (generationCoverage?.status !== "recorded" || generationAccounted),
+      "RESEARCH_SERVING_COST_UNACCOUNTED", 422);
   }
   unique(record.analyses.map((item) => item.endpoint_id), "RESEARCH_DUPLICATE_ANALYSIS");
   if (record.record_status === "closed")

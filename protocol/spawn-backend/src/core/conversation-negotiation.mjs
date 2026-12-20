@@ -1,5 +1,5 @@
 import { canonicalJson } from './research-exchange.mjs';
-import { hash, one } from './offline-conversation.mjs';
+import { hash, one, subdivisionFlags } from './offline-conversation.mjs';
 
 // Ordinary conversation negotiation for one conversation host store. It keeps
 // invitation, participation agreement, message delivery, transcript agreement,
@@ -71,7 +71,8 @@ function shape(x, required, optional = []) {
 function clean(raw, code = 'CONVERSATION_INVALID') { try { return JSON.parse(canonicalJson(raw)); } catch { fail(code); } }
 function text(x, max) { check(typeof x === 'string' && x.isWellFormed() && x.length > 0 && [...x].length <= max); return x; }
 // Prose permits U+200B word breaks; labels stay single-line. Script-shaping
-// joiners are allowed in either, provided visible text remains.
+// joiners are allowed in either, provided visible text remains. Prose also
+// keeps complete subdivision flags, as offline conversation prose does.
 const FORBIDDEN_TEXT_CHARS = /(?![\u200B\u200C\u200D])[\p{Cf}\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/u;
 const FORBIDDEN_LABEL_CHARS = /(?![\u200C\u200D])[\p{Cf}\x00-\x1f\x7f-\x9f\u2028\u2029]/u;
 function visibleText(x, singleLine = false) {
@@ -80,7 +81,7 @@ function visibleText(x, singleLine = false) {
   // so they cannot be the visible text either; same set the Backroom
   // catalogue guard strips.
   check(x.replace(/[\u200B\u200C\u200D\u2800\u115F\u1160\u3164\uFFA0]|\p{Mn}|\p{Me}/gu, '').trim().length > 0);
-  check(!(singleLine ? FORBIDDEN_LABEL_CHARS : FORBIDDEN_TEXT_CHARS).test(x));
+  check(singleLine ? !FORBIDDEN_LABEL_CHARS.test(x) : !FORBIDDEN_TEXT_CHARS.test(x.replace(subdivisionFlags, '')));
   return x;
 }
 // One criterion listed twice is one criterion, however respelled with
@@ -104,6 +105,7 @@ function foldCriterion(criterion) {
 function distinctCriteria(criteria) {
   check(new Set(criteria.map(foldCriterion)).size === criteria.length);
 }
+function targetLabel(x) { try { text(x, 100); visibleText(x, true); return true; } catch { return false; } }
 function parseRow(raw) { if (typeof raw !== 'string') fail('CONVERSATION_CORRUPT'); try { return JSON.parse(raw); } catch { fail('CONVERSATION_CORRUPT'); } }
 const shortId = (prefix, value) => prefix + '_' + hash(value).slice(7, 47);
 
@@ -271,7 +273,7 @@ export class ConversationNegotiation {
     const row = one(this.sql, 'SELECT body FROM conversation_targets_v1 WHERE target_ref=?', ref);
     if (!row) return null;
     const t = parseRow(row.body);
-    check(plain(t) && t.target_ref === ref && principal(t.principal) && ['public', 'private'].includes(t.visibility), 'CONVERSATION_CORRUPT');
+    check(plain(t) && t.target_ref === ref && principal(t.principal) && ['public', 'private'].includes(t.visibility) && targetLabel(t.label), 'CONVERSATION_CORRUPT');
     return t.visibility === 'public' || t.principal.project_ref === who.project_ref ? t : null;
   }
   /** Public targets only, as `spawn_list_conversation_targets` describes. */
@@ -283,7 +285,7 @@ export class ConversationNegotiation {
       const out = [];
       for (const row of rows) {
         const t = parseRow(row.body);
-        check(plain(t) && t.target_ref === row.target_ref && principal(t.principal), 'CONVERSATION_CORRUPT');
+        check(plain(t) && t.target_ref === row.target_ref && principal(t.principal) && ['public', 'private'].includes(t.visibility) && targetLabel(t.label), 'CONVERSATION_CORRUPT');
         if (t.visibility !== 'public') continue;
         if (out.length === limit) return {targets: out, next: out[out.length - 1].target_ref};
         out.push({target_ref: t.target_ref, label: t.label});

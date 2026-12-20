@@ -67,6 +67,36 @@ const uint = v => Number.isSafeInteger(v) && v >= 0;
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 function requireCondition(ok, reason) { if (!ok) throw new Error(reason); }
 
+// JSON.parse rounds every number to an IEEE-754 double, so a schema literal
+// below the safe integer maximum (for example 9007199254740990.9) silently parses
+// to the same Number as the contract maximum 9007199254740991 and a drifted
+// capture would compare equal. Require the same decimal value after a
+// round trip through Number and String, while still accepting
+// equivalent spellings such as 9007199254740991.0 or exponent notation.
+function normalizedDecimal(token) {
+  const match = /^(-?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(token);
+  if (!match) return null;
+  const fraction = match[3] || '';
+  const digits = (match[2] + fraction).replace(/^0+/, '');
+  if (!digits) return '0';
+  const exponent = Number(match[4] || '0') - fraction.length;
+  if (!Number.isSafeInteger(exponent)) return null;
+  // Scan once from the end, even for long runs of interior zeros.
+  let end = digits.length;
+  while (digits[end - 1] === '0') end--;
+  const normalizedExponent = exponent + (digits.length - end);
+  return match[1] + digits.slice(0, end) + 'e' + normalizedExponent;
+}
+
+function requireLosslessNumber(token) {
+  const value = Number(token);
+  if (!Number.isFinite(value)) throw new Error('invalid_json');
+  if (Number.isInteger(value) && !Number.isSafeInteger(value)) throw new Error('invalid_json');
+  const exact = normalizedDecimal(token);
+  const parsed = normalizedDecimal(Object.is(value, -0) ? '0' : String(value));
+  if (exact === null || parsed === null || exact !== parsed) throw new Error('invalid_json');
+}
+
 /** Parse JSON, rejecting duplicate object keys at any depth.
  * JSON.parse keeps only the last duplicate, so a capture carrying two
  * "inputSchema" (or "name", or nested identity) fields would be compared as
@@ -92,6 +122,12 @@ export function parseManifestJson(text) {
     } else if (ch === '{') stack.push({ object: true, keys: new Set(), expectingKey: true });
     else if (ch === '[') stack.push({ object: false });
     else if (ch === '}' || ch === ']') stack.pop();
+    else if (ch === '-' || (ch >= '0' && ch <= '9')) {
+      let end = i + 1;
+      while (end < text.length && /[0-9eE+\-.]/.test(text[end])) end++;
+      requireLosslessNumber(text.slice(i, end));
+      i = end - 1;
+    }
     else if (ch === ',') {
       const top = stack[stack.length - 1];
       if (top?.object) top.expectingKey = true;
@@ -341,21 +377,32 @@ export async function readRegularFileBoundedWithIdentity(filePath, maxBytes) {
   const info = await lstat(filePath);
   requireCondition(info.isFile(), 'file_not_regular');
   requireCondition(info.size <= maxBytes, 'capture_too_large');
-  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW || 0);
+  // O_NONBLOCK: the lstat above cannot stop the path being swapped for a
+  // FIFO or device before this open, and a blocking O_RDONLY open of a
+  // FIFO with no writer would hang the CLI instead of reaching the
+  // isFile refusal below. Regular files ignore O_NONBLOCK.
+  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0);
   const handle = await open(filePath, flags);
   try {
     const fdInfo = await handle.stat();
     requireCondition(fdInfo.isFile(), 'file_not_regular');
     requireCondition(fdInfo.size <= maxBytes, 'capture_too_large');
-    const buf = Buffer.allocUnsafe(maxBytes + 1);
+    // Read in chunks sized by what is actually there, not by the bound:
+    // allocating maxBytes + 1 up front made a small file fail (or reserve
+    // gigabytes) whenever a caller passed a generous cap, even though the
+    // cap is only a refusal threshold. Reading one byte past the cap
+    // still catches a file that grows between the stat above and the read.
+    const chunks = [];
     let offset = 0;
-    while (offset < buf.length) {
-      const { bytesRead } = await handle.read(buf, offset, buf.length - offset, null);
+    while (offset <= maxBytes) {
+      const buf = Buffer.allocUnsafe(Math.min(65_536, maxBytes + 1 - offset));
+      const { bytesRead } = await handle.read(buf, 0, buf.length, null);
       if (bytesRead === 0) break;
+      chunks.push(buf.subarray(0, bytesRead));
       offset += bytesRead;
     }
     requireCondition(offset <= maxBytes, 'capture_too_large');
-    return { bytes: buf.subarray(0, offset), identity: fdInfo.dev + ':' + fdInfo.ino };
+    return { bytes: Buffer.concat(chunks, offset), identity: fdInfo.dev + ':' + fdInfo.ino };
   } finally {
     await handle.close();
   }

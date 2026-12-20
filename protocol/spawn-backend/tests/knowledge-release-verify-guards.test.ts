@@ -82,7 +82,7 @@ describe('knowledge-release-verify fail-closed snapshot and input guards', () =>
   });
 
   test('dualReleaseForkAuthorizer refuses missing, empty, whitespace, blank-rendering, control-only, or non-string fences', async () => {
-    for (const badFence of [undefined, null, '', '   ', '\u2800', '\u200b', '\u3164', '\u0085', '\u0000', '\u0007', '\uFFF9', '\u{13430}', 123, {}]) {
+    for (const badFence of [undefined, null, '', '   ', '\u2800', '\u200b', '\u3164', '\u0085', '\u0000', '\u0007', '\uFFF9', '\u{13430}', '\uE000', '\uF8FF', '\uFDD0', '\uFFFE', '\u{1FFFE}', 123, {}]) {
       const gate = dualReleaseForkAuthorizer(
         codec,
         async () =>
@@ -114,6 +114,9 @@ describe('knowledge-release-verify fail-closed snapshot and input guards', () =>
       { ownerId: 'owner-a', projectId: 'project-a', roomId: '\u0085' },
       { ownerId: '\uFFF9', projectId: 'project-a', roomId: 'room-A' },
       { ownerId: 'owner-a', projectId: '\u{13430}', roomId: 'room-A' },
+      { ownerId: '\uE000', projectId: 'project-a', roomId: 'room-A' },
+      { ownerId: 'owner-a', projectId: '\uFDD0', roomId: 'room-A' },
+      { ownerId: 'owner-a', projectId: 'project-a', roomId: '\u{1FFFE}' },
       { ownerId: 'owner-a', projectId: 'project-a', roomId: '\uFFF9' },
       { ownerId: '\u0301', projectId: 'project-a', roomId: 'room-A' },
       { ownerId: 'owner-a', projectId: '\u20e3', roomId: 'room-A' },
@@ -242,5 +245,33 @@ describe('knowledge-release-verify fail-closed snapshot and input guards', () =>
     expect(
       verifyDualRelease({ payload, evidence, trustedBinding: trusted }),
     ).toEqual({ ok: true });
+  });
+
+  test('dualReleaseForkAuthorizer compares the descriptor source, not a Proxy get-trap source', async () => {
+    // The retained descriptors name a different owner; only the get trap
+    // claims the release source. Validating one and comparing the other
+    // would authorize a source the snapshot never named.
+    const proxiedSource = new Proxy(
+      { ...validSource, ownerId: 'owner-other' },
+      {
+        get(target, prop, receiver) {
+          return prop === 'ownerId' ? validSource.ownerId : Reflect.get(target, prop, receiver);
+        },
+      },
+    );
+    const gate = dualReleaseForkAuthorizer(
+      codec,
+      async () =>
+        ({
+          state: 'current',
+          fence: 'fence-1',
+          source: proxiedSource,
+          trustedBinding: trusted,
+          evidence,
+        }) as never,
+    );
+    await expect(gate(scope, req, validCanonical)).resolves.toEqual({
+      state: 'refused',
+    });
   });
 });

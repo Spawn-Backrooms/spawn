@@ -81,13 +81,25 @@ def smooth_scene_camera(
         return list(xs)
     if crop_val is None or video_val is None or crop_val <= 0 or video_val < crop_val:
         return list(xs)
+    # Crop/video widths are pixel counts. A fractional width makes
+    # max_x fractional, and rounding the clamped position can then
+    # land past max_x, emitting a crop that extends beyond the
+    # video's right edge. Integral floats keep working; a
+    # fractional dimension falls back to the unsmoothed path like
+    # the other dimension guards.
+    if not crop_val.is_integer() or not video_val.is_integer():
+        return list(xs)
     max_x = video_val - crop_val
     if not math.isfinite(max_x):
         return list(xs)
     xs_vals = [_finite_number(v) for v in xs]
     if any(v is None for v in xs_vals):
         return list(xs)
-    radius = min(30, max(1, round(fps_val * 0.2)))
+    # The 400 ms window is a time span, not a frame count: below
+    # 2.5 fps the nearest neighbouring frame is already more than
+    # 200 ms away, so forcing radius 1 blended positions seconds
+    # apart (a 1 fps timelapse smoothed across a 2 s span).
+    radius = min(30, round(fps_val * 0.2))
     measurements = _interpolate_boxes(boxes)
     # Detector box size/centre also jitters. A padded corridor built directly
     # from those samples would reintroduce the steps after filtering the path.

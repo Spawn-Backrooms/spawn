@@ -16,6 +16,8 @@ const visibleCatalogueString = z
       hasVisibleLabel(value),
     "Must contain visible text",
   );
+const BLANK_RENDERING =
+  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const modelSchema = z
   .object({
     display: providerDisplaySchema,
@@ -33,6 +35,22 @@ const modelSchema = z
     supported_parameters: z.array(visibleCatalogueString),
   })
   .superRefine((model, context) => {
+    // One modality or supported parameter listed twice is not two: input
+    // modalities compare under the same normalization executionRoute uses
+    // (blank-rendering stripped, trimmed, lowercased), so "text" and
+    // "Text\u200b" are the same entry respelled.
+    const inputModalities = model.architecture.input_modalities.map(
+      (value) => value.replace(BLANK_RENDERING, "").trim().toLowerCase(),
+    );
+    if (
+      new Set(inputModalities).size !== inputModalities.length ||
+      new Set(model.supported_parameters).size !==
+        model.supported_parameters.length
+    )
+      context.addIssue({
+        code: "custom",
+        message: "Duplicate input modality or supported parameter",
+      });
     if (
       model.display.name !== projectedOfficialName(model.name) ||
       model.display.model_selection_id !== model.id ||
@@ -50,7 +68,13 @@ export const catalogueSchema = z
     schema_version: z.literal("spawn.model-catalogue.v1"),
     fetched_at: z.string().datetime(),
     source_catalogue_sha256: z.string().regex(/^[a-f0-9]{64}$/),
-    models: z.array(modelSchema),
+    // complete: true with links.next null claims this is the whole
+    // upstream catalogue, so an empty models list is a truncated or
+    // failed fetch wearing a complete snapshot's shape, not a catalogue
+    // with nothing to offer: accepting it would replace every model
+    // choice with none. The count check below only proves the empty
+    // list agrees with total_count 0.
+    models: z.array(modelSchema).min(1),
     total_count: z.number().int().nonnegative(),
     complete: z.literal(true),
     links: z.object({ next: z.null() }),
@@ -71,8 +95,6 @@ export type ModelCatalogue = z.infer<typeof catalogueSchema>;
 // recommendations key) of only blank rendering names no model, and
 // trim() alone lets it through.
 // \p{White_Space} covers U+0085 (NEXT LINE), which trim() does not remove.
-const BLANK_RENDERING =
-  /[\p{Default_Ignorable_Code_Point}\u2800\u115F\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 const nonBlankVisible = z
   .string()
   .trim()
@@ -260,7 +282,9 @@ export function friendlyModelName(value: unknown): string {
   // Only a leading OpenRouter prefix is provider branding; the word inside
   // a model name ("Claude via OpenRouter", "my-openrouter-model") is part
   // of the name and stays.
-  const shown = value.trim().replace(/^openrouter\b\s*[:/|-]?\s*/i, "").trim();
+  // A possessive or comma/period separator is part of the prefix too:
+  // "OpenRouter's Claude" and "OpenRouter, GPT-5" must not leave "'s"/"," behind.
+  const shown = value.trim().replace(/^openrouter\b\s*(?:['’]s\b)?\s*[:/|\-,.;]?\s*/i, "").trim();
   // A name of only joiners, zero-widths or blank/filler chars renders as
   // nothing wherever the model is listed, so it reads as the fallback.
   // The check runs on the shown copy only, so visible Persian shaping
@@ -285,7 +309,10 @@ export function friendlyRouteName(
   const shown = (model.model.split("/").at(-1) ?? "")
     .replace(/[-_]/g, " ")
     .trim()
-    .replace(/^gpt\b/i, "GPT");
+    // A digit can follow the brand directly in a slug ("gpt4o", "gpt5"):
+    // \b does not fire between "gpt" and a digit, so those kept the
+    // lowercase slug spelling while "gpt-4o" was shown as "GPT 4o".
+    .replace(/^gpt(?=\b|\d)/i, "GPT");
   return hasVisibleContent(shown) ? shown : "Model name unavailable";
 }
 /** Exact decimal display; no floating-point conversion or billing mutation. */
@@ -355,6 +382,14 @@ export function executionRoute(
         route.authorized !== false &&
         route.configured === true &&
         route.available === true &&
+        // A route that admits no input or can emit no output cannot run,
+        // however priced/configured it claims to be: the route schema
+        // admits a zero token limit, so eligibility must exclude it here
+        // too instead of reporting the model as configured.
+        Number.isSafeInteger(route.input_token_limit) &&
+        route.input_token_limit > 0 &&
+        Number.isSafeInteger(route.output_token_limit) &&
+        route.output_token_limit > 0 &&
         route.pricing_version !== null &&
         hasVisibleContent(route.pricing_version) &&
         route.input_micro_usd_per_token !== null &&
@@ -368,7 +403,11 @@ export function executionRoute(
 export function priceDetails(model: CatalogueModel) {
   return model.display.additional_prices.map((price) => ({
     key: price.dimension,
-    label: hasVisibleContent(price.dimension.replaceAll("_", " "))
+    // A private-use-only dimension has no glyph without an agreed font
+    // mapping, so it takes the unavailable label like a blank dimension.
+    label: hasVisibleContent(
+      price.dimension.replaceAll("_", " ").replace(/\p{Co}/gu, ""),
+    )
       ? price.dimension.replaceAll("_", " ")
       : "Price dimension unavailable",
     price:

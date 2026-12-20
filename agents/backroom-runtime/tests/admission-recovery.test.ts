@@ -58,6 +58,9 @@ test('read-only Flue lookup refuses crossed original identity and malformed rece
     f.insert();
     await assert.rejects(recoverFlueAdmission(agent, f.sql, intent, async () => ({ exists: false })), /NATIVE_ADMISSION_RECOVERY_MISMATCH/);
     await assert.rejects(recoverFlueAdmission(agent, f.sql, intent, async () => ({ exists: true, uid: '' })));
+    await assert.rejects(
+      recoverFlueAdmission(agent, f.sql, intent, async () => null as never),
+      /NATIVE_ADMISSION_RECOVERY_MISMATCH/);
   } finally { f.db.close(); }
 });
 
@@ -66,6 +69,25 @@ test('native admission lookup treats only a missing receipt as absence', async (
   assert.equal(await existingAdmission(async () => { throw new Error('NATIVE_ADMISSION_NOT_RECORDED'); }, 'NATIVE_ADMISSION_NOT_RECORDED'), null);
   await assert.rejects(existingAdmission(async () => { throw new Error('NATIVE_AUTHORITY_REVOKED'); }, 'NATIVE_ADMISSION_NOT_RECORDED'), /NATIVE_AUTHORITY_REVOKED/);
   await assert.rejects(existingAdmission(async () => ({ submissionId: 'incomplete' }), 'NATIVE_ADMISSION_NOT_RECORDED'));
+});
+
+test('read-only Flue lookup refuses a corrupt stored row instead of issuing or leaking', async () => {
+  const f = await fixture();
+  try {
+    const raw = (payload: string, ready: number | string) => f.db.prepare(
+      'INSERT OR REPLACE INTO flue_agent_submissions VALUES (?, ?, ?, ?, ?)',
+    ).run(f.submissionId, 'dispatch', payload, Date.parse(acceptedAt), ready);
+    // Malformed payload JSON is a mismatch, not a raw SyntaxError.
+    raw('{not json', Date.parse(acceptedAt));
+    await assert.rejects(recoverFlueAdmission(agent, f.sql, intent, f.info), /NATIVE_ADMISSION_RECOVERY_MISMATCH/);
+    // A ready marker that is not a timestamp at or after acceptance is not
+    // materialization evidence.
+    for (const ready of [0, -1, Date.parse(acceptedAt) - 1, 'ready']) {
+      raw(JSON.stringify(f.input), ready);
+      await assert.rejects(recoverFlueAdmission(agent, f.sql, intent, f.info), /NATIVE_ADMISSION_RECOVERY_MISMATCH/);
+    }
+    assert.equal(f.infoReads(), 0);
+  } finally { f.db.close(); }
 });
 
 test('read-only Flue lookup refuses a canonical-ready time before acceptance', async () => {

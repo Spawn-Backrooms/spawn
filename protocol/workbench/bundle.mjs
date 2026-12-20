@@ -17,8 +17,12 @@ if(!statSync(parent).isDirectory())throw Error('Output parent directory must exi
 const out=join(parent,basename(target));
 if(within(root,out)||within(out,root)||pathPresent(out))throw Error('Output must be a new directory outside the source checkout');
 const manifest=JSON.parse(readFileSync(join(root,'protocol/workbench/upstream-pins.json'),'utf8'));
-const upstream=mode==='--all'?{...manifest.files,...manifest.fullFiles}:manifest.files;
-if(Object.keys(upstream).length!==(mode==='--all'?19:7))throw Error('Incomplete upstream inventory');
+const filePins=manifest.files??{},fullPins=manifest.fullFiles??{};
+const upstream=mode==='--all'?{...filePins,...fullPins}:filePins;
+// The full profile is the 7 direct pins plus 12 more, not any 19 merged
+// keys: a fullFiles entry repeating a direct pin would shadow its hash
+// and let a thirteenth entry stand in for a missing full-profile blob.
+if(Object.keys(filePins).length!==7||(mode==='--all'&&(Object.keys(fullPins).length!==12||Object.keys(fullPins).some(path=>Object.hasOwn(filePins,path)))))throw Error('Incomplete upstream inventory');
 const files=[
   'LICENSE','protocol/docs/offline-workbench.md',
   'protocol/spawn-backend/src/core/offline-conversation.d.mts',

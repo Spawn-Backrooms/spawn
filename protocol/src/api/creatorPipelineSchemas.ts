@@ -293,16 +293,15 @@ export type CreatorLocalSource = z.infer<typeof creatorLocalSource>;
 // next page; null already spells "none" where the field is nullable.
 // Validation only: the stored value is unchanged (no trim).
 const visibleField = (message: string) =>
-  z.string().refine(
-    (v) =>
-      v
-        .replace(
-          /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
-          "",
-        )
-        .trim().length > 0,
-    message,
-  );
+  z.string().refine(hasVisibleText, message);
+// A record cannot be updated or archived before it exists. Only judge
+// the pair when both stamps parse as dates; retained non-date text keeps
+// the visible-text-only rule above.
+const timestampPrecedes = (earlier: string, later: string) => {
+  const a = Date.parse(earlier);
+  const b = Date.parse(later);
+  return Number.isFinite(a) && Number.isFinite(b) && a < b;
+};
 export const creatorDraft = z
   .object({
     affiliate: affiliateCreatorContext.optional(),
@@ -314,7 +313,11 @@ export const creatorDraft = z
     created_at: visibleField("creatorDraft.created_at must contain visible text"),
     updated_at: visibleField("creatorDraft.updated_at must contain visible text"),
   })
-  .strict();
+  .strict()
+  .refine((value) => !timestampPrecedes(value.updated_at, value.created_at), {
+    message: "updated_at must not precede created_at",
+    path: ["updated_at"],
+  });
 export type CreatorDraft = z.infer<typeof creatorDraft>;
 export const creatorReview = z
   .object({
@@ -432,6 +435,23 @@ export const creatorReview = z
         path: ["total_micro_usd"],
         message: "Total micro USD cannot be less than generation upper bounds",
       });
+    // The affiliate usage block carries the campaign's whole media
+    // ceiling: a single review quoted above max_media_micro_usd can
+    // never fit under that ceiling, however the committed/remaining
+    // split reads, so the review itself must be refused.
+    if (
+      allAmountsValid &&
+      value.affiliate &&
+      AMOUNT_PATTERN.test(value.affiliate.max_media_micro_usd) &&
+      BigInt(value.total_micro_usd) >
+        BigInt(value.affiliate.max_media_micro_usd)
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["total_micro_usd"],
+        message:
+          "Total micro USD cannot exceed affiliate max_media_micro_usd",
+      });
   });
 export type CreatorReview = z.infer<typeof creatorReview>;
 // A proposal field that renders as nothing names no phase, route,
@@ -442,16 +462,9 @@ export type CreatorReview = z.infer<typeof creatorReview>;
 const visibleProposalField = (field: string) =>
   z
     .string()
-    .refine(
-      (value) =>
-        value
-          .replace(
-            /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
-            "",
-          )
-          .trim().length > 0,
-      { message: `creatorProposal.${field} must contain visible text` },
-    );
+    .refine(hasVisibleText, {
+      message: `creatorProposal.${field} must contain visible text`,
+    });
 export const creatorLocalOutput = z
   .object({
     provenance: z.literal("browser_reported_local"),
@@ -555,6 +568,21 @@ export const creatorRun = z
   })
   .strict()
   .superRefine((value, ctx) => {
+    if (timestampPrecedes(value.updated_at, value.created_at))
+      ctx.addIssue({
+        code: "custom",
+        path: ["updated_at"],
+        message: "updated_at must not precede created_at",
+      });
+    if (
+      value.archived_at !== null &&
+      timestampPrecedes(value.archived_at, value.created_at)
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["archived_at"],
+        message: "archived_at must not precede created_at",
+      });
     if (value.pipeline_id !== value.review.pipeline_id)
       ctx.addIssue({
         code: "custom",

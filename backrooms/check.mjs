@@ -406,6 +406,11 @@ function checkConfig(errors, where, kind, config) {
           check(errors, at + ".shot_id", !hasTextControl(shot.shot_id), "must not contain control characters");
           check(errors, at + ".shot_id", shot.shot_id.isWellFormed(), "must not contain lone surrogates");
           check(errors, at + ".shot_id", !/\p{Noncharacter_Code_Point}/u.test(shot.shot_id), "must not contain Unicode noncharacters");
+          // Private-use characters have no agreed glyph (the text() rule
+          // above): "intro\uE003" renders as the taken id "intro" while
+          // duplicateTextKey keeps it distinct, and an id of only
+          // private-use characters displays as nothing.
+          check(errors, at + ".shot_id", !/\p{Co}/u.test(shot.shot_id), "must not contain private-use characters");
           check(errors, at + ".shot_id", !SECRET.some((pattern) => pattern.test(shot.shot_id)), "looks like it contains a secret");
         }
         // Ids compare after trimming, NFKC normalization and internal-
@@ -558,6 +563,7 @@ async function json(path) {
     );
     const info = await handle.stat();
     if (!info.isFile()) throw new Error("must be a regular file, not a symlink or special file");
+    if (info.nlink > 1) throw new Error("hard links are not allowed");
     if (info.size > MAX_JSON_BYTES) throw new Error(`must be at most ${MAX_JSON_BYTES} bytes`);
     const buf = Buffer.allocUnsafe(MAX_JSON_BYTES + 1);
     let offset = 0;
@@ -572,6 +578,7 @@ async function json(path) {
     if (error.message === `must be at most ${MAX_JSON_BYTES} bytes`) throw error;
     if (error.code === "ELOOP") throw new Error("symlinks are not allowed");
     if (error.message === "must be a regular file, not a symlink or special file") throw error;
+    if (error.message === "hard links are not allowed") throw error;
     throw new Error(`not valid JSON (${error.message})`);
   } finally {
     await handle?.close();
@@ -670,6 +677,12 @@ async function main() {
       checkIdentifierOperators(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       checkInvisibleFormatCharacters(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id);
       check(errors, `${catalogueWhere}.catalogue_id`, hasVisibleText(catalogue.catalogue_id), "must contain visible text");
+      // Private-use characters have no agreed glyph without a font mapping
+      // the portable catalogue does not carry, so text() refuses them in
+      // template names; the id needs the same guard or "spawn\uE003demo"
+      // (or an id of only private-use characters, which hasVisibleText
+      // counts as visible) renders as a different, taken id or as nothing.
+      check(errors, `${catalogueWhere}.catalogue_id`, !/\p{Co}/u.test(catalogue.catalogue_id), "must not contain private-use characters");
       // Every other identifier here is length-capped (seed_id 64, name 400
       // bytes, shot_id 160 characters, source.path 512 bytes); the catalogue
       // id had no cap, so a megabyte-long id passed and would be rendered

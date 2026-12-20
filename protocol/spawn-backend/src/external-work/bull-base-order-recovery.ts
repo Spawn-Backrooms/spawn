@@ -1,6 +1,6 @@
 import { Transaction } from "ethers/transaction";
 import { z } from "zod";
-import { assert, DomainError, hash, rows, type SqlLike } from "../common";
+import { assert, DomainError, hash, rows, type SqlLike, parseStoredJson } from "../common";
 import { BullFundedOrderStore, type BullOrder } from "./bull-funded-order";
 import { BullBaseBuyerWalletJournal } from "./bull-base-buyer-wallet";
 import { BullBaseAttestationWalletJournal } from "./bull-base-attestation-reservation";
@@ -236,7 +236,7 @@ export class BullBaseOrderRecoveryJournal {
   }
   private decode(row: ObservationRow, pin: Pinned): Witness {
     try {
-      const w = stores[row.outcome].schema.parse(JSON.parse(row.body)), { evidence_digest, ...body } = w;
+      const w = stores[row.outcome].schema.parse(parseStoredJson(row.body)), { evidence_digest, ...body } = w;
       const r = pin.original.request, tx = pin.transaction;
       const observed = fees(w.execution_fee_wei, w.l1_fee_wei, w.operator_fee_observed_wei, pin.bound, r.additional_fee_bound_wei);
       check(slots.includes(row.slot) && evidence_digest === row.evidence_digest && hash(body) === evidence_digest &&

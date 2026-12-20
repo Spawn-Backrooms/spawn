@@ -29,7 +29,21 @@ function published(id: string) {
   }
   // Live workspace identities are absent from this public release. A public
   // catalogue selector never establishes access to a separately owned room.
-  return approved.find((m) => m.room_id === id || m.site === id);
+  return selectForkManifest(approved, id);
+}
+
+/** A room_id is the manifest's identity; a site is only its alias. An exact
+ * room_id match therefore wins over another manifest claiming the same
+ * string as its site, instead of whichever manifest happens to be listed
+ * first resolving a selector that names a different room. */
+export function selectForkManifest(
+  manifests: readonly BackroomManifest[],
+  id: string,
+): BackroomManifest | undefined {
+  return (
+    manifests.find((m) => m.room_id === id) ??
+    manifests.find((m) => m.site === id)
+  );
 }
 
 function definitionFor(m: BackroomManifest) {
@@ -55,6 +69,10 @@ export function resolveForkManifest(id: string): BackroomManifest | undefined {
 /** Only public, inert inputs. Resolve the actual definition bytes and check
  * the entire selection again at the point of materialization. */
 export function forkDependencies(m: BackroomManifest) {
+  // A null/undefined selection (a missing manifest row, an absent
+  // lookup result) crashed with a TypeError on m.room_id instead of
+  // the typed fail-closed refusal every other substitution gets.
+  assert(m !== null && typeof m === "object" && !Array.isArray(m), incomplete, 409);
   const original = published(m.room_id);
   const { manifest_sha256, ...selection } = m;
   assert(

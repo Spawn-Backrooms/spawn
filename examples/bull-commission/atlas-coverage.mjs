@@ -122,6 +122,14 @@ export function projectBullCatalogue(roomsInput, nativeTargets) {
         for (const role of residents) {
           if (roles.has(role.id))
             throw new Error(`Duplicate resident ${role.id} in room ${room.id}`);
+          // The resident kind becomes the stage contributor verbatim, and
+          // the coverage schema only allows agent/human contributors, so
+          // refuse another kind here instead of emitting an atlas
+          // assessBullRoomCoverage then rejects with a generic error.
+          if (!["agent", "human"].includes(role.kind))
+            throw new Error(
+              `Resident kind must be agent or human for ${role.id} in room ${room.id}`,
+            );
           roles.set(role.id, role.kind);
         }
         return {
@@ -190,10 +198,15 @@ async function main(args) {
   // atlas-coverage.mjs (or plan.mjs / cli-entry.mjs, the package modules it
   // imports), directly or through a symlink/hard-link alias, as the output
   // would replace the exporter with its own JSON after a successful-looking
-  // run, the same source loss the Signal Below build refuses. The atlas
+  // run, the same source loss the Signal Below build refuses. The coverage
+  // module this file dynamically imports, and the common module both it and
+  // plan.mjs import, are sources it runs from too: naming either as the
+  // output destroyed the assessment the export had just relied on. The atlas
   // snapshot stays a valid output: regenerating it is the export's purpose.
   const ownSources = ['./atlas-coverage.mjs', './plan.mjs', './cli-entry.mjs']
     .map(name => fileURLToPath(new URL(name, import.meta.url)));
+  ownSources.push(fileURLToPath(coverageModule),
+    fileURLToPath(new URL('../../protocol/spawn-backend/src/common.ts', import.meta.url)));
   if (ownSources.some(sourcePath => samePath(sourcePath, args[2])))
     throw new Error('Export output must not overwrite a source file');
   // The catalogue imports ./definitions/<name> modules (see the resolve hook

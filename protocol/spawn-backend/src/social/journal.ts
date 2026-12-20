@@ -1,6 +1,6 @@
 import { sha256 } from "@noble/hashes/sha2.js";
 import { hasVisibleContent } from "../../../src/features/models/providerDisplaySchema";
-import { hash, rows, type SqlLike } from "../common";
+import { hash, rows, type SqlLike, parseStoredJson } from "../common";
 import type { PublisherPost, SocialScope } from "./publisher-client";
 import { SocialExportLedger } from "./export-cleanup";
 export interface SocialReview {
@@ -241,7 +241,7 @@ export class SocialJournalError extends Error {
 function storedReview(body: string): SocialReview {
   let value: unknown;
   try {
-    value = JSON.parse(body);
+    value = parseStoredJson(body);
   } catch {
     throw new SocialJournalError("SOCIAL_REVIEW_INTEGRITY_FAILED", 503);
   }
@@ -442,7 +442,7 @@ export class SocialJournal implements SocialJournalPort {
     if (!found.length) return null;
     let value: PostObservation;
     try {
-      value = JSON.parse(found[0].body) as PostObservation;
+      value = parseStoredJson(found[0].body) as PostObservation;
     } catch {
       throw new SocialJournalError("SOCIAL_OBSERVATION_INTEGRITY_FAILED", 503);
     }
@@ -593,7 +593,7 @@ export class SocialJournal implements SocialJournalPort {
       if (found.length > 256) return "unknown";
       let state: SocialExportReferenceState = "inactive";
       for (const row of found) {
-        const review = JSON.parse(row.body) as SocialReview;
+        const review = parseStoredJson(row.body) as SocialReview;
         if (
           !review ||
           typeof review !== "object" ||

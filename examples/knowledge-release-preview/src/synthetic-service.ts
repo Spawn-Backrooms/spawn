@@ -33,7 +33,29 @@ async function sha256(value: unknown): Promise<string> {
  * bytes, native grant, key, job, budget, external service or persistent registry. */
 export function createSyntheticService(source = fixtureSource, now = Date.now): DemoService {
   require(typeof now === 'function');
-  source = structuredClone(source);
+  // Validate the constructor source with the same shape the protocol
+  // requires (knowledgeReleasePreview source()): an unvalidated source was
+  // accepted here, then list() died on releaseSourceKey with a raw
+  // TypeError (null source), readReleaseCatalog refused it with the
+  // protocol's error instead of this service's refusal (extra field,
+  // roomRevision 0, malformed workflow), or structuredClone itself threw
+  // a raw DOMException (function-valued field). An omitted workflow stays
+  // valid; an explicit workflow: undefined does not.
+  try { source = structuredClone(source); } catch { require(false); }
+  const id = (v: unknown) => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/.test(v);
+  const record = (v: unknown, required: string[], optional: string[] = []) =>
+    v !== null && typeof v === 'object' && !Array.isArray(v) &&
+    required.every(k => Object.hasOwn(v, k)) &&
+    Object.keys(v).every(k => required.includes(k) || optional.includes(k));
+  require(
+    record(source, ['ownerId', 'projectId', 'roomId', 'roomRevision'], ['workflow']) &&
+    id(source.ownerId) && id(source.projectId) && id(source.roomId) &&
+    Number.isSafeInteger(source.roomRevision) && source.roomRevision > 0 &&
+    (!Object.hasOwn(source, 'workflow') ||
+      (record(source.workflow, ['libraryId', 'definitionHash']) &&
+        id(source.workflow?.libraryId) &&
+        /^sha256:[a-f0-9]{64}$/.test(source.workflow?.definitionHash ?? ''))),
+  );
   const readClock = (): number => {
     const value = now();
     require(Number.isSafeInteger(value) && value >= 0);

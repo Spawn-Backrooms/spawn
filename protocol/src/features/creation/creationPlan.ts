@@ -169,7 +169,7 @@ const draftSchema = z
     lineage: z.array(lineage).max(32),
   })
   .strict();
-const rolesByKind: Record<string, RoomRoleName[]> = {
+export const rolesByKind: Record<string, RoomRoleName[]> = {
   trading: ["researcher", "reviewer"],
   coding: ["builder", "reviewer"],
   research: ["researcher", "synthesizer"],
@@ -430,17 +430,19 @@ export function inspectCreationDraft(
   const draft = parseCreationDraft(value),
     issues: CreationIssue[] = [];
   for (const agent of draft.agents) {
-    const model = catalogue.models.find(
-      (candidate) => candidate.route_id === agent.input.model_route_id,
+    // Match on usability as well as identity, like validateAgent: a stale
+    // duplicate route entry ahead of the usable one must not report the
+    // route unavailable when a later entry satisfies every requirement.
+    const usable = catalogue.models.some(
+      (candidate) =>
+        candidate.route_id === agent.input.model_route_id &&
+        modelUsable(candidate) &&
+        candidate.authorized === true &&
+        !!candidate.pricing_version &&
+        candidate.configured === true &&
+        candidate.available === true,
     );
-    if (
-      !model ||
-      !modelUsable(model) ||
-      model.authorized !== true ||
-      !model.pricing_version ||
-      model.configured !== true ||
-      model.available !== true
-    )
+    if (!usable)
       issues.push({
         path: `agents.${agent.key}.model_route_id`,
         code: "MODEL_UNAVAILABLE",
@@ -500,9 +502,19 @@ export function creationPlanDigest(
 
 /** Fresh reference requests add writer rules; retained packages and digests do not. */
 export function freshCreationStepInputValid(step: CreationStep): boolean {
-  return step.kind !== "room" ||
-    step.input.config?.kind !== "research" ||
-    researchConfigForWrite.safeParse(step.input.config).success;
+  // A plan is retained data, not proof the builder emitted it: its digest
+  // can be recomputed over any steps. The builder only ever emits the
+  // draft schema's agent/room inputs (private visibility, bounded text,
+  // no known secrets, a config matching the room kind), so a fresh step
+  // whose input that schema refuses was never builder-emitted and must
+  // not be offered for dispatch. Already-attempted steps keep their
+  // exact intent for recovery; nextCreationStep applies this only to a
+  // never-attempted (pending) step.
+  if (step.kind === "agent") return agentInput.safeParse(step.input).success;
+  if (step.kind !== "room") return true;
+  return roomInput.safeParse(step.input).success &&
+    (step.input.config?.kind !== "research" ||
+      researchConfigForWrite.safeParse(step.input.config).success);
 }
 
 export function buildCreationPlan(value: unknown, scope: string): CreationPlan {

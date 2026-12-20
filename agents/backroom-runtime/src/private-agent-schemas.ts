@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { canonicalJson, requireCondition, sha256 } from './contracts.ts';
+import { canonicalJson, receiptSchema, requireCondition, sha256 } from './contracts.ts';
 import {
   PRIVATE_AGENT_OWNER,
   PRIVATE_AGENT_PROTOCOL,
@@ -34,12 +34,12 @@ const bindingSchema = v.strictObject({
   delivery_key: identifier,
   deadline_ms: v.pipe(v.number(), v.integer(), v.minValue(1)),
 });
-export const privateAgentAdmissionSchema = v.strictObject({
-  submissionId: v.string(),
-  acceptedAt: v.string(),
-  uid: v.string(),
-  deduplicated: v.optional(v.boolean()),
-});
+// An admission is the same receipt the native and research bridges
+// record: it must name a submission and an instance and carry a real
+// acceptance instant. Bare strings let a dispatch answer with no
+// submission id be recorded via admitted() and later read back by
+// that empty id, and an impossible acceptedAt pass as proof.
+export const privateAgentAdmissionSchema = receiptSchema;
 export const privateAgentReceiptSchema = v.strictObject({
   version: v.literal(PRIVATE_AGENT_PROTOCOL),
   binding_hash: digest,
@@ -47,7 +47,11 @@ export const privateAgentReceiptSchema = v.strictObject({
   result_ref: digest,
 });
 export async function parsePrivateAgentBinding(value: unknown) {
-  const binding = v.parse(bindingSchema, value),
+  // A schema-invalid binding is a binding-changed condition like the hash
+  // check below, as in parseResearchBinding; do not leak the raw ValiError.
+  const parsed = v.safeParse(bindingSchema, value);
+  requireCondition(parsed.success, 'PRIVATE_ROOM_RUNTIME_BINDING_CHANGED');
+  const binding = parsed.output,
     { binding_hash, ...payload } = binding;
   requireCondition(
     binding.conversation_id === privateAgentConversation(binding.selector) &&

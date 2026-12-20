@@ -706,6 +706,18 @@ def _is_local_host(host: str) -> bool:
     (127.1, 0x7f000001, a bare integer) that getaddrinfo still resolves to
     loopback, so those are parsed by hand below.
     """
+    if not host.isascii():
+        # The HTTP client IDNA-encodes a non-ASCII host before connecting,
+        # and nameprep folds fullwidth letters/digits and the ideographic
+        # full stop onto ASCII: a fullwidth "localhost", "127。0。0。1"
+        # and "sub。localhost" all reach this machine, so judging the
+        # raw spelling recorded audio as leaving the infra for a picker
+        # that never left it. Judge the encoded form the client dials;
+        # a host IDNA cannot encode keeps its raw spelling.
+        try:
+            host = host.encode("idna").decode("ascii")
+        except UnicodeError:
+            pass
     host = host.removesuffix(".")
     # RFC 6761: *.localhost names resolve to loopback.
     if host == "localhost" or host.endswith(".localhost"):
@@ -923,11 +935,17 @@ def has_visible_text(text: str) -> bool:
 def _caption_text_invalid(text: str) -> bool:
     # Caption text is burned into the render; a bidi override can make the
     # displayed caption read differently from the reviewed request. The ASS
-    # literal collapses tab/newline/CR, so those stay allowed.
+    # literal collapses tab/newline/CR, so those stay allowed. TAG
+    # characters (U+E0000-U+E007F) render as nothing at all, so a caption
+    # carrying them displays differently from the reviewed bytes and two
+    # visually identical captions can carry different invisible payloads;
+    # they have no caption use, unlike the ZWNJ/ZWJ/ZWSP word-break hints
+    # has_visible_text deliberately allows inside visible text.
     return any((ord(char) < 0x20 and char not in "\t\n\r")
                or 0x7F <= ord(char) <= 0x9F
                or 0x202A <= ord(char) <= 0x202E
-               or 0x2066 <= ord(char) <= 0x2069 for char in text)
+               or 0x2066 <= ord(char) <= 0x2069
+               or 0xE0000 <= ord(char) <= 0xE007F for char in text)
 
 
 def validate_captions(captions: object, duration_ms: int) -> None:

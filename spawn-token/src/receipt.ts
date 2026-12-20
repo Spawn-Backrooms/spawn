@@ -40,13 +40,17 @@ function validateVerifiedReceipt(value:unknown,mode:'new'|'replay'):asserts valu
   requireCondition(r.status==='finalized','UNVERIFIED_RECEIPT');
   requireCondition(r.network==='mainnet-beta'||r.network==='devnet','UNVERIFIED_RECEIPT');
   // Hold a stored receipt to the shapes verifyLaunchReceipt can produce:
-  // launch validation caps intent_id at 128 bytes and metadata_uri as a
-  // public https URL of at most 200 bytes, every hash it records is a
-  // sha256: digest, and verified_at is a canonical ISO timestamp. A forged
-  // row carrying 'not-a-hash' hashes, an http://localhost metadata URI or a
-  // prose verified_at was previously accepted as a verified receipt.
+  // launch validation caps intent_id and expected_genesis_hash at 128
+  // bytes and metadata_uri as a public https URL of at most 200 bytes,
+  // every hash it records is a sha256: digest, and verified_at is a
+  // canonical ISO timestamp. The genesis_hash a receipt records is the
+  // RPC genesis, checked equal to that capped expected_genesis_hash, so
+  // no produced receipt carries a longer one. A forged row carrying
+  // 'not-a-hash' hashes, an http://localhost metadata URI, a prose
+  // verified_at or an overlong genesis_hash was previously accepted as
+  // a verified receipt.
   validateText(r.intent_id,128,'UNVERIFIED_RECEIPT');
-  validateText(r.genesis_hash,256,'UNVERIFIED_RECEIPT');
+  validateText(r.genesis_hash,128,'UNVERIFIED_RECEIPT');
   for(const field of ['parameters_hash','message_hash','metadata_hash'] as const)
     requireCondition(typeof r[field]==='string'&&/^sha256:[0-9a-f]{64}$/.test(r[field]),'UNVERIFIED_RECEIPT');
   requireCondition(typeof r.verified_at==='string'&&Number.isFinite(Date.parse(r.verified_at))&&new Date(r.verified_at).toISOString()===r.verified_at,'UNVERIFIED_RECEIPT');
@@ -56,10 +60,26 @@ function validateVerifiedReceipt(value:unknown,mode:'new'|'replay'):asserts valu
   }catch{throw new LaunchError('UNVERIFIED_RECEIPT');}
   assertValidSignature(r.transaction_signature,'UNVERIFIED_RECEIPT');
   for(const field of ['mint_address','wallet_public_key','creator_public_key','pump_program','token_program','bonding_curve_address'] as const)assertValidPublicKey(r[field],'UNVERIFIED_RECEIPT');
-  requireCondition(Number.isSafeInteger(r.slot)&&r.slot>=0&&Number.isSafeInteger(r.decimals)&&r.decimals>=0,'UNVERIFIED_RECEIPT');
+  // The wallet and the mint are the two signers of the verified
+  // transaction (the wallet is its fee payer), and verifyLaunchReceipt
+  // checks both signatures, so no produced receipt names an off-curve
+  // wallet or mint: an off-curve point has no private key and cannot
+  // sign. The bonding curve is a PDA and stays off-curve by design.
+  requireCondition(PublicKey.isOnCurve(new PublicKey(r.wallet_public_key).toBytes())&&PublicKey.isOnCurve(new PublicKey(r.mint_address).toBytes()),'UNVERIFIED_RECEIPT');
+  // Slot 0 is the genesis slot: it carries no transactions, so the finalized
+  // create_v2 transaction verifyLaunchReceipt records (its slot comes from
+  // the finalized signature status and transaction observation, which must
+  // agree) can never sit there. A forged row naming slot 0 was previously
+  // accepted as a verified receipt.
+  requireCondition(Number.isSafeInteger(r.slot)&&r.slot>=1&&Number.isSafeInteger(r.decimals)&&r.decimals>=0,'UNVERIFIED_RECEIPT');
   // Launch validation refuses a mint equal to the wallet (launch.ts), so a
   // stored receipt naming the wallet as its own mint can never be genuine.
   requireCondition(r.pump_program===OFFICIAL_PUMP_PROGRAM&&r.token_program===TOKEN_PROGRAM&&r.decimals===6&&r.creator_public_key===r.wallet_public_key&&r.mint_address!==r.wallet_public_key,'UNVERIFIED_RECEIPT');
+  // verifyLaunchReceipt requires the mint account to be a non-executable,
+  // Token-2022-owned, initialized mint, so no produced receipt names the
+  // pump or token program account itself as the mint: both are executable
+  // programs, not mint accounts a creation transaction initializes.
+  requireCondition(r.mint_address!==r.pump_program&&r.mint_address!==r.token_program,'UNVERIFIED_RECEIPT');
   // verifyLaunchReceipt checks the create_v2 curve key against this PDA and records exactly it.
   requireCondition(r.bonding_curve_address===bondingCurvePda(new PublicKey(r.mint_address)).toBase58(),'UNVERIFIED_RECEIPT');
 }
@@ -153,6 +173,12 @@ export async function verifyLaunchReceipt(launch:PreparedLaunch,signature:string
     const expectedIso=new Date(ms).toISOString();
     const iso=toIsoFn.call(verifiedAt);
     requireCondition(typeof iso === 'string' && iso === expectedIso,'INVALID_VERIFICATION_CLOCK');
+    // Verification cannot predate the launch it verifies: the quote is the
+    // earliest moment this prepared launch existed. A clock before it (a
+    // 1970 stamp on a 2026 quote) is a broken clock, not a receipt.
+    // Verification after expires_at stays valid: an expired signed message
+    // may still finalize, so expiry is not the lower bound.
+    requireCondition(ms>=Date.parse(launch.quote.quoted_at),'INVALID_VERIFICATION_CLOCK');
     return {status:'finalized',receipt:{intent_id:launch.intent_id,parameters_hash:launch.parameters_hash,message_hash:launch.message_hash,transaction_signature:signature,network:launch.network,genesis_hash:genesis,slot:observationSlot,verified_at:expectedIso,wallet_public_key:launch.wallet_public_key,creator_public_key:launch.wallet_public_key,mint_address:launch.mint_address,metadata_uri:launch.metadata_uri,metadata_hash:launch.metadata_hash,pump_program:OFFICIAL_PUMP_PROGRAM,token_program:TOKEN_PROGRAM,decimals:6,bonding_curve_address:curveAddress,status:'finalized'}};
   }catch(error){
     if(error instanceof RpcReadError) return {status:'inconclusive',reason:error.message};

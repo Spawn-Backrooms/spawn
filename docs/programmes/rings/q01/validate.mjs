@@ -157,6 +157,10 @@ export function validateProjection(data, { requireReconciled = false } = {}) {
       // observed inside it; exactly at the end (or before the window) is fine.
       if (updatedAt !== null && endedAt !== null) check(updatedAt <= endedAt, `${repository.repository}#${pr.number}: updated_at after observation window`);
       unique(pr.files, `${repository.repository}#${pr.number} changed files`);
+      // GitHub assignees are a set of logins, and logins are case-insensitive:
+      // a snapshot listing one assignee twice (even respelled by case) is not
+      // a state GitHub can return, like the duplicate files refused above.
+      unique(pr.assignees.map((assignee) => assignee.toLowerCase()), `${repository.repository}#${pr.number} assignees`);
     }
   }
   // Each tracker names its own repository's issue, like a unit's canonical
@@ -173,6 +177,7 @@ export function validateProjection(data, { requireReconciled = false } = {}) {
   for (const unit of data.units) {
     check(new RegExp(`^https://github\\.com/${unit.repository}/issues/[1-9]\\d*$`).test(unit.issue_url), `${unit.id}: canonical issue repository mismatch`);
     unique(unit.depends_on, `${unit.id} dependencies`);
+    unique(unit.github_assignees.map((assignee) => assignee.toLowerCase()), `${unit.id} assignees`);
     ownerValid(unit.accountable_owner, unit.id);
     for (const dep of unit.depends_on) check(units.has(dep), `${unit.id}: unknown dependency ${dep}`);
   }
@@ -195,14 +200,25 @@ export function validateProjection(data, { requireReconciled = false } = {}) {
     check(handoffs.has(row.canonical_work.handoff_id), `${row.id}: unknown canonical handoff`);
     check(row.current_requirement.state === 'unresolved' ? row.current_requirement.decision_ref === null : typeof row.current_requirement.decision_ref === 'string' && row.current_requirement.decision_ref.trim().length > 0, `${row.id}: requirement decision is missing or inconsistent`);
     check(row.canonical_work.state === 'public_issue' ? /^https:\/\/github\.com\/Spawn-Backrooms\/[^/]+\/issues\/[1-9]\d*$/.test(row.canonical_work.public_issue_url ?? '') : row.canonical_work.public_issue_url === null, `${row.id}: canonical work state and URL disagree`);
+    // Distinct, non-blank evidence refs are required in every state, not
+    // only once fulfilled: an open or unreconciled row listing one ref
+    // twice, or a whitespace-only ref, otherwise carries evidence that
+    // names nothing twice over. Fulfilled rows additionally need a ref.
+    unique(row.residual_acceptance.evidence_refs, `${row.id} residual acceptance evidence`);
+    check(row.residual_acceptance.evidence_refs.every((ref) => typeof ref === 'string' && ref.trim().length > 0), `${row.id}: residual acceptance has no evidence`);
     if (['fulfilled', 'not_applicable'].includes(row.residual_acceptance.state)) {
-      check(row.residual_acceptance.evidence_refs.length > 0 && row.residual_acceptance.evidence_refs.every((ref) => typeof ref === 'string' && ref.trim().length > 0), `${row.id}: residual acceptance has no evidence`);
-      unique(row.residual_acceptance.evidence_refs, `${row.id} residual acceptance evidence`);
+      check(row.residual_acceptance.evidence_refs.length > 0, `${row.id}: residual acceptance has no evidence`);
     }
   }
   for (const group of data.linked_acceptance_groups) unique(group, 'linked acceptance group');
   for (const handoff of data.handoffs) {
     ownerValid(handoff.accountable_owner, handoff.id);
+    // The schema pattern allows any non-space tail after issues/pull/blob, so
+    // a reconciled verdict could name a mutable branch file (blob/main/...)
+    // that changes after validation, or an issue/pull form GitHub cannot
+    // resolve. Like the trackers above and the immutable source_refs, a
+    // receipt must be a numbered issue/pull or a blob at a commit pin.
+    check(handoff.public_receipt === null || /^https:\/\/github\.com\/Spawn-Backrooms\/(?:spawn|backroom-rings)\/(?:(?:issues|pull)\/[1-9]\d*|blob\/[a-f0-9]{40}\/[^\s]+)$/.test(handoff.public_receipt), `${handoff.id}: public receipt is not a canonical issue, pull request or pinned blob`);
     if (handoff.state === 'reconciled') check(handoff.accountable_owner.state === 'assigned' && handoff.public_receipt !== null, `${handoff.id}: reconciled handoff lacks owner or public verdict`);
   }
   const firstWaveIds = ['Q02', 'Q03', 'Q05', 'K01', 'E03'];

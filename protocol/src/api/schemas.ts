@@ -223,6 +223,24 @@ export const run = z
       message: "run.attempt_count must be at least run.attempts.length",
     },
   )
+  // Attempts are numbered from 1, so a listed attempt numbered 5 is the
+  // fifth attempt: attempt_count below that number contradicts the
+  // history it counts, even when the truncated list itself is shorter
+  // than the count. A count above the highest listed number stays
+  // valid: the history may omit later attempts.
+  .refine(
+    (value) =>
+      value.attempt_count === undefined ||
+      value.attempts === undefined ||
+      value.attempts.every(
+        (attempt) => value.attempt_count! >= attempt.number,
+      ),
+    {
+      path: ["attempt_count"],
+      message:
+        "run.attempt_count must be at least the highest run.attempts number",
+    },
+  )
   // usage mirrors the top-level amounts (the transform below fills each
   // from the other), so a payload carrying both spellings of one amount
   // must not disagree about what was spent or held.
@@ -470,6 +488,23 @@ export const runDiagnostics = z.object({
           message:
             "Only a settled runDiagnostics call may carry a settlement",
         },
+      )
+      // spent_micro_usd is the other spelling of the settled amount, so
+      // it cannot ride beside a call that has not spent either: a
+      // reserved call has not been dispatched yet, and a released call
+      // returned its hold without settling (the settlement projection
+      // above is already refused in both states). A dispatched or
+      // outcome-unknown call may already know what it spent, so those
+      // states keep carrying the amount as before.
+      .refine(
+        (call) =>
+          (call.state !== "reserved" && call.state !== "released") ||
+          call.spent_micro_usd === null,
+        {
+          path: ["spent_micro_usd"],
+          message:
+            "Reserved or released runDiagnostics call must not carry spent_micro_usd",
+        },
       ),
     )
     .max(8)
@@ -678,7 +713,9 @@ export const publicTask = z.object({
   agent_id: visibleText("publicTask.agent_id"),
 });
 const publicAgentBase = z.object({
-  agent_id: id,
+  // Like publicTask.agent_id / publicRoom.room_id: an id of only
+  // private-use/noncharacter code points identifies no one.
+  agent_id: visibleText("publicAgent.agent_id"),
   name: visiblePublicAgentName,
   backstory: str,
   version: nonneg.optional(),
@@ -954,6 +991,42 @@ export const launch = z.object({
         "launch.verified_receipt.creator_public_key must match launch.expected_wallet_public_key",
     });
   }
+  // The fee, rent and platform amounts are components of the quoted
+  // total spend, so together they cannot add up to more than that
+  // total: a quote whose components sum past its estimated total
+  // understates what the user would actually spend, even when each
+  // component is below the total on its own.
+  if (
+    value.quote?.estimated_total_lamports !== undefined &&
+    /^(0|[1-9][0-9]*)$/.test(value.quote.estimated_total_lamports)
+  ) {
+    let components = 0n;
+    let canonical = true;
+    for (const field of [
+      "estimated_fees_lamports",
+      "account_rent_lamports",
+      "platform_fee_lamports",
+    ] as const) {
+      const component = value.quote[field];
+      if (component === undefined) continue;
+      if (!/^(0|[1-9][0-9]*)$/.test(component)) {
+        canonical = false;
+        break;
+      }
+      components += BigInt(component);
+    }
+    if (
+      canonical &&
+      components > BigInt(value.quote.estimated_total_lamports)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["quote", "estimated_total_lamports"],
+        message:
+          "launch.quote fee, rent and platform components must not sum above estimated_total_lamports",
+      });
+    }
+  }
   if (
     value.signing &&
     !value.signing.required_signer_public_keys.includes(
@@ -965,6 +1038,26 @@ export const launch = z.object({
       path: ["signing", "required_signer_public_keys"],
       message:
         "launch.signing.required_signer_public_keys must include launch.expected_wallet_public_key",
+    });
+  }
+  // The prepared signing message always carries two required signers,
+  // the wallet and the mint, so once the mint is known through
+  // mint_public_key (before on-chain verification fills
+  // verified_mint_address) wallet-only signing names a message that
+  // cannot create that mint. The two mint_public_key spellings are
+  // required to agree below.
+  const knownMintPublicKey =
+    value.mint_public_key ?? value.parameters?.mint_public_key;
+  if (
+    value.signing &&
+    knownMintPublicKey &&
+    !value.signing.required_signer_public_keys.includes(knownMintPublicKey)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["signing", "required_signer_public_keys"],
+      message:
+        "launch.signing.required_signer_public_keys must include the known mint_public_key",
     });
   }
   if (

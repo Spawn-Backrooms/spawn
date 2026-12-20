@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { checkCatalog, readRegularFileBoundedWithIdentity } from './check-catalog.mjs';
+import { checkCatalog, parseManifestJson, readRegularFileBoundedWithIdentity } from './check-catalog.mjs';
 
 const CLI_PATH = fileURLToPath(new URL('./check-catalog.mjs', import.meta.url));
 const CONTRACT_PATH = fileURLToPath(new URL('../agents/mcp-contract/spawn-mcp-tools.v1.json', import.meta.url));
@@ -718,6 +718,61 @@ test('CLI exit codes 0, 1, 2 with sanitized stderr and bounded file reads', () =
   });
 });
 
+test('manifest parsing accepts equivalent decimals and skips numbers inside strings', () => {
+  const text = '{"1e400":[9.007199254740991E+15,0.10,-0,"9007199254740990.9"]}';
+  assert.deepEqual(parseManifestJson(text), {
+    '1e400': [Number.MAX_SAFE_INTEGER, 0.1, -0, '9007199254740990.9'],
+  });
+});
+
+test('only trailing zeros can be discarded from a long decimal', () => {
+  const zeros = '0'.repeat(32768);
+  assert.equal(parseManifestJson(`1.${zeros}`), 1);
+  assert.throws(() => parseManifestJson(`1.${zeros}1000`), { message: 'invalid_json' });
+});
+
+test('zero stays exact even when its exponent exceeds the safe integer range', () => {
+  const text = '[0e99999999999999999999,-0.00e-99999999999999999999]';
+  assert.deepEqual(parseManifestJson(text), [0, -0]);
+});
+
+test('manifest parsing refuses unsafe integers, rounding, overflow and underflow', () => {
+  for (const token of ['9007199254740992', '-9007199254740993', '0.10000000000000001', '1e400', '1e-400']) {
+    assert.throws(() => parseManifestJson(`[{"minimum":${token}}]`), { message: 'invalid_json' }, token);
+  }
+});
+
+test('CLI refuses a tighter integer bound rounded to the contract maximum', () => {
+  const allScopes = [...new Set(REAL_CONTRACT.tools.flatMap(t => t.required_scopes))].sort();
+  const capture = realContractCapture(allScopes);
+  const tool = capture.pages.flatMap(p => p.tools).find(t => t.name === 'spawn_abandon_job');
+  const lease = tool.inputSchema.properties.lease_generation;
+  assert.equal(lease.maximum, Number.MAX_SAFE_INTEGER);
+
+  // Insert the raw token after serialization so Number cannot round it first.
+  lease.maximum = 'LEASE_MAX';
+  const text = JSON.stringify(capture);
+  withTempDir(dir => {
+    const file = join(dir, 'capture.json');
+    writeFileSync(file, text.replace('"LEASE_MAX"', '9007199254740991.0'));
+    const equivalent = runCli([file]);
+    assert.equal(equivalent.status, 0);
+    assert.equal(JSON.parse(equivalent.stdout).overallMatch, true);
+
+    // A representable change must still reach schema comparison.
+    writeFileSync(file, text.replace('"LEASE_MAX"', '9007199254740990'));
+    const tighter = runCli([file]);
+    assert.equal(tighter.status, 1);
+    assert.deepEqual(JSON.parse(tighter.stdout).all_in_scope.schemaMismatch, ['spawn_abandon_job']);
+
+    // This maximum excludes 9007199254740991 despite parsing to that Number.
+    writeFileSync(file, text.replace('"LEASE_MAX"', '9007199254740990.9'));
+    const drift = runCli([file]);
+    assert.equal(drift.status, 2);
+    assert.deepEqual(JSON.parse(drift.stderr), { status: 'comparison_refused', reason: 'invalid_json' });
+  });
+});
+
 test('CLI refuses a capture with duplicate JSON keys instead of comparing last-wins', () => {
   // JSON.parse keeps only the last duplicate, so a tool carrying two
   // "inputSchema" fields — the first drifted, the second contract-matching —
@@ -908,6 +963,35 @@ test('bounded read returns the identity of the same handle it read', async () =>
     symlinkSync(file, link);
     await assert.rejects(readRegularFileBoundedWithIdentity(link, 1024), /file_not_regular/);
     await assert.rejects(readRegularFileBoundedWithIdentity(file, 4), /capture_too_large/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('bounded read refuses a FIFO instead of blocking on open', { skip: process.platform === 'win32' }, async () => {
+  // A FIFO swapped in after the lstat check must reach the isFile refusal:
+  // without O_NONBLOCK the open itself blocks until a writer appears, so
+  // the CLI would hang rather than exit 2. A FIFO present from the start
+  // pins the refusal; the swap race is what the flag closes.
+  const dir = mkdtempSync(join(tmpdir(), 'check-catalog-fifo-'));
+  try {
+    const fifo = join(dir, 'capture.json');
+    execFileSync('mkfifo', [fifo]);
+    await assert.rejects(readRegularFileBoundedWithIdentity(fifo, 1024), /file_not_regular/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('bounded read does not allocate the whole bound for a small file', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'check-catalog-bound-'));
+  try {
+    const file = join(dir, 'evidence.json');
+    writeFileSync(file, '{"ok":true}\n');
+    // The cap is a refusal threshold, not an allocation size: a cap past
+    // the maximum Buffer length used to fail this small read outright.
+    const { bytes } = await readRegularFileBoundedWithIdentity(file, 2 ** 33);
+    assert.equal(bytes.toString('utf8'), '{"ok":true}\n');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -62,7 +62,13 @@ export function readOwnEnumerableData(input: unknown, key: string): { ok: true; 
 
 export function snapshotDataFields<K extends string>(input: unknown, fields: readonly K[]): Record<K, unknown> | null {
   try {
-    if (!input || typeof input !== 'object' || Array.isArray(input) || Reflect.ownKeys(input).length !== fields.length) {
+    // A repeated field name would let the own-key count match while an
+    // unlisted field rides along unread: fields ['a', 'a'] against {a, b}
+    // counted two keys, read 'a' twice and never saw 'b', so the snapshot
+    // claimed the record held only the listed fields when it did not.
+    if (!input || typeof input !== 'object' || Array.isArray(input) ||
+        new Set(fields).size !== fields.length ||
+        Reflect.ownKeys(input).length !== fields.length) {
       return null;
     }
     const values = Object.create(null) as Record<K, unknown>;

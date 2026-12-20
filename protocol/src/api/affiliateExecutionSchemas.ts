@@ -38,8 +38,14 @@ const amount = z.string().regex(AMOUNT_PATTERN);
 // content above (category Cn is in no blank-rendering set), and an
 // embedded one makes two stored disclosures display identically while
 // fingerprinting differently.
+// The invisible format controls (TAG characters, interlinear annotation
+// anchors, Egyptian format controls) render as nothing when embedded in
+// visible text, so a disclosure carrying them displays differently from
+// the reviewed bytes and two visually identical disclosures can carry
+// different invisible payloads; they have no prose use, so refuse them
+// anywhere too, like the clipper caption guard refuses TAG characters.
 const DISPLAY_SPOOF =
-  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u;
+  /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\uFFF9-\uFFFB\u{13430}-\u{1343F}\u{E0000}-\u{E007F}]/u;
 // String.prototype.isWellFormed is ES2024, outside this package's ES2022
 // lib (tsc TS2550), so refuse lone surrogates with the same regex the
 // commissioning contracts and knowledge-release preview guards use: a high
@@ -171,12 +177,23 @@ export function affiliateCreativeFingerprint(
   const parsedRoom = externalId.parse(room);
   const parsedCampaign = id.parse(campaign);
   const parsedInput = affiliateCreativeCommand.parse(input);
+  // claim_ids is a set of the claims the creative may use (duplicates are
+  // already refused): listing the same claims in another order is the same
+  // creative, so the fingerprint must not depend on the listing order or a
+  // resubmission that only reorders them mints a second creative.
+  const canonicalInput = {
+    ...parsedInput,
+    creative: {
+      ...parsedInput.creative,
+      claim_ids: [...parsedInput.creative.claim_ids].sort(),
+    },
+  };
   return (
     "sha256:" +
     bytesToHex(
       sha256(
         new TextEncoder().encode(
-          JSON.stringify([parsedRoom, parsedCampaign, parsedInput]),
+          JSON.stringify([parsedRoom, parsedCampaign, canonicalInput]),
         ),
       ),
     )

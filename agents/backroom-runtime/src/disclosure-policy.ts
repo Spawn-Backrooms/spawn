@@ -58,11 +58,17 @@ const openRouter = v.strictObject({
   guardrail_safety_retention: v.picklist(['allow', 'zdr_only', 'not_applicable']),
   endpoint_tier: v.picklist(['zdr', 'safety', 'retaining']),
 });
-const qualification = v.strictObject({
+// The gate only matches inside [observed_at_ms, expires_at_ms), so a
+// window expiring at or before its observation contains no instant: an
+// eligible qualification carrying one can never match, at any now. That
+// is malformed input, not stale evidence -- refuse it at parse time
+// instead of denying stale_evidence forever. A merely old window
+// (observed < expires <= now) still parses and stays stale_evidence.
+const qualification = v.pipe(v.strictObject({
   scope: v.strictObject(scope), subject: edge, evidence_hash: digest, eligible: v.boolean(), observed_at_ms: integer,
   expires_at_ms: integer, retention_seconds: integer, supported_parameters: setOf(identifier),
   openrouter: v.nullable(openRouter),
-});
+}), v.check(q => q.expires_at_ms > q.observed_at_ms));
 const snapshotSchema = v.strictObject({
   plan: planSchema, qualifications: v.pipe(v.array(qualification), v.minLength(1), v.maxLength(256)),
 });
@@ -87,7 +93,11 @@ function routeQualified(e: Edge, q: Qualification, hostMode: DisclosureContext['
   if (!q.eligible || q.retention_seconds > e.max_routine_retention_seconds ||
       !e.required_parameters.every(p => q.supported_parameters.includes(p))) return false;
   if (!inferenceKinds.has(e.surface)) {
+    // A sink (log, cache, file, ...) has no model or OpenRouter group, and
+    // must not carry a credential reference either: qualifying one would
+    // match a plan that discloses a credential to a storage/log surface.
     return e.channel === 'sink' && e.model === null && e.openrouter_group === null &&
+      e.credential_ref === null &&
       q.openrouter === null && !e.require_parameters && e.required_parameters.length === 0;
   }
   if (e.model === null || !e.require_parameters) return false;
