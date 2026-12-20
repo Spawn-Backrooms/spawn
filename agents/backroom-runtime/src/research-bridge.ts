@@ -2,7 +2,7 @@ import { existingAdmission, type NativeAdmissionRecovery } from './admission-rec
 import * as v from 'valibot';
 import type { NativeResearchAuthority, NativeResearchSelector } from './native-research-contract.ts';
 import type { RuntimeConversation } from './bridge.ts';
-import { canonicalJson, nativeConversationError, requireCondition } from './contracts.ts';
+import { canonicalJson, nativeConversationError, nativeErrorCode, requireCondition } from './contracts.ts';
 import { parseResearchBinding, researchAdmissionSchema, researchSelectorSchema } from './research-contracts.ts';
 
 function hasMethods(value: unknown, methods: readonly string[]): boolean {
@@ -44,7 +44,7 @@ export class NativeResearchBridge {
     try {
       requestedJson = canonicalJson(selector);
     } catch (error) {
-      if (error instanceof Error && error.message.startsWith('NATIVE_JSON_')) throw error;
+      if (nativeErrorCode(error, '').startsWith('NATIVE_JSON_')) throw error;
       throw new Error('NATIVE_RESEARCH_SELECTOR_INVALID');
     }
     const parsed = v.safeParse(researchSelectorSchema, JSON.parse(requestedJson));

@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { receiptSchema, requireCondition, sha256, type NativeDispatchReceipt } from './contracts.ts';
+import { nativeErrorCode, receiptSchema, requireCondition, sha256, type NativeDispatchReceipt } from './contracts.ts';
 
 /** Lookup only: this port must never prepare or enqueue a new delivery. */
 export interface NativeAdmissionLookup {
@@ -18,7 +18,7 @@ export async function existingAdmission(read: () => Promise<unknown>, missingCod
   let value: unknown;
   try { value = await read(); }
   catch (error) {
-    if (error instanceof Error && error.message === missingCode) return null;
+    if (nativeErrorCode(error, '') === missingCode) return null;
     throw error;
   }
   return value === null || value === undefined ? null : v.parse(receiptSchema, value);
