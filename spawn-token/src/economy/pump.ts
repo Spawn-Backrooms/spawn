@@ -28,6 +28,8 @@ export function policyRecipients(policy:EconomyPolicy):readonly FeeRecipient[]{
  * first (the receipt fee-event and plan comparisons do not). */
 export function sameRecipientAllocations(left:readonly FeeRecipient[],right:readonly FeeRecipient[]):boolean{
  if(left.length!==right.length)return false;
+ const wellFormed=(recipient:FeeRecipient)=>recipient!==null&&typeof recipient==='object'&&typeof recipient.address==='string'&&typeof recipient.share_bps==='number';
+ if(!left.every(wellFormed)||!right.every(wellFormed))return false;
  if(new Set(left.map(recipient=>recipient.address)).size!==left.length)return false;
  if(new Set(right.map(recipient=>recipient.address)).size!==right.length)return false;
  const shares=new Map(right.map(recipient=>[recipient.address,recipient.share_bps]));

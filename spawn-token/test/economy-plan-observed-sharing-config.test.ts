@@ -91,4 +91,10 @@ describe('sameRecipientAllocations is self-guarding against duplicated addresses
   expect(sameRecipientAllocations([a,b],[b,b])).toBe(false);
   expect(sameRecipientAllocations([b,a],[a,b])).toBe(true);
  });
+ it('refuses a malformed entry instead of throwing on it',()=>{
+  const a={address:PLATFORM,share_bps:5000},b={address:WALLET,share_bps:5000};
+  expect(sameRecipientAllocations([null,b] as never,[a,b])).toBe(false);
+  expect(sameRecipientAllocations([a,b],[null,b] as never)).toBe(false);
+  expect(sameRecipientAllocations([{share_bps:5000},b] as never,[a,b])).toBe(false);
+ });
 });
