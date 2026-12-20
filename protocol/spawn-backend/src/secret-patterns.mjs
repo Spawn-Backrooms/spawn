@@ -83,6 +83,7 @@ export const SECRET_PATTERNS = Object.freeze([
   /\bAKCp[A-Za-z0-9]{20,}\b/,
   /\bfsq3[A-Za-z0-9+/=_-]{30,}/,
   /\bIGQVJ[A-Za-z0-9_-]{30,}/,
+  /\beyJrIjoi[A-Za-z0-9+/]{30,}={0,2}(?![A-Za-z0-9+/=])/,
   /\bATTA[0-9a-fA-F]{64,}(?![0-9a-fA-F])/,
   /\boy2[a-z0-9]{43}(?![a-z0-9])/,
   /\b[A-Za-z0-9]{14}\.atlasv1\.[A-Za-z0-9]{40,}(?![A-Za-z0-9])/,
