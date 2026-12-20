@@ -39,7 +39,11 @@ export const ALLOWED_LICENSES = new Set(["CC0-1.0", "MIT", "Apache-2.0", "Origin
 export const ALLOWED_TARGET_KINDS = new Set(["platform_room", "community_room", "shared_catalog"]);
 export const ALLOWED_ROLES = new Set(["part", "shell", "exterior"]);
 export const ALLOWED_USES = new Set(["maker_room", "shared_catalog", "platform_room"]);
-export const DISALLOWED_EXTENSIONS = new Set(["KHR_draco_mesh_compression", "EXT_meshopt_compression"]);
+export const DISALLOWED_EXTENSIONS = new Set([
+  "KHR_draco_mesh_compression",
+  "EXT_meshopt_compression",
+  "EXT_texture_webp",
+]);
 export const REQUIRED_PREVIEWS = ["preview_front.png", "preview_3q.png"];
 
 const PROPOSAL_ID = /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/;
@@ -177,6 +181,30 @@ export function inspectGlb(buffer) {
       const img = gltf.images[i];
       if (img?.uri !== undefined) {
         throw new Error(`images[${i}] uses an external URI (embedded bufferView only)`);
+      }
+      if (img?.mimeType !== undefined) {
+        if (img.mimeType === "image/webp") {
+          throw new Error(`images[${i}] uses image/webp; Spawn 7 requires embedded image/png or image/jpeg textures`);
+        }
+        if (img.mimeType !== "image/png" && img.mimeType !== "image/jpeg") {
+          throw new Error(`images[${i}] has unsupported mimeType "${img.mimeType}"; Spawn 7 requires embedded image/png or image/jpeg textures`);
+        }
+      }
+    }
+  }
+
+  if (Array.isArray(gltf.materials)) {
+    for (let i = 0; i < gltf.materials.length; i++) {
+      const mat = gltf.materials[i];
+      const pbr = mat?.pbrMetallicRoughness;
+      if (mat?.emissiveTexture && !pbr?.baseColorTexture) {
+        const bcf = Array.isArray(pbr?.baseColorFactor) ? pbr.baseColorFactor : [1, 1, 1, 1];
+        const maxRgb = Math.max(Number(bcf[0] ?? 1), Number(bcf[1] ?? 1), Number(bcf[2] ?? 1));
+        if (maxRgb < 0.05) {
+          throw new Error(
+            `materials[${i}] sets emissiveTexture without baseColorTexture on a dark baseColorFactor; Spawn 7 renders emissive-only dark materials black — place the texture on both baseColorTexture (white baseColorFactor) and emissiveTexture`,
+          );
+        }
       }
     }
   }

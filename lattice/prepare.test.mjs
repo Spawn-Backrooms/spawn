@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import { deflateSync } from "node:zlib";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { validateProposalDir } from "./check.mjs";
+import { prepareProposalDir } from "./prepare.mjs";
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c ^= buf[i];
+    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const typeBuf = Buffer.from(type, "ascii");
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([len, typeBuf, data, crc]);
+}
+
+function makePng(width, height) {
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  const raw = Buffer.alloc((width * 3 + 1) * height);
+  return Buffer.concat([sig, pngChunk("IHDR", ihdr), pngChunk("IDAT", deflateSync(raw)), pngChunk("IEND", Buffer.alloc(0))]);
+}
+
+function makeGlb(size = [1.8, 0.75, 0.55], tris = 12) {
+  const [sx, sy, sz] = size;
+  const hx = sx / 2;
+  const hz = sz / 2;
+  const positions = new Float32Array([
+    -hx, 0, -hz, hx, 0, -hz, hx, sy, -hz, -hx, sy, -hz,
+    -hx, 0, hz, hx, 0, hz, hx, sy, hz, -hx, sy, hz,
+  ]);
+  const indices = new Uint16Array(tris * 3);
+  for (let i = 0; i < indices.length; i++) indices[i] = i % 8;
+  const posBytes = Buffer.from(positions.buffer);
+  const idxBytes = Buffer.from(indices.buffer);
+  const pad = idxBytes.byteLength % 4 ? 4 - (idxBytes.byteLength % 4) : 0;
+  const binRaw = Buffer.concat([posBytes, idxBytes, Buffer.alloc(pad)]);
+
+  const gltf = {
+    asset: { version: "2.0" },
+    buffers: [{ byteLength: binRaw.byteLength }],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: posBytes.byteLength, target: 34962 },
+      { buffer: 0, byteOffset: posBytes.byteLength, byteLength: idxBytes.byteLength, target: 34963 },
+    ],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 8, type: "VEC3", min: [-hx, 0, -hz], max: [hx, sy, hz] },
+      { bufferView: 1, componentType: 5123, count: indices.length, type: "SCALAR" },
+    ],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1, mode: 4 }] }],
+  };
+  let jsonBuf = Buffer.from(JSON.stringify(gltf), "utf8");
+  const jsonPad = (4 - (jsonBuf.byteLength % 4)) % 4;
+  if (jsonPad) jsonBuf = Buffer.concat([jsonBuf, Buffer.alloc(jsonPad, 0x20)]);
+
+  const total = 12 + 8 + jsonBuf.byteLength + 8 + binRaw.byteLength;
+  const header = Buffer.alloc(12);
+  header.writeUInt32LE(0x46546c67, 0);
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(total, 8);
+  const jh = Buffer.alloc(8);
+  jh.writeUInt32LE(jsonBuf.byteLength, 0);
+  jh.writeUInt32LE(0x4e4f534a, 4);
+  const bh = Buffer.alloc(8);
+  bh.writeUInt32LE(binRaw.byteLength, 0);
+  bh.writeUInt32LE(0x004e4942, 4);
+  return Buffer.concat([header, jh, jsonBuf, bh, binRaw]);
+}
+
+test("prepareProposalDir fills GLB metadata and passes validation", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "lattice-prepare-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const dir = join(root, "prep-bench");
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, "bench.glb"), makeGlb([1.8, 0.75, 0.55], 12));
+  const png = makePng(640, 360);
+  await writeFile(join(dir, "preview_front.png"), png);
+  await writeFile(join(dir, "preview_3q.png"), png);
+
+  const rawProposal = {
+    schema_version: "spawn.lattice.proposal.v1",
+    id: "prep-bench",
+    title: "Prepared bench",
+    target: { kind: "shared_catalog", room_id: "shared" },
+    author: "contributor",
+    summary: "Bench proposal populated automatically by prepare.mjs.",
+    assets: [
+      {
+        id: "prep_bench_v1",
+        name: "Prepared bench",
+        role: "part",
+        use: "shared_catalog",
+        fallback_shape: "bench",
+        file: "bench.glb",
+        sha256: "0".repeat(64),
+        bytes: 1,
+        tris: 1,
+        size_m: [1, 1, 1],
+        placement: [0, 0, 0, 0],
+        license: "CC0-1.0",
+        source: "synthetic test fixture",
+        tags: ["bench"],
+        previews: ["preview_front.png", "preview_3q.png"],
+      },
+    ],
+  };
+  const proposalPath = join(dir, "proposal.json");
+  const originalText = JSON.stringify(rawProposal, null, 2) + "\n";
+  await writeFile(proposalPath, originalText, "utf8");
+
+  // Dry run leaves proposal.json untouched.
+  const dry = await prepareProposalDir(dir, { dryRun: true });
+  assert.equal(dry.dryRun, true);
+  assert.equal(await readFile(proposalPath, "utf8"), originalText);
+  assert.equal(dry.updates[0].tris, 12);
+
+  // Real run populates exact values and clears all validation errors.
+  await prepareProposalDir(dir);
+  assert.deepEqual(await validateProposalDir(dir), []);
+  const updated = JSON.parse(await readFile(proposalPath, "utf8"));
+  assert.deepEqual(updated.assets[0].size_m, [1.8, 0.75, 0.55]);
+  assert.equal(updated.assets[0].tris, 12);
+});

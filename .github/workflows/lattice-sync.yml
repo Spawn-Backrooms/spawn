@@ -1,0 +1,31 @@
+name: lattice-sync
+
+# Trigger the Cloudflare Lattice sync worker immediately when approved assets
+# land on main. Forks without secrets skip cleanly so PRs never fail.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lattice/catalog/shared-assets.v1.json"
+      - "lattice/proposals/**"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger spawn-lattice-sync worker
+        env:
+          LATTICE_SYNC_URL: ${{ secrets.LATTICE_SYNC_URL }}
+          LATTICE_SYNC_SECRET: ${{ secrets.LATTICE_SYNC_SECRET }}
+        run: |
+          if [ -z "$LATTICE_SYNC_URL" ] || [ -z "$LATTICE_SYNC_SECRET" ]; then
+            echo "Lattice sync secrets are not configured; skipping trigger."
+            exit 0
+          fi
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $LATTICE_SYNC_SECRET" \
+            "$LATTICE_SYNC_URL"

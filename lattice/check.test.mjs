@@ -48,7 +48,10 @@ function makeGlb({
   tris = 12,
   bufferUri,
   imageUri,
+  imageMimeType,
+  extensionsUsed,
   extensionsRequired,
+  materials,
 } = {}) {
   const [sx, sy, sz] = size;
   const hx = sx / 2;
@@ -66,9 +69,11 @@ function makeGlb({
 
   const gltf = {
     asset: { version: "2.0" },
+    ...(extensionsUsed ? { extensionsUsed } : {}),
     ...(extensionsRequired ? { extensionsRequired } : {}),
     buffers: [bufferUri ? { byteLength: binRaw.byteLength, uri: bufferUri } : { byteLength: binRaw.byteLength }],
-    ...(imageUri ? { images: [{ uri: imageUri }] } : {}),
+    ...(imageUri ? { images: [{ uri: imageUri }] } : imageMimeType ? { images: [{ bufferView: 0, mimeType: imageMimeType }] } : {}),
+    ...(materials ? { materials } : {}),
     bufferViews: [
       { buffer: 0, byteOffset: 0, byteLength: posBytes.byteLength, target: 34962 },
       { buffer: 0, byteOffset: posBytes.byteLength, byteLength: idxBytes.byteLength, target: 34963 },
@@ -230,4 +235,35 @@ test("inspectGlb and inspectPreviewImage return expected metrics", () => {
   assert.equal(info.tris, 12);
   assert.ok(Math.abs(info.size_m[0] - 1.5) < 1e-5);
   assert.deepEqual(inspectPreviewImage(makePng(640, 360)), { format: "png", width: 640, height: 360 });
+});
+
+test("rejects WebP textures and emissive-only dark materials, accepts baseColor+emissive", () => {
+  assert.throws(
+    () => inspectGlb(makeGlb({ extensionsUsed: ["EXT_texture_webp"] })),
+    /EXT_texture_webp/,
+  );
+  assert.throws(
+    () => inspectGlb(makeGlb({ imageMimeType: "image/webp" })),
+    /image\/webp/,
+  );
+  assert.throws(
+    () => inspectGlb(makeGlb({
+      materials: [{
+        emissiveTexture: { index: 0 },
+        pbrMetallicRoughness: { baseColorFactor: [0.002, 0.002, 0.002, 1] },
+      }],
+    })),
+    /emissiveTexture without baseColorTexture/,
+  );
+  const validEmissive = makeGlb({
+    imageMimeType: "image/png",
+    materials: [{
+      emissiveTexture: { index: 0 },
+      pbrMetallicRoughness: {
+        baseColorFactor: [1, 1, 1, 1],
+        baseColorTexture: { index: 0 },
+      },
+    }],
+  });
+  assert.equal(inspectGlb(validEmissive).tris, 12);
 });
