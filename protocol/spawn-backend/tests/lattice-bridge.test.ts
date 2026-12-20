@@ -73,6 +73,7 @@ describe("Lattice C12 public feeds (Savi contract)", () => {
       assets_json: "[]",
       room_assets_json: "[]",
       lights_json: "[]",
+      audio_json: "null",
     });
     expect(s.presence(1_000, true)).toEqual({
       version: "spawn.bridge.presence.v1",
