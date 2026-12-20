@@ -14,6 +14,7 @@ function cases(register,schema,validate){
  }
  test("missing profile",x=>x.profiles.pop(),false);
  test("duplicate profile",x=>x.profiles.push(x.profiles[0]),false);
+ for(const field of ["workflow","inputs","outputs","acceptance"])test("duplicate "+field+" entry",x=>x.profiles[0][field].push(x.profiles[0][field][0]),false);
  test("missing room kind",x=>x.declared_room_kinds.pop(),false);
  test("unknown field/private payload",x=>x.profiles[0].private_notes="sentinel",false);
  test("source pin mismatch",x=>x.common.source_contract.commit="0".repeat(40),false);

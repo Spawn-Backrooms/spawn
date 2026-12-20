@@ -117,6 +117,11 @@ export function validate(data,schema,at=new Date().toISOString()){
   for(const r of p.roles)if(!identity(r.binding))fail(p.id,"role binding must be a visible identity");
   for(const [field,value] of Object.entries(p.versions))if(value!==null&&!identity(value))fail(p.id,"versions."+field+" must be a visible identity");
   unique(p.room_kinds,p.id+" room kinds");unique(p.roles.map(r=>r.role),p.id+" roles");unique(p.functions.map(f=>f.name),p.id+" functions");
+  // A repeated workflow step, input, output or acceptance criterion is one
+  // entry listed twice, not two: the same distinctness room_kinds, roles
+  // and functions already require, so a profile cannot inflate its
+  // declared surface or acceptance bar by duplication.
+  unique(p.workflow,p.id+" workflow");unique(p.inputs,p.id+" inputs");unique(p.outputs,p.id+" outputs");unique(p.acceptance,p.id+" acceptance");
   const active=p.stages;const used=[];const scopes=[];
   for(const [k,s] of Object.entries(active)){
    if(s.state==="unverified"){if(s.revision!==null||s.evidence_id!==null)fail(p.id+"."+k,"unverified stage carries a claim");continue;}
