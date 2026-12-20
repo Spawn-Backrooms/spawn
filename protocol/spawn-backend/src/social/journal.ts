@@ -290,6 +290,13 @@ export class SocialJournal implements SocialJournalPort {
     );
   }
   create(review: SocialReview): void {
+    // approved/post_id are the stored shape after approve()/link(), whose
+    // hash, expiry and one-review-per-post checks are the only gates: a
+    // review created already approved or linked skips both, and its body
+    // would claim a post_id the post_id column never recorded, so post()
+    // could not find it and a second review could link the same post.
+    if (review.approved !== false || review.post_id !== undefined)
+      throw new SocialJournalError("SOCIAL_REVIEW_CONFLICT", 409);
     this.transaction(() => {
       // A create that committed but whose response was lost is retried
       // identically, as approve/link replays already allow: the stored
