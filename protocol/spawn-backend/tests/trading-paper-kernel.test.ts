@@ -397,6 +397,26 @@ describe("Index Allocation v1 and exact paper accounting", () => {
       "2500000000",
     );
   });
+  it("resumes on the next risk day after a daily loss pause, and re-latches that day", () => {
+    let state = run(initial(), inputFor(initial())).state;
+    state = cashFlow(state, {
+      at_ms: OPEN + 1000,
+      kind: "deposit",
+      amount_usdc_micros: "10000000000",
+    }).state;
+    const paused = run(state, inputFor(state, OPEN + HALF_HOUR, "450000000"));
+    expect(paused.receipt.reason).toBe("DAILY_LOSS_PAUSED");
+    expect(paused.state.loss_paused_at_ms).toBe(OPEN + HALF_HOUR);
+    // Same price on the next trading day: the new day's opening equity is
+    // marked at that price, so no daily loss has occurred today and the
+    // earlier day's latch must not refuse the decision forever.
+    const nextDay = run(
+      paused.state,
+      inputFor(paused.state, MONDAY, "450000000", MONDAY),
+    );
+    expect(nextDay.receipt.reason).not.toBe("DAILY_LOSS_PAUSED");
+    expect(nextDay.receipt.status).toBe("filled");
+  });
   it("preserves event-time multiplier and basis through a split without manufacturing a dividend", () => {
     const first = run(initial(), inputFor(initial()));
     const input = inputFor(first.state, OPEN + HALF_HOUR, "250000000");
