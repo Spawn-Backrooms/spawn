@@ -13,7 +13,9 @@ import {
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 
-async function acceptedFixture(): Promise<{
+async function acceptedFixture(
+  text = 'Number each handoff item.',
+): Promise<{
   scope: RecipientScope;
   state: RecipientState;
   view: RetrievedWorkPreference;
@@ -23,7 +25,6 @@ async function acceptedFixture(): Promise<{
     projectId: 'project',
     childId: 'local-child',
   };
-  const text = 'Number each handoff item.';
   const view: RetrievedWorkPreference = {
     selectionId: 'sel',
     operationId: 'op',
@@ -114,6 +115,24 @@ describe('buildAcceptedPreferencePin runtime input guards', () => {
         ),
       ).toThrowError('WORK_PREFERENCE_NOT_ACCEPTED');
     }
+  });
+
+  it('refuses accepted text the receiving runtime can never carry, even when its hash matches', async () => {
+    // Each text is the accepted candidate (objectSha256 is its hash), so
+    // only the text form can refuse it: preferenceTaskMessage requires
+    // well-formed, visible text of at most 32,768 code units. A lone
+    // surrogate hashes as U+FFFD, so it would otherwise pin an object
+    // whose bytes are the replacement character, not the retrieved text.
+    for (const text of ['', '\ud800', '\u200b\ufe0f', 'x'.repeat(32_769)]) {
+      const { scope, state, view } = await acceptedFixture(text);
+      expect(() => buildAcceptedPreferencePin(scope, state, view)).toThrowError(
+        'WORK_PREFERENCE_NOT_ACCEPTED',
+      );
+    }
+    const { scope, state, view } = await acceptedFixture('cafe\u0301 handoffs');
+    expect(buildAcceptedPreferencePin(scope, state, view).objectSha256).toBe(
+      view.objectSha256,
+    );
   });
 
   it('still builds a pin for valid accepted state and projection', async () => {
