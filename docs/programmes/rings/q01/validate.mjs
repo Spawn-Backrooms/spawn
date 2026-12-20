@@ -1,9 +1,30 @@
-import { realpathSync, readFileSync } from 'node:fs';
+import { closeSync, constants, fstatSync, openSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const directory = dirname(fileURLToPath(import.meta.url));
-const schema = JSON.parse(readFileSync(join(directory, 'schema.json'), 'utf8'));
+// Sibling checkers reject symlinked inputs: a schema.json or baseline.json
+// committed as a symlink would validate content outside the tree, and a
+// FIFO would block a plain read before any check ran. O_NOFOLLOW refuses
+// the link itself; O_NONBLOCK lets the regular-file check refuse a FIFO
+// instead of hanging in open(). A symlinked directory above the file
+// (linked worktree) still works: only the final component is refused.
+function readRegularFileSync(path) {
+  let fd;
+  try {
+    fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0));
+  } catch (error) {
+    if (error.code === 'ELOOP') throw new Error('symlinks are not allowed');
+    throw error;
+  }
+  try {
+    if (!fstatSync(fd).isFile()) throw new Error('must be a regular file, not a symlink or special file');
+    return readFileSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+const schema = JSON.parse(readRegularFileSync(join(directory, 'schema.json')).toString('utf8'));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const record = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const UTC_ISO_SECONDS = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/;
@@ -122,12 +143,24 @@ export function validateProjection(data, { requireReconciled = false } = {}) {
   check(data.handoffs.length === schema.$defs.handoffId.enum.length && schema.$defs.handoffId.enum.every((id) => handoffs.has(id)), 'handoffs: incomplete mandatory set');
   unique(data.repositories.map((repository) => repository.repository), 'repositories');
   check(data.repositories.length === 2, 'repositories: incomplete or unexpected set');
+  const startedAt = parseUtcTimestamp(data.observed_window.started_at);
+  const endedAt = parseUtcTimestamp(data.observed_window.ended_at);
+  check(startedAt !== null && endedAt !== null, 'observation window: invalid timestamp');
+  if (startedAt !== null && endedAt !== null) check(startedAt <= endedAt, 'observation window: invalid ordering');
   for (const repository of data.repositories) {
     unique(repository.prs.map((pr) => pr.number), `${repository.repository} pull requests`);
     for (const pr of repository.prs) {
       check(pr.url === `https://github.com/${repository.repository}/pull/${pr.number}`, `${repository.repository}#${pr.number}: pull request URL mismatch`);
-      check(parseUtcTimestamp(pr.updated_at) !== null, `${repository.repository}#${pr.number}: invalid updated_at timestamp`);
+      const updatedAt = parseUtcTimestamp(pr.updated_at);
+      check(updatedAt !== null, `${repository.repository}#${pr.number}: invalid updated_at timestamp`);
+      // A pull request updated after the observation window closed was not
+      // observed inside it; exactly at the end (or before the window) is fine.
+      if (updatedAt !== null && endedAt !== null) check(updatedAt <= endedAt, `${repository.repository}#${pr.number}: updated_at after observation window`);
       unique(pr.files, `${repository.repository}#${pr.number} changed files`);
+      // GitHub assignees are a set of logins, and logins are case-insensitive:
+      // a snapshot listing one assignee twice (even respelled by case) is not
+      // a state GitHub can return, like the duplicate files refused above.
+      unique(pr.assignees.map((assignee) => assignee.toLowerCase()), `${repository.repository}#${pr.number} assignees`);
     }
   }
   // Each tracker names its own repository's issue, like a unit's canonical
@@ -140,14 +173,11 @@ export function validateProjection(data, { requireReconciled = false } = {}) {
   check(data.source_refs.some((source) => source.id === data.room_kinds.source_ref), 'room kinds: unknown source reference');
   unique(data.room_kinds.declared, 'room kinds');
   check(data.room_kinds.declared.length === 6, 'room kinds: declared kind set differs');
-  const startedAt = parseUtcTimestamp(data.observed_window.started_at);
-  const endedAt = parseUtcTimestamp(data.observed_window.ended_at);
-  check(startedAt !== null && endedAt !== null, 'observation window: invalid timestamp');
-  if (startedAt !== null && endedAt !== null) check(startedAt <= endedAt, 'observation window: invalid ordering');
   const ownerValid = (owner, name) => check(owner.state === 'assigned' ? typeof owner.identity === 'string' && owner.identity.trim().length > 0 : owner.identity === null, `${name}: owner state and identity disagree`);
   for (const unit of data.units) {
     check(new RegExp(`^https://github\\.com/${unit.repository}/issues/[1-9]\\d*$`).test(unit.issue_url), `${unit.id}: canonical issue repository mismatch`);
     unique(unit.depends_on, `${unit.id} dependencies`);
+    unique(unit.github_assignees.map((assignee) => assignee.toLowerCase()), `${unit.id} assignees`);
     ownerValid(unit.accountable_owner, unit.id);
     for (const dep of unit.depends_on) check(units.has(dep), `${unit.id}: unknown dependency ${dep}`);
   }
@@ -170,14 +200,25 @@ export function validateProjection(data, { requireReconciled = false } = {}) {
     check(handoffs.has(row.canonical_work.handoff_id), `${row.id}: unknown canonical handoff`);
     check(row.current_requirement.state === 'unresolved' ? row.current_requirement.decision_ref === null : typeof row.current_requirement.decision_ref === 'string' && row.current_requirement.decision_ref.trim().length > 0, `${row.id}: requirement decision is missing or inconsistent`);
     check(row.canonical_work.state === 'public_issue' ? /^https:\/\/github\.com\/Spawn-Backrooms\/[^/]+\/issues\/[1-9]\d*$/.test(row.canonical_work.public_issue_url ?? '') : row.canonical_work.public_issue_url === null, `${row.id}: canonical work state and URL disagree`);
+    // Distinct, non-blank evidence refs are required in every state, not
+    // only once fulfilled: an open or unreconciled row listing one ref
+    // twice, or a whitespace-only ref, otherwise carries evidence that
+    // names nothing twice over. Fulfilled rows additionally need a ref.
+    unique(row.residual_acceptance.evidence_refs, `${row.id} residual acceptance evidence`);
+    check(row.residual_acceptance.evidence_refs.every((ref) => typeof ref === 'string' && ref.trim().length > 0), `${row.id}: residual acceptance has no evidence`);
     if (['fulfilled', 'not_applicable'].includes(row.residual_acceptance.state)) {
-      check(row.residual_acceptance.evidence_refs.length > 0 && row.residual_acceptance.evidence_refs.every((ref) => typeof ref === 'string' && ref.trim().length > 0), `${row.id}: residual acceptance has no evidence`);
-      unique(row.residual_acceptance.evidence_refs, `${row.id} residual acceptance evidence`);
+      check(row.residual_acceptance.evidence_refs.length > 0, `${row.id}: residual acceptance has no evidence`);
     }
   }
   for (const group of data.linked_acceptance_groups) unique(group, 'linked acceptance group');
   for (const handoff of data.handoffs) {
     ownerValid(handoff.accountable_owner, handoff.id);
+    // The schema pattern allows any non-space tail after issues/pull/blob, so
+    // a reconciled verdict could name a mutable branch file (blob/main/...)
+    // that changes after validation, or an issue/pull form GitHub cannot
+    // resolve. Like the trackers above and the immutable source_refs, a
+    // receipt must be a numbered issue/pull or a blob at a commit pin.
+    check(handoff.public_receipt === null || /^https:\/\/github\.com\/Spawn-Backrooms\/(?:spawn|backroom-rings)\/(?:(?:issues|pull)\/[1-9]\d*|blob\/[a-f0-9]{40}\/[^\s]+)$/.test(handoff.public_receipt), `${handoff.id}: public receipt is not a canonical issue, pull request or pinned blob`);
     if (handoff.state === 'reconciled') check(handoff.accountable_owner.state === 'assigned' && handoff.public_receipt !== null, `${handoff.id}: reconciled handoff lacks owner or public verdict`);
   }
   const firstWaveIds = ['Q02', 'Q03', 'Q05', 'K01', 'E03'];
@@ -227,7 +268,7 @@ if (isCliEntry(process.argv[1])) {
     try {
       // A lossy read turns invalid bytes into U+FFFD, which every free-text field accepts.
       let text;
-      try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(files[0] ?? join(directory, 'baseline.json'))); }
+      try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readRegularFileSync(files[0] ?? join(directory, 'baseline.json'))); }
       catch (error) { throw error?.code === 'ERR_ENCODING_INVALID_ENCODED_DATA' ? new Error('not valid UTF-8') : error; }
       const data = parseProjectionJson(text);
       const result = validateProjection(data, { requireReconciled });

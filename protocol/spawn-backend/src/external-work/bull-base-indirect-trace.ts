@@ -39,12 +39,13 @@ function prefix(path: number[], ancestor: number[]) {
 export function matchBaseBullIndirectTrace(raw: unknown, expected: Expected) {
   check(expected.outer_to !== expected.agreement && expected.logs.length <= 1024);
   const frames: { path: number[]; type: string; from: string; to: string;
-    input: string; value: string | null; error: string | null }[] = [];
+    input: string; value: string | null; error: string | null;
+    revert_reason: string | null }[] = [];
   const ordered: (ReceiptLog & { path: number[] })[] = [];
   const matches: { path: number[]; from: string }[] = [];
   let size = 0;
   function visit(value: unknown, path: number[], parentContext?: string,
-    reverted = false, staticAncestor = false) {
+    reverted = false, staticAncestor = false, parentValue = 0n) {
     check(path.length <= 24 && frames.length < 512);
     let parsed: ReturnType<typeof frame.safeParse>;
     try {
@@ -64,6 +65,13 @@ export function matchBaseBullIndirectTrace(raw: unknown, expected: Expected) {
     } else check(f.from === parentContext);
     if (f.type === "CALL") check(f.value !== undefined && (!staticPath || BigInt(f.value) === 0n));
     if (f.type === "STATICCALL" && f.value !== undefined) check(BigInt(f.value) === 0n);
+    // DELEGATECALL preserves the caller's msg.value, so a delegate frame
+    // reporting a different value cannot describe this execution (the same
+    // impossibility the STATICCALL zero-value check above refuses). An
+    // omitted value stays accepted, as for STATICCALL.
+    if (f.type === "DELEGATECALL" && f.value !== undefined) check(BigInt(f.value) === parentValue);
+    const effectiveValue = f.type === "DELEGATECALL" ? parentValue
+      : f.type === "STATICCALL" ? 0n : BigInt(f.value!);
     const context = f.type === "DELEGATECALL" ? parentContext : f.to; check(context);
     if (f.to === expected.agreement) {
       check(path.length > 0 && !failed && !staticPath && f.type === "CALL" &&
@@ -73,7 +81,8 @@ export function matchBaseBullIndirectTrace(raw: unknown, expected: Expected) {
     size += f.input.length + (f.error?.length ?? 0) + (f.revertReason?.length ?? 0);
     check(size <= 524288);
     frames.push({ path, type: f.type, from: f.from, to: f.to, input: f.input,
-      value: f.value === undefined ? null : BigInt(f.value).toString(), error: f.error ?? null });
+      value: f.value === undefined ? null : BigInt(f.value).toString(), error: f.error ?? null,
+      revert_reason: f.revertReason ?? null });
     check(!((failed || staticPath) && f.logs.length));
     let lastPosition = -1;
     for (const log of f.logs) {
@@ -87,7 +96,7 @@ export function matchBaseBullIndirectTrace(raw: unknown, expected: Expected) {
         const { address, topics, data } = f.logs[next++];
         check(ordered.length < 1024); ordered.push({ address, topics, data, path });
       }
-      if (i < f.calls.length) visit(f.calls[i], [...path, i], context, failed, staticPath);
+      if (i < f.calls.length) visit(f.calls[i], [...path, i], context, failed, staticPath, effectiveValue);
     }
     check(next === f.logs.length);
   }

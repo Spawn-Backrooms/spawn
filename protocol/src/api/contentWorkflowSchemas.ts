@@ -15,7 +15,7 @@ const refuseBlankSummary = (
   }
 };
 
-export const CONTENT_WORKFLOW_LIMITS = {
+export const CONTENT_WORKFLOW_LIMITS = Object.freeze({
   workflowsPerRoom: 100,
   evaluationsPerRoom: 500,
   evaluationsPerWorkflow: 20,
@@ -26,7 +26,7 @@ export const CONTENT_WORKFLOW_LIMITS = {
   graphNodes: 500,
   graphLinks: 2_000,
   graphIssues: 100,
-} as const;
+} as const);
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/);
 const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/);
 const revision = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
@@ -40,50 +40,50 @@ export const contentWorkflowScores = z
     reusability: score,
   })
   .strict();
-export const CONTENT_WORKFLOW_RUBRIC = {
+export const CONTENT_WORKFLOW_RUBRIC = Object.freeze({
   version: "content-quality-v1",
-  dimensions: [
-    {
+  dimensions: Object.freeze([
+    Object.freeze({
       key: "brief_adherence",
       label: "Brief adherence",
       description:
         "Does the result meet the actual brief and required changes?",
-    },
-    {
+    } as const),
+    Object.freeze({
       key: "visual_quality",
       label: "Visual quality",
       description:
         "Check artifacts, composition, lighting and intentional style.",
-    },
-    {
+    } as const),
+    Object.freeze({
       key: "continuity",
       label: "Continuity",
       description:
         "Check subject, scene, timing and audio continuity where applicable.",
-    },
-    {
+    } as const),
+    Object.freeze({
       key: "technical_delivery",
       label: "Technical delivery",
       description:
         "Check playback, dimensions, duration, crop, captions and audio.",
-    },
-    {
+    } as const),
+    Object.freeze({
       key: "reusability",
       label: "Reusability",
       description:
         "Can another run reproduce the intended result with these instructions?",
-    },
-  ],
-  anchors: [
+    } as const),
+  ] as const),
+  anchors: Object.freeze([
     "Unusable",
     "Major revision",
     "Some revision",
     "Meets brief",
     "Exceeds brief",
-  ],
+  ] as const),
   pass_rule:
     "Every dimension must score at least 3. This is an owner's manual assessment, not provider qualification or mastery.",
-} as const;
+} as const);
 
 export const contentWorkflowOutput = z.discriminatedUnion("kind", [
   z
@@ -177,7 +177,7 @@ const visibleText = (max: number) =>
     .trim()
     .min(1)
     .max(max)
-    .refine((value) => value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, "").trim().length > 0, {
+    .refine(hasVisibleText, {
       message: "Text must contain visible characters",
     });
 // Tags are display labels, so two spellings that render as one tag are
@@ -217,10 +217,13 @@ export const workflowTagKey = (tag: string): string =>
     // format controls visibleText already treats as invisible (they are not
     // Default_Ignorable, so the property alone misses them); trimming
     // happens after stripping and collapsing, so
-    // "hero \u200b" and "\u200b hero" key the same as "hero".
+    // "hero \u200b" and "\u200b hero" key the same as "hero". The
+    // complete England, Scotland and Wales flags are tag sequences that
+    // render as their own visible flags, so they stay in the key; a
+    // stray tag character is still stripped.
     .replace(
-      /[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f\uFFF9-\uFFFB\u{13430}-\u{1343F}\u20E3]/gu,
-      "",
+      /(\u{1f3f4}\u{e0067}\u{e0062}(?:\u{e0065}\u{e006e}\u{e0067}|\u{e0073}\u{e0063}\u{e0074}|\u{e0077}\u{e006c}\u{e0073})\u{e007f})|[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f\uFFF9-\uFFFB\u{13430}-\u{1343F}\u20E3]/gu,
+      (_invisible, flag: string | undefined) => flag ?? "",
     )
     .replace(/\s+/gu, " ")
     .trim()
@@ -340,16 +343,7 @@ const visibleOwnerId = z
   .trim()
   .min(1)
   .max(200)
-  .refine(
-    (value) =>
-      value
-        .replace(
-          /[\p{Default_Ignorable_Code_Point}\p{White_Space}\u2800\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu,
-          "",
-        )
-        .trim().length > 0,
-    { message: "Text must contain visible characters" },
-  );
+  .refine(hasVisibleText, { message: "Text must contain visible characters" });
 const contentWorkflowEvaluationBase = (
   notes: z.ZodType<string>,
   ownerId: z.ZodType<string> = visibleOwnerId,
@@ -462,10 +456,7 @@ export const comfyGraphInspection = z
             class_type: z
               .string()
               .max(160)
-              .refine(
-                (value) => value.replace(/[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, "").length > 0,
-                "Text must contain visible characters",
-              ),
+              .refine(hasVisibleText, "Text must contain visible characters"),
             node_count: z.number().int().positive(),
             dependency_status: z.literal("unverified"),
             output_count: z.number().int().nonnegative().nullable(),
@@ -593,6 +584,35 @@ export const comfyGraphInspection = z
         message:
           "Structurally valid inspection classes must account for every node",
       });
+    }
+    // A null output_count means the class has no reference signature, and
+    // the inspector always says so with an UNKNOWN_NODE_CLASS warning
+    // naming the class. A report that drops that warning presents the
+    // class as merely uncounted, hiding that its outputs, dependencies
+    // and effects are unverified. The warning may legitimately be among
+    // the findings an ISSUES_TRUNCATED report omitted.
+    if (
+      !inspection.issues.some((entry) => entry.code === "ISSUES_TRUNCATED")
+    ) {
+      for (let i = 0; i < inspection.classes.length; i++) {
+        const entry = inspection.classes[i]!;
+        if (
+          entry.output_count === null &&
+          !inspection.issues.some(
+            (issue) =>
+              issue.severity === "warning" &&
+              issue.code === "UNKNOWN_NODE_CLASS" &&
+              issue.message.includes(entry.class_type),
+          )
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["classes", i, "output_count"],
+            message:
+              "A class with null output_count requires an UNKNOWN_NODE_CLASS warning naming the class",
+          });
+        }
+      }
     }
   });
 export type ComfyGraphInspection = z.infer<typeof comfyGraphInspection>;

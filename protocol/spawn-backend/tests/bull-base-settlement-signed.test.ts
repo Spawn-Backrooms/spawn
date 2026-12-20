@@ -92,6 +92,15 @@ describe("direct Base settlement sign-only adapter", () => {
     expect(tx.value).toBe(0n);
     const signed = await payer.signTransaction(tx);
     expect(verifyBaseBullSettlementSignature(order, req, signed, journal, expiry)).toBe(Transaction.from(signed).hash);
+    // An own enumerable __proto__ member is part of the request handed over,
+    // so it must reach the exact-request hash: the same signature must not
+    // verify a request that differs only by that member.
+    const withProto = { ...req };
+    Object.defineProperty(withProto, "__proto__", {
+      value: { extra: "member" }, enumerable: true, writable: true, configurable: true,
+    });
+    expect(() => verifyBaseBullSettlementSignature(order, withProto, signed, journal, expiry))
+      .toThrow("BULL_SETTLEMENT_SIGNING_MISMATCH");
     const bad = await payer.signTransaction({ ...tx.toJSON(), data: abi.encodeFunctionData("refund", [22]) });
     expect(() => verifyBaseBullSettlementSignature(order, req, bad, journal, expiry)).toThrow();
     const wrong = new Wallet("0x" + "63".repeat(32));

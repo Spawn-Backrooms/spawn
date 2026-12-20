@@ -42,6 +42,16 @@ import {
 } from "./paper-input-boundary.mjs";
 
 export const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+// Events and receipts attest definition_hash as strategy_hash, so it must
+// actually cover the definition being traded on; a swapped definition in
+// stored state must not keep trading under the original hash.
+function assertStrategyHash(strategy: PaperStrategy): void {
+  assert(
+    hash(strategy.definition) === strategy.definition_hash,
+    "TRADING_STRATEGY_HASH_MISMATCH",
+    409,
+  );
+}
 export function ledgerEvent(
   state: PaperPortfolio,
   kind: string,
@@ -67,6 +77,7 @@ export function createPortfolio(strategy: PaperStrategy): {
 } {
   assertPaperStrategyBoundary(strategy);
   parsePaper(paperStrategyDefinition, strategy.definition);
+  assertStrategyHash(strategy);
   const state: PaperPortfolio = {
     version: PAPER_VERSION,
     accounting_version: ACCOUNTING_VERSION,
@@ -138,6 +149,7 @@ export function prepareDecision(
   assertPaperAttemptId(attemptId);
   assertPaperReplayBoundary(input);
   parsePaper(paperStrategyDefinition, original.strategy.definition);
+  assertStrategyHash(original.strategy);
   parsePaper(paperReplayCommand, input);
   assert(!Object.hasOwn(original.reservations, attemptId), "TRADING_ATTEMPT_ALREADY_RESERVED", 409);
   const state = copy(original),
@@ -166,26 +178,41 @@ export function prepareDecision(
       markIsFresh(snapshot.mark, at, state.strategy.definition)
     ) {
       state.last_mark = copy(snapshot.mark);
+      // The benchmark is a simulated buy, so it starts only where a
+      // decision could trade: the same verified regular-session gate
+      // decide() applies. A halted or pre-open snapshot still refreshes
+      // the mark above, but must not give the benchmark a fill the
+      // strategy itself was refused.
       if (
         state.benchmark.initialized_at_ms === null &&
         state.benchmark.stock_raw_units === "0" &&
-        state.benchmark.unavailable_reason === null
+        state.benchmark.unavailable_reason === null &&
+        snapshot.session.verified &&
+        snapshot.session.status === "regular" &&
+        snapshot.session.opens_at_ms <= at &&
+        snapshot.session.closes_at_ms > at &&
+        riskDay(snapshot.session.opens_at_ms) === riskDay(at)
       ) {
         const allocation = BigInt(state.benchmark.cash_usdc_micros) / 2n;
         const raw = rawForNotional(allocation, snapshot.mark);
-        state.benchmark.stock_raw_units = raw;
-        state.benchmark.cash_usdc_micros = add(
-          state.benchmark.cash_usdc_micros,
-          -ceilRatio(markedValue(raw, snapshot.mark)),
-        );
-        state.benchmark.initialized_at_ms = at;
+        const cost = ceilRatio(markedValue(raw, snapshot.mark));
         if (
           BigInt(raw) === 0n ||
-          (BigInt(raw) === MAX_STOCK_RAW_UNITS &&
-            ceilRatio(markedValue(raw, snapshot.mark)) < allocation)
+          (BigInt(raw) === MAX_STOCK_RAW_UNITS && cost < allocation)
         ) {
-          state.benchmark.initialized_at_ms = null;
+          // Withheld means uninitialized: committing the capped holding
+          // and its cash cost first left a phantom benchmark position in
+          // the state (stock at the u64 cap, cash already spent) behind
+          // the unavailable reason, where later deposits and withdrawals
+          // kept accounting against it.
           state.benchmark.unavailable_reason = "BENCHMARK_RAW_CAPACITY";
+        } else {
+          state.benchmark.stock_raw_units = raw;
+          state.benchmark.cash_usdc_micros = add(
+            state.benchmark.cash_usdc_micros,
+            -cost,
+          );
+          state.benchmark.initialized_at_ms = at;
         }
       }
     }
@@ -239,7 +266,7 @@ export function prepareDecision(
     receipt_id: null,
   };
   if (decision.action === "buy" || decision.action === "sell") {
-    const quote = selectPaperAdmissionQuote(input, decision);
+    const quote = selectPaperAdmissionQuote(input, decision, state.strategy.definition.quote_max_age_ms);
     const failure = quote && admissionFailure(state, input, decision, quote);
     if (quote && !failure) {
       attempt.accepted_quote = copy(quote);
@@ -276,10 +303,23 @@ export function settleDecision(
   assertPaperPortfolioBoundary(original);
   assertPaperAttemptBoundary(originalAttempt);
   parsePaper(paperStrategyDefinition, original.strategy.definition);
+  assertStrategyHash(original.strategy);
   parsePaper(paperStrategyDefinition, originalAttempt.strategy.definition);
+  assertStrategyHash(originalAttempt.strategy);
   parsePaper(historicalPaperReplayCommand, originalAttempt.input);
   assert(originalAttempt.input.expected_strategy_version === originalAttempt.strategy.version,
     "TRADING_ATTEMPT_STRATEGY_MISMATCH", 409);
+  // The portfolio must be the attempt's own: settling a hold/refused attempt
+  // (no reservation to bind it) into another strategy's or instrument's
+  // portfolio would advance that portfolio and attach the ledger event to
+  // it. A same-strategy version update while pending stays allowed.
+  assert(
+    original.strategy.strategy_id === originalAttempt.strategy.strategy_id &&
+      hash(original.instrument) ===
+        hash(originalAttempt.strategy.definition.instrument),
+    "TRADING_ATTEMPT_PORTFOLIO_MISMATCH",
+    409,
+  );
   assert(
     originalAttempt.status === "pending",
     "TRADING_ATTEMPT_ALREADY_TERMINAL",
@@ -301,7 +341,7 @@ export function settleDecision(
   let fill: PaperReceipt["fill_observation"] = null;
   if (attempt.accepted_quote && attempt.reservation) {
     parsePaper(paperQuoteObservation, attempt.accepted_quote);
-    const originalQuote = selectPaperAdmissionQuote(input, decision);
+    const originalQuote = selectPaperAdmissionQuote(input, decision, s.quote_max_age_ms);
     assert(originalQuote && input.snapshot.mark &&
       hash(originalQuote) === hash(attempt.accepted_quote),
       "TRADING_ACCEPTED_QUOTE_MISMATCH", 409);
@@ -352,6 +392,22 @@ export function settleDecision(
           executionFee = BigInt(fill.execution_fee_usdc_micros);
         const risk = openRiskDay(state, settledAt);
         if (fill.side === "buy") {
+          // Mirror the sell side's inventory guard: admission reserved the
+          // cash, but a corrupt or foreign pairing must not settle a buy
+          // into negative cash.
+          assert(
+            quoteCash(fill) <= BigInt(state.cash_usdc_micros),
+            "INSUFFICIENT_UNRESERVED_PAPER_CASH",
+            409,
+          );
+          // Mirror the sell side's inventory guard: admission reserved the
+          // cash, but a corrupt or foreign pairing must not settle a buy
+          // into negative cash.
+          assert(
+            quoteCash(fill) <= BigInt(state.cash_usdc_micros),
+            "INSUFFICIENT_UNRESERVED_PAPER_CASH",
+            409,
+          );
           state.cash_usdc_micros = add(
             state.cash_usdc_micros,
             -quoteCash(fill),
@@ -407,6 +463,22 @@ export function settleDecision(
   } else {
     assert(!Object.hasOwn(state.reservations, attempt.attempt_id), "TRADING_RESERVATION_MISMATCH", 409);
   }
+  // prepareDecision converts a buy/sell without an admitted quote into a
+  // refuse and only attaches a quote/reservation pair to a buy/sell, so a
+  // pending attempt whose action, quote and reservation disagree was never
+  // prepared. Settling it would mint a contradictory receipt (refused with
+  // a buy decision, or a fill under a hold/refuse). The input boundary
+  // already refuses an unpaired quote/reservation; assert the full pairing
+  // here too so the settle invariant does not depend on that one check.
+  assert(
+    (attempt.accepted_quote !== null) ===
+      (attempt.reservation !== null) &&
+      (attempt.accepted_quote !== null) ===
+        (attempt.decision.action === "buy" ||
+          attempt.decision.action === "sell"),
+    "TRADING_ATTEMPT_CORRUPT",
+    500,
+  );
   // prepareDecision opened the decision risk day on the state it returned,
   // and a fill opens the settlement day above, so a portfolio carrying
   // neither day was never paired with this attempt. Refuse the corrupt
@@ -470,6 +542,7 @@ export function cashFlow(
   assertPaperPortfolioBoundary(original);
   assertPaperData(input);
   parsePaper(paperStrategyDefinition, original.strategy.definition);
+  assertStrategyHash(original.strategy);
   parsePaper(paperCashFlowCommand, input);
   const state = copy(original),
     amount = BigInt(input.amount_usdc_micros);

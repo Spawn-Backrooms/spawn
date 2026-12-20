@@ -69,7 +69,7 @@ export function planAutomaticReview({root,source,selection,reviewAssignment,now,
     need(false,'TERMS');
   }
   if(!p)return {state:'manual'};
-  need(nat(now),'CLOCK');
+  need(nat(now)&&now>0,'CLOCK');
   let rootId,rootState,rootDigest,cleanT,cleanP;
   try{
     rootId=root.id;
@@ -96,25 +96,30 @@ export function planAutomaticReview({root,source,selection,reviewAssignment,now,
   }
   if(ended.includes(sourceState))return {state:'stopped'};
   if(!submitted.includes(sourceState))return {state:'waiting'};
+  let selectionState;
+  if(selection){
+    try{
+      need(typeof selection==='object'&&!Array.isArray(selection),'CONFLICT');
+      selectionState=selection.state;
+    }catch{
+      need(false,'CONFLICT');
+    }
+    if(selectionState==='revoked')return {state:'stopped'};
+  }
   const candidate=selectedPin(source,cleanP.candidate_name,hash,canonicalJson);
   const terms={version:'spawn.private-engineering-review.v1',root_id:rootId,source:rootOriginal,candidate,reviewer:cleanP.reviewer,delivery_ms:cleanP.delivery_ms,expires_at_ms:cleanT.expires_at_ms};
   const reviewId=hash(canonicalJson(terms));
   if(!selection){if(now+cleanP.delivery_ms>cleanT.expires_at_ms)return {state:'stopped'};return {state:'action',command:{action:'offer_review',terms}};}
-  let selectionState,selectionId,selectionTermsJson,selectionReview;
+  let selectionId,selectionTermsJson,selectionReview;
   try{
-    need(typeof selection==='object'&&!Array.isArray(selection),'CONFLICT');
-    selectionState=selection.state;
-    if(selectionState!=='revoked'){
-      selectionId=selection.id;
-      const rawSelTerms=selection.terms;
-      need(selectionId===reviewId&&rawSelTerms&&typeof rawSelTerms==='object'&&!Array.isArray(rawSelTerms),'CONFLICT');
-      selectionTermsJson=canonicalJson(rawSelTerms);
-      selectionReview=selection.review;
-    }
+    selectionId=selection.id;
+    const rawSelTerms=selection.terms;
+    need(selectionId===reviewId&&rawSelTerms&&typeof rawSelTerms==='object'&&!Array.isArray(rawSelTerms),'CONFLICT');
+    selectionTermsJson=canonicalJson(rawSelTerms);
+    selectionReview=selection.review;
   }catch{
     need(false,'CONFLICT');
   }
-  if(selectionState==='revoked')return {state:'stopped'};
   need(selectionTermsJson===canonicalJson(terms),'CONFLICT');
   if(selectionState==='released')return {state:'complete'};
   if(selectionState==='offered'){if(now+cleanP.delivery_ms>cleanT.expires_at_ms)return {state:'stopped'};return {state:'action',command:{action:'accept_review',review_id:reviewId}};}
@@ -140,7 +145,7 @@ export function verifyAutomaticCandidate(text,t,source){
       typeof t.repository==='string'&&git(t.commit)&&id(source.assignment_id)&&raw(source.assignment_hash)&&
       typeof t.review_verification?.entry_point==='string'&&typeof t.review_verification?.node_version==='string'&&
       keys(e,evidenceKeys)&&text===JSON.stringify(e,evidenceKeys)&&e.schema===ENGINEERING_AUTOMATIC_CANDIDATE_SCHEMA&&e.schema===t.review_automation?.candidate_schema&&e.repository===t.repository&&e.base_commit===t.commit&&
-      git(e.candidate_commit)&&git(e.candidate_tree)&&e.assignment_id===source.assignment_id&&e.assignment_sha256==='sha256:'+source.assignment_hash&&
+      git(e.candidate_commit)&&e.candidate_commit!==e.base_commit&&git(e.candidate_tree)&&e.assignment_id===source.assignment_id&&e.assignment_sha256==='sha256:'+source.assignment_hash&&
       e.entry_point===t.review_verification.entry_point&&e.node_version===t.review_verification.node_version,'EVIDENCE');
   }catch{
     throw Error('ENGINEERING_REVIEW_AUTOMATION_EVIDENCE');

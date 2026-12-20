@@ -147,6 +147,12 @@ function parseMetadataJson(text) {
 const PARAM_TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 const PARAM_QUOTED = /^"(?:[\t !#-\[\]-~\u0080-\u00ff]|\\[\t !-~\u0080-\u00ff])*"$/;
 
+// Only SP/HTAB is HTTP optional whitespace (RFC 9110 section 5.6.3).
+// trim() also strips VT/FF/NBSP/BOM and other Unicode spaces, so a label
+// padded with those read as plain JSON UTF-8 here while a strict HTTP
+// parser in the path does not see a JSON label at all.
+const trimOws = (value) => value.replace(/^[ \t]+|[ \t]+$/g, "");
+
 function isJsonMetadataContentType(header) {
   if (!header) return false;
   const parts = [];
@@ -170,15 +176,15 @@ function isJsonMetadataContentType(header) {
   if (inQuotes) return false;
   parts.push(current);
   const [mediaType, ...params] = parts;
-  if (!/^application\/([a-z0-9][\w.-]*\+)?json$/.test(mediaType.trim().toLowerCase())) return false;
+  if (!/^application\/([a-z0-9][\w.-]*\+)?json$/.test(trimOws(mediaType).toLowerCase())) return false;
   const seenParams = new Set();
   for (const param of params) {
-    const trimmed = param.trim();
+    const trimmed = trimOws(param);
     if (!trimmed) continue;
     const eq = trimmed.indexOf("=");
     if (eq === -1) return false;
-    const key = trimmed.slice(0, eq).trim().toLowerCase();
-    const rawValue = trimmed.slice(eq + 1).trim();
+    const key = trimOws(trimmed.slice(0, eq)).toLowerCase();
+    const rawValue = trimOws(trimmed.slice(eq + 1));
     if (!PARAM_TOKEN.test(key) || seenParams.has(key)) return false;
     seenParams.add(key);
     if (!PARAM_TOKEN.test(rawValue) && !PARAM_QUOTED.test(rawValue)) return false;
@@ -345,7 +351,7 @@ function parseMaxAge(cacheControl) {
     // so "s-maxage=86400, max-age=120" is two minutes, not a day.
     if (name === "no-store" || name === "no-cache") return 0;
     if (name !== "max-age") continue;
-    const value = eq === -1 ? "" : trimmed.slice(eq + 1).trim();
+    const value = eq === -1 ? "" : trimOws(trimmed.slice(eq + 1));
     // max-age is delta-seconds, bare digits: reading the digit prefix
     // of "86400junk" or "86400.5" would cache for a day the origin
     // never granted, so a malformed value caches nothing.
@@ -451,10 +457,12 @@ export function createClaudeOAuth(config = {}) {
         : [],
     );
     authMethods.add("none");
-    const challengeMethods = new Set(
-      Array.isArray(existing.code_challenge_methods_supported) ? existing.code_challenge_methods_supported : [],
-    );
-    challengeMethods.add("S256");
+    // The authorize endpoint refuses every code_challenge_method but S256,
+    // so the metadata must not republish a host list that still names
+    // "plain": a client picking the advertised plain method would be
+    // refused at authorize time, and plain is the downgrade PKCE exists
+    // to prevent. S256 is the only method this server accepts.
+    const challengeMethods = new Set(["S256"]);
     const resources = new Set(Array.isArray(existing.protected_resources) ? existing.protected_resources : []);
     resources.add(mcpUrl);
     resources.add(legacyResource);
@@ -735,8 +743,21 @@ export function createClaudeOAuth(config = {}) {
     // exact freshness left, so the minimum TTL must not floor it back up
     // past that lifetime; the bounds still apply when no Age was sent.
     const ageHeader = response.headers.get("age");
-    const remaining = (maxAge ?? CIMD_TTL_DEFAULT_MS) - parseAgeMs(ageHeader);
-    const ttl = remaining <= 0 ? 0 : ageHeader === null ? Math.min(Math.max(remaining, CIMD_TTL_MIN_MS), CIMD_TTL_MAX_MS) : Math.min(remaining, CIMD_TTL_MAX_MS);
+    const expiresHeader = maxAge === null ? response.headers.get("expires") : null;
+    let remaining;
+    let exactLifetime = ageHeader !== null;
+    if (expiresHeader !== null) {
+      exactLifetime = true;
+      const expiresValue = expiresHeader.trim();
+      const expiresAt = Date.parse(expiresValue);
+      remaining =
+        Number.isFinite(expiresAt) && new Date(expiresAt).toUTCString() === expiresValue
+          ? expiresAt - now() - parseAgeMs(ageHeader)
+          : 0;
+    } else {
+      remaining = (maxAge ?? CIMD_TTL_DEFAULT_MS) - parseAgeMs(ageHeader);
+    }
+    const ttl = remaining <= 0 ? 0 : exactLifetime ? Math.min(remaining, CIMD_TTL_MAX_MS) : Math.min(Math.max(remaining, CIMD_TTL_MIN_MS), CIMD_TTL_MAX_MS);
     return { doc, ttl };
   }
 
@@ -759,9 +780,17 @@ export function createClaudeOAuth(config = {}) {
     if (pending) return pending;
     const resolution = (async () => {
       try {
+        // Anchor the cache expiry at the fetch start, not its completion:
+        // max-age (and the Age remainder computed from it) is the freshness
+        // the origin granted the response, so time spent fetching/reading
+        // the document is already spent lifetime. Anchoring at completion
+        // kept a slow document (up to the fetch timeout, plus body read)
+        // trusted that much past the lifetime the origin granted — the same
+        // overstay the Age handling above refuses.
+        const fetchStartedAt = now();
         const { doc, ttl } = await fetchMetadataDocument(url);
         const client = checkMetadataDocument(clientId, doc);
-        if (ttl > 0) cache.set(clientId, { client, expires: now() + ttl });
+        if (ttl > 0) cache.set(clientId, { client, expires: fetchStartedAt + ttl });
         else cache.delete(clientId);
         return client;
       } finally {
@@ -855,7 +884,14 @@ export function createClaudeOAuth(config = {}) {
     rejectDuplicateParams(params);
     const clientId = params.get("client_id") ?? "";
     if (!isMetadataClientId(clientId)) return null;
-    if (params.has("client_secret") || /^Basic\s/i.test(headers?.get("authorization") ?? "")) {
+    // A public client must not present any credential: a secret, a bare or
+    // populated Basic header, or an RFC 7523 client_assertion (private_key_jwt).
+    if (
+      params.has("client_secret") ||
+      params.has("client_assertion") ||
+      params.has("client_assertion_type") ||
+      /^Basic(?:\s|$)/i.test(headers?.get("authorization") ?? "")
+    ) {
       throw new OAuthError("invalid_client", "This client is public and must not send a secret");
     }
     const grantType = params.get("grant_type");

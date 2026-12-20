@@ -72,6 +72,36 @@ export const controlsRegistrationSchema = registrationObjectSchema
         (r.fitting === "training-only-static-exposure.v1") &&
       r.fixed_register_hash === digest(FIXED_REGISTER)
     );
+  })
+  .refine((r) => {
+    // The controls schema is built from the unrefined registration object
+    // (for omit/extend), so it must restate the schedule refine the base
+    // registrationSchema carries: validate() refuses splits out of
+    // train/calibration/test order, inverted or embargo-overlapping
+    // splits, decisions outside their split or its horizon tail or
+    // unordered, duplicated trailing offsets, and the same asset as both
+    // legs; a serialized controls registration must be refused the same.
+    // validate() identifies an asset by its chain:mint key
+    // (ASSET_AMBIGUITY), so one mint at two scales is still one asset.
+    const names = ["train", "calibration", "test"];
+    return (
+      (r.assets[0].chain !== r.assets[1].chain ||
+        r.assets[0].mint !== r.assets[1].mint) &&
+      new Set(r.trailing_offsets_ms).size === r.trailing_offsets_ms.length &&
+      r.splits.every(
+        (s, i) =>
+          s.name === names[i] &&
+          s.start_ms < s.end_ms &&
+          (i === 0 ||
+            s.start_ms >= r.splits[i - 1].end_ms + r.embargo_ms + r.horizon_ms) &&
+          s.decisions.every(
+            (at, j) =>
+              at >= s.start_ms &&
+              at + r.horizon_ms < s.end_ms &&
+              (j === 0 || at > s.decisions[j - 1]),
+          ),
+      )
+    );
   });
 export type ControlsRegistration = z.infer<typeof controlsRegistrationSchema>;
 export type ControlsArm = ControlsRegistration["arms"][number];
@@ -134,38 +164,38 @@ export function validateControls(d: Dataset, r: ControlsRegistration) {
     4;
   if (work > 20000000) fail("DERIVATION_WORK_LIMIT");
 }
-export const FIXED_REGISTER = {
-  source_universe: ["source-0", "source-1", "source-2"],
+export const FIXED_REGISTER = Object.freeze({
+  source_universe: Object.freeze(["source-0", "source-1", "source-2"] as const),
   instrument_universe: "exact-dataset-asset-tuple; no ticker substitution",
-  sentiment_flow: {
+  sentiment_flow: Object.freeze({
     entry_sentiment_bps: 4000,
     entry_flow_bps: 2000,
     independent_sources: 3,
     liquidity_bps: 6000,
     exit_sentiment_bps: -3000,
     exit_flow_below: 0,
-  },
-  price_flow: {
+  } as const),
+  price_flow: Object.freeze({
     entry_residual_at_most_bps: -150,
     entry_flow_bps: 2000,
     liquidity_bps: 6000,
     exit_residual_bps: 200,
     exit_flow_below: 0,
-  },
-  quote_residual: {
+  } as const),
+  quote_residual: Object.freeze({
     entry_residual_at_most_bps: -150,
     entry_flow_bps: 0,
     liquidity_bps: 6000,
     exit_residual_bps: 200,
-  },
-  risk: {
+  } as const),
+  risk: Object.freeze({
     ...DEFAULT_AUTONOMOUS_MANDATE,
     decision_mode: "rules",
-    simulation_latency_ms: [500, 2000],
+    simulation_latency_ms: Object.freeze([500, 2000] as const),
     max_events: 64,
     max_data_reads: 256,
     max_operating_cost_usdc_micros: "1000000000",
-  },
+  } as const),
   costs:
     "dataset conditions; base/doubled trading and execution fees; 500/2000ms execution delay; operating costs deducted separately",
   success_criteria:
@@ -180,7 +210,7 @@ export const FIXED_REGISTER = {
     "training-post-attempt-mean-base-weight.v1: canonical sentiment-flow fee1-delay500 TRAINING; all attempts; settled balances valued at decision marks; arithmetic mean integer bps; freeze before calibration/test; static engine target; report signed mismatch",
   matched_exposure_scope:
     "training-average static allocation comparator; not exact retrospective or per-trade dynamic exposure matching",
-} as const;
+} as const);
 export function splitAt(r: ControlsRegistration, at: number) {
   const split = r.splits.find((s) => at >= s.start_ms && at < s.end_ms);
   if (!split) fail("SIGNAL_OUTSIDE_PARTITION");
@@ -376,7 +406,11 @@ export function exposureFitArtifact(
       end_ms: r.splits[0].end_ms,
     },
     canonical_stress: "fee1-delay500",
-    samples,
+    // Copy the samples: artifact_hash is computed over them below, so
+    // retaining the caller's array/objects would let a later mutation
+    // rewrite the artifact's contents while its hash still names the
+    // original samples.
+    samples: samples.map((sample) => ({ ...sample })),
     base_weight_bps: target,
     quote_weight_bps: 10000 - target,
     fit_scope: "TRAINING_ONLY_FROZEN",

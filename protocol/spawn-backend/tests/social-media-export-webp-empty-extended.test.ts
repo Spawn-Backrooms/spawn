@@ -36,6 +36,15 @@ const vp8l = () => chunk("VP8L", [0x2f, ...u32le(0), 0]);
 const vp8 = () =>
   chunk("VP8 ", [0x30, 0, 0, 0x9d, 0x01, 0x2a, 1, 0, 1, 0, 0]);
 
+// A minimal readable ICC profile header: 128 bytes, big-endian size first,
+// "acsp" signature at offset 36.
+const iccp = () => {
+  const profile = new Array<number>(128).fill(0);
+  profile[3] = 128;
+  profile.splice(36, 4, ...ascii("acsp"));
+  return chunk("ICCP", profile);
+};
+
 const ICC = 0x20;
 const ALPHA = 0x10;
 const EXIF = 0x08;
@@ -47,10 +56,14 @@ describe("WebP empty extended chunks", () => {
       webp(vp8x(ALPHA), chunk("ALPH", [0, 0]), vp8()),
       webp(
         vp8x(ICC | EXIF | XMP),
-        chunk("ICCP", [1, 2]),
+        iccp(),
         vp8l(),
-        chunk("EXIF", [3, 4]),
-        chunk("XMP ", [5, 6]),
+        chunk("EXIF", [0x49, 0x49, 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+        chunk("XMP ", ascii(
+          '<x:xmpmeta xmlns:x="adobe:ns:meta/">' +
+            '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/>' +
+            "</x:xmpmeta>",
+        )),
       ),
     ])
       expect(inspectGeneratedMediaBytes(bytes)).toMatchObject({
@@ -58,6 +71,20 @@ describe("WebP empty extended chunks", () => {
         width: 1,
         height: 1,
       });
+  });
+
+  it("accepts ALPH headers naming a defined alpha encoding", () => {
+    for (const alph of [[0, 0], [0x0c, 0], [0x10, 0], [0x01, 0x2f, 0]])
+      expect(
+        inspectGeneratedMediaBytes(webp(vp8x(ALPHA), chunk("ALPH", alph), vp8())),
+      ).toMatchObject({ mime_type: "image/webp", width: 1, height: 1 });
+  });
+
+  it("rejects an ALPH header or raw plane no decoder can read", () => {
+    for (const alph of [[0x40, 0], [0x02, 0], [0x20, 0], [0], [0, 0, 0], [1]])
+      expect(() =>
+        inspectGeneratedMediaBytes(webp(vp8x(ALPHA), chunk("ALPH", alph), vp8())),
+      ).toThrow(SocialMediaError);
   });
 
   it("rejects a flag backed only by a zero-length chunk", () => {

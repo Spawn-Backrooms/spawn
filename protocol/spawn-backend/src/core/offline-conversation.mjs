@@ -36,11 +36,14 @@ function validateRef(r){
 // journal (or an exact replay of one); enqueue/receive re-check the fresh
 // policy whenever no such retained row exists, so a new packet cannot ride
 // the retained path into authority.
-const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Cf}\u2800\p{Mn}\p{Me}]/gu;
+// Private-use (Co) and noncharacter code points have no assigned glyph,
+// so a fresh body made only of them says nothing either. Retained packets
+// bypass freshText below, so their stored text still verifies as before.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Cf}\u2800\p{Mn}\p{Me}\p{Co}\p{Noncharacter_Code_Point}]/gu;
 const hasVisibleBody = text => text.replace(BLANK_RENDERING, '').length > 0;
 // Unicode's complete subdivision flag sequences are legitimate prose. Partial
 // or unrelated tag controls still fail the existing format-character rule.
-const subdivisionFlags = /\u{1f3f4}\u{e0067}\u{e0062}(?:\u{e0065}\u{e006e}\u{e0067}|\u{e0073}\u{e0063}\u{e0074}|\u{e0077}\u{e006c}\u{e0073})\u{e007f}/gu;
+export const subdivisionFlags = /\u{1f3f4}\u{e0067}\u{e0062}(?:\u{e0065}\u{e006e}\u{e0067}|\u{e0073}\u{e0063}\u{e0074}|\u{e0077}\u{e006c}\u{e0073})\u{e007f}/gu;
 const FORBIDDEN_TEXT_CHARS = /(?![\u200B\u200C\u200D])[\p{Cf}\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/u;
 const freshText = text => hasVisibleBody(text) && !FORBIDDEN_TEXT_CHARS.test(text.replace(subdivisionFlags, ''));
 function buildPacket(raw,retained=false){

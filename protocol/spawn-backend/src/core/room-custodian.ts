@@ -448,15 +448,23 @@ export function custodianView(
     ? services.find((s) => s.service_id === input.service_id)
     : services[0];
   assert(selected, "CUSTODIAN_SERVICE_NOT_FOUND", 404);
-  const receipt_hashes = portfolio
-    .filter((p) => p.service_id === selected.service_id)
-    .flatMap((p) => [
-      p.verification_receipt_sha256,
-      p.acceptance_receipt_sha256,
-      p.settlement_receipt_sha256,
-      p.customer_grant_sha256,
-      p.seller_grant_sha256,
-    ]);
+  // A snapshot may repeat one portfolio entry (the capability directory
+  // already counts verified work by distinct entry hash for that reason).
+  // The same receipt cited twice is one receipt, not two pieces of
+  // evidence, so list each hash once, in first-seen order.
+  const receipt_hashes = [
+    ...new Set(
+      portfolio
+        .filter((p) => p.service_id === selected.service_id)
+        .flatMap((p) => [
+          p.verification_receipt_sha256,
+          p.acceptance_receipt_sha256,
+          p.settlement_receipt_sha256,
+          p.customer_grant_sha256,
+          p.seller_grant_sha256,
+        ]),
+    ),
+  ];
   const skills = manifest.skills.map(({ skill_id, version, service_id }) => ({
     skill_id,
     version,

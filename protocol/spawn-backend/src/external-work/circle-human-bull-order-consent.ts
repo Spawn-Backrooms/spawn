@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { verifyMessage } from "ethers/hash";
-import { assert, DomainError, hash, hasVisibleLabel, rows, type SqlLike } from "../common";
+import { assert, DomainError, hash, hasVisibleLabel, rows, type SqlLike, parseStoredJson } from "../common";
 import { idSchema } from "./contracts";
 import { bullHireChains } from "./bull-hire";
 import type { BullFundedTerms } from "./bull-funded-order";
@@ -166,7 +166,7 @@ export class CircleHumanBullOrderConsent<Subject> {
     const raw = rows<Row>(this.sql, "SELECT * FROM bull_circle_order_consents_v1 WHERE operation_key=?", key)[0];
     if (!raw) return null;
     try {
-      const row = rowSchema.parse(raw), pin = pinSchema.parse(JSON.parse(row.pin));
+      const row = rowSchema.parse(raw), pin = pinSchema.parse(parseStoredJson(row.pin));
       if (row.operation_key !== key || operationKey(pin.ownerId, pin.projectId, pin.input) !== key || hash(pin) !== row.request_id) throw Error();
       binding(pin, pin.input, pin.enrollment);
       const hasChallenge = !["reserved", "awaiting_provider"].includes(row.state);
@@ -174,7 +174,7 @@ export class CircleHumanBullOrderConsent<Subject> {
       if ((row.challenge_id !== null) !== hasChallenge || (row.signature !== null) !== hasSignature ||
         (row.receipt !== null) !== (row.state === "approved")) throw Error();
       if (row.signature !== null) verifySignature(pin, row.signature);
-      const receipt = row.receipt === null ? null : verifiedReceipt(pin, JSON.parse(row.receipt));
+      const receipt = row.receipt === null ? null : verifiedReceipt(pin, parseStoredJson(row.receipt));
       return { row, pin, receipt };
     } catch { throw new DomainError(prefix + "CORRUPT", 500); }
   }

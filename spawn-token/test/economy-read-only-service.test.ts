@@ -55,6 +55,7 @@ describe('internal existing-connection economy read service, offline only',()=>{
   ['/economy/state',{binding:{...binding,rpc_url:'https://caller.example.invalid'}}],
   ['/economy/state',{binding:{...binding,owner_approved:true}}],
   ['/economy/state',{binding:{...binding,launch_slot:-1}}],
+  ['/economy/state',{binding:{...binding,launch_slot:0}}],
   ['/economy/state',{binding:{...binding,network:'foreign'}}],
   ['/economy/state',{binding:{...binding,mint_address:'bad'}}],
   ['/economy/state',{binding:{...binding,owner_id:undefined}}]

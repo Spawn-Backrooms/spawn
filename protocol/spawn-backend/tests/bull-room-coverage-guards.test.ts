@@ -321,6 +321,15 @@ it("counts a repeated offer once instead of listing it twice and burning sample 
   expect(report.rooms[0]?.stages[0]?.qualification_samples).toHaveLength(1);
   expect(sampleReads).toBe(1);
   expect(report.census?.used.maxSamples).toBe(1);
+  // The exact repeat on the overlapping page is not a second candidate, so
+  // it must not spend the offer budget either: with room for one distinct
+  // offer the census still saw every distinct offer and stays complete.
+  const budgeted = await assessBullRoomCoverage(validCatalogue, reader, {
+    maxOffers: 1,
+  });
+  expect(budgeted.rooms[0]?.status).toBe("qualified_offer");
+  expect(budgeted.census?.complete).toBe(true);
+  expect(budgeted.census?.used.maxOffers).toBe(1);
   // Zero or unknown capacity and paused listings do not reserve a candidate
   // identity. A later available observation still gets its qualification.
   for (const earlier of [
@@ -338,4 +347,45 @@ it("counts a repeated offer once instead of listing it twice and burning sample 
     if (earlier.available_slots === null) expect(result.census?.complete).toBe(false);
   }
 
+});
+
+it("does not spend the census budget scanning a room already withheld by its operator", async () => {
+  const catalogue = {
+    version: 1 as const,
+    rooms: [
+      validCatalogue.rooms[0],
+      {
+        ...validCatalogue.rooms[0],
+        id: "room-beta",
+        definition_hash: "sha256:" + "b".repeat(64),
+      },
+    ],
+    native_targets: [],
+  };
+  const bindingReads: string[] = [];
+  const reader: BullCoverageReader = {
+    bindings: async (id) => {
+      bindingReads.push(id);
+      return [id];
+    },
+    page: async () => ({ offers: [], next_cursor: null }),
+    acceptedQualification: async () => null,
+    operatorWithheld: async (id) => id === "room-alpha",
+  };
+  // One binding read for the whole census: scanning the withheld room
+  // first would leave the second room census_incomplete even though
+  // every candidate found for the withheld room is suppressed anyway.
+  const report = await assessBullRoomCoverage(catalogue, reader, {
+    maxBindingReads: 1,
+  });
+  expect(report.rooms.map((room) => room.status)).toEqual([
+    "operator_withheld",
+    "no_available_offer",
+  ]);
+  expect(report.rooms[0]?.qualified).toEqual([]);
+  expect(bindingReads).toEqual(["room-beta"]);
+  expect(report.census?.used.maxBindingReads).toBe(1);
+  // The withheld room was deliberately not scanned, so the aggregate
+  // census still does not claim completeness.
+  expect(report.census?.complete).toBe(false);
 });

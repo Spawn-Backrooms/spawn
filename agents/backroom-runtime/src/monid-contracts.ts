@@ -29,9 +29,9 @@ export const MONID_ORIGINAL_VERSION = 'spawn.monid-tool-original.v1' as const;
 export const MONID_RESULT_VERSION = 'spawn.monid-tool-result.v1' as const;
 export const MONID_RECEIPT_VERSION = 'spawn.monid-tool-receipt.v1' as const;
 
-export const MONID_KNOWN_PROFILE_VERSIONS = [MONID_PROFILE_VERSION] as const;
-export const MONID_KNOWN_ROUTE_VERSIONS = [MONID_ROUTE_VERSION] as const;
-export const MONID_KNOWN_REQUIREMENT_VERSIONS = [MONID_REQUIREMENT_VERSION] as const;
+export const MONID_KNOWN_PROFILE_VERSIONS = Object.freeze([MONID_PROFILE_VERSION] as const);
+export const MONID_KNOWN_ROUTE_VERSIONS = Object.freeze([MONID_ROUTE_VERSION] as const);
+export const MONID_KNOWN_REQUIREMENT_VERSIONS = Object.freeze([MONID_REQUIREMENT_VERSION] as const);
 
 /** Effect classes: what an operation is allowed to do to the world. */
 export const monidEffectClassSchema = v.picklist([
@@ -42,7 +42,7 @@ export const monidEffectClassSchema = v.picklist([
   'persistent', // persistent-resource creation / renewal
 ]);
 export type MonidEffectClass = v.InferOutput<typeof monidEffectClassSchema>;
-export const MONID_EFFECT_CLASSES = ['read', 'artifact', 'external', 'financial', 'persistent'] as const;
+export const MONID_EFFECT_CLASSES = Object.freeze(['read', 'artifact', 'external', 'financial', 'persistent'] as const);
 
 /** Route qualification lifecycle. Qualification alone never enables a route. */
 export const monidRouteLifecycleSchema = v.picklist([
@@ -65,7 +65,10 @@ export type MonidDispatchKind = v.InferOutput<typeof monidDispatchKindSchema>;
 
 const identifier = v.pipe(v.string(), v.regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/));
 const digest = v.pipe(v.string(), v.regex(/^sha256:[a-f0-9]{64}$/));
-const time = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(Number.MAX_SAFE_INTEGER));
+// Every `time` field is a duration (a stage/proposal deadline, an
+// idempotency window), not an instant: zero milliseconds gives a stage
+// no time to run and an idempotency key no window to deduplicate in.
+const time = v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(Number.MAX_SAFE_INTEGER));
 const moneyMinor = v.pipe(v.string(), v.regex(/^(0|[1-9][0-9]{0,15})$/));
 // Short text is prose a reviewer reads (semantic acceptance, output
 // semantics, rationale, dispatch claim): a blank-rendering-only value
@@ -252,7 +255,7 @@ const endpointPath = v.pipe(
 );
 
 /** A qualified tool route: endpoint identity, semantics, bounds and validity. */
-export const monidQualifiedRouteSchema = v.strictObject({
+export const monidQualifiedRouteSchema = v.pipe(v.strictObject({
   version: v.literal(MONID_ROUTE_VERSION),
   routeId: identifier,
   endpointId: endpointPath,
@@ -274,20 +277,43 @@ export const monidQualifiedRouteSchema = v.strictObject({
   validUntil: timestamp,
   revocationReason: v.optional(shortText(512)),
   lifecycle: monidRouteLifecycleSchema,
-});
+}),
+  // The executability gate and the adapter run() boundary both require
+  // validFrom <= now <= validUntil, so a window expiring before it opens
+  // contains no usable instant: the route would parse as qualified yet
+  // stay permanently unavailable. Refuse it here; equal bounds (one
+  // inclusive instant) still parse.
+  v.check(
+    (route) => Date.parse(route.validFrom) <= Date.parse(route.validUntil),
+    'MONID_ROUTE_WINDOW_INVALID',
+  ),
+);
 export type MonidQualifiedRoute = v.InferOutput<typeof monidQualifiedRouteSchema>;
 
 /** Room-local enablement of a route. Qualification and enablement are separate:
  * a qualified route is still not executable until a room binding enables it. */
-export const monidRoomRouteBindingSchema = v.strictObject({
-  version: v.literal(MONID_BINDING_VERSION),
-  roomId: identifier,
-  routeId: identifier,
-  state: v.picklist(['enabled', 'disabled']),
-  enabledBy: identifier,
-  enabledAt: timestamp,
-  expiresAt: v.optional(timestamp),
-});
+export const monidRoomRouteBindingSchema = v.pipe(
+  v.strictObject({
+    version: v.literal(MONID_BINDING_VERSION),
+    roomId: identifier,
+    routeId: identifier,
+    state: v.picklist(['enabled', 'disabled']),
+    enabledBy: identifier,
+    enabledAt: timestamp,
+    expiresAt: v.optional(timestamp),
+  }),
+  // The executability gate requires enabledAt <= now <= expiresAt, so an
+  // expiry before enablement is a window no instant satisfies: the
+  // binding would be stored as enabled yet permanently unavailable.
+  // Equal bounds stay valid (both gate bounds are inclusive), as does an
+  // absent expiry.
+  v.check(
+    (binding) =>
+      binding.expiresAt === undefined ||
+      Date.parse(binding.expiresAt) >= Date.parse(binding.enabledAt),
+    'MONID_BINDING_WINDOW_INVALID',
+  ),
+);
 export type MonidRoomRouteBinding = v.InferOutput<typeof monidRoomRouteBindingSchema>;
 
 /** A room's versioned capability profile. */
@@ -400,6 +426,22 @@ export const monidToolResultSchema = v.pipe(
       result.reviewDecision !== 'accepted' ||
       (result.schemaValidation === 'passed' && result.domainValidation === 'passed'),
     'INVALID_MONID_RESULT_ACCEPTANCE',
+  ),
+  // An accepted result is the stage's exact return: with no visible
+  // normalized text and no artifact it returns nothing, yet the
+  // acceptance above would still pass it on validations alone. A
+  // rejected or revision-needed result may legitimately carry no
+  // normalized output (the provider failed), and an artifact-only
+  // result returns its artifact, so only the accepted-and-empty
+  // shape is refused. Visible uses the same blank-rendering set as
+  // shortText: whitespace- or format-only text names nothing.
+  v.check(
+    (result) =>
+      result.reviewDecision !== 'accepted' ||
+      result.artifactHash !== undefined ||
+      (result.normalizedResult.isWellFormed() &&
+        result.normalizedResult.replace(BLANK_RENDERING, '').length > 0),
+    'INVALID_MONID_RESULT_EMPTY',
   ),
   v.check(
     (result) =>
@@ -690,7 +732,10 @@ export function supersedeProfile(
   if (
     next.supersedes !== previous.profileRevision ||
     next.profileRevision === previous.profileRevision ||
-    next.roomId !== previous.roomId
+    next.roomId !== previous.roomId ||
+    // Retained originals are this room's admitted operations: another
+    // room's original must not be carried under this room's successor.
+    originals.some((original) => original.roomId !== previous.roomId)
   ) {
     throw new Error('MONID_SUPERSEDE_MISMATCH');
   }

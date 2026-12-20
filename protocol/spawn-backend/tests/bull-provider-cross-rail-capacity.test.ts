@@ -174,6 +174,26 @@ it("does not add a new JSON expression index to a standalone journal", () => fix
   f.sql.exec("UPDATE bull_funded_orders SET body='{broken' WHERE order_id='original'");
 }));
 
+it("holds terminal originals whose terminal hash is not a canonical EVM hash", () => fixture(f => {
+  const malformed = ["x", " ", `0x${"A".repeat(64)}`, `0x${"a".repeat(63)}`];
+  malformed.forEach((hash, index) => {
+    const id = `malformed-${index}`;
+    f.terminal(id, index + 1);
+    f.sql.exec(
+      "UPDATE bull_funded_orders SET body=json_set(body,'$.terminal.transaction_hash',?),terminal_tx=? WHERE order_id=?",
+      hash, hash, id,
+    );
+  });
+  f.terminal("healthy", 99);
+  assert.equal(activeBullOrders(f.sql, "seller"), 4);
+  malformed.forEach((_, index) => assert.equal(bullOrderCapacityHeld(f.sql, `malformed-${index}`), true));
+  assert.equal(bullOrderCapacityHeld(f.sql, "healthy"), false);
+  f.shared();
+  assert.equal(activeBullOrders(f.sql, "seller"), 4);
+  malformed.forEach((_, index) => assert.equal(bullOrderCapacityHeld(f.sql, `malformed-${index}`), true));
+  assert.equal(bullOrderCapacityHeld(f.sql, "healthy"), false);
+}));
+
 it("requires a mounted shared capacity index and keeps per-original reads available", () => fixture(f => {
   f.terminal("original", 1); f.shared();
   f.sql.exec("DROP INDEX IF EXISTS bull_terminal_order_slots_by_seller");
@@ -181,4 +201,33 @@ it("requires a mounted shared capacity index and keeps per-original reads availa
   assert.equal(bullOrderCapacityHeld(f.sql, "original"), false);
   indexOpenBullOrders(f.sql);
   assert.equal(activeBullOrders(f.sql, "seller"), 0);
+}));
+
+it("holds an open slot for every seller named by a duplicate-key row", () => fixture(f => {
+  f.open("healthy", 1);
+  f.open("duplicate-seller", 2);
+  f.open("nested-meta", 3, "other");
+  // SQLite JSON1 extracts the first duplicate member, JSON.parse the last:
+  // this row parses as "seller" but is indexed under "other".
+  const row = f.original("duplicate-seller").r;
+  f.sql.exec("UPDATE bull_funded_orders SET body=? WHERE order_id='duplicate-seller'",
+    row.body.replace('"seller_installation":"seller"',
+      '"seller_installation":"other","seller_installation":"seller"'));
+  f.sql.exec("UPDATE bull_funded_orders SET body=json_set(body,'$.terms.meta',json(?)) WHERE order_id='nested-meta'",
+    JSON.stringify({ seller_installation: "seller" }));
+  assert.equal(activeBullOrders(f.sql, "seller"), 2);
+  assert.equal(activeBullOrders(f.sql, "other"), 2);
+  assert.equal(activeBullOrders(f.sql, "unrelated"), 0);
+}));
+
+it("holds a terminal slot whose parsed seller disagrees with the indexed seller", () => fixture(f => {
+  f.terminal("duplicate-seller", 1); f.terminal("healthy", 2); f.shared();
+  // SQLite JSON1 extracts the first duplicate member, JSON.parse the last:
+  // the row is indexed under "seller" but parses as another seller, so its
+  // terminal release must not free the indexed seller's slot.
+  const body = f.original("duplicate-seller").r.body;
+  f.sql.exec("UPDATE bull_funded_orders SET body=? WHERE order_id='duplicate-seller'",
+    body.replace('"seller_installation":"seller"', '"seller_installation":"seller","seller_installation":"other"'));
+  assert.equal(activeBullOrders(f.sql, "seller"), 1);
+  assert.equal(activeBullOrders(f.sql, "other"), 0);
 }));

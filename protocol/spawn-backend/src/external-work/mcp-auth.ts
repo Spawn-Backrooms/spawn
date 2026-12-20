@@ -7,6 +7,7 @@ import type {
   ToolCallback,
 } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { DomainError } from "../common";
 import type { ExternalPrincipal } from "./contracts";
 import { CONVERSATION_MCP_TOOL_SCOPES } from "./agent-conversation-mcp";
 
@@ -134,6 +135,17 @@ export const EXTERNAL_MCP_TOOL_SCOPES = {
   spawn_refresh_beta_application_context: ["beta_applications:review"],
 } as const;
 
+// `as const` is type-only: without a runtime freeze, any importer could
+// clear a tool's scope array (or rebind the entry) before registration,
+// and registerTool would snapshot an empty requiredScopes, letting any
+// authenticated principal call the tool. Freeze the map and every scope
+// list so the published authority is the enforced authority. The three
+// bull-order lists are shared with CONVERSATION_MCP_TOOL_SCOPES, so they
+// are frozen for that reader too.
+for (const scopes of Object.values(EXTERNAL_MCP_TOOL_SCOPES))
+  Object.freeze(scopes);
+Object.freeze(EXTERNAL_MCP_TOOL_SCOPES);
+
 type ToolName = keyof typeof EXTERNAL_MCP_TOOL_SCOPES;
 export function externalMcpChallenge(
   origin: string,
@@ -155,6 +167,95 @@ export function externalMcpChallenge(
     (scopes.length ? `, scope="${scopes.join(" ")}"` : "")
   );
 }
+const HTTP_TOKEN_CHAR = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]$/;
+const HTTP_FIELD_VALUE = /^[\t\x20-\x7e\x80-\xff]+$/;
+const TOKEN68_PREFIX = /^[A-Za-z0-9._~+/-]+=*(?=[ \t]*(?:,|$))/;
+
+function hasInsufficientScopeParam(header: string): boolean {
+  if (!HTTP_FIELD_VALUE.test(header)) return false;
+  let i = 0;
+  const n = header.length;
+  const skipOws = () => {
+    while (i < n && (header[i] === " " || header[i] === "\t")) i++;
+  };
+  const readToken = () => {
+    const start = i;
+    while (i < n && HTTP_TOKEN_CHAR.test(header[i])) i++;
+    return header.slice(start, i);
+  };
+
+  let matched = false;
+  while (i < n) {
+    skipOws();
+    if (i < n && header[i] === ",") {
+      i++;
+      continue;
+    }
+    if (i >= n) break;
+
+    const first = readToken();
+    if (!first) return false;
+    skipOws();
+    if (i >= n || header[i] === ",") {
+      if (i < n) i++;
+      continue;
+    }
+
+    let name = first;
+    if (header[i] !== "=") {
+      const token68 = TOKEN68_PREFIX.exec(header.slice(i));
+      if (token68) {
+        i += token68[0].length;
+        skipOws();
+        if (i < n) i++;
+        continue;
+      }
+      name = readToken();
+      if (!name) return false;
+      skipOws();
+      if (i >= n || header[i] === ",") {
+        if (i < n) i++;
+        continue;
+      }
+      if (header[i] !== "=") return false;
+    }
+
+    i++; // consume '='
+    skipOws();
+
+    let value = "";
+    if (i < n && header[i] === '"') {
+      i++; // consume opening '"'
+      let closed = false;
+      while (i < n) {
+        const ch = header[i++];
+        if (ch === "\\") {
+          if (i >= n) return false;
+          value += header[i++];
+        } else if (ch === '"') {
+          closed = true;
+          break;
+        } else {
+          value += ch;
+        }
+      }
+      if (!closed) return false;
+    } else {
+      value = readToken();
+      if (!value) return false;
+    }
+
+    skipOws();
+    if (i < n && header[i] !== ",") return false;
+    if (i < n) i++;
+
+    if (name.toLowerCase() === "error" && value === "insufficient_scope") {
+      matched = true;
+    }
+  }
+  return matched;
+}
+
 /** The HTTP step-up header copied from a tool result's own auth metadata.
  * User-authored tool content is not searched: a note that mentions
  * insufficient_scope must not ask the client to re-authorize. */
@@ -163,16 +264,36 @@ export function insufficientScopeHeader(body: string): string | null {
   const push = (raw: string) => {
     if (!raw) return;
     try {
-      messages.push(JSON.parse(raw));
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) messages.push(...parsed);
+      else messages.push(parsed);
     } catch {
       // Not a JSON-RPC message.
     }
   };
-  push(body);
+  // An SSE stream may carry a leading BOM, which neither JSON.parse nor
+  // the data-field scan below would see past.
+  const text = body.startsWith("\uFEFF") ? body.slice(1) : body;
+  push(text);
   if (!messages.length) {
-    for (const line of body.split("\n")) {
-      if (line.startsWith("data:")) push(line.slice(5).trim());
+    // Parse the body as the event stream it is: lines end in CRLF, CR or
+    // LF, an event's data lines join with LF, and a blank line dispatches
+    // the event. Reading each data line as its own message misses a
+    // JSON-RPC result the sender split across data lines (and any event
+    // in a CR-terminated stream), so its step-up header was never copied.
+    let data: string[] = [];
+    const dispatch = () => {
+      if (data.length) push(data.join("\n"));
+      data = [];
+    };
+    for (const line of text.split(/\r\n|\r|\n/)) {
+      if (line === "") dispatch();
+      else if (line.startsWith("data:")) {
+        const value = line.slice(5);
+        data.push(value.startsWith(" ") ? value.slice(1) : value);
+      } else if (line === "data") data.push("");
     }
+    dispatch();
   }
   for (const message of messages) {
     if (!message || typeof message !== "object") continue;
@@ -183,10 +304,7 @@ export function insufficientScopeHeader(body: string): string | null {
     ];
     if (!Array.isArray(list)) continue;
     for (const item of list) {
-      if (
-        typeof item === "string" &&
-        /(?:^|,\s*)error="insufficient_scope"(?:,|$)/.test(item)
-      )
+      if (typeof item === "string" && hasInsufficientScopeParam(item))
         return item;
     }
   }
@@ -324,6 +442,18 @@ export function createExternalMcpToolRegistry(
           cause.code !== "temporarily_unavailable"
         )
           return externalMcpReauthorization(origin);
+        // A domain refusal from the tool itself (e.g. CUSTODIAN_NOT_FOUND
+        // for a room with no published snapshot) is not an authority
+        // outage: retrying unchanged cannot repair it, and masking it as
+        // EXTERNAL_AUTHORITY_UNAVAILABLE sends the caller to retry
+        // instead of fixing the room/service it named. Preserve the code;
+        // only unclassified failures fall through to the outage result.
+        if (cause instanceof DomainError)
+          return {
+            content: [{ type: "text", text: cause.code }],
+            structuredContent: { error: { code: cause.code } },
+            isError: true,
+          };
         // An outage is not evidence that a new grant is needed. Do not entice
         // the owner to grant broader or replacement access to repair it.
         return {

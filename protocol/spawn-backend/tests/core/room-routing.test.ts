@@ -68,6 +68,20 @@ describe("native public room routing", () => {
       selectRoomRoutes(request, [blocked, noContact, missingRole]).candidates,
     ).toEqual([]);
   });
+  it("fails closed when readiness is explicitly blocked", () => {
+    const blocked = room("blocked_readiness");
+    (blocked.public_service as { readiness?: unknown }).readiness = {
+      status: "blocked",
+      scope: "new_commissions",
+    };
+    expect(selectRoomRoutes(request, [blocked]).candidates).toEqual([]);
+    const ready = room("ready_readiness");
+    (ready.public_service as { readiness?: unknown }).readiness = {
+      status: "ready",
+      scope: "new_commissions",
+    };
+    expect(selectRoomRoutes(request, [ready]).candidates).toHaveLength(1);
+  });
   it("excludes ancestor rooms without rerouting to another capability", () => {
     expect(
       selectRoomRoutes({ ...request, exclude_room_ids: ["room_ravel"] }, [

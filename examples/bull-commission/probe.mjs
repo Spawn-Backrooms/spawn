@@ -7,12 +7,18 @@ import { planCommission } from './plan.mjs';
 // quote metadata for the example. It discards all returned transaction bytes.
 const solanaAgreement = '6uhj2rB3axeVpHrF4vye1o8nrPkCHHUKNL8HazqDVWvf';
 const solanaUsdc = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const solanaChainId = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
 
 export function summarizeFixtureQuote(plan, quote, now = Date.now()) {
   const { payer, amount } = plan.request.body;
   const [whole, fraction = ''] = amount.split('.');
   const atomic = BigInt(whole + fraction.padEnd(6, '0')).toString();
-  if (quote?.cluster !== 'mainnet-beta' || quote.agreement !== solanaAgreement ||
+  // A quote bound to another chain is not this commission, however
+  // well its other metadata matches.
+  if (quote?.chainId !== solanaChainId) {
+    throw new Error('Bull quote chain does not match the example commission');
+  }
+  if (quote.cluster !== 'mainnet-beta' || quote.agreement !== solanaAgreement ||
       quote.asset !== solanaUsdc || quote.amountRaw !== atomic ||
       quote.termsHash !== plan.expectedSolanaTermsHash) {
     throw new Error('Bull quote metadata does not match the example commission');
@@ -34,10 +40,14 @@ export function summarizeFixtureQuote(plan, quote, now = Date.now()) {
       Math.abs(agreementExpiry - Math.floor(now / 1_000) - plan.request.body.expiryHours * 3600) > 60) {
     throw new Error('Bull quote agreement expiry does not match the requested expiryHours');
   }
+  if (quoteExpiry > agreementExpiry) {
+    throw new Error('Bull quote expiry extends past the agreement expiry');
+  }
   const step = quote.steps?.[0];
   if (quote.steps?.length !== 1 || step?.name !== 'createAgreement' ||
-      step.transaction?.feePayer !== payer || step.transaction?.from !== payer) {
-    throw new Error('Expected one createAgreement step for the example payer');
+      step.transaction?.feePayer !== payer ||
+      step.transaction?.chainId !== solanaChainId || step.transaction?.from !== payer) {
+    throw new Error('Expected one createAgreement step for the example payer on the Solana chain');
   }
   return {
     state: 'unsigned_quote',
@@ -56,6 +66,12 @@ export function summarizeFixtureQuote(plan, quote, now = Date.now()) {
 // 256 KiB read bound: response.json() would buffer an arbitrarily large body
 // from the network before summarizeFixtureQuote ever sees it.
 export async function readQuoteJson(response, maxBytes = 256 * 1024) {
+  // A NaN or infinite bound compares false against every size, so the loop
+  // below would buffer an arbitrarily large body (and spin on endless empty
+  // chunks) instead of refusing it: the bound must be a real byte count.
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
+    throw new Error('Bull template planner response bound must be a non-negative integer byte count');
+  }
   if (!response.body) throw new Error('Bull template planner returned no body');
   const reader = response.body.getReader();
   const chunks = [];
@@ -80,7 +96,10 @@ export async function readQuoteJson(response, maxBytes = 256 * 1024) {
   // readers: JSON.parse keeps only the last duplicate, so a quote naming
   // amountRaw twice would be summarized as the second amount while a
   // reader that keeps the first sees a different quote.
-  return parseManifestJson(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks, size)));
+  // ignoreBOM: true matches the sibling Bull readers: a BOM is preserved
+  // and rejected as invalid JSON instead of being silently stripped, so a
+  // quote body is accepted here exactly when the other readers accept it.
+  return parseManifestJson(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(Buffer.concat(chunks, size)));
 }
 
 if (isCliEntry(import.meta)) {

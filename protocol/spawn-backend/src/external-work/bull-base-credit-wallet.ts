@@ -1,6 +1,6 @@
 import { Interface } from "ethers/abi";
 import { Transaction } from "ethers/transaction";
-import { assert, DomainError, hash, rows, type SqlLike } from "../common";
+import { assert, DomainError, hash, rows, type SqlLike, parseStoredJson } from "../common";
 import { BullFundedOrderStore, type BullOrder } from "./bull-funded-order";
 import { BullBaseBuyerWalletJournal, requireUnusedBullWalletNonce } from "./bull-base-buyer-wallet";
 import { BullBaseSettlementWalletJournal } from "./bull-base-settlement-wallet";
@@ -100,7 +100,7 @@ export interface BullBaseCreditMandate {
 type Row = { order_id: string; sender: string; nonce: number; body: string; signed: string | null; tx_hash: string | null };
 function decode(row: Row): BullBaseCreditRequest {
   try {
-    const request = JSON.parse(row.body) as BullBaseCreditRequest;
+    const request = parseStoredJson(row.body) as BullBaseCreditRequest;
     if ((Object.keys(request).length !== REQUEST_FIELDS.size ||
       Object.keys(request).some((key) => !REQUEST_FIELDS.has(key))))
       throw Error("bad row");

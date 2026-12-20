@@ -479,6 +479,23 @@ it.each([
       await expect(release(recipient, async () =>
         new Uint8Array(policy.byte_length),
       )).rejects.toThrow("BULL_PEER_ARTIFACT_MISMATCH");
+      // Empty chunks around the exact approved bytes are delivery
+      // chunking, not a different artifact.
+      const exact = await selectedInput();
+      await expect(parent.releaseBoundedInput(
+        id, recipient, readOrder, async () => ({
+          media_type: policy.media_type,
+          byte_length: policy.byte_length,
+          body: new ReadableStream<Uint8Array>({
+            start(controller) {
+              controller.enqueue(new Uint8Array(0));
+              controller.enqueue(exact);
+              controller.enqueue(new Uint8Array(0));
+              controller.close();
+            },
+          }),
+        }),
+      )).resolves.toEqual(exact);
     }
     if (outcome === "discrepancy") {
       const receipt = { ...lock, kind: "release" as const, block_number: 102, transaction_hash: tx("f"), recipient: terms.payee, token:terms.token, contract:terms.contract, amount_micro:terms.amount_micro };
@@ -865,4 +882,103 @@ it("reports a receipt corrupted to empty between read and commit as BULL_PEER_RE
     expect.objectContaining({ code: "BULL_PEER_RECEIPT_CORRUPT", status: 500 }),
   );
   expect(applied).toBe(false);
+});
+
+it("refuses a stored peer receipt carrying two values for one field instead of collapsing to the last", async () => {
+  const sql = new TestSql();
+  const parent = new BullPeerCommissions(
+    sql,
+    (fn) => sql.transaction(fn),
+    { canReconcileRefund: () => true } as never,
+    () => 1800000000000,
+  );
+  const request = {
+    parent_order_id: "parent-order",
+    stage_id: "review-edit",
+    stage_revision: 3,
+    buyer: { project_id: "project-buyer", installation_id: "buyer", room_id: "room-buyer" },
+    provider: { project_id: "project-provider", installation_id: "seller", room_id: "room-provider" },
+    selected_input: {
+      artifact_id: "artifact-1",
+      revision: 1,
+      content_hash: hash("content"),
+      export_grant_id: "grant-1",
+      export_grant_epoch: 4,
+      license_hash: hash("license"),
+      classification: "private",
+    },
+    service_revision: hash("service revision"),
+    max_micro_usdc: "25000000",
+  };
+  const outcome = {
+    outcome: "refunded",
+    child_order_id: "child-1",
+    order_digest: hash("digest"),
+    principal_micro_usdc: "25000000",
+    settlement_tx: "0x" + "f".repeat(64),
+  };
+  // The first outcome/child_order_id are hidden by JSON.parse last-wins:
+  // the parsed receipt is exactly this row's refund, so only refusing the
+  // twice-spelled body keeps the first values from authorization/replay.
+  const receipt =
+    '{"outcome":"returned","child_order_id":"other-child",' +
+    JSON.stringify(outcome)
+      .slice(1)
+      .replace('"outcome"', '"outcom\\u0065"')
+      .replace('"child_order_id"', '"child_order_\\u0069d"');
+  sql.db
+    .prepare(
+      "INSERT INTO bull_peer_commissions(source_project,source_room,parent_order,stage,revision,child,digest,request,receipt) VALUES(?,?,?,?,?,?,?,?,?)",
+    )
+    .run("project-buyer", "room-buyer", "parent-order", "review-edit", 3, "child-1", hash("digest"), JSON.stringify(request), receipt);
+  await expect(
+    parent.receive("child-1", async () => null, async () => new Uint8Array()),
+  ).rejects.toThrow(
+    expect.objectContaining({ code: "BULL_PEER_RECEIPT_CORRUPT", status: 500 }),
+  );
+});
+
+it("reports a twice-spelled stored peer request as BULL_PEER_REQUEST_CORRUPT", async () => {
+  const sql = new TestSql();
+  const parent = new BullPeerCommissions(
+    sql,
+    (fn) => sql.transaction(fn),
+    {} as never,
+    () => 1800000000000,
+  );
+  const request = {
+    parent_order_id: "parent-order",
+    stage_id: "review-edit",
+    stage_revision: 3,
+    buyer: { project_id: "project-buyer", installation_id: "buyer", room_id: "room-buyer" },
+    provider: { project_id: "project-provider", installation_id: "seller", room_id: "room-provider" },
+    selected_input: {
+      artifact_id: "artifact-1",
+      revision: 1,
+      content_hash: hash("content"),
+      export_grant_id: "grant-1",
+      export_grant_epoch: 4,
+      license_hash: hash("license"),
+      classification: "private",
+    },
+    service_revision: hash("service revision"),
+    max_micro_usdc: "25000000",
+  };
+  // The provider installation is spelled twice: an attacker value first,
+  // the pinned seller last, so bare JSON.parse collapses to the seller and
+  // the request hash still binds only the parsed value.
+  const twice = JSON.stringify(request).replace(
+    '"provider":{',
+    '"provider":{"installation_id":"attacker","installation\\u005fid":"seller",',
+  );
+  sql.db
+    .prepare(
+      "INSERT INTO bull_peer_commissions(source_project,source_room,parent_order,stage,revision,child,digest,request,receipt) VALUES(?,?,?,?,?,?,?,?,?)",
+    )
+    .run("project-buyer", "room-buyer", "parent-order", "review-edit", 3, "child-1", hash("digest"), twice, null);
+  await expect(
+    parent.releaseInput("child-1", {} as never, async () => null, async () => new Uint8Array()),
+  ).rejects.toThrow(
+    expect.objectContaining({ code: "BULL_PEER_REQUEST_CORRUPT", status: 500 }),
+  );
 });

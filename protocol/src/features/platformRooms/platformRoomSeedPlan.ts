@@ -72,8 +72,27 @@ function requireValue(value: unknown, code: string): asserts value {
   if (!value) throw new PlatformSeedError(code);
 }
 function canonical(value: unknown): string {
-  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  // JSON.stringify collapses NaN/Infinity to "null" and undefined, functions
+  // and symbols to no text at all, so distinct manifest or packet values
+  // would share one digest (and a caller mutating a field from null to NaN
+  // during registration would not read as a change). A sparse array hole
+  // likewise vanished, making [,] digest as []. Refuse anything that is not
+  // plain JSON data instead of minting an identity for it; every valid
+  // manifest keeps its existing digest byte for byte.
+  if (Array.isArray(value)) {
+    return (
+      "[" +
+      Array.from({ length: value.length }, (_, index) =>
+        canonical(value[index]),
+      ).join(",") +
+      "]"
+    );
+  }
   if (value !== null && typeof value === "object") {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+      throw new PlatformSeedError("SEED_MANIFEST_INVALID");
+    }
     return (
       "{" +
       Object.keys(value)
@@ -87,6 +106,14 @@ function canonical(value: unknown): string {
         .join(",") +
       "}"
     );
+  }
+  if (
+    value !== null &&
+    typeof value !== "string" &&
+    typeof value !== "boolean" &&
+    !(typeof value === "number" && Number.isFinite(value))
+  ) {
+    throw new PlatformSeedError("SEED_MANIFEST_INVALID");
   }
   return JSON.stringify(value);
 }
@@ -114,13 +141,13 @@ function inCatalogueOrder(
 export function platformSeedManifestDigest(
   templates = platformRoomSeedsV1.templates,
 ): string {
+  return manifestDigest(inCatalogueOrder(templates));
+}
+function manifestDigest(templates: PlatformRoomTemplate[]): string {
   return bytesToHex(
     sha256(
       new TextEncoder().encode(
-        canonical({
-          ...platformRoomSeedsV1,
-          templates: inCatalogueOrder(templates),
-        }),
+        canonical({ ...platformRoomSeedsV1, templates }),
       ),
     ),
   );
@@ -141,9 +168,42 @@ export function buildPlatformRoomSeedPacket(input: {
   model_route_ids: Record<string, string>;
   templates?: PlatformRoomTemplate[];
 }): PlatformSeedPacket {
-  const templates = inCatalogueOrder(
-    structuredClone(input.templates ?? platformRoomSeedsV1.templates),
+  return preparePacket(
+    input,
+    inCatalogueOrder(
+      structuredClone(input.templates ?? platformRoomSeedsV1.templates),
+    ),
   );
+}
+
+/** The packet a validator compares a retained packet with. A packet prepared
+ * before preparation normalised template order keeps the order it was
+ * prepared in, and its registration is bound to that digest, so it is rebuilt
+ * in its own order: exactly what preparation emitted for it. A catalogue-order
+ * packet rebuilds the same as buildPlatformRoomSeedPacket. */
+export function rebuildPlatformSeedPacket(
+  packet: PlatformSeedPacket,
+): PlatformSeedPacket {
+  const templates = packet.templates ?? platformRoomSeedsV1.templates;
+  requireValue(Array.isArray(templates), "SEED_IDENTITIES_REQUIRED");
+  return preparePacket(
+    {
+      scope: packet.plan.scope,
+      model_route_ids: Object.fromEntries(
+        packet.draft.agents.map((agent) => [
+          agent.key,
+          agent.input.model_route_id,
+        ]),
+      ),
+    },
+    structuredClone(templates),
+  );
+}
+
+function preparePacket(
+  input: { scope: string; model_route_ids: Record<string, string> },
+  templates: PlatformRoomTemplate[],
+): PlatformSeedPacket {
   requireValue(
     templates.length === platformRoomSeedsV1.templates.length,
     "SEED_IDENTITIES_REQUIRED",
@@ -241,7 +301,7 @@ export function buildPlatformRoomSeedPacket(input: {
     schema_version: "spawn.platform-room-seed-plan.v1",
     catalogue_id: platformRoomSeedsV1.catalogue_id,
     catalogue_version: platformRoomSeedsV1.catalogue_version,
-    manifest_digest: platformSeedManifestDigest(templates),
+    manifest_digest: manifestDigest(templates),
     templates,
     draft: parsed,
     plan: buildCreationPlan(parsed, input.scope),
@@ -460,16 +520,7 @@ export function completedPlatformSeedBindings(
 }
 
 function validatePacket(packet: PlatformSeedPacket): void {
-  const expected = buildPlatformRoomSeedPacket({
-    scope: packet.plan.scope,
-    templates: packet.templates,
-    model_route_ids: Object.fromEntries(
-      packet.draft.agents.map((agent) => [
-        agent.key,
-        agent.input.model_route_id,
-      ]),
-    ),
-  });
+  const expected = rebuildPlatformSeedPacket(packet);
   requireValue(
     packet.schema_version === expected.schema_version &&
       packet.catalogue_id === expected.catalogue_id &&

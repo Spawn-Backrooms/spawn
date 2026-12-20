@@ -20,6 +20,10 @@ export type RecipientState = Readonly<{
   accepted: Accepted | null;
   /** Candidates built from a genesis that a pre-acceptance correction amended. Absent until then. */
   retiredCandidates?: readonly string[];
+  /** Pre-acceptance candidates a newer review overwrote as pending. They stay
+   * reviewable until a correction fences the genesis they were built from,
+   * which then retires them alongside the pending candidate. Absent until then. */
+  supersededCandidates?: readonly string[];
 }>;
 export type RecipientCommand =
   | { kind: "review"; id: string; review: Review }
@@ -145,6 +149,8 @@ export function recipientLocalReuse(state: RecipientState): string | null {
 }
 const retired = (state: RecipientState): readonly string[] =>
   Array.isArray(state.retiredCandidates) ? state.retiredCandidates : [];
+const superseded = (state: RecipientState): readonly string[] =>
+  Array.isArray(state.supersededCandidates) ? state.supersededCandidates : [];
 function refusal(state: RecipientState, reason: Extract<RecipientReply,{state:"refused"}>["reason"]): RecipientTransition {
   return { next: state, reply: { state: "refused", reason } };
 }
@@ -251,7 +257,17 @@ function transition(state: RecipientState, c: RecipientCommand): RecipientTransi
     if (!state.accepted && ((state.epoch === 0 && r.candidate !== state.initialCandidate) ||
       retired(state).includes(r.candidate) || !samePins(r.sources,state.initialSources))) return refusal(state,"invalid");
     if (intersects(r.sources,state.blocked)) return refusal(state,"quarantined");
-    return { next: { ...state, pending: r, known: union(state.known,r.sources) }, reply: { state: "reviewed", candidate: r.candidate } };
+    // Overwriting the pending candidate must not erase it from the fence a
+    // later correction applies: only the pending candidate was retired, so a
+    // candidate reviewed and then overwritten could be re-presented after the
+    // correction with the amended sources and accepted, even though it was
+    // built from the superseded genesis. Remember it until that correction
+    // (or an acceptance) settles which candidates are stale.
+    const supersededCandidates = !state.accepted && state.pending && state.pending.candidate !== r.candidate
+      ? [...new Set([...superseded(state), state.pending.candidate])].sort()
+      : state.supersededCandidates;
+    return { next: { ...state, pending: r, known: union(state.known,r.sources),
+      ...(supersededCandidates ? { supersededCandidates } : {}) }, reply: { state: "reviewed", candidate: r.candidate } };
   }
   if (c.kind === "accept") {
     const r = state.pending;
@@ -259,9 +275,19 @@ function transition(state: RecipientState, c: RecipientCommand): RecipientTransi
     if (r.verdict !== "supports") return refusal(state,"invalid");
     if (intersects(r.sources,state.blocked)) return refusal(state,"quarantined");
     const accepted = { ...r, revision: c.revision, acceptanceReceipt: c.acceptanceReceipt, authorityReceipt: c.authorityReceipt };
-    return { next: { ...state, accepted, pending: null }, reply: { state: "accepted", revision: c.revision } };
+    const { supersededCandidates: _settled, ...rest } = state;
+    return { next: { ...rest, accepted, pending: null }, reply: { state: "accepted", revision: c.revision } };
   }
   if (!intersects(state.known,[c.target])) return refusal(state,"unrelated");
+  // A supersede that would amend the genesis to an already-blocked pin bricks
+  // the recipient: the pre-acceptance guard then demands exactly that pin,
+  // and the blocked check refuses it, so no review can ever pass. Refuse the
+  // correction instead, leaving the current genesis reviewable and a later
+  // supersede to an unblocked pin possible. Corrections that do not amend
+  // the genesis (including post-acceptance) still record and block the target.
+  if (!state.accepted && c.correction === "superseded" && c.replacement &&
+    intersects(state.initialSources,[c.target]) &&
+    intersects(state.blocked,[c.replacement])) return refusal(state,"quarantined");
   const blocked = union(state.blocked,[c.target]);
   const active = state.accepted?.sources ?? state.initialSources;
   const newlyAffected = !intersects(state.blocked,[c.target]) && (intersects(active,[c.target]) || !!state.pending && intersects(state.pending.sources,[c.target]));
@@ -290,10 +316,15 @@ function transition(state: RecipientState, c: RecipientCommand): RecipientTransi
   // Before acceptance, a correction that affects the genesis or the pending review makes
   // the candidates built from those sources stale: the rebuilt candidate must differ.
   const retiredCandidates = !state.accepted && newlyAffected
-    ? [...new Set([...retired(state), state.initialCandidate, ...(state.pending ? [state.pending.candidate] : [])])].sort()
+    ? [...new Set([...retired(state), state.initialCandidate, ...superseded(state),
+        ...(state.pending ? [state.pending.candidate] : [])])].sort()
     : state.retiredCandidates;
-  const next = { ...state, blocked, initialSources, known, epoch: state.epoch + (newlyAffected ? 1 : 0), pending: newlyAffected ? null : state.pending,
+  let next: RecipientState = { ...state, blocked, initialSources, known, epoch: state.epoch + (newlyAffected ? 1 : 0), pending: newlyAffected ? null : state.pending,
     ...(retiredCandidates ? { retiredCandidates } : {}) };
+  if (!state.accepted && newlyAffected) {
+    const { supersededCandidates: _merged, ...rest } = next;
+    next = rest;
+  }
   return { next, reply: { state: "correction_recorded", quarantined: recipientLocalReuse(next) === null } };
 }
 /** The durable port owns the original, not this process. Lost acknowledgements

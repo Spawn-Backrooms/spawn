@@ -1,7 +1,7 @@
 import { createPublicKey, verify } from 'node:crypto';
 import type { VerifiedForkHost } from './knowledge-fork-coordinator.ts';
 import {
-  copyUint8Array, DUAL_RELEASE_PROFILE, dualReleaseSigningBytes, hasOnlyDataFields,
+  copyUint8Array, DUAL_RELEASE_PROFILE, dualReleaseSigningBytes,
   readOwnEnumerableData, snapshotDataFields, snapshotReleaseKeyBinding,
   type ReleaseKeyBinding, type TrustedReleaseKeys,
 } from './knowledge-release-profile.ts';
@@ -75,16 +75,25 @@ export function verifyDualRelease(input: {
 
 type ReleaseSource = Readonly<{ ownerId: string; projectId: string; roomId: string }>;
 
-const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
+// Private-use (Co) and noncharacter code points have no assigned glyph,
+// so a source id or fence made only of them names nothing either.
+const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\u2800\p{White_Space}\p{Cc}\p{Cf}\p{Mn}\p{Me}\p{Co}\p{Noncharacter_Code_Point}\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu;
 
 function visibleText(value: unknown): value is string {
   return typeof value === 'string' && value.replace(BLANK_RENDERING, '').length > 0;
 }
 
-function isReleaseSource(value: unknown): value is ReleaseSource {
-  if (!hasOnlyDataFields(value, ['ownerId', 'projectId', 'roomId'])) return false;
-  const { ownerId, projectId, roomId } = value;
-  return visibleText(ownerId) && visibleText(projectId) && visibleText(roomId);
+// Snapshot the descriptor values once: validating through descriptors and
+// then destructuring the original would let a Proxy get trap present one
+// source to the visible-text check and a different source to the equality
+// check against the signed release.
+function snapshotReleaseSource(value: unknown): ReleaseSource | null {
+  const fields = snapshotDataFields(value, ['ownerId', 'projectId', 'roomId']);
+  if (!fields) return null;
+  const { ownerId, projectId, roomId } = fields;
+  return visibleText(ownerId) && visibleText(projectId) && visibleText(roomId)
+    ? { ownerId, projectId, roomId }
+    : null;
 }
 
 type ResolveRelease = (
@@ -93,12 +102,6 @@ type ResolveRelease = (
   | { state: 'pending' | 'refused' }
   | { state: 'current'; fence: string; source: ReleaseSource; trustedBinding: TrustedReleaseKeys; evidence: unknown }
 >;
-
-function readOwnDataField(value: object, key: string): { ok: true; value: unknown } | { ok: false } {
-  const descriptor = Object.getOwnPropertyDescriptor(value, key);
-  if (!descriptor || !('value' in descriptor)) return { ok: false };
-  return { ok: true, value: descriptor.value };
-}
 
 /** Installs the optional dual-signature policy at the normal fork authority
  * boundary. The trusted host resolves its existing grant, admitted key pair and
@@ -109,27 +112,31 @@ export function dualReleaseForkAuthorizer(
 ): VerifiedForkHost['authorize'] {
   return async (scope, request, canonical) => {
     const snapshot = await resolve(scope, request, canonical);
-    if (!snapshot || typeof snapshot !== 'object') return { state: 'refused' };
+    if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return { state: 'refused' };
     try {
-      const stateField = readOwnDataField(snapshot, 'state');
+      const stateField = readOwnEnumerableData(snapshot, 'state');
       if (!stateField.ok) return { state: 'refused' };
       const state = stateField.value;
       if (state === 'pending') return { state: 'pending' };
       if (state !== 'current') return { state: 'refused' };
-      const fenceField = readOwnDataField(snapshot, 'fence');
+      const fenceField = readOwnEnumerableData(snapshot, 'fence');
       if (!fenceField.ok || !visibleText(fenceField.value)) {
         return { state: 'refused' };
       }
       const fence = fenceField.value;
-      const sourceField = readOwnDataField(snapshot, 'source');
-      const bindingField = readOwnDataField(snapshot, 'trustedBinding');
-      const evidenceField = readOwnDataField(snapshot, 'evidence');
+      const sourceField = readOwnEnumerableData(snapshot, 'source');
+      const bindingField = readOwnEnumerableData(snapshot, 'trustedBinding');
+      const evidenceField = readOwnEnumerableData(snapshot, 'evidence');
       if (!sourceField.ok || !bindingField.ok || !evidenceField.ok) return { state: 'refused' };
       const release = codec.decodeCanonicalKnowledgeReleaseSelection(canonical);
-      const source = sourceField.value;
-      if (!isReleaseSource(source) || !isReleaseSource(release?.source) ||
-          source.ownerId !== release.source.ownerId ||
-          source.projectId !== release.source.projectId || source.roomId !== release.source.roomId) return { state: 'refused' };
+      const source = snapshotReleaseSource(sourceField.value);
+      const releaseSourceField = readOwnEnumerableData(release, 'source');
+      const releaseSource = releaseSourceField.ok
+        ? snapshotReleaseSource(releaseSourceField.value)
+        : null;
+      if (!source || !releaseSource ||
+          source.ownerId !== releaseSource.ownerId ||
+          source.projectId !== releaseSource.projectId || source.roomId !== releaseSource.roomId) return { state: 'refused' };
       const payload = codec.knowledgeReleaseSigningBytes(release);
       const result = verifyDualRelease({
         payload,

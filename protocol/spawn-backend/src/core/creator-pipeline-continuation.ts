@@ -1,4 +1,4 @@
-import { assert, hash, rows, type SqlLike } from "../common";
+import { assert, hash, rows, type SqlLike, parseStoredJson } from "../common";
 import { sessionBinding, type CoreSessionBinding } from "../session-fence";
 import type { CreatorRun } from "../../../src/api/creatorPipelineSchemas";
 
@@ -29,7 +29,7 @@ function parseStoredRunRecord(
 ): { run: CreatorRun; continuation_session?: CoreSessionBinding } {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(body);
+    parsed = parseStoredJson(body);
   } catch {
     assert(false, "CREATOR_RECORD_CORRUPT", 500);
   }
@@ -50,6 +50,21 @@ function parseStoredRunRecord(
       typeof (record.run as { run_id?: unknown }).run_id === "string" &&
       typeof (record.run as { room_id?: unknown }).room_id === "string" &&
       Array.isArray((record.run as { nodes?: unknown }).nodes),
+    "CREATOR_RECORD_CORRUPT",
+    500,
+  );
+  const run = record.run as { revision?: unknown; nodes: unknown[] };
+  assert(
+    typeof run.revision === "number" &&
+      Number.isSafeInteger(run.revision) &&
+      run.revision >= 1 &&
+      run.nodes.every(
+        (node) =>
+          node !== null &&
+          typeof node === "object" &&
+          !Array.isArray(node) &&
+          typeof (node as { state?: unknown }).state === "string",
+      ),
     "CREATOR_RECORD_CORRUPT",
     500,
   );
@@ -309,6 +324,11 @@ export function recordCreatorContinuationFailure(
           : "ready",
     next_attempt_at: next,
   };
+  assert(
+    stored.run.revision < Number.MAX_SAFE_INTEGER,
+    "CREATOR_RECORD_CORRUPT",
+    500,
+  );
   stored.run.revision++;
   stored.run.updated_at = new Date(now).toISOString();
   sql.exec(

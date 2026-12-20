@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { assert, type SqlLike } from "../common";
+import { assert, hasVisibleLabel, type SqlLike } from "../common";
 import {
   portfolioConsent,
   portfolioTarget,
@@ -18,7 +18,7 @@ const command = z.discriminatedUnion("action", [
     seller,
     room_id: idSchema,
     manifest_sha256: hashSchema,
-    service_id: z.string().max(160),
+    service_id: z.string().min(1).max(160).refine(hasVisibleLabel),
   }),
   portfolioTarget.extend({ action: z.literal("record") }),
   z.strictObject({
@@ -86,6 +86,9 @@ export async function workspacePortfolio(
   }
   const ledger = new PortfolioLedger(host.sql, owner);
   if (packet.action === "record") {
+    // Recording is an external-work write like check and grant: while the
+    // switch is off it must refuse before resolving or storing anything.
+    assert(host.enabled, "EXTERNAL_WORK_DISABLED", 404);
     // Only a pointer crosses the completion boundary. Resolve the original from
     // the canonical Jobs authority before the Workspace's synchronous commit.
     const facts = original.parse(

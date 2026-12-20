@@ -13,8 +13,14 @@ const id = z.string().regex(/^[A-Za-z0-9_.:-]{1,160}$/);
 // single-line listing exactly as a newline does, so they are refused too.
 // Refuse them anywhere, like mods/check.mjs and spawn-token's
 // validateText do for display text. ZWNJ/ZWJ shaping and bidi marks stay
-// allowed inside visible text.
-const SPOOFING = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u;
+// allowed inside visible text. The invisible format controls the blank
+// check already names -- TAG characters, interlinear annotation anchors
+// and Egyptian format controls -- render as nothing when embedded, so
+// "SPY\u{E0041}x" displays as a different symbol than the stored bytes
+// and two visually identical listings can carry different invisible
+// payloads; they have no display-text use, so refuse them anywhere too.
+const SPOOFING =
+  /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069\uFFF9-\uFFFB\u{13430}-\u{1343F}\u{E0000}-\u{E007F}]/u;
 function hasLoneSurrogate(value: string): boolean {
   for (let i = 0; i < value.length; i++) {
     const code = value.charCodeAt(i);
@@ -128,7 +134,7 @@ export type StockMultiplierSchedule = z.infer<
 >;
 
 /** Official extension names, sorted in snapshots. This list is scoped to stock instruments only. */
-export const STOCK_SUPPORTED_EXTENSIONS = [
+export const STOCK_SUPPORTED_EXTENSIONS = Object.freeze([
   "ConfidentialTransferMint",
   "DefaultAccountState",
   "MetadataPointer",
@@ -137,7 +143,7 @@ export const STOCK_SUPPORTED_EXTENSIONS = [
   "ScaledUiAmountConfig",
   "TokenMetadata",
   "TransferHook",
-] as const;
+] as const);
 const extensionNames = new Set<string>(STOCK_SUPPORTED_EXTENSIONS);
 const nullableKey = stockPublicKeySchema.nullable();
 export const observedStockMintControlProfileSchema = z
@@ -279,10 +285,17 @@ export const reviewedStockRegistryEntrySchema = z
   .strict()
   .refine(orderedTimes)
   .refine(
+    // Five roles, five on-chain accounts: an entry that gives one account two
+    // roles pins a registry no deployment can match.
     (value) =>
-      distinctMintAndProgram(value) &&
-      value.identity.mint !== value.pump_program,
-    "Asset mint must differ from token_program and pump_program",
+      new Set([
+        value.identity.mint,
+        value.token_program,
+        value.pump_program,
+        value.pump_global,
+        value.pump_quote_control,
+      ]).size === 5,
+    "Asset mint, token_program and the pump accounts must all differ",
   );
 export const stockRegistryEntrySchema = z.union([
   z
@@ -422,6 +435,10 @@ export const stockInstrumentSnapshotSchema = z
   .refine(
     (value) => value.pump_admission.observed_slot === value.observed_slot,
     "Mint and Pump admission must share a finalized slot",
+  )
+  .refine(
+    (value) => value.pump_admission.admission_account !== value.identity.mint,
+    "Pump admission account must differ from the mint",
   );
 export type StockInstrumentSnapshot = z.infer<
   typeof stockInstrumentSnapshotSchema
@@ -522,7 +539,18 @@ export const stockMarketStateSchema = z
       .refine(orderedTimes)
       .nullable(),
   })
-  .strict();
+  .strict()
+  // Each venue already has an explicit "unavailable" state carrying its
+  // own timing and evidence ref, so a state with every venue null is not
+  // an unavailable observation: it is a market state with no observation
+  // at all, indistinguishable from missing data.
+  .refine(
+    (value) =>
+      value.issuer_primary !== null ||
+      value.secondary_venue !== null ||
+      value.underlying_exchange !== null,
+    "Market state requires at least one venue observation",
+  );
 export type StockMarketState = z.infer<typeof stockMarketStateSchema>;
 
 export const stockUnderlyingReferencePriceSchema = z
