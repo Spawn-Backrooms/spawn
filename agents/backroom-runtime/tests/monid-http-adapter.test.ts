@@ -662,3 +662,44 @@ test('canonicalJson charges number leaves at their encoded length', () => {
   assert.equal(canonicalJson({ b: [1, null, true, false], a: 1.5 }),
     '{"a":1.5,"b":[1,null,true,false]}');
 });
+
+test('a hostile transport rejection settles as the typed transport error', async () => {
+  const { proxy: revoked, revoke } = Proxy.revocable({}, {});
+  revoke();
+  const throwingMessage = new Error('unreadable');
+  Object.defineProperty(throwingMessage, 'message', {
+    get() {
+      throw new Error('message getter boom');
+    },
+  });
+  for (const hostile of [revoked, throwingMessage]) {
+    const transport: MonidTransport = async () => {
+      throw hostile;
+    };
+    await assert.rejects(
+      () => new MonidHttpAdapter(transport).inspect('exa', '/search'),
+      (error: unknown) =>
+        error instanceof MonidAdapterError &&
+        error.code === 'MONID_TRANSPORT_ERROR' &&
+        error.message === 'Monid transport failed: unknown.',
+    );
+  }
+  // Readable failures keep their detail, and adapter errors pass through.
+  const plain: MonidTransport = async () => {
+    throw new Error('socket reset');
+  };
+  await assert.rejects(
+    () => new MonidHttpAdapter(plain).inspect('exa', '/search'),
+    (error: unknown) =>
+      error instanceof MonidAdapterError &&
+      error.code === 'MONID_TRANSPORT_ERROR' &&
+      error.message === 'Monid transport failed: socket reset.',
+  );
+  const typed: MonidTransport = async () => {
+    throw new MonidAdapterError('MONID_TIMEOUT', 'Monid request timed out.');
+  };
+  await assert.rejects(
+    () => new MonidHttpAdapter(typed).inspect('exa', '/search'),
+    (error: unknown) => error instanceof MonidAdapterError && error.code === 'MONID_TIMEOUT',
+  );
+});

@@ -1177,8 +1177,7 @@ export class MonidHttpAdapter {
     try {
       response = await withTimeout(this.transport(request), this.timeoutMs, 'Monid request timed out.');
     } catch (error) {
-      if (error instanceof MonidAdapterError) throw error;
-      throw new MonidAdapterError('MONID_TRANSPORT_ERROR', `Monid transport failed: ${error instanceof Error ? error.message : 'unknown'}.`);
+      throw transportFailure(error);
     }
     const headers: Record<string, string> = {};
     for (const [key, value] of Object.entries(response.headers ?? {})) headers[key.toLowerCase()] = value;
@@ -1216,6 +1215,24 @@ export class MonidHttpAdapter {
       retryAfterSeconds,
       providerError: providerError ?? envelope,
     });
+  }
+}
+
+/**
+ * Normalize a transport failure to the typed transport error. The
+ * rejection value comes from the injected transport, so inspecting it
+ * must never throw: a hostile value (a revoked Proxy, a throwing
+ * message getter) escaping this normalization would reach callers as a
+ * raw TypeError instead of MONID_TRANSPORT_ERROR. Adapter errors pass
+ * through untouched; anything unreadable reports as unknown.
+ */
+function transportFailure(error: unknown): MonidAdapterError {
+  try {
+    if (error instanceof MonidAdapterError) return error;
+    const detail = error instanceof Error ? error.message : 'unknown';
+    return new MonidAdapterError('MONID_TRANSPORT_ERROR', `Monid transport failed: ${detail}.`);
+  } catch {
+    return new MonidAdapterError('MONID_TRANSPORT_ERROR', 'Monid transport failed: unknown.');
   }
 }
 
