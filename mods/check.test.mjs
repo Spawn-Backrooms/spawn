@@ -292,6 +292,7 @@ test("rejects consolidated provider secret patterns without false positives on p
     `gsk_${"aB1c".repeat(13)}`,
     `glpat-${"aB1c-".repeat(4)}z9`,
     `npm_${"aB1c".repeat(9)}`,
+    `apik_${'aB1c'.repeat(8)}`,
     `pypi-${"aB1c_".repeat(11)}`,
     `dop_v1_${"0123456789abcdef".repeat(4)}`,
     `AIza${"a1-_".repeat(8)}abc`,
