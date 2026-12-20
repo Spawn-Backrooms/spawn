@@ -17,9 +17,9 @@
     "CATALOG_URL": "https://spawnbackrooms.com/api/v1/spawn-bridge/assets/catalog.json",
     "ASSET_BASE_URL": "https://spawnbackrooms.com/api/v1/spawn-bridge/assets/",
     "SPAWN_ORIGIN": "https://www.spawn.co",
-    "SPAWN_WORLD": "@backroom/lattice",
+    "SPAWN_WORLD": "a4373fcd-12ae-4dd2-be19-9056a7f45930",
     "SPAWN_GIT_URL": "https://git.spawn.co/@backroom/lattice.git",
-    "AUTO_PUBLISH": "true",
+    "AUTO_PUBLISH": "false",
     "MAX_ASSETS_PER_RUN": "5"
   }
 }

@@ -121,6 +121,7 @@ export async function syncCatalogToWorld(env: SyncConfig, opts: { dryRun?: boole
       continue;
     }
 
+    const safeId = asset.id.replace(/[^a-zA-Z0-9_]/g, "_");
     const uploadSha = createHash("sha256").update(prep.bytes).digest("hex");
     const cdnPath = await uploadSpawnAsset(
       env.SPAWN_ORIGIN,
@@ -129,9 +130,10 @@ export async function syncCatalogToWorld(env: SyncConfig, opts: { dryRun?: boole
       `value.${uploadSha}.glb`,
       prep.bytes,
       uploadSha,
+      "model/gltf-binary",
+      `${safeId}.glb`,
     );
 
-    const safeId = asset.id.replace(/[^a-zA-Z0-9_]/g, "_");
     const yardJsText = renderYardJs(safeId, cdnPath, prep);
     const yardJsBytes = encoder.encode(yardJsText);
     const yardJsSha = gitObjectSha("blob", yardJsBytes);
