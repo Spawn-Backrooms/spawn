@@ -713,7 +713,9 @@ export const publicTask = z.object({
   agent_id: visibleText("publicTask.agent_id"),
 });
 const publicAgentBase = z.object({
-  agent_id: id,
+  // Like publicTask.agent_id / publicRoom.room_id: an id of only
+  // private-use/noncharacter code points identifies no one.
+  agent_id: visibleText("publicAgent.agent_id"),
   name: visiblePublicAgentName,
   backstory: str,
   version: nonneg.optional(),
