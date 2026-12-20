@@ -89,6 +89,7 @@ export const SECRET_PATTERNS = Object.freeze([
   /\brubygems[0-9a-f]{48}\b/,
   /\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}:fx\b/,
   /\bcloudinary:\/\/\d{6,}:[A-Za-z0-9_-]{10,}@[a-z0-9][a-z0-9-]*\b/i,
+  /\bamzn\.mws\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i,
   /\b[12]\/\d{10,}:[0-9a-f]{32}\b/,
   /\bdG9r[A-Za-z0-9+/=_-]{20,}/,
   /\b1000\.[0-9a-f]{32}\.[0-9a-f]{24,32}\b/,
