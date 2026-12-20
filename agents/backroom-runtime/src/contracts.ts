@@ -69,13 +69,15 @@ export const bindingSchema = v.strictObject({
   // render as a task and have a UTF-8 encoding. Blank-rendering means
   // nothing remains once default-ignorable code points, white space, C0/C1
   // controls, lone nonspacing/enclosing combining marks (Mn/Me, which have
-  // no base character to render on), the braille blank U+2800, and the
-  // invisible format controls
-  // outside Default_Ignorable (interlinear annotation anchors
-  // U+FFF9-U+FFFB, Egyptian format controls U+13430-U+1343F) are removed.
+  // no base character to render on), the braille blank U+2800, the
+  // invisible format controls outside Default_Ignorable (interlinear
+  // annotation anchors U+FFF9-U+FFFB, Egyptian format controls
+  // U+13430-U+1343F), and the glyph-less noncharacter and
+  // object-replacement (U+FFFC) code points protocol/src/api/visibleText.ts
+  // counts as blank-rendering are removed.
   message: v.pipe(v.string(), v.minLength(1), v.maxLength(32_768),
     v.check(value => value.isWellFormed() &&
-      value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Mn}\p{Me}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}]/gu, '').length > 0)),
+      value.replace(/[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\p{Mn}\p{Me}\u2800\uFFF9-\uFFFB\u{13430}-\u{1343F}\p{Noncharacter_Code_Point}\uFFFC]/gu, '').length > 0)),
   work_preference: v.optional(workPreferenceSchema),
 });
 export type NativeWorkBinding = v.InferOutput<typeof bindingSchema>;
@@ -202,6 +204,25 @@ export function nativeConversationError(value: unknown, fallbackCode: string): E
 }
 
 /**
+ * Terminal provider catches turn a failure into a stream error event, so
+ * extracting its code must never throw: a hostile rejection value (a
+ * revoked Proxy, a throwing message getter) escaping the catch would
+ * leave the turn unsettled forever. Inspect the value once, guarded, and
+ * fall back to the provider's failure code when inspection itself fails.
+ */
+export function nativeErrorCode(value: unknown, fallbackCode: string): string {
+  try {
+    if (value instanceof Error) {
+      const message = value.message;
+      if (typeof message === 'string' && /^NATIVE_[A-Z_]+$/.test(message)) return message;
+    }
+  } catch {
+    // Error inspection can itself throw; the fallback is the settlement.
+  }
+  return fallbackCode;
+}
+
+/**
  * Guarded abort preflight shared by every provider boundary: the signal is
  * caller-supplied, so a throwing `aborted` getter counts as aborted instead
  * of escaping as a raw error before the guarded helpers are reached.
@@ -262,6 +283,10 @@ export function interruptible<T>(
     arm();
     try {
       signal?.addEventListener('abort', abort, { once: true });
+      // Registration itself can make the abort visible without invoking
+      // the listener (a caller-supplied stand-in); recheck so the turn
+      // settles as aborted instead of waiting out the deadline.
+      if (signalAborted(signal)) abort();
     } catch {
       finish(() => reject(new Error(codes.aborted)));
     }
@@ -331,6 +356,10 @@ export function canonicalJson(input: unknown): string {
     }
     if (Array.isArray(value)) {
       requireCondition(Reflect.ownKeys(value).length === value.length + 1, 'NATIVE_JSON_OBJECT');
+      // The per-node charge covers one bracket; charge the other bracket
+      // and the commas before encoding children, so an array of empty
+      // arrays cannot materialize past the output budget on punctuation.
+      charge(1 + Math.max(0, value.length - 1));
       const items: string[] = [];
       for (let i = 0; i < value.length; i++) {
         const descriptor = Object.getOwnPropertyDescriptor(value, i);
@@ -346,8 +375,11 @@ export function canonicalJson(input: unknown): string {
     const entries = Object.entries(Object.getOwnPropertyDescriptors(value));
     requireCondition(entries.every(([, descriptor]) => 'value' in descriptor), 'NATIVE_JSON_ACCESSOR');
     requireCondition(entries.every(([, descriptor]) => descriptor.enumerable), 'NATIVE_JSON_OBJECT');
-    return `{${entries
-      .filter(([, descriptor]) => descriptor.value !== undefined)
+    const visibleEntries = entries.filter(([, descriptor]) => descriptor.value !== undefined);
+    // As with arrays, charge the second brace and the commas up front;
+    // keys and colons are charged below as each entry is encoded.
+    charge(1 + Math.max(0, visibleEntries.length - 1));
+    return `{${visibleEntries
       .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
       .map(([key, descriptor]) => { charge(jsonStringLength(key) + 1); return `${JSON.stringify(key)}:${encode(descriptor.value, depth + 1)}`; })
       .join(',')}}`;

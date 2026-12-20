@@ -217,10 +217,13 @@ export const workflowTagKey = (tag: string): string =>
     // format controls visibleText already treats as invisible (they are not
     // Default_Ignorable, so the property alone misses them); trimming
     // happens after stripping and collapsing, so
-    // "hero \u200b" and "\u200b hero" key the same as "hero".
+    // "hero \u200b" and "\u200b hero" key the same as "hero". The
+    // complete England, Scotland and Wales flags are tag sequences that
+    // render as their own visible flags, so they stay in the key; a
+    // stray tag character is still stripped.
     .replace(
-      /[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f\uFFF9-\uFFFB\u{13430}-\u{1343F}\u20E3]/gu,
-      "",
+      /(\u{1f3f4}\u{e0067}\u{e0062}(?:\u{e0065}\u{e006e}\u{e0067}|\u{e0073}\u{e0063}\u{e0074}|\u{e0077}\u{e006c}\u{e0073})\u{e007f})|[\p{Default_Ignorable_Code_Point}\u2800\u0000-\u001f\u007f-\u009f\uFFF9-\uFFFB\u{13430}-\u{1343F}\u20E3]/gu,
+      (_invisible, flag: string | undefined) => flag ?? "",
     )
     .replace(/\s+/gu, " ")
     .trim()

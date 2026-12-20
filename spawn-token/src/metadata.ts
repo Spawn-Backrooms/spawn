@@ -205,6 +205,10 @@ export function validatePublicMetadata(value: unknown): PublicMetadata {
 // characters (\u0000), so raw charging let an escaped payload
 // materialize roughly six times the budget, and a number leaf encodes
 // to up to 16 characters while visiting one node.
+// The separators are output too: an array of 90,000 nine-character strings
+// charges 990,000 for its elements but materializes 1,080,001 characters
+// once the brackets and commas are counted, so each container charges its
+// own brackets/braces and commas before serializing any child.
 // Neither budget bounds
 // nesting depth: a value nested tens of thousands of levels deep stays
 // within both while recursing until the stack overflows with an uncaught
@@ -271,6 +275,8 @@ function serializeCanonical(value: unknown, seen: Set<object>, budget: { nodes: 
         throw new LaunchError('NON_CANONICAL_VALUE');
       }
       requireCondition(arrayKeys.length === arrayLen + 1, 'NON_CANONICAL_VALUE');
+      budget.chars -= 2 + Math.max(0, arrayLen - 1); // brackets and commas
+      requireCondition(budget.chars >= 0, 'NON_CANONICAL_VALUE');
       const items: string[] = [];
       for (let i = 0; i < arrayLen; i++) {
         let descriptor: PropertyDescriptor | undefined;
@@ -315,6 +321,8 @@ function serializeCanonical(value: unknown, seen: Set<object>, budget: { nodes: 
       requireCondition(descriptor !== undefined && descriptor.enumerable === true && 'value' in descriptor, 'NON_CANONICAL_VALUE');
       entries.push([key, descriptor.value]);
     }
+    budget.chars -= 2 + Math.max(0, entries.length - 1); // braces and commas
+    requireCondition(budget.chars >= 0, 'NON_CANONICAL_VALUE');
     entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     return `{${entries.map(([key, entryValue]) => `${JSON.stringify(key)}:${serializeCanonical(entryValue, seen, budget, depth + 1)}`).join(',')}}`;
   } finally {

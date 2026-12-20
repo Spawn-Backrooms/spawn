@@ -14,6 +14,10 @@ function safeSlot(value:unknown,code:string):number{requireCondition(typeof valu
 // characters), so 4,096 characters leaves wide headroom while bounding the
 // decode a hostile or corrupted RPC response can force.
 const MAX_INNER_DATA_BASE58_LENGTH=4096;
+// A whole Solana transaction is at most 1,232 wire bytes (see above),
+// so no genuine top-level instruction carries more data than that;
+// bound it before the snapshot copy and base64 expansion below.
+const MAX_TRANSACTION_WIRE_BYTES=1232;
 function decodeInnerData(value:unknown):string{requireCondition(typeof value==='string'&&value.length<=MAX_INNER_DATA_BASE58_LENGTH,'MALFORMED_INNER_INSTRUCTION_DATA');try{return Buffer.from(bs58.decode(value)).toString('base64');}catch{throw new LaunchError('MALFORMED_INNER_INSTRUCTION_DATA');}}
 // instanceof Uint8Array fails for a Uint8Array from another realm, and
 // Uint8Array.from() invokes user-defined [Symbol.iterator] on subclasses;
@@ -23,10 +27,11 @@ const typedArrayProto=Object.getPrototypeOf(Uint8Array.prototype) as Uint8Array;
 const typedArrayTag=Object.getOwnPropertyDescriptor(typedArrayProto,Symbol.toStringTag)!.get!;
 const typedArrayLength=Object.getOwnPropertyDescriptor(typedArrayProto,'length')!.get!;
 const typedArraySet=typedArrayProto.set;
-function snapshotUint8Array(value:unknown,code:string):Uint8Array{
+function snapshotUint8Array(value:unknown,code:string,maxLength:number):Uint8Array{
  try{
   if(typedArrayTag.call(value)!=='Uint8Array')throw new TypeError();
   const length=typedArrayLength.call(value) as number;
+  if(length>maxLength)throw new TypeError();
   const copy=new Uint8Array(new ArrayBuffer(length));
   typedArraySet.call(copy,value as Uint8Array);
   return copy;
@@ -94,7 +99,11 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
    const message=tx.message;
    requireCondition(message!=null&&typeof message==='object'&&typeof message.getAccountKeys==='function'&&typeof message.isAccountSigner==='function'&&typeof message.isAccountWritable==='function','MALFORMED_TRANSACTION_MESSAGE');
    const keys=message.getAccountKeys({accountKeysFromLookups:meta.loadedAddresses});
-   requireCondition(keys!=null&&typeof keys==='object'&&typeof keys.get==='function'&&Number.isSafeInteger(keys.length)&&keys.length>=0,'MALFORMED_TRANSACTION_MESSAGE');
+   // Compiled instructions address keys through u8 indexes
+   // (programIdIndex, accountKeyIndexes), so a genuine message
+   // addresses at most 256 account keys; more is a malformed RPC
+   // observation, not a transaction the runtime could have landed.
+   requireCondition(keys!=null&&typeof keys==='object'&&typeof keys.get==='function'&&Number.isSafeInteger(keys.length)&&keys.length>=0&&keys.length<=256,'MALFORMED_TRANSACTION_MESSAGE');
    const account=(index:number)=>{requireCondition(typeof index==='number'&&Number.isSafeInteger(index)&&index>=0&&index<keys.length,'MISSING_TRANSACTION_ACCOUNT');const key=keys.get(index) as {toBase58?:unknown}|undefined;requireCondition(key!=null&&typeof key==='object','MISSING_TRANSACTION_ACCOUNT');const toBase58=key.toBase58;requireCondition(typeof toBase58==='function','MALFORMED_TRANSACTION_MESSAGE');const encoded=toBase58.call(key);requireCondition(typeof encoded==='string'&&encoded.length>0,'MALFORMED_TRANSACTION_MESSAGE');return encoded;};
    const flag=(value:unknown)=>{requireCondition(typeof value==='boolean','MALFORMED_TRANSACTION_MESSAGE');return value;};
    const networkFee=safe(meta.fee);
@@ -110,10 +119,19 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
    const postBalances=denseArray<number>(meta.postBalances,'INCOMPLETE_TRANSACTION_BALANCES');
    requireCondition(preBalances.length===keys.length&&postBalances.length===keys.length,'INCOMPLETE_TRANSACTION_BALANCES');
    const compiled=denseArray<{programIdIndex:number;accountKeyIndexes:unknown;data:Uint8Array}>(message.compiledInstructions,'MALFORMED_TRANSACTION_MESSAGE');
+   // A whole Solana transaction is at most 1,232 wire bytes and every
+   // compiled instruction serializes at least 3 of them (programIdIndex,
+   // compact-u16 account count, compact-u16 data length), so no genuine
+   // message carries more than 410 top-level instructions; refuse larger
+   // counts before building a DTO per entry.
+   requireCondition(compiled.length<=410,'MALFORMED_TRANSACTION_MESSAGE');
    const instructions:InstructionDto[]=compiled.map(ix=>{
     requireCondition(ix!==null&&typeof ix==='object','MALFORMED_TRANSACTION_MESSAGE');
-    const ixBytes=snapshotUint8Array(ix.data,'MALFORMED_TRANSACTION_MESSAGE');
+    const ixBytes=snapshotUint8Array(ix.data,'MALFORMED_TRANSACTION_MESSAGE',MAX_TRANSACTION_WIRE_BYTES);
     const accountIndexes=denseArray<number>(ix.accountKeyIndexes,'MALFORMED_TRANSACTION_MESSAGE');
+    // Each account index is one wire byte, so an instruction in a
+    // 1,232-byte transaction lists at most 1,232 of them.
+    requireCondition(accountIndexes.length<=1232,'MALFORMED_TRANSACTION_MESSAGE');
     const data_base64=Buffer.from(ixBytes).toString('base64');
     return {program_id:account(ix.programIdIndex),accounts:accountIndexes.map(index=>({public_key:account(index),is_signer:flag(message.isAccountSigner(index)),is_writable:flag(message.isAccountWritable(index))})),data_base64};
    });

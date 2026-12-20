@@ -706,6 +706,18 @@ def _is_local_host(host: str) -> bool:
     (127.1, 0x7f000001, a bare integer) that getaddrinfo still resolves to
     loopback, so those are parsed by hand below.
     """
+    if not host.isascii():
+        # The HTTP client IDNA-encodes a non-ASCII host before connecting,
+        # and nameprep folds fullwidth letters/digits and the ideographic
+        # full stop onto ASCII: a fullwidth "localhost", "127。0。0。1"
+        # and "sub。localhost" all reach this machine, so judging the
+        # raw spelling recorded audio as leaving the infra for a picker
+        # that never left it. Judge the encoded form the client dials;
+        # a host IDNA cannot encode keeps its raw spelling.
+        try:
+            host = host.encode("idna").decode("ascii")
+        except UnicodeError:
+            pass
     host = host.removesuffix(".")
     # RFC 6761: *.localhost names resolve to loopback.
     if host == "localhost" or host.endswith(".localhost"):

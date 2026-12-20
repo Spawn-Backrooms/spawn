@@ -45,7 +45,11 @@ function copyChunk(target: Uint8Array, offset: number, value: unknown): number {
   try {
     if (typedArrayTag.call(value) !== "Uint8Array") throw TypeError();
     const length = typedArrayLength.call(value) as number;
-    if (length <= 0 || length > target.byteLength - offset) throw RangeError();
+    // An empty chunk is delivery chunking, not different bytes: the exact
+    // total length, chunk-count cap, deadline and hash/media checks below
+    // still bound the stream, so an occasional empty chunk around the
+    // exact approved bytes must not refuse the artifact.
+    if (length < 0 || length > target.byteLength - offset) throw RangeError();
     typedArraySet.call(target, value as Uint8Array, offset);
     return length;
   } catch {

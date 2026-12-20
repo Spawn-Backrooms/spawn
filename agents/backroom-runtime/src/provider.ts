@@ -5,7 +5,7 @@ import {
 } from '@earendil-works/pi-ai';
 import {
   MODEL_ID, PROVIDER_ID, SUMMARY_MODEL_ID, WIRE_PROTOCOL,
-  bindingIdentity, interruptible, modelResultSchema, parseBinding, requireCondition, sha256, signalAborted,
+  bindingIdentity, interruptible, modelResultSchema, nativeErrorCode, parseBinding, requireCondition, sha256, signalAborted,
   type NativeAuthority,
 } from './contracts.ts';
 import { nativeExecutionContext } from './execution-context.ts';
@@ -49,6 +49,10 @@ function abortable<T>(pending: Promise<T>, signal?: AbortSignal): Promise<T> {
     const onAbort = () => finish(() => reject(new Error('NATIVE_MODEL_ABORTED')));
     try {
       signal.addEventListener('abort', onAbort, { once: true });
+      // Registration itself can make the abort visible without invoking
+      // the listener (a caller-supplied stand-in); recheck so the turn
+      // settles as aborted instead of hanging on a pending promise.
+      if (signalAborted(signal)) onAbort();
     } catch {
       finish(() => reject(new Error('NATIVE_MODEL_ABORTED')));
     }
@@ -180,8 +184,7 @@ export function nativeFundedProvider(authority: () => NativeAuthority): Provider
       }
       output.push({ type: 'done', reason, message });
     })().catch(error => {
-      const code = error instanceof Error && /^NATIVE_[A-Z_]+$/.test(error.message)
-        ? error.message : 'NATIVE_PROVIDER_FAILED';
+      const code = nativeErrorCode(error, 'NATIVE_PROVIDER_FAILED');
       const reason = code === 'NATIVE_MODEL_ABORTED' ? 'aborted' : 'error';
       const modelId = safeModelId(model);
       const message: AssistantMessage = {

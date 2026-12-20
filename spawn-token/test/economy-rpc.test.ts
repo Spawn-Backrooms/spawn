@@ -88,6 +88,45 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
     }
   });
 
+  it('refuses fee transactions beyond Solana wire bounds on account keys and instruction data', async () => {
+    const withKeys = (count: number) => {
+      const keys = Array.from({ length: count }, () => Keypair.generate().publicKey);
+      const balances = Array.from({ length: count }, () => 1);
+      const tx = baseTransaction({ preBalances: balances, postBalances: balances });
+      tx.transaction.message.getAccountKeys = () => ({
+        length: count,
+        get: (index: number) => keys[index],
+      });
+      return tx;
+    };
+    const tooManyKeys = createEconomyRpcAdapter({
+      getTransaction: async () => withKeys(257),
+    } as unknown as Connection);
+    await expect(tooManyKeys.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'MALFORMED_TRANSACTION_MESSAGE' });
+    const maxKeys = createEconomyRpcAdapter({
+      getTransaction: async () => withKeys(256),
+    } as unknown as Connection);
+    const maxDto = await maxKeys.getFeeTransaction('sig');
+    expect(maxDto?.balances).toHaveLength(256);
+
+    const withData = (length: number) => {
+      const tx = baseTransaction();
+      tx.transaction.message.compiledInstructions = [
+        { programIdIndex: 1, accountKeyIndexes: [0], data: new Uint8Array(length).fill(7) },
+      ];
+      return tx;
+    };
+    const oversizeData = createEconomyRpcAdapter({
+      getTransaction: async () => withData(1233),
+    } as unknown as Connection);
+    await expect(oversizeData.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'MALFORMED_TRANSACTION_MESSAGE' });
+    const maxData = createEconomyRpcAdapter({
+      getTransaction: async () => withData(1232),
+    } as unknown as Connection);
+    const maxDataDto = await maxData.getFeeTransaction('sig');
+    expect(maxDataDto?.instructions[0]?.data_base64).toBe(Buffer.from(new Uint8Array(1232).fill(7)).toString('base64'));
+  });
+
   it('rejects out-of-range or duplicate inner-instruction group indices and non-integer account indices', async () => {
     const outOfRangeGroup = createEconomyRpcAdapter({
       getTransaction: async () =>
@@ -190,5 +229,37 @@ describe('createEconomyRpcAdapter malformed RPC payload guards', () => {
       },
     } as unknown as Connection);
     await expect(emptySignatures.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'INVALID_TRANSACTION_SIGNATURES' });
+  });
+
+  it('refuses top-level instruction and account-index counts no 1,232-byte transaction can carry', async () => {
+    const ix = { programIdIndex: 1, accountKeyIndexes: [0], data: new Uint8Array([1]) };
+    const manyInstructions = createEconomyRpcAdapter({
+      getTransaction: async () => {
+        const tx = baseTransaction();
+        tx.transaction.message.compiledInstructions = Array.from({ length: 411 }, () => ({ ...ix }));
+        return tx;
+      },
+    } as unknown as Connection);
+    await expect(manyInstructions.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'MALFORMED_TRANSACTION_MESSAGE' });
+
+    const manyIndexes = createEconomyRpcAdapter({
+      getTransaction: async () => {
+        const tx = baseTransaction();
+        tx.transaction.message.compiledInstructions = [
+          { programIdIndex: 1, accountKeyIndexes: Array.from({ length: 1233 }, () => 0), data: new Uint8Array([1]) },
+        ];
+        return tx;
+      },
+    } as unknown as Connection);
+    await expect(manyIndexes.getFeeTransaction('sig')).rejects.toMatchObject({ code: 'MALFORMED_TRANSACTION_MESSAGE' });
+
+    const atBounds = createEconomyRpcAdapter({
+      getTransaction: async () => {
+        const tx = baseTransaction();
+        tx.transaction.message.compiledInstructions = Array.from({ length: 410 }, () => ({ ...ix }));
+        return tx;
+      },
+    } as unknown as Connection);
+    await expect(atBounds.getFeeTransaction('sig')).resolves.toMatchObject({ slot: 42 });
   });
 });

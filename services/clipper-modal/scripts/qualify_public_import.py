@@ -38,7 +38,10 @@ def _evidence_source_url(url):
 
 
 def main():
-    parser = argparse.ArgumentParser()
+    # allow_abbrev=False: --out/--ur must not be silently accepted as
+    # --output/--url, or a truncated flag fetches and writes proof for
+    # a destination the caller never spelled.
+    parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--url", default="https://media.w3.org/2010/05/sintel/trailer.mp4")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()

@@ -78,6 +78,11 @@ export async function recoverFlueAdmission(
     dispatch.initialData?.binding_hash === intent.binding_hash &&
     typeof dispatch.acceptedAt === 'string' && Date.parse(dispatch.acceptedAt) === row.accepted_at, 'NATIVE_ADMISSION_RECOVERY_MISMATCH');
   const instance = await instanceInfo();
-  requireCondition(instance.exists === true, 'NATIVE_ADMISSION_RECOVERY_MISMATCH');
+  // instanceInfo reads a JSON body from the Flue route: a null or
+  // non-object body is a mismatched admission, not a TypeError from
+  // reading .exists off it.
+  requireCondition(
+    instance !== null && typeof instance === 'object' && instance.exists === true,
+    'NATIVE_ADMISSION_RECOVERY_MISMATCH');
   return v.parse(receiptSchema, { submissionId, acceptedAt: dispatch.acceptedAt, uid: instance.uid, deduplicated: true });
 }

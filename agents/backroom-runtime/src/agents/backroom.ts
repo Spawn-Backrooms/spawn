@@ -6,8 +6,12 @@ import { MODEL_ID, PROVIDER_ID, SUMMARY_MODEL_ID, TOOL_VERSION, canonicalJson, r
 import { withNativeCallSite } from '../execution-context.ts';
 import { nativeAuthority } from '../runtime.ts';
 
+// The same shapes bindingSchema and bindingIdentity give the dispatched
+// binding_ref and binding_hash, as research.ts does for its initial data.
+const identifier = v.pipe(v.string(), v.regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/));
+const digest = v.pipe(v.string(), v.regex(/^sha256:[a-f0-9]{64}$/));
 const initialData = v.strictObject({
-  binding_ref: v.string(), binding_hash: v.string(), tool_version: v.literal(TOOL_VERSION), work_preference: v.optional(workPreferenceSchema),
+  binding_ref: identifier, binding_hash: digest, tool_version: v.literal(TOOL_VERSION), work_preference: v.optional(workPreferenceSchema),
 });
 
 export function Backroom() {

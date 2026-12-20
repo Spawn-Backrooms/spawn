@@ -1,6 +1,8 @@
 import type { Digest, Endpoint } from './research-exchange.mjs';
 
 export const CONVERSATION_VERSION: 'spawn.offline-conversation.v1';
+/** Complete subdivision flag emoji (England, Scotland, Wales), kept in prose. */
+export const subdivisionFlags: RegExp;
 export type SqlValue = string | number | bigint | null | Uint8Array;
 /** Trusted synchronous storage boundary. Values are bound, never interpolated from callers. */
 export interface SqlPort {
