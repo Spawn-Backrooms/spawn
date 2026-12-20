@@ -119,10 +119,19 @@ export function createEconomyRpcAdapter(connection:Connection):EconomyReceiptRpc
    const postBalances=denseArray<number>(meta.postBalances,'INCOMPLETE_TRANSACTION_BALANCES');
    requireCondition(preBalances.length===keys.length&&postBalances.length===keys.length,'INCOMPLETE_TRANSACTION_BALANCES');
    const compiled=denseArray<{programIdIndex:number;accountKeyIndexes:unknown;data:Uint8Array}>(message.compiledInstructions,'MALFORMED_TRANSACTION_MESSAGE');
+   // A whole Solana transaction is at most 1,232 wire bytes and every
+   // compiled instruction serializes at least 3 of them (programIdIndex,
+   // compact-u16 account count, compact-u16 data length), so no genuine
+   // message carries more than 410 top-level instructions; refuse larger
+   // counts before building a DTO per entry.
+   requireCondition(compiled.length<=410,'MALFORMED_TRANSACTION_MESSAGE');
    const instructions:InstructionDto[]=compiled.map(ix=>{
     requireCondition(ix!==null&&typeof ix==='object','MALFORMED_TRANSACTION_MESSAGE');
     const ixBytes=snapshotUint8Array(ix.data,'MALFORMED_TRANSACTION_MESSAGE',MAX_TRANSACTION_WIRE_BYTES);
     const accountIndexes=denseArray<number>(ix.accountKeyIndexes,'MALFORMED_TRANSACTION_MESSAGE');
+    // Each account index is one wire byte, so an instruction in a
+    // 1,232-byte transaction lists at most 1,232 of them.
+    requireCondition(accountIndexes.length<=1232,'MALFORMED_TRANSACTION_MESSAGE');
     const data_base64=Buffer.from(ixBytes).toString('base64');
     return {program_id:account(ix.programIdIndex),accounts:accountIndexes.map(index=>({public_key:account(index),is_signer:flag(message.isAccountSigner(index)),is_writable:flag(message.isAccountWritable(index))})),data_base64};
    });
