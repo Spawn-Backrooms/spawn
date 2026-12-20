@@ -59,6 +59,12 @@ test('a bridge pair names the same descriptor in either order', () => {
   }
   assert.match(bridgeDescriptor('robinhood:base'), /mixed ETH/);
   assert.match(bridgeDescriptor('elysium:arc'), /USDC and HYPE/);
+  // Only a pinned pair is a route: a self pair, an unknown chain, a third
+  // leg, and the excluded arc/elysium NEAR legs name no descriptor.
+  for (const pair of ['base:base', 'near:near', 'foo:bar', 'arc:near',
+    'elysium:near', 'base:robinhood:arc', 'base', '']) {
+    assert.throws(() => bridgeDescriptor(pair), /bridge pair/, pair);
+  }
 });
 
 test('a new registered token is not an executable token-family payment', () => {
