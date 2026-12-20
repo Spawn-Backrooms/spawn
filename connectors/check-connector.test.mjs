@@ -435,6 +435,12 @@ function scanTree(setup) {
     mkdirSync(connectors);
     mkdirSync(contractDir, { recursive: true });
     copyFileSync(CLI_PATH, join(connectors, 'check-connector.mjs'));
+    const sharedDir = join(root, 'protocol', 'spawn-backend', 'src');
+    mkdirSync(sharedDir, { recursive: true });
+    copyFileSync(
+      fileURLToPath(new URL('../protocol/spawn-backend/src/secret-patterns.mjs', import.meta.url)),
+      join(sharedDir, 'secret-patterns.mjs'),
+    );
     copyFileSync(
       fileURLToPath(new URL('../agents/mcp-contract/spawn-mcp-tools.v1.json', import.meta.url)),
       join(contractDir, 'spawn-mcp-tools.v1.json'),

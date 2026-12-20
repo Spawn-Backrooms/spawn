@@ -3,6 +3,10 @@
   "scope": "offline-paper-historical-risk",
   "files": [
     {
+      "path": "protocol/spawn-backend/src/secret-patterns.mjs",
+      "git_blob_sha1": "840b3d52d232b97477fc047ef7eec9574286c1e8"
+    },
+    {
       "path": "protocol/spawn-backend/src/stock-assets/amounts.ts",
       "git_blob_sha1": "585790ae8b911dd54b929fa6583ddd647bdd8a7e"
     },
@@ -56,7 +60,7 @@
     },
     {
       "path": "protocol/spawn-backend/src/trading/offline-boundary.mjs",
-      "git_blob_sha1": "cf98abe2949976cb7abe4caae59593c917ffc491"
+      "git_blob_sha1": "350f8570a9c74fe15b9da4bd0b3aa44dfd854867"
     },
     {
       "path": "protocol/spawn-backend/src/trading/paper-input-boundary.d.mts",
@@ -164,7 +168,7 @@
     }
   ],
   "shared_common": {
-    "public_blob": "bfd70fab90cddd051b8c9051edd1cd9079a51112",
+    "public_blob": "2232a9bdf9f96cee8df0cee764ea63814d09c3f0",
     "native_blob": "50d60de17a7b7b8d3502191630246b71e0ee3e27",
     "note": "Public common.ts is retained at the recorded blob. Native canonical-hash parity is a separate review gate."
   },

@@ -206,7 +206,8 @@ async function main(args) {
   const ownSources = ['./atlas-coverage.mjs', './plan.mjs', './cli-entry.mjs']
     .map(name => fileURLToPath(new URL(name, import.meta.url)));
   ownSources.push(fileURLToPath(coverageModule),
-    fileURLToPath(new URL('../../protocol/spawn-backend/src/common.ts', import.meta.url)));
+    fileURLToPath(new URL('../../protocol/spawn-backend/src/common.ts', import.meta.url)),
+    fileURLToPath(new URL('../../protocol/spawn-backend/src/secret-patterns.mjs', import.meta.url)));
   if (ownSources.some(sourcePath => samePath(sourcePath, args[2])))
     throw new Error('Export output must not overwrite a source file');
   // The catalogue imports ./definitions/<name> modules (see the resolve hook

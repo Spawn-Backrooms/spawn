@@ -91,11 +91,20 @@ test("distinct room names stay distinct", () => {
 // CLI against a throwaway copy of this directory, so they exercise main(),
 // not just the per-template validator.
 const here = dirname(fileURLToPath(import.meta.url));
+// The checker shares its secret patterns with the rest of the repository, so a
+// copy run from a temporary folder needs to know where that file really is.
+function copyBackrooms(to) {
+  cpSync(here, to, { recursive: true });
+  const checker = join(to, "check.mjs"), source = readFileSync(checker, "utf8");
+  const shared = "../protocol/spawn-backend/src/secret-patterns.mjs";
+  assert.ok(source.includes(shared));
+  writeFileSync(checker, source.replace(shared, new URL(shared, import.meta.url).href));
+}
 
 function runChecker(mutatedCatalogue) {
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
   try {
-    cpSync(here, dir, { recursive: true });
+    copyBackrooms(dir);
     if (mutatedCatalogue) {
       const path = join(dir, "catalogue", "platform-rooms.v1.json");
       const catalogue = JSON.parse(readFileSync(path, "utf8"));
@@ -111,7 +120,7 @@ function runChecker(mutatedCatalogue) {
 function runCheckerWithCatalogueText(text) {
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
   try {
-    cpSync(here, dir, { recursive: true });
+    copyBackrooms(dir);
     writeFileSync(join(dir, "catalogue", "platform-rooms.v1.json"), text);
     return spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
   } finally {
@@ -132,7 +141,7 @@ test("a symlinked catalogue fails like a symlinked proposal", () => {
   // seeded rooms came from a file the checker never vouched for.
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
   try {
-    cpSync(here, dir, { recursive: true });
+    copyBackrooms(dir);
     const catalogue = join(dir, "catalogue", "platform-rooms.v1.json");
     const outside = join(dir, "outside-catalogue.json");
     writeFileSync(outside, readFileSync(catalogue, "utf8"));
@@ -153,7 +162,7 @@ test("a hard-linked catalogue fails like a symlinked catalogue", () => {
   // a file the checker never vouched for.
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
   try {
-    cpSync(here, dir, { recursive: true });
+    copyBackrooms(dir);
     const catalogue = join(dir, "catalogue", "platform-rooms.v1.json");
     const outside = join(dir, "outside-catalogue.json");
     writeFileSync(outside, readFileSync(catalogue, "utf8"));
@@ -174,7 +183,7 @@ test("a catalogue reached through a symlinked directory fails", () => {
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
   const outside = mkdtempSync(join(tmpdir(), "backrooms-outside-"));
   try {
-    cpSync(here, dir, { recursive: true });
+    copyBackrooms(dir);
     writeFileSync(
       join(outside, "platform-rooms.v1.json"),
       readFileSync(join(dir, "catalogue", "platform-rooms.v1.json"), "utf8"),
@@ -196,7 +205,7 @@ test("a FIFO catalogue is refused instead of blocking the checker", () => {
   // of failing; the open must be non-blocking for the check to happen.
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
   try {
-    cpSync(here, dir, { recursive: true });
+    copyBackrooms(dir);
     const catalogue = join(dir, "catalogue", "platform-rooms.v1.json");
     rmSync(catalogue);
     const made = spawnSync("mkfifo", [catalogue], { encoding: "utf8" });
@@ -350,7 +359,7 @@ test("catalogue with a distinct new room passes", () => {
 test("a proposal copying an example verbatim fails as already used", () => {
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-dup-example-"));
   try {
-    cpSync(here, dir, { recursive: true });
+    copyBackrooms(dir);
     cpSync(join(dir, "examples", "spool-21.json"), join(dir, "proposals", "spool-21.json"));
     const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
     assert.equal(result.status, 1, result.stdout);
@@ -363,7 +372,7 @@ test("a proposal copying an example verbatim fails as already used", () => {
 test("a proposal reusing an example room name fails as already used", () => {
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-dup-example-name-"));
   try {
-    cpSync(here, dir, { recursive: true });
+    copyBackrooms(dir);
     const template = JSON.parse(readFileSync(join(dir, "examples", "spool-21.json"), "utf8"));
     template.seed_id = "spool-22";
     writeFileSync(join(dir, "proposals", "spool-22.json"), JSON.stringify(template, null, 2));
@@ -1277,7 +1286,7 @@ test("a non-object catalogue entry or non-array catalogue.templates reports a va
 test("checking an example file via relative filename from inside examples/ recognizes the examples directory", () => {
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-example-"));
   try {
-    cpSync(here, dir, { recursive: true });
+    copyBackrooms(dir);
     const sample = join(dir, "examples", "sample.json");
     writeFileSync(sample, readFileSync(join(dir, "examples", "spool-21.json"), "utf8"));
     const result = spawnSync(process.execPath, [join(dir, "check.mjs"), "sample.json"], {
@@ -1297,7 +1306,7 @@ test("checking an example file via relative filename from inside examples/ recog
 test("the checker runs through a symlinked script", () => {
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-link-"));
   try {
-    cpSync(here, dir, { recursive: true });
+    copyBackrooms(dir);
     const link = join(dir, "linked-check.mjs");
     symlinkSync(join(dir, "check.mjs"), link);
     const result = spawnSync(process.execPath, [link], { encoding: "utf8" });
@@ -1312,7 +1321,7 @@ test("a missing proposals or examples directory is reported instead of passing u
   for (const folder of ["proposals", "examples"]) {
     const dir = mkdtempSync(join(tmpdir(), "backrooms-check-"));
     try {
-      cpSync(here, dir, { recursive: true });
+      copyBackrooms(dir);
       rmSync(join(dir, folder), { recursive: true, force: true });
       const result = spawnSync(process.execPath, [join(dir, "check.mjs")], { encoding: "utf8" });
       assert.equal(result.status, 1, result.stderr);
@@ -1326,7 +1335,7 @@ test("a missing proposals or examples directory is reported instead of passing u
 test("a directory ending in .json inside proposals/ is reported instead of throwing EISDIR", () => {
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-dir-"));
   try {
-    cpSync(here, dir, { recursive: true });
+    copyBackrooms(dir);
     mkdirSync(join(dir, "proposals", "nested.json"));
     const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
     assert.equal(result.status, 1, result.stdout);
@@ -1341,7 +1350,7 @@ test("a symlinked proposal or example is reported instead of being skipped", () 
   for (const folder of ["proposals", "examples"]) {
     const dir = mkdtempSync(join(tmpdir(), "backrooms-check-link-"));
     try {
-      cpSync(here, dir, { recursive: true });
+      copyBackrooms(dir);
       // The target is not a template, so reading it would fail the check too.
       writeFileSync(join(dir, "not-a-template.txt"), JSON.stringify({ not: "a template" }));
       symlinkSync(join(dir, "not-a-template.txt"), join(dir, folder, "linked-room.json"));
@@ -1358,7 +1367,7 @@ test("a non-JSON file in proposals or examples is reported instead of being skip
   for (const folder of ["proposals", "examples"]) {
     const dir = mkdtempSync(join(tmpdir(), "backrooms-check-nonjson-"));
     try {
-      cpSync(here, dir, { recursive: true });
+      copyBackrooms(dir);
       // A valid template under the wrong extension: the checker must not
       // silently pass without reading it, like it already refuses to do
       // for symlinks and subdirectories.
@@ -1377,7 +1386,7 @@ test("a non-JSON file in proposals or examples is reported instead of being skip
 test("an explicitly named symlinked proposal is rejected like a scanned one", () => {
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-explicit-link-"));
   try {
-    cpSync(here, dir, { recursive: true });
+    copyBackrooms(dir);
     const target = join(dir, "outside.json");
     writeFileSync(target, JSON.stringify(researchTemplate(["Q?"])));
     const link = join(dir, "proposals", "test-room.json");
@@ -1430,7 +1439,7 @@ test("invoking check.mjs through a symlinked directory alias still runs the CLI 
   try {
     const realDir = join(root, "real");
     const aliasDir = join(root, "alias");
-    cpSync(here, realDir, { recursive: true });
+    copyBackrooms(realDir);
     symlinkSync(realDir, aliasDir, "dir");
     const sample = join(realDir, "examples", "sample.json");
     writeFileSync(sample, readFileSync(join(realDir, "examples", "spool-21.json"), "utf8"));
@@ -1473,7 +1482,7 @@ test("the checker runs through a symlinked directory alias", () => {
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-alias-"));
   try {
     const backrooms = join(dir, "backrooms");
-    cpSync(here, backrooms, { recursive: true });
+    copyBackrooms(backrooms);
     symlinkSync(backrooms, join(dir, "alias"));
     const result = spawnSync(process.execPath, [join(dir, "alias", "check.mjs")], {
       encoding: "utf8",
@@ -1586,7 +1595,7 @@ test("an explicit proposal in an unrelated examples directory still gets proposa
 test("a proposal nested in a subdirectory is reported instead of skipped", () => {
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-nested-"));
   try {
-    cpSync(here, dir, { recursive: true });
+    copyBackrooms(dir);
     mkdirSync(join(dir, "proposals", "nested"));
     writeFileSync(join(dir, "proposals", "nested", "room.json"), "{}");
     const result = spawnSync(process.execPath, ["check.mjs"], { cwd: dir, encoding: "utf8" });
@@ -1600,7 +1609,7 @@ test("a proposal nested in a subdirectory is reported instead of skipped", () =>
 test("a symlinked directory is reported instead of being skipped", () => {
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-linkdir-"));
   try {
-    cpSync(here, dir, { recursive: true });
+    copyBackrooms(dir);
     mkdirSync(join(dir, "hidden"));
     writeFileSync(join(dir, "hidden", "room.json"), "{}");
     symlinkSync(join(dir, "hidden"), join(dir, "proposals", "linked-dir"), "dir");
@@ -1616,7 +1625,7 @@ test("a symlinked directory is reported instead of being skipped", () => {
 test("a FIFO proposal is reported instead of being skipped", () => {
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-fifo-"));
   try {
-    cpSync(here, dir, { recursive: true });
+    copyBackrooms(dir);
     const fifo = join(dir, "proposals", "fifo-room.json");
     // mkfifo is POSIX-only; where it is unavailable there is nothing to pin.
     if (spawnSync("mkfifo", [fifo]).status !== 0) return;
@@ -1641,7 +1650,7 @@ test("an oversized proposal or catalogue is refused before it is read whole", ()
   // file was loaded and duplicate-scanned whole before any field cap ran.
   const dir = mkdtempSync(join(tmpdir(), "backrooms-check-oversized-"));
   try {
-    cpSync(here, dir, { recursive: true });
+    copyBackrooms(dir);
     const template = JSON.parse(readFileSync(join(dir, "examples", "spool-21.json"), "utf8"));
     template.seed_id = "padded-01";
     template.name = "Padded Room";

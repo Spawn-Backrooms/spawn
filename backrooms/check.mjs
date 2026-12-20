@@ -10,6 +10,7 @@ import { constants, realpathSync } from "node:fs";
 import { lstat, open, readdir } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { labelledKey, SECRET_PATTERNS } from "../protocol/spawn-backend/src/secret-patterns.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // JSON text is UTF-8 (RFC 8259). A lossy decode would turn invalid bytes into U+FFFD and pass them.
@@ -79,66 +80,12 @@ export const KIND_MINIMUM = {
   live_avatar: ["avatar.live_session"],
 };
 const SECRET = [
-  /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/,
   /\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}/,
   /\bsk-[A-Za-z0-9_-]{20,}/,
-  /\bwhsec_[A-Za-z0-9]{16,}/,
   /\bgh[pousr]_[A-Za-z0-9]{30,}/,
   /\bgithub_pat_[A-Za-z0-9_]{20,}/,
   /\b(?:xox[baprcs]|xapp|xwfp|xoxe(?:\.xox[bap])?)-[A-Za-z0-9](?:[A-Za-z0-9-]{8,}[A-Za-z0-9])/,
-  /\bhooks\.slack(?:-gov)?\.com\/services\/T[A-Z0-9]{8,}\/B[A-Z0-9]{8,}\/[A-Za-z0-9]{20,}\b/i,
-  /\b(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/[0-9]{17,20}\/[A-Za-z0-9_-]{50,}\b/i,
   /\bAIza[0-9A-Za-z_-]{35}/,
-  /\bSG\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43,}\b/,
-  /\b\d{8,10}:[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])/,
-  /\bhf_[A-Za-z0-9]{34,}/,
-  /\bgsk_[A-Za-z0-9]{52,}/,
-  /\bglpat-[A-Za-z0-9_-]{20,}/,
-  /\bshpat_[0-9a-fA-F]{32,}/,
-  /\bpypi-[A-Za-z0-9_-]{50,}/,
-  /\bdo[opr]_v1_[0-9a-f]{64,}/,
-  /\bdckr_(?:pat|oat)_[A-Za-z0-9_-]{20,}/,
-  /\bnpm_[A-Za-z0-9]{36}(?![A-Za-z0-9])/,
-  /\blin_api_[A-Za-z0-9]{20,}/,
-  /\bpat[A-Za-z0-9]{14}\.[0-9a-f]{64}/,
-  /\bpscale_(?:tkn|oauth|pw)_[A-Za-z0-9][A-Za-z0-9_=-]{31,}/,
-  /\bPMAK-[0-9a-fA-F]{24}-[0-9a-fA-F]{34}\b/,
-  /\bsbp_[a-z0-9_-]{40}\b/,
-  /\bglsa_[A-Za-z0-9]{32}_[0-9a-fA-F]{8}\b/,
-  /\brzp_(?:live|test)_[A-Za-z0-9]{14}\b/,
-  /\bsntry[su]_[A-Za-z0-9_=-]{40,}/,
-  /\bsq0(?:atp|csp)-[A-Za-z0-9_-]{22,}/,
-  /\bdp\.(?:pt|st(?:\.[a-z0-9_-]{2,35})?|ct|scim|audit|sa|sc)\.[A-Za-z0-9]{40,44}\b/,
-  /\br8_[A-Za-z0-9_-]{37}(?![A-Za-z0-9_-])/,
-  /\bpplx-[A-Za-z0-9]{48}\b/,
-  /\bre_[A-Za-z0-9]{32}\b/,
-  /\bhv[sbr]\.[A-Za-z0-9_-]{24,}/,
-  /\bxai-[A-Za-z0-9]{48,}\b/,
-  /\bHRKU-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/,
-  /\bpul-[0-9a-f]{40}(?![0-9a-f])/,
-  /\bCCIP(?:AT|RJ)_[A-Za-z0-9]{22}_[0-9a-f]{40}(?![0-9a-f])/i,
-  /\bcsk-[A-Za-z0-9]{40,}\b/,
-  /\bpcsk_[A-Za-z0-9_-]{40,}\b/,
-  /\bops_eyJ(?=[A-Za-z0-9_+\/.=-]{100,})[A-Za-z0-9_+\/=-]+(?:\.[A-Za-z0-9_+\/=-]+)*/,
-  /\bfigd_[A-Za-z0-9_-]{40,}\b/,
-  /\bntn_[A-Za-z0-9]{40,}\b/,
-  /\blsv2_(?:pt|sk)_[A-Za-z0-9_]{32,}\b/,
-  /(?<![A-Za-z0-9])rnd_[A-Za-z0-9]{20,}/,
-  /(?<![A-Za-z0-9])tvly-[A-Za-z0-9][A-Za-z0-9_-]{19,}/,
-  /(?<![A-Za-z0-9])NRAK-[A-Za-z0-9]{27,}/,
-  /\bnfp_[A-Za-z0-9]{32,}\b/,
-  /\bgb_pat_[A-Za-z0-9]{20,}/,
-  /\bduffel_(?:live|test)_[A-Za-z0-9_-]{20,}/,
-  /\bshippo_(?:live|test)_[A-Za-z0-9_-]{20,}/,
-  /\bpersona_(?:sandbox|production)_[A-Za-z0-9_-]{20,}/,
-  /\bcreem_(?:test_|live_)?[A-Za-z0-9]{20,}/,
-  /\bloops_ak_[A-Za-z0-9]{48}_[A-Za-z0-9]{6}\b/,
-  /\bory_(?:pat|apikey|wak)_[A-Za-z0-9_-]{20,}/,
-  /\bunkey_[A-Za-z0-9_-]{20,}/,
-  /\bnyk_v[01]_[A-Za-z0-9_-]{20,}/,
-  /\bAPP_USR-\d{9,}-\d{6}-[A-Za-z0-9]{16,}-\d+\b/,
-  /\bIST\.eyJ[A-Za-z0-9_-]{20,}/,
-  /\bmlsn\.[A-Za-z0-9_-]{20,}/,
   // HTTP auth scheme names are case-insensitive (RFC 9110 section 11.1),
   // so a lowercase bearer token is the same credential, and an
   // Authorization Basic value is the credential common.ts noSecrets
@@ -154,7 +101,9 @@ const SECRET = [
   // three long base64url segments are a credential shape, not prose.
   // Short or two-segment dotted strings still pass.
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}={0,2}(?![A-Za-z0-9_-])/,
+  ...SECRET_PATTERNS,
 ];
+const hasSecret = (value) => SECRET.some((pattern) => pattern.test(value)) || labelledKey(value) !== null;
 const TEMPLATE_KEYS = [
   "seed_id", "template_version", "name", "description", "mapping_status", "kind", "purpose",
   "input_brief", "config", "roles", "contact_role", "output_sections", "deliverable_brief",
@@ -342,7 +291,7 @@ function text(errors, where, value, max, { required = true, allowWordBreak = fal
   // applies to mod display text.
   check(errors, where, !/\p{Co}/u.test(value), "must not contain private-use characters");
   check(errors, where, !hasTextControl(value, allowWordBreak), "must not contain control characters");
-  check(errors, where, !SECRET.some((pattern) => pattern.test(value)), "looks like it contains a secret");
+  check(errors, where, !hasSecret(value), "looks like it contains a secret");
 }
 function nullableText(errors, where, value, max) {
   if (value !== null) text(errors, where, value, max);
@@ -411,7 +360,7 @@ function checkConfig(errors, where, kind, config) {
           // duplicateTextKey keeps it distinct, and an id of only
           // private-use characters displays as nothing.
           check(errors, at + ".shot_id", !/\p{Co}/u.test(shot.shot_id), "must not contain private-use characters");
-          check(errors, at + ".shot_id", !SECRET.some((pattern) => pattern.test(shot.shot_id)), "looks like it contains a secret");
+          check(errors, at + ".shot_id", !hasSecret(shot.shot_id), "looks like it contains a secret");
         }
         // Ids compare after trimming, NFKC normalization and internal-
         // whitespace collapsing, like room names:
@@ -693,7 +642,7 @@ async function main() {
       check(errors, `${catalogueWhere}.catalogue_id`, !hasTextControl(catalogue.catalogue_id), "must not contain control characters");
       check(errors, `${catalogueWhere}.catalogue_id`, catalogue.catalogue_id.isWellFormed(), "must not contain lone surrogates");
       check(errors, `${catalogueWhere}.catalogue_id`, !/\p{Noncharacter_Code_Point}/u.test(catalogue.catalogue_id), "must not contain Unicode noncharacters");
-      check(errors, `${catalogueWhere}.catalogue_id`, !SECRET.some((pattern) => pattern.test(catalogue.catalogue_id)), "looks like it contains a secret");
+      check(errors, `${catalogueWhere}.catalogue_id`, !hasSecret(catalogue.catalogue_id), "looks like it contains a secret");
     }
     check(errors, `${catalogueWhere}.catalogue_version`,
       Number.isSafeInteger(catalogue.catalogue_version) && catalogue.catalogue_version >= 1,

@@ -29,7 +29,7 @@ function importClosure(entry: string) {
     for (const [, spec] of source.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g)) {
       const base = join(dirname(file), spec);
       const found = [base, base.replace(/\.js$/, ".ts"), base + ".ts", join(base, "index.ts")]
-        .find(candidate => existsSync(join(root, candidate)) && candidate.endsWith(".ts"));
+        .find(candidate => existsSync(join(root, candidate)) && /\.(?:ts|mjs)$/.test(candidate));
       expect(found, `${file} imports ${spec}`).toBeDefined();
       pending.push(relative(root, join(root, found!)));
     }

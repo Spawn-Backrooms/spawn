@@ -311,7 +311,9 @@ test('export refuses to overwrite the exporter sources', t => {
     '../../protocol/spawn-backend/src/external-work/bull-room-coverage.ts', import.meta.url));
   const common = fileURLToPath(new URL(
     '../../protocol/spawn-backend/src/common.ts', import.meta.url));
-  for (const output of [command, alias, plan, coverage, common]) {
+  const patterns = fileURLToPath(new URL(
+    '../../protocol/spawn-backend/src/secret-patterns.mjs', import.meta.url));
+  for (const output of [command, alias, plan, coverage, common, patterns]) {
     const before = readFileSync(output, 'utf8');
     const result = run(command, '--export', input, output);
     assert.equal(result.status, 1, output);

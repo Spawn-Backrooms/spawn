@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { checkManifest } from "./check.mjs";
 
-import { copyFileSync, linkSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -10,6 +10,14 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
 
 const here = dirname(fileURLToPath(import.meta.url));
+// The checker shares its secret patterns with the rest of the repository, so a
+// copy run from a temporary folder needs to know where that file really is.
+function copyChecker(to) {
+  const source = readFileSync(join(here, "check.mjs"), "utf8");
+  const shared = "../protocol/spawn-backend/src/secret-patterns.mjs";
+  assert.ok(source.includes(shared));
+  writeFileSync(join(to, "check.mjs"), source.replace(shared, new URL(shared, import.meta.url).href));
+}
 
 const validStyle = {
   schema_version: "spawn.mod.v1",
@@ -537,8 +545,13 @@ test("CLI runs when invoked through a symlinked directory path", () => {
 });
 
 test("CLI runs when invoked through a hard link", () => {
-  const dir = mkdtempSync(join(tmpdir(), "mods-check-hardlink-"));
+  const root = mkdtempSync(join(tmpdir(), "mods-check-hardlink-"));
   try {
+    const dir = join(root, "mods");
+    const shared = "protocol/spawn-backend/src/secret-patterns.mjs";
+    mkdirSync(dir);
+    mkdirSync(dirname(join(root, shared)), { recursive: true });
+    copyFileSync(join(here, "..", shared), join(root, shared));
     const hardlink = join(dir, "check.mjs");
     linkSync(join(here, "check.mjs"), hardlink);
     const modDir = join(dir, validStyle.id);
@@ -559,14 +572,14 @@ test("CLI runs when invoked through a hard link", () => {
     assert.equal(invalid.status, 1, invalid.stdout + invalid.stderr);
     assert.match(invalid.stderr, /problem\(s\)/);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(root, { recursive: true, force: true });
   }
 });
 
 test("CLI default scan rejects broken symlinks and symlinked directories instead of crashing or skipping", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-scan-"));
   try {
-    copyFileSync(join(here, "check.mjs"), join(dir, "check.mjs"));
+    copyChecker(dir);
     const outsideDir = mkdtempSync(join(tmpdir(), "mods-check-outside-"));
     try {
       writeFileSync(join(outsideDir, "mod.json"), JSON.stringify({ bad: 1 }));
@@ -593,7 +606,7 @@ test("CLI default scan rejects broken symlinks and symlinked directories instead
 test("CLI default scan rejects a manifest placed directly in mods/ instead of skipping it", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-stray-"));
   try {
-    copyFileSync(join(here, "check.mjs"), join(dir, "check.mjs"));
+    copyChecker(dir);
     const modDir = join(dir, validStyle.id);
     mkdirSync(modDir);
     writeFileSync(join(modDir, "mod.json"), JSON.stringify(validStyle));
@@ -611,7 +624,7 @@ test("CLI default scan rejects a manifest placed directly in mods/ instead of sk
 test("CLI default scan rejects a preview image placed directly in mods/ instead of skipping it", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-stray-preview-"));
   try {
-    copyFileSync(join(here, "check.mjs"), join(dir, "check.mjs"));
+    copyChecker(dir);
     const modDir = join(dir, validStyle.id);
     mkdirSync(modDir);
     writeFileSync(join(modDir, "mod.json"), JSON.stringify(validStyle));
@@ -2102,7 +2115,7 @@ test("CLI runs exactly once when a suffixed instance of the checker is also load
 test("CLI default scan rejects stray root files instead of skipping them", () => {
   const dir = mkdtempSync(join(tmpdir(), "mods-check-stray-file-"));
   try {
-    copyFileSync(join(here, "check.mjs"), join(dir, "check.mjs"));
+    copyChecker(dir);
     const modDir = join(dir, validStyle.id);
     mkdirSync(modDir);
     writeFileSync(join(modDir, "mod.json"), JSON.stringify(validStyle));
