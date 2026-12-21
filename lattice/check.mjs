@@ -292,7 +292,8 @@ function checkPlacementEnvelope(placement, sizeM, at, errors) {
   if (y < 0 || y + h > ENVELOPE.max_y) {
     errors.push(`${at}.placement Y range [${y.toFixed(2)}, ${(y + h).toFixed(2)}] exceeds C12 ceiling ${ENVELOPE.max_y}m`);
   }
-  const rad = (yaw * Math.PI) / 180;
+  // Reduce full turns before multiplying so even finite yaw values cannot overflow.
+  const rad = ((yaw % 360) * Math.PI) / 180;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
   const hx = w / 2;
