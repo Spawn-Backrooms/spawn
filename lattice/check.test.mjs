@@ -162,6 +162,29 @@ test("valid temporary proposal passes all checks", async (t) => {
   assert.deepEqual(await validateProposalDir(dir), []);
 });
 
+test("rejects unapproved URLs in proposal keys", async (t) => {
+  const { dir } = await createTempProposal(t, { proposal: { "https://example.invalid/x": 1 } });
+  assert.deepEqual(await validateProposalDir(dir), [
+    "test-bench/proposal.json.<key>: contains unapproved external URL",
+  ]);
+});
+
+test("rejects nested catalog keys without echoing them in child errors", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "lattice-catalog-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const path = join(root, "catalog.json");
+  const key = "sk_test_" + "x".repeat(24);
+  await writeFile(path, JSON.stringify({
+    schema_version: "spawn.lattice.shared-catalog.v1",
+    assets: [],
+    metadata: [{ [key]: { link: "https://example.invalid/x" } }],
+  }));
+  assert.deepEqual(await validateSharedCatalog(path), [
+    `${path}.metadata[0].<key>: contains API key`,
+    `${path}.metadata[0].<key>.link: contains unapproved external URL`,
+  ]);
+});
+
 test("rejects duplicate JSON keys", async (t) => {
   const { dir } = await createTempProposal(t, {
     rawJson: '{"schema_version":"spawn.lattice.proposal.v1","id":"test-bench","id":"other"}',
