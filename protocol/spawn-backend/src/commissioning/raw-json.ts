@@ -112,8 +112,14 @@ export async function commissioningJsonBody(
   // Content-Encoding label must refuse rather than be silently ignored
   // (the same refusal boundedBytes makes for external-work bodies):
   // otherwise a plain body labelled gzip is accepted as if unencoded,
-  // and a genuinely encoded one fails later as malformed JSON.
-  if (request.headers.get("content-encoding"))
+  // and a genuinely encoded one fails later as malformed JSON. As in
+  // boundedBytes, "identity" (RFC 9110 section 8.4.1, alone or repeated)
+  // is the no-transformation coding: the body is the plain representation.
+  const encoding = request.headers.get("content-encoding");
+  if (
+    encoding &&
+    !encoding.split(",").every((coding) => /^[ \t]*identity[ \t]*$/i.test(coding))
+  )
     throw new DomainError("ENCODED_BODY_REJECTED", 415);
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   try {

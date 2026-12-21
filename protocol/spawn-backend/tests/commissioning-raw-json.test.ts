@@ -119,10 +119,10 @@ describe("commissioning raw-json guards", () => {
   });
 
   it("rejects a Content-Encoding header instead of decoding the body as plain JSON", async () => {
-    // boundedBytes (external-work) refuses any Content-Encoding; this
+    // boundedBytes (external-work) refuses any real Content-Encoding; this
     // reader duplicated its media-type check but not that one, so a body
     // labelled gzip yet sent as plain JSON was accepted as if unencoded.
-    for (const encoding of ["gzip", "br", "identity"]) {
+    for (const encoding of ["gzip", "br", "identity, gzip", "gzip, identity", "identity,"]) {
       const req = new Request("https://fixture.invalid/commission", {
         method: "POST",
         headers: { "content-type": "application/json", "content-encoding": encoding },
@@ -133,6 +133,17 @@ describe("commissioning raw-json guards", () => {
         "ENCODED_BODY_REJECTED",
         415,
       );
+    }
+  });
+
+  it("reads an identity-encoded body like boundedBytes: identity is no transformation", async () => {
+    for (const encoding of ["identity", "Identity", "identity, identity", " identity "]) {
+      const req = new Request("https://fixture.invalid/commission", {
+        method: "POST",
+        headers: { "content-type": "application/json", "content-encoding": encoding },
+        body: '{"ok":true}',
+      });
+      await expect(commissioningJsonBody(req)).resolves.toEqual({ ok: true });
     }
   });
 
