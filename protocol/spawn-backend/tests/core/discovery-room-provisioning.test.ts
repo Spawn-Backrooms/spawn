@@ -23,6 +23,21 @@ describe("discoveryRoute pricing", () => {
     const store = { routes: [route("unpriced", false)] };
     expect(discoveryRoute(store as never)).toBeUndefined();
   });
+  it("skips an unauthorized route ahead of an authorized one", () => {
+    const store = {
+      routes: [
+        { ...route("unauthorized", true), authorized: false },
+        route("priced", true),
+      ],
+    };
+    expect(discoveryRoute(store as never)?.route_id).toBe("priced");
+  });
+  it("returns undefined when every matching route is unauthorized", () => {
+    const store = {
+      routes: [{ ...route("unauthorized", true), authorized: false }],
+    };
+    expect(discoveryRoute(store as never)).toBeUndefined();
+  });
   it("still returns a priced route", () => {
     const store = { routes: [route("priced", true)] };
     expect(discoveryRoute(store as never)?.route_id).toBe("priced");
