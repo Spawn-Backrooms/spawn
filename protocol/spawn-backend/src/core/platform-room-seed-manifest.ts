@@ -168,6 +168,15 @@ export function parseBackroomCatalogue(value: unknown) {
       m.native_target_room_id !== null ||
       new Set(m.declared_capabilities).size !==
         m.declared_capabilities.length ||
+      // The runtime's backroomManifestSchema (duty-contracts.ts) refuses a
+      // custodian duty or a service output listed twice, and refuses the
+      // whole catalogue with it; refuse the same lists here.
+      new Set(m.custodian.duties).size !== m.custodian.duties.length ||
+      m.services.some(
+        (s) =>
+          new Set(s.permitted_outputs_and_rights.outputs).size !==
+          s.permitted_outputs_and_rights.outputs.length,
+      ) ||
       services.size !== m.services.length ||
       m.services.some(
         (s) =>
