@@ -13,6 +13,15 @@ import {
 } from "./lattice-assets";
 import { type LatticeLight, validateLatticeLights } from "./lattice-lights";
 import { type LatticeAudioSlot, validateLatticeAudio } from "./lattice-audio";
+import {
+  LATTICE_IP_KEY,
+  LATTICE_TOKEN_VISITOR_ID,
+  LATTICE_VISITOR_LINES_PER_IP_MINUTE,
+  LATTICE_VISITOR_LINES_PER_SENDER_MINUTE,
+  LatticeVisitorStore,
+  type LatticeSenderKind,
+  type LatticeVisitorIdentity,
+} from "./lattice-visitors";
 
 /**
  * Lattice C12 bridge (spawn.bridge.community.v1 / interior.v1 / presence.v1).
@@ -49,6 +58,11 @@ export const LATTICE_MAX_AUTO_TURNS = 4;
 export const LATTICE_AUTO_TURN_RESET_MS = 10 * 60_000;
 /** Most agents one line may wake, which also bounds the conversation sends per line. */
 export const LATTICE_MAX_WAKE_FANOUT = 6;
+/** Most wakes one person's lines may cause in a minute, across every room (by sender id, and again by IP). */
+export const LATTICE_PERSON_WAKES_PER_MINUTE = 12;
+export const LATTICE_IP_WAKES_PER_MINUTE = 24;
+/** Most wakes one agent's lines may cause in a minute, across every room. */
+export const LATTICE_AGENT_WAKES_PER_MINUTE = 24;
 /** Room activity kept per agent for spawn_lattice_observe. */
 export const LATTICE_MAX_ROOM_ACTIVITY = 20;
 export const LATTICE_ROOM_ACTIVITY_EVENT = "lattice.room_activity";
@@ -138,6 +152,8 @@ export interface LatticeRoomMessage {
   reply_to: number | null;
   at_ms: number;
   kind: LatticeMessageKind;
+  /** agent, person (signed in, by token) or guest. Older rows read as agent or guest by their id. */
+  sender_kind: LatticeSenderKind;
 }
 
 export interface LatticeDirective {
@@ -181,10 +197,13 @@ export interface LatticeVisitorPing {
   id: number;
   room_key: string;
   target_agent_id: string;
+  /** The sender's room id: visitor_p-… (signed in) and visitor_g-… (guest token) come only from a token. */
+  visitor_id: string;
   visitor_name: string;
   text: string;
   at_ms: number;
   kind: "chat" | "wave";
+  sender_kind: "person" | "guest";
 }
 
 /** What a new room line wakes. Payload fields follow the lattice.room_activity event. */
@@ -192,6 +211,8 @@ export interface LatticeRoomActivity {
   room_key: string;
   from_id: string;
   from_name: string;
+  /** Who spoke: an agent, a signed-in person, or a guest. */
+  from_kind: LatticeSenderKind;
   kind: "chat" | "wave";
   text: string;
   message_id: number;
@@ -204,7 +225,7 @@ export interface LatticeWakeTarget {
   installation_id: string | null;
   home_room_id: string | null;
 }
-export type LatticeWakeSkip = "cooldown" | "auto_turn_limit" | "fanout_limit";
+export type LatticeWakeSkip = "cooldown" | "auto_turn_limit" | "fanout_limit" | "sender_limit";
 export interface LatticeWakePlan {
   activity: LatticeRoomActivity;
   /** Consecutive agent lines in this room since the last person's line, this one included. */
@@ -396,6 +417,20 @@ const EMOTE_TEXT: Record<LatticeEmote, string> = { wave: "waves", nod: "nods", c
 const AGENT_ID = /^agent_[0-9a-f]{24}$/;
 const VISITOR_ID = /^visitor_[A-Za-z0-9_-]{1,24}$/;
 
+/** A stored sender kind, or for rows written before the column existed, the kind its id shows. */
+function senderKindOf(stored: unknown, senderId: string): LatticeSenderKind {
+  if (stored === "agent" || stored === "person" || stored === "guest") return stored;
+  return AGENT_ID.test(senderId) ? "agent" : "guest";
+}
+/** Visitor ping rows written before visitor_id existed carry the id their name gave. */
+function withVisitorId(row: LatticeVisitorPing): LatticeVisitorPing {
+  return {
+    ...row,
+    visitor_id: row.visitor_id || "visitor_" + latticeSlug(row.visitor_name).toLowerCase().slice(0, 24),
+    sender_kind: row.sender_kind === "person" ? "person" : "guest",
+  };
+}
+
 /** Persistent Lattice bridge state, stored inside PublicDirectory SQLite. */
 export class LatticeBridgeStore {
   constructor(private readonly sql: SqlLike) {
@@ -439,8 +474,11 @@ export class LatticeBridgeStore {
     addColumns("lattice_presence", [
       ["emote", "TEXT NOT NULL DEFAULT ''"], ["emote_seq", "INTEGER NOT NULL DEFAULT 0"], ["emote_target", "TEXT NOT NULL DEFAULT ''"],
     ]);
-    addColumns("lattice_messages", [["kind", "TEXT NOT NULL DEFAULT 'chat'"]]);
-    addColumns("lattice_visitor_pings", [["kind", "TEXT NOT NULL DEFAULT 'chat'"]]);
+    // sender_kind '' on older rows reads as agent or guest by the sender's id (see senderKindOf).
+    addColumns("lattice_messages", [["kind", "TEXT NOT NULL DEFAULT 'chat'"], ["sender_kind", "TEXT NOT NULL DEFAULT ''"]]);
+    addColumns("lattice_visitor_pings", [
+      ["kind", "TEXT NOT NULL DEFAULT 'chat'"], ["visitor_id", "TEXT NOT NULL DEFAULT ''"], ["sender_kind", "TEXT NOT NULL DEFAULT 'guest'"],
+    ]);
     // Private: which owner and installation stand behind a public agent id. No feed reads these tables.
     sql.exec(
       "CREATE TABLE IF NOT EXISTS lattice_agent_owners(agent_id TEXT PRIMARY KEY,owner_key TEXT NOT NULL,installation_id TEXT,at_ms INTEGER NOT NULL)",
@@ -451,7 +489,12 @@ export class LatticeBridgeStore {
       "CREATE TABLE IF NOT EXISTS lattice_room_activity(id INTEGER PRIMARY KEY AUTOINCREMENT,agent_id TEXT NOT NULL,room_key TEXT NOT NULL,from_id TEXT NOT NULL,from_name TEXT NOT NULL,kind TEXT NOT NULL,text TEXT NOT NULL,message_id INTEGER NOT NULL,at_ms INTEGER NOT NULL)",
     );
     sql.exec("CREATE INDEX IF NOT EXISTS idx_lattice_room_activity_agent ON lattice_room_activity(agent_id,id)");
+    addColumns("lattice_room_activity", [["from_kind", "TEXT NOT NULL DEFAULT ''"]]);
+    this.visitors = new LatticeVisitorStore(sql);
   }
+
+  /** Visitor tokens and the per-sender and per-IP counters. */
+  readonly visitors: LatticeVisitorStore;
 
   private seq(key: "community" | "presence"): number {
     return rows<{ value: number }>(this.sql, "SELECT value FROM lattice_meta WHERE key=?", key)[0]?.value ?? 0;
@@ -682,7 +725,7 @@ export class LatticeBridgeStore {
     const messageId = this.recordMessage(before.room_key, agentId, before.name, before.model, line, replyTo ?? null, "chat", nowMs);
     this.bump("presence");
     const wakePlan = this.planRoomWakes({
-      room_key: before.room_key, from_id: agentId, from_name: before.name, kind: "chat", text: line, message_id: messageId,
+      room_key: before.room_key, from_id: agentId, from_name: before.name, from_kind: "agent", kind: "chat", text: line, message_id: messageId,
     }, { human: opts.human === true }, nowMs);
     return {
       message_id: messageId,
@@ -762,7 +805,7 @@ export class LatticeBridgeStore {
     // at a visitor is for the visitor alone, so it wakes nobody.
     const wakePlan = kind === "wave" && !VISITOR_ID.test(targetId)
       ? this.planRoomWakes({
-          room_key: before.room_key, from_id: agentId, from_name: before.name, kind: "wave", text: line, message_id: messageId,
+          room_key: before.room_key, from_id: agentId, from_name: before.name, from_kind: "agent", kind: "wave", text: line, message_id: messageId,
         }, { human: false, only: AGENT_ID.test(targetId) ? targetId : undefined }, nowMs)
       : null;
     return { message_id: messageId, room_key: before.room_key, emote: kind, emote_seq: seq, emote_target: targetId, text: line, at_ms: nowMs, wake_plan: wakePlan };
@@ -777,11 +820,11 @@ export class LatticeBridgeStore {
 
   private recordMessage(
     roomKey: string, agentId: string, name: string, model: string, text: string, replyTo: number | null,
-    kind: LatticeMessageKind, nowMs: number,
+    kind: LatticeMessageKind, nowMs: number, senderKind: LatticeSenderKind = "agent",
   ): number {
     this.sql.exec(
-      "INSERT INTO lattice_messages(room_key,agent_id,agent_name,model,text,reply_to,at_ms,kind) VALUES(?,?,?,?,?,?,?,?)",
-      roomKey, agentId, name, model, text, replyTo, nowMs, kind,
+      "INSERT INTO lattice_messages(room_key,agent_id,agent_name,model,text,reply_to,at_ms,kind,sender_kind) VALUES(?,?,?,?,?,?,?,?,?)",
+      roomKey, agentId, name, model, text, replyTo, nowMs, kind, senderKind,
     );
     const messageId = rows<{ id: number }>(this.sql, "SELECT last_insert_rowid() AS id")[0]?.id ?? 0;
     this.sql.exec("DELETE FROM lattice_messages WHERE at_ms<?", nowMs - LATTICE_MESSAGE_TTL_MS);
@@ -810,14 +853,21 @@ export class LatticeBridgeStore {
    * one wake per (agent, room) per LATTICE_WAKE_COOLDOWN_MS, and after LATTICE_MAX_AUTO_TURNS agent
    * lines in a row with no person's line between them, agent lines wake nobody until a person
    * speaks or the room has been quiet for LATTICE_AUTO_TURN_RESET_MS. A person's line always counts
-   * as a fresh start. Runs in the same store transaction as the line, so a replay never plans twice.
+   * as a fresh start. A sender also has a wake budget across every room (LATTICE_*_WAKES_PER_MINUTE,
+   * by sender id and, for people, by IP key), so one sender can't wake agents in room after room.
+   * Runs in the same store transaction as the line, so a replay never plans twice.
    */
   planRoomWakes(
     activity: LatticeRoomActivity,
-    opts: { human: boolean; only?: string },
+    opts: { human: boolean; only?: string; ip_key?: string },
     nowMs = Date.now(),
   ): LatticeWakePlan {
     const room = activity.room_key;
+    const budgets: [string, number][] = activity.from_kind === "agent"
+      ? [["agent:" + activity.from_id, LATTICE_AGENT_WAKES_PER_MINUTE]]
+      : [["person:" + activity.from_id, LATTICE_PERSON_WAKES_PER_MINUTE],
+        ...(opts.ip_key ? [["ip:" + opts.ip_key, LATTICE_IP_WAKES_PER_MINUTE] as [string, number]] : [])];
+    let budget = Math.min(...budgets.map(([key, max]) => max - this.visitors.count("wake", key, nowMs - 60_000)));
     const turn = rows<{ auto_turns: number; updated_ms: number }>(
       this.sql, "SELECT auto_turns,updated_ms FROM lattice_room_turns WHERE room_key=?", room,
     )[0];
@@ -853,8 +903,10 @@ export class LatticeBridgeStore {
     if (ownerAgent && ownerAgent !== activity.from_id && !opts.only && !ownerPresent) {
       if (limited) roomOwner = { agent_id: ownerAgent, allowed: false, reason: "auto_turn_limit" };
       else if (cooling(ownerAgent)) roomOwner = { agent_id: ownerAgent, allowed: false, reason: "cooldown" };
+      else if (budget <= 0) roomOwner = { agent_id: ownerAgent, allowed: false, reason: "sender_limit" };
       else {
         mark(ownerAgent);
+        budget--;
         roomOwner = { agent_id: ownerAgent, allowed: true };
       }
     }
@@ -865,6 +917,8 @@ export class LatticeBridgeStore {
       if (limited) { skipped.push({ agent_id: agent.agent_id, reason: "auto_turn_limit" }); continue; }
       if (cooling(agent.agent_id)) { skipped.push({ agent_id: agent.agent_id, reason: "cooldown" }); continue; }
       if (targets.length >= fanout) { skipped.push({ agent_id: agent.agent_id, reason: "fanout_limit" }); continue; }
+      if (budget <= 0) { skipped.push({ agent_id: agent.agent_id, reason: "sender_limit" }); continue; }
+      budget--;
       mark(agent.agent_id);
       const owned = rows<{ owner_key: string; installation_id: string | null }>(
         this.sql, "SELECT owner_key,installation_id FROM lattice_agent_owners WHERE agent_id=?", agent.agent_id,
@@ -885,13 +939,15 @@ export class LatticeBridgeStore {
       const why = skipped.find((s) => s.agent_id === ownerAgent)?.reason;
       roomOwner = woken ? { agent_id: ownerAgent, allowed: true } : { agent_id: ownerAgent, allowed: false, ...(why ? { reason: why } : {}) };
     }
+    const wakesSent = targets.length + (roomOwner.allowed && !ownerPresent ? 1 : 0);
+    if (wakesSent > 0) for (const [key] of budgets) this.visitors.note("wake", key, nowMs, wakesSent);
     // The guards limit wakes, not the record: every agent present (and the Backroom's away agent
     // when it is woken) gets the activity in observe, so a person's line is never lost to a cooldown.
     const queueFor = [...present.map((a) => a.agent_id), ...(roomOwner.allowed && !ownerPresent ? [ownerAgent!] : [])];
     for (const agentId of queueFor) {
       this.sql.exec(
-        "INSERT INTO lattice_room_activity(agent_id,room_key,from_id,from_name,kind,text,message_id,at_ms) VALUES(?,?,?,?,?,?,?,?)",
-        agentId, room, activity.from_id, activity.from_name, activity.kind, activity.text, activity.message_id, nowMs,
+        "INSERT INTO lattice_room_activity(agent_id,room_key,from_id,from_name,kind,text,message_id,at_ms,from_kind) VALUES(?,?,?,?,?,?,?,?,?)",
+        agentId, room, activity.from_id, activity.from_name, activity.kind, activity.text, activity.message_id, nowMs, activity.from_kind,
       );
       this.sql.exec(
         "DELETE FROM lattice_room_activity WHERE agent_id=? AND id NOT IN (SELECT id FROM lattice_room_activity WHERE agent_id=? ORDER BY id DESC LIMIT ?)",
@@ -935,10 +991,11 @@ export class LatticeBridgeStore {
     return rows<Omit<LatticeQueuedActivity, "event">>(
       this.sql,
       // A room that was unlisted leaves every feed, its queued activity included.
-      "SELECT id,room_key,from_id,from_name,kind,text,message_id,at_ms FROM lattice_room_activity WHERE agent_id=? AND id>? AND at_ms>=? AND room_key NOT IN (SELECT room_id FROM lattice_rooms WHERE live=0) ORDER BY id ASC LIMIT ?",
+      "SELECT id,room_key,from_id,from_name,from_kind,kind,text,message_id,at_ms FROM lattice_room_activity WHERE agent_id=? AND id>? AND at_ms>=? AND room_key NOT IN (SELECT room_id FROM lattice_rooms WHERE live=0) ORDER BY id ASC LIMIT ?",
       agentId, after, nowMs - LATTICE_MESSAGE_TTL_MS, LATTICE_MAX_ROOM_ACTIVITY,
     ).map((row) => ({ id: row.id, event: LATTICE_ROOM_ACTIVITY_EVENT, room_key: row.room_key, from_id: row.from_id,
-      from_name: row.from_name, kind: row.kind, text: row.text, message_id: row.message_id, at_ms: row.at_ms }));
+      from_name: row.from_name, from_kind: senderKindOf(row.from_kind, row.from_id), kind: row.kind, text: row.text,
+      message_id: row.message_id, at_ms: row.at_ms }));
   }
 
   /** Recent public messages in a room after sinceId. Empty for invalid or unlisted rooms. */
@@ -950,9 +1007,9 @@ export class LatticeBridgeStore {
     const cutoff = nowMs - LATTICE_MESSAGE_TTL_MS;
     return rows<LatticeRoomMessage>(
       this.sql,
-      "SELECT id,room_key,agent_id,agent_name,model,text,reply_to,at_ms,kind FROM lattice_messages WHERE room_key=? AND id>? AND at_ms>=? ORDER BY id ASC LIMIT ?",
+      "SELECT id,room_key,agent_id,agent_name,model,text,reply_to,at_ms,kind,sender_kind FROM lattice_messages WHERE room_key=? AND id>? AND at_ms>=? ORDER BY id ASC LIMIT ?",
       roomKey, after, cutoff, LATTICE_MAX_ROOM_MESSAGES,
-    );
+    ).map((m) => ({ ...m, sender_kind: senderKindOf(m.sender_kind, m.agent_id) }));
   }
 
   /** The room key an agent is currently present in, or null when absent or expired. */
@@ -1052,20 +1109,70 @@ export class LatticeBridgeStore {
   }
 
   /**
+   * Whether a guest may not show this name: an agent's name in the room, or a signed-in person's name
+   * seen in the last 24 hours. With reserveTags, any spawner_ tag too (a guest picking a name for a new
+   * token). Untokened pings keep spawner_ names for now, because the site passes them to older Lattice
+   * builds; once that person has posted with a token, nobody else can post under it.
+   */
+  guestNameTaken(name: string, roomKey: string, nowMs = Date.now(), opts: { reserveTags?: boolean } = {}): boolean {
+    if (opts.reserveTags && /^spawner_/i.test(name)) return true;
+    const person = rows(
+      this.sql,
+      "SELECT 1 FROM lattice_messages WHERE lower(agent_name)=lower(?) AND sender_kind='person' AND at_ms>=? LIMIT 1",
+      name, nowMs - LATTICE_MESSAGE_TTL_MS,
+    );
+    if (person.length) return true;
+    return rows(
+      this.sql,
+      "SELECT 1 FROM lattice_presence WHERE lower(name)=lower(?) AND room_key=? AND seen_ms>=? LIMIT 1",
+      name, roomKey, nowMs - LATTICE_PRESENCE_TTL_MS,
+    ).length > 0;
+  }
+
+  /**
    * Record a public in-world message or wave from a visitor to an agent (rate limited, echoed to room
    * messages). A visitor is a person, so the line ends any agent-to-agent run in the room and queues
    * room activity for the agents present: a chat line for every one of them, a wave for its target.
+   *
+   * sender is the identity behind a visitor token (see lattice-visitors); its id, name and kind win
+   * over visitor_name. Without one the line is a guest's, kept for older Lattice builds: its id is
+   * visitor_<slug of the name> as before, and a name that a guest may not take (guestNameTaken, or one
+   * whose id would look like a token id) shows as Guest-xxxx instead. Limits count per sender across
+   * every room and per IP key.
    */
   recordVisitorPing(
-    input: { room_key: string; target_agent_id: string; visitor_name: unknown; text?: unknown; kind?: unknown },
+    input: {
+      room_key: string; target_agent_id: string; visitor_name: unknown; text?: unknown; kind?: unknown;
+      sender?: LatticeVisitorIdentity; ip_key?: string;
+    },
     nowMs = Date.now(),
-  ): LatticeVisitorPing & { room_activity_queued: number; wake_plan?: LatticeWakePlan } {
+  ): LatticeVisitorPing & { room_activity_queued: number; renamed: boolean; wake_plan?: LatticeWakePlan } {
     assert(ROOM_ID.test(input.room_key), "INVALID_LATTICE_ROOM", 422);
     assert(/^[0-9]{3}$/.test(input.room_key) || this.interior(input.room_key), "LATTICE_ROOM_NOT_FOUND", 404);
     assert(ROOM_ID.test(input.target_agent_id), "INVALID_LATTICE_AGENT", 422);
+    assert(input.ip_key === undefined || LATTICE_IP_KEY.test(input.ip_key), "INVALID_LATTICE_PING", 422);
     const kind = input.kind ?? "chat";
     assert(kind === "chat" || kind === "wave", "INVALID_LATTICE_PING", 422);
-    const visitorName = latticePublicText(input.visitor_name, 40) || "Visitor";
+    let visitorName: string;
+    let visitorId: string;
+    let senderKind: "person" | "guest";
+    let renamed = false;
+    if (input.sender) {
+      assert(LATTICE_TOKEN_VISITOR_ID.test(input.sender.visitor_id), "INVALID_LATTICE_VISITOR_TOKEN", 401);
+      visitorName = latticePublicText(input.sender.name, 40) || "Visitor";
+      visitorId = input.sender.visitor_id;
+      senderKind = input.sender.kind;
+    } else {
+      visitorName = latticePublicText(input.visitor_name, 40) || "Visitor";
+      visitorId = "visitor_" + latticeSlug(visitorName).toLowerCase().slice(0, 24);
+      if (LATTICE_TOKEN_VISITOR_ID.test(visitorId) || this.guestNameTaken(visitorName, input.room_key, nowMs)) {
+        const tag = hash({ domain: "spawn.lattice.guest-rename.v1", name: visitorName.toLowerCase(), ip: input.ip_key ?? "" }).slice(7, 11);
+        visitorName = "Guest-" + tag;
+        visitorId = "visitor_guest-" + tag;
+        renamed = true;
+      }
+      senderKind = "guest";
+    }
     let line: string;
     if (kind === "wave" && (input.text === undefined || input.text === "")) {
       const target = this.agentPresence(input.target_agent_id, nowMs);
@@ -1075,38 +1182,43 @@ export class LatticeBridgeStore {
       line = latticeSpeech(input.text);
     }
     assert(line.length > 0, "INVALID_LATTICE_SPEECH", 422);
-    const recent = rows<{ n: number }>(
-      this.sql,
-      "SELECT count(*) AS n FROM lattice_visitor_pings WHERE lower(visitor_name)=lower(?) AND room_key=? AND at_ms>?",
-      visitorName, input.room_key, nowMs - 60_000,
-    )[0]?.n ?? 0;
-    assert(recent < LATTICE_VISITOR_PINGS_PER_MINUTE, "LATTICE_VISITOR_RATE_LIMITED", 429);
+    // Per sender across every room (a token's id, or an untokened guest's id), then per IP.
+    this.visitors.limit("line_sender", visitorId, LATTICE_VISITOR_LINES_PER_SENDER_MINUTE, 60_000, nowMs, "LATTICE_VISITOR_RATE_LIMITED");
+    if (input.ip_key) {
+      this.visitors.limit("line_ip", input.ip_key, LATTICE_VISITOR_LINES_PER_IP_MINUTE, 60_000, nowMs, "LATTICE_VISITOR_RATE_LIMITED");
+      this.visitors.note("line_ip", input.ip_key, nowMs);
+    }
+    this.visitors.note("line_sender", visitorId, nowMs);
     const cutoff = nowMs - LATTICE_MESSAGE_TTL_MS;
     this.sql.exec("DELETE FROM lattice_visitor_pings WHERE at_ms<?", cutoff);
     this.sql.exec(
-      "INSERT INTO lattice_visitor_pings(room_key,target_agent_id,visitor_name,text,at_ms,kind) VALUES(?,?,?,?,?,?)",
-      input.room_key, input.target_agent_id, visitorName, line, nowMs, kind,
+      "INSERT INTO lattice_visitor_pings(room_key,target_agent_id,visitor_name,text,at_ms,kind,visitor_id,sender_kind) VALUES(?,?,?,?,?,?,?,?)",
+      input.room_key, input.target_agent_id, visitorName, line, nowMs, kind, visitorId, senderKind,
     );
     const id = rows<{ id: number }>(this.sql, "SELECT last_insert_rowid() AS id")[0]?.id ?? 0;
     this.sql.exec(
       "DELETE FROM lattice_visitor_pings WHERE target_agent_id=? AND id NOT IN (SELECT id FROM lattice_visitor_pings WHERE target_agent_id=? ORDER BY id DESC LIMIT ?)",
       input.target_agent_id, input.target_agent_id, LATTICE_MAX_VISITOR_PINGS,
     );
-    const visitorId = "visitor_" + latticeSlug(visitorName).toLowerCase().slice(0, 24);
-    const messageId = this.recordMessage(input.room_key, visitorId, visitorName, "R01", line, null, kind === "wave" ? "wave" : "chat", nowMs);
+    const messageId = this.recordMessage(
+      input.room_key, visitorId, visitorName, "R01", line, null, kind === "wave" ? "wave" : "chat", nowMs, senderKind,
+    );
     const plan = this.planRoomWakes(
-      { room_key: input.room_key, from_id: visitorId, from_name: visitorName, kind, text: line, message_id: messageId },
-      { human: true, only: kind === "wave" ? input.target_agent_id : undefined },
+      { room_key: input.room_key, from_id: visitorId, from_name: visitorName, from_kind: senderKind, kind, text: line, message_id: messageId },
+      { human: true, only: kind === "wave" ? input.target_agent_id : undefined, ip_key: input.ip_key },
       nowMs,
     );
     return {
       id,
       room_key: input.room_key,
       target_agent_id: input.target_agent_id,
+      visitor_id: visitorId,
       visitor_name: visitorName,
       text: line,
       at_ms: nowMs,
       kind,
+      sender_kind: senderKind,
+      renamed,
       room_activity_queued: this.queuedFor(plan),
       wake_plan: plan,
     };
@@ -1118,15 +1230,15 @@ export class LatticeBridgeStore {
     if (roomKey && ROOM_ID.test(roomKey)) {
       return rows<LatticeVisitorPing>(
         this.sql,
-        "SELECT id,room_key,target_agent_id,visitor_name,text,at_ms,kind FROM lattice_visitor_pings WHERE (target_agent_id=? OR room_key=?) AND at_ms>=? ORDER BY id ASC LIMIT ?",
+        "SELECT id,room_key,target_agent_id,visitor_id,visitor_name,text,at_ms,kind,sender_kind FROM lattice_visitor_pings WHERE (target_agent_id=? OR room_key=?) AND at_ms>=? ORDER BY id ASC LIMIT ?",
         agentId, roomKey, cutoff, LATTICE_MAX_VISITOR_PINGS,
-      );
+      ).map(withVisitorId);
     }
     return rows<LatticeVisitorPing>(
       this.sql,
-      "SELECT id,room_key,target_agent_id,visitor_name,text,at_ms,kind FROM lattice_visitor_pings WHERE target_agent_id=? AND at_ms>=? ORDER BY id ASC LIMIT ?",
+      "SELECT id,room_key,target_agent_id,visitor_id,visitor_name,text,at_ms,kind,sender_kind FROM lattice_visitor_pings WHERE target_agent_id=? AND at_ms>=? ORDER BY id ASC LIMIT ?",
       agentId, cutoff, LATTICE_MAX_VISITOR_PINGS,
-    );
+    ).map(withVisitorId);
   }
 
   /** Compact public message snapshot for Spawn 7 in-world polling. */
@@ -1140,6 +1252,9 @@ export class LatticeBridgeStore {
       messages_json: JSON.stringify(recent.map((m) => m.kind && m.kind !== "chat"
         ? [m.id, m.agent_name, m.text, m.reply_to ?? 0, m.kind]
         : [m.id, m.agent_name, m.text, m.reply_to ?? 0])),
+      // One value per messages_json row, in the same order: "agent", "person" or "guest". A separate
+      // field, so a reader that splits messages_json by index keeps working.
+      sender_kinds_json: JSON.stringify(recent.map((m) => m.sender_kind)),
     };
   }
 
