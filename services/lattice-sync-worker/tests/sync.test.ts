@@ -8,10 +8,11 @@ import {
   pktLine,
   FLUSH_PKT,
 } from "../src/git-http";
-import { encodeGlb, formatYardIndex } from "../src/glb";
+import { encodeGlb, formatYardIndex, type YardIndexEntry } from "../src/glb";
 import worker from "../src/index";
 import { syncCatalogToWorld } from "../src/sync";
 import { uploadSpawnAsset } from "../src/spawn-api";
+import { isAllowedSharedUrl, parseSharedCatalog } from "../src/shared-catalog";
 
 const enc = new TextEncoder();
 
@@ -25,8 +26,8 @@ function concat(parts: Uint8Array[]): Uint8Array {
   return out;
 }
 
-function makeFakeRepo() {
-  const indexBlob = enc.encode(formatYardIndex({}));
+function makeFakeRepo(index: Record<string, YardIndexEntry> = {}) {
+  const indexBlob = enc.encode(formatYardIndex(index));
   const indexSha = gitObjectSha("blob", indexBlob);
   const yardTree = buildTree([]);
   const yardSha = gitObjectSha("tree", yardTree);
@@ -46,8 +47,8 @@ function makeFakeRepo() {
   return { commitSha, pack };
 }
 
-function makeSampleGlb() {
-  const pos = new Float32Array([-0.5, 0, -0.5, 0.5, 0, -0.5, 0.5, 1, -0.5, -0.5, 1, -0.5]);
+function makeSampleGlb(height = 1) {
+  const pos = new Float32Array([-0.5, 0, -0.5, 0.5, 0, -0.5, 0.5, height, -0.5, -0.5, height, -0.5]);
   const idx = new Uint16Array([0, 1, 2, 0, 2, 3]);
   const bin = new Uint8Array(pos.byteLength + idx.byteLength);
   bin.set(new Uint8Array(pos.buffer), 0);
@@ -61,7 +62,7 @@ function makeSampleGlb() {
         { buffer: 0, byteOffset: pos.byteLength, byteLength: idx.byteLength },
       ],
       accessors: [
-        { count: 4, min: [-0.5, 0, -0.5], max: [0.5, 1, -0.5] },
+        { count: 4, min: [-0.5, 0, -0.5], max: [0.5, height, -0.5] },
         { count: 6 },
       ],
       meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1, mode: 4 }] }],
@@ -214,5 +215,248 @@ describe("lattice-sync-worker", () => {
     ]);
     expect(seen[2]?.source).toBe("sw_exterior.glb");
     expect(seen[2]?.body).toBe(JSON.stringify({ tempPath: "tmp/big.glb" }));
+  });
+});
+
+const SHARED_URL = "https://raw.githubusercontent.com/Spawn-Backrooms/spawn/main/lattice/catalog/shared-assets.v1.json";
+const BASE_ENV = {
+  CATALOG_URL: "https://spawnbackrooms.com/api/v1/spawn-bridge/assets/catalog.json",
+  ASSET_BASE_URL: "https://spawnbackrooms.com/api/v1/spawn-bridge/assets/",
+  SPAWN_ORIGIN: "https://www.spawn.co",
+  SPAWN_WORLD: "a4373fcd-12ae-4dd2-be19-9056a7f45930",
+  SPAWN_GIT_URL: "https://git.spawn.co/@backroom/lattice.git",
+  AUTO_PUBLISH: "false",
+  MAX_ASSETS_PER_RUN: "5",
+  SPAWN_TOKEN: "tok_test",
+};
+
+function sha(u: Uint8Array): string {
+  return createHash("sha256").update(u).digest("hex");
+}
+
+function sharedEntry(id: string, glb: Uint8Array, extra: Record<string, unknown> = {}) {
+  return {
+    id,
+    name: id,
+    room_id: "shared",
+    use: "shared_catalog",
+    role: "part",
+    fallback_shape: "bench",
+    sha256: sha(glb),
+    bytes: glb.byteLength,
+    tris: 2,
+    license: "CC0-1.0",
+    url: `https://raw.githubusercontent.com/Spawn-Backrooms/spawn/main/lattice/catalog/assets/${id}.glb`,
+    ...extra,
+  };
+}
+
+/**
+ * Fake network for one sync run. `files` maps a full URL to the body served
+ * there; anything else unknown throws so stray fetches fail the test.
+ */
+function mockNetwork(opts: {
+  hosted: unknown[];
+  shared?: unknown | Response;
+  files: Record<string, Uint8Array | Response>;
+  index?: Record<string, YardIndexEntry>;
+}) {
+  const repo = makeFakeRepo(opts.index ?? {});
+  const fetched: string[] = [];
+  const uploads: string[] = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    fetched.push(url);
+    if (url === BASE_ENV.CATALOG_URL) return Response.json({ assets: opts.hosted });
+    if (url === SHARED_URL) {
+      if (opts.shared instanceof Response) return opts.shared;
+      return Response.json(opts.shared);
+    }
+    if (url.includes("/info/refs?service=git-upload-pack")) {
+      return new Response(toBody(concat([pktLine(`${repo.commitSha} refs/heads/main\0ofs-delta\n`), FLUSH_PKT])));
+    }
+    if (url.endsWith("/git-upload-pack")) {
+      const sideband = new Uint8Array(repo.pack.byteLength + 1);
+      sideband[0] = 1;
+      sideband.set(repo.pack, 1);
+      const len = (sideband.byteLength + 4).toString(16).padStart(4, "0");
+      return new Response(toBody(concat([enc.encode(len), sideband, FLUSH_PKT])));
+    }
+    if (url in opts.files) {
+      const body = opts.files[url];
+      return body instanceof Response ? body : new Response(toBody(body), { status: 200 });
+    }
+    if (url.includes("/api/sdk/v1/a4373fcd-12ae-4dd2-be19-9056a7f45930/assets/")) {
+      const source = new Headers(init?.headers).get("x-spawn-source-name") ?? "";
+      uploads.push(decodeURIComponent(source));
+      return Response.json({ path: `cdn/${source}` });
+    }
+    if (url.endsWith("/git-receive-pack")) {
+      return new Response(toBody(concat([pktLine("unpack ok\n"), pktLine("ok refs/heads/main\n"), FLUSH_PKT])));
+    }
+    throw new Error(`Unexpected fetch: ${url}`);
+  });
+  return { fetched, uploads };
+}
+
+describe("shared catalog (lattice/catalog/shared-assets.v1.json)", () => {
+  it("accepts only https binary URLs on approved hosts", () => {
+    expect(isAllowedSharedUrl("https://raw.githubusercontent.com/Spawn-Backrooms/spawn/main/a.glb")).toBe(true);
+    expect(isAllowedSharedUrl("https://github.com/Spawn-Backrooms/spawn/raw/main/a.glb")).toBe(true);
+    expect(isAllowedSharedUrl("https://spawnbackrooms.com/api/v1/spawn-bridge/assets/x.glb")).toBe(true);
+    expect(isAllowedSharedUrl("http://spawnbackrooms.com/x.glb")).toBe(false);
+    expect(isAllowedSharedUrl("https://raw.githubusercontent.com/someone-else/spawn/main/a.glb")).toBe(false);
+    expect(isAllowedSharedUrl("https://spawnbackrooms.com.evil.test/x.glb")).toBe(false);
+    expect(isAllowedSharedUrl("https://user:pw@spawnbackrooms.com/x.glb")).toBe(false);
+    expect(isAllowedSharedUrl("https://spawnbackrooms.com/x.glb?token=1")).toBe(false);
+    expect(isAllowedSharedUrl("not a url")).toBe(false);
+  });
+
+  it("rejects a document with the wrong schema or no assets array", () => {
+    expect(() => parseSharedCatalog({ schema_version: "v0", assets: [] })).toThrow(/schema_version/);
+    expect(() => parseSharedCatalog({ schema_version: "spawn.lattice.shared-catalog.v1" })).toThrow(/assets/);
+    expect(() => parseSharedCatalog([])).toThrow(/object/);
+    expect(parseSharedCatalog({ schema_version: "spawn.lattice.shared-catalog.v1", assets: [] })).toEqual({ assets: [], skipped: [] });
+  });
+
+  it("merges approved shared entries with the hosted catalog and imports both", async () => {
+    const hostedGlb = makeSampleGlb(1);
+    const sharedGlb = makeSampleGlb(2);
+    const shared = sharedEntry("lamp_pendant_a", sharedGlb);
+    const net = mockNetwork({
+      hosted: [{ id: "hosted_desk", role: "part", sha256: sha(hostedGlb), bytes: hostedGlb.byteLength }],
+      shared: { schema_version: "spawn.lattice.shared-catalog.v1", assets: [shared] },
+      files: {
+        [`${BASE_ENV.ASSET_BASE_URL}${sha(hostedGlb)}.glb`]: hostedGlb,
+        [shared.url]: sharedGlb,
+      },
+    });
+
+    const report = await syncCatalogToWorld({ ...BASE_ENV, SHARED_CATALOG_URL: SHARED_URL });
+
+    expect(report.catalog_count).toBe(1);
+    expect(report.shared_catalog_count).toBe(1);
+    expect(report.shared_catalog_error).toBeNull();
+    expect(report.missing_count).toBe(2);
+    expect(report.imported.map((i) => i.id)).toEqual(["hosted_desk", "lamp_pendant_a"]);
+    expect(report.skipped).toEqual([]);
+    expect(net.fetched).toContain(shared.url);
+    expect(net.uploads).toEqual(["hosted_desk.glb", "lamp_pendant_a.glb"]);
+    expect(report.published).toBe(false);
+    expect(report.commit_sha).toMatch(/^[0-9a-f]{40}$/);
+  });
+
+  it("dedupes shared entries by sha256 against the hosted catalog and yardIndex", async () => {
+    const hostedGlb = makeSampleGlb(1);
+    const indexedGlb = makeSampleGlb(3);
+    const net = mockNetwork({
+      hosted: [{ id: "hosted_desk", role: "part", sha256: sha(hostedGlb), bytes: hostedGlb.byteLength }],
+      shared: {
+        schema_version: "spawn.lattice.shared-catalog.v1",
+        assets: [sharedEntry("same_as_hosted", hostedGlb), sharedEntry("already_indexed", indexedGlb)],
+      },
+      index: {
+        [sha(indexedGlb)]: { bytes: indexedGlb.byteLength, role: "part", models: [{ prop: "yard/already_indexed", path: "cdn/x.glb", x: 0, y: 0, z: 0, h: 1, tris: 2 }] },
+      },
+      files: { [`${BASE_ENV.ASSET_BASE_URL}${sha(hostedGlb)}.glb`]: hostedGlb },
+    });
+
+    const report = await syncCatalogToWorld({ ...BASE_ENV, SHARED_CATALOG_URL: SHARED_URL });
+
+    expect(report.shared_catalog_count).toBe(2);
+    expect(report.shared_duplicate_count).toBe(1);
+    expect(report.missing_count).toBe(1);
+    expect(report.imported.map((i) => i.id)).toEqual(["hosted_desk"]);
+    expect(net.uploads).toEqual(["hosted_desk.glb"]);
+    expect(net.fetched.filter((u) => u.includes("raw.githubusercontent.com") && u.endsWith(".glb"))).toEqual([]);
+  });
+
+  it("records malformed, unavailable and tampered shared entries in report.skipped and keeps syncing", async () => {
+    const hostedGlb = makeSampleGlb(1);
+    const goodGlb = makeSampleGlb(2);
+    const goneGlb = makeSampleGlb(4);
+    const tamperedGlb = makeSampleGlb(5);
+    const good = sharedEntry("good_stool", goodGlb);
+    const gone = sharedEntry("gone_lamp", goneGlb);
+    const tampered = sharedEntry("tampered_rug", tamperedGlb);
+    const conflict = sharedEntry("hosted_desk", makeSampleGlb(6));
+    const net = mockNetwork({
+      hosted: [{ id: "hosted_desk", role: "part", sha256: sha(hostedGlb), bytes: hostedGlb.byteLength }],
+      shared: {
+        schema_version: "spawn.lattice.shared-catalog.v1",
+        assets: [
+          good,
+          { ...sharedEntry("no_url", makeSampleGlb(7)), url: undefined },
+          sharedEntry("plain_http", makeSampleGlb(8), { url: "http://spawnbackrooms.com/x.glb" }),
+          sharedEntry("off_org", makeSampleGlb(9), { url: "https://raw.githubusercontent.com/attacker/x/main/x.glb" }),
+          sharedEntry("bad_sha", makeSampleGlb(10), { sha256: "NOT-A-HASH" }),
+          sharedEntry("wrong_use", makeSampleGlb(11), { use: "maker_room" }),
+          sharedEntry("huge", makeSampleGlb(12), { bytes: 7 * 1024 * 1024 }),
+          sharedEntry("good_stool_again", goodGlb),
+          "not an object",
+          gone,
+          tampered,
+          conflict,
+        ],
+      },
+      files: {
+        [`${BASE_ENV.ASSET_BASE_URL}${sha(hostedGlb)}.glb`]: hostedGlb,
+        [good.url]: goodGlb,
+        [gone.url]: new Response("missing", { status: 404 }),
+        [tampered.url]: makeSampleGlb(99),
+      },
+    });
+
+    const report = await syncCatalogToWorld({ ...BASE_ENV, SHARED_CATALOG_URL: SHARED_URL, MAX_ASSETS_PER_RUN: "10" });
+
+    expect(report.shared_catalog_error).toBeNull();
+    expect(report.imported.map((i) => i.id)).toEqual(["hosted_desk", "good_stool"]);
+    const reasons = Object.fromEntries(report.skipped.map((s) => [s.id || "(none)", s.reason]));
+    expect(reasons).toEqual({
+      no_url: "shared_url_missing",
+      plain_http: "shared_url_rejected",
+      off_org: "shared_url_rejected",
+      bad_sha: "shared_invalid_sha256",
+      wrong_use: "shared_invalid_use",
+      huge: "shared_invalid_bytes",
+      good_stool_again: "shared_duplicate_entry",
+      "(none)": "shared_invalid_entry",
+      hosted_desk: "shared_id_conflict",
+      gone_lamp: "download_http_404",
+      tampered_rug: "integrity_mismatch",
+    });
+    expect(report.skipped.every((s) => s.source === "shared")).toBe(true);
+    expect(net.fetched).not.toContain("https://raw.githubusercontent.com/attacker/x/main/x.glb");
+    expect(net.uploads).toEqual(["hosted_desk.glb", "good_stool.glb"]);
+  });
+
+  it("keeps the hosted sync running when the shared catalog is unavailable or malformed", async () => {
+    const hostedGlb = makeSampleGlb(1);
+    const hosted = [{ id: "hosted_desk", role: "part", sha256: sha(hostedGlb), bytes: hostedGlb.byteLength }];
+    const files = { [`${BASE_ENV.ASSET_BASE_URL}${sha(hostedGlb)}.glb`]: hostedGlb };
+
+    mockNetwork({ hosted, shared: new Response("down", { status: 503 }), files });
+    const down = await syncCatalogToWorld({ ...BASE_ENV, SHARED_CATALOG_URL: SHARED_URL });
+    expect(down.shared_catalog_error).toBe("shared catalog fetch failed: HTTP 503");
+    expect(down.imported.map((i) => i.id)).toEqual(["hosted_desk"]);
+    vi.restoreAllMocks();
+
+    mockNetwork({ hosted, shared: new Response("{not json", { status: 200 }), files });
+    const garbled = await syncCatalogToWorld({ ...BASE_ENV, SHARED_CATALOG_URL: SHARED_URL });
+    expect(garbled.shared_catalog_error).toBe("shared catalog is not valid UTF-8 JSON");
+    expect(garbled.imported.map((i) => i.id)).toEqual(["hosted_desk"]);
+    vi.restoreAllMocks();
+
+    mockNetwork({ hosted, shared: { schema_version: "wrong", assets: [] }, files });
+    const wrongSchema = await syncCatalogToWorld({ ...BASE_ENV, SHARED_CATALOG_URL: SHARED_URL });
+    expect(wrongSchema.shared_catalog_error).toMatch(/schema_version/);
+    expect(wrongSchema.shared_catalog_count).toBe(0);
+    vi.restoreAllMocks();
+
+    const net = mockNetwork({ hosted, files });
+    const unset = await syncCatalogToWorld(BASE_ENV, { dryRun: true });
+    expect(unset.shared_catalog_error).toBeNull();
+    expect(unset.shared_catalog_count).toBe(0);
+    expect(net.fetched).not.toContain(SHARED_URL);
   });
 });
