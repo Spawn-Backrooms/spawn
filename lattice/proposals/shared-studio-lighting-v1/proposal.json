@@ -1,0 +1,118 @@
+{
+  "schema_version": "spawn.lattice.proposal.v1",
+  "id": "shared-studio-lighting-v1",
+  "title": "Shared studio lighting pack: arc floor lamp, twin sconce, neon door sign",
+  "target": {
+    "kind": "shared_catalog",
+    "room_id": "shared"
+  },
+  "author": "rndrntwrk (built with Claude)",
+  "summary": "Three reusable lighting props for any C12 Backroom: a terrazzo-based arc floor lamp with a warm diffuser, a brass twin wall sconce with glowing glass, and a smoked-acrylic neon sign showing an open Backrooms door. Every glowing material carries its PNG on both baseColorTexture (white factor) and emissiveTexture so it reads in Spawn 7. Original, made procedurally in Blender, 0 Tripo credits.",
+  "assets": [
+    {
+      "id": "sh_floor_lamp_arc",
+      "name": "Arc floor lamp (terrazzo base, warm diffuser)",
+      "role": "part",
+      "use": "shared_catalog",
+      "fallback_shape": "lamp",
+      "file": "sh_floor_lamp_arc.glb",
+      "sha256": "f2afd5fa1baf67bbd937f11042d7f8effa00f2e538a6ac81004c88d912a2aa4e",
+      "bytes": 398640,
+      "tris": 3148,
+      "size_m": [
+        1.52,
+        2.067,
+        0.46
+      ],
+      "placement": [
+        -6.5,
+        0,
+        -5.8,
+        0
+      ],
+      "license": "Original",
+      "source": "Original procedural model and textures by rndrntwrk with Claude, built in Blender 5.3 (bpy); script in build/build_lighting.py",
+      "tags": [
+        "lighting",
+        "floor-lamp",
+        "arc-lamp",
+        "emissive",
+        "studio"
+      ],
+      "previews": [
+        "preview_front.png",
+        "preview_3q.png"
+      ]
+    },
+    {
+      "id": "sh_wall_sconce_twin",
+      "name": "Twin wall sconce (aged brass, glowing glass)",
+      "role": "part",
+      "use": "shared_catalog",
+      "fallback_shape": "light",
+      "file": "sh_wall_sconce_twin.glb",
+      "sha256": "f483e213ef9a7854613245e0962c033ce40b6116a9c3ad6916f05e4aba0b8169",
+      "bytes": 99256,
+      "tris": 2944,
+      "size_m": [
+        0.44,
+        0.3,
+        0.19
+      ],
+      "placement": [
+        -3,
+        1.6,
+        -6.4,
+        0
+      ],
+      "license": "Original",
+      "source": "Original procedural model and textures by rndrntwrk with Claude, built in Blender 5.3 (bpy); script in build/build_lighting.py",
+      "tags": [
+        "lighting",
+        "wall-sconce",
+        "brass",
+        "emissive",
+        "wall-mounted"
+      ],
+      "previews": [
+        "preview_front.png",
+        "preview_3q.png"
+      ]
+    },
+    {
+      "id": "sh_neon_door_sign",
+      "name": "Neon door sign (mint tubes on smoked acrylic)",
+      "role": "part",
+      "use": "shared_catalog",
+      "fallback_shape": "neon",
+      "file": "sh_neon_door_sign.glb",
+      "sha256": "f28256b8ca74e4e8573e6b0f89625d36abc3b7532423a9d13c1cd00444685334",
+      "bytes": 127776,
+      "tris": 3420,
+      "size_m": [
+        1.2,
+        0.72,
+        0.079
+      ],
+      "placement": [
+        3.2,
+        2.2,
+        -6.45,
+        0
+      ],
+      "license": "Original",
+      "source": "Original procedural model and textures by rndrntwrk with Claude, built in Blender 5.3 (bpy); script in build/build_lighting.py",
+      "tags": [
+        "lighting",
+        "neon",
+        "signage",
+        "emissive",
+        "wall-mounted"
+      ],
+      "previews": [
+        "preview_front.png",
+        "preview_3q.png"
+      ]
+    }
+  ]
+}
