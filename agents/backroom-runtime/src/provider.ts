@@ -77,8 +77,14 @@ function safeModelId(model: unknown): string {
 export function nativeFundedProvider(authority: () => NativeAuthority): Provider {
   const stream: ProviderStreams['stream'] = (model, context, options) => {
     const output = createAssistantMessageEventStream();
-    const execution = nativeExecutionContext();
     void (async () => {
+      // Read the execution context inside the guarded body: a stream opened
+      // without one ends as the same error result every other refusal here
+      // produces, instead of throwing synchronously out of stream(). The
+      // async body starts synchronously, so a present context (and its
+      // AsyncLocalStorage scope) is read exactly as before, and the
+      // authority factory is still not reached without one.
+      const execution = nativeExecutionContext();
       const signal = options !== null && typeof options === 'object' ? options.signal : undefined;
       requireCondition(typeof authority === 'function', 'NATIVE_AUTHORITY_UNAVAILABLE');
       const native = authority();
