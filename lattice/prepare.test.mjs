@@ -135,4 +135,16 @@ test("prepareProposalDir fills GLB metadata and passes validation", async (t) =>
   const updated = JSON.parse(await readFile(proposalPath, "utf8"));
   assert.deepEqual(updated.assets[0].size_m, [1.8, 0.75, 0.55]);
   assert.equal(updated.assets[0].tris, 12);
+
+  await t.test("preserves thin dimensions while rounding other axes to millimeters", async () => {
+    const height = 1 / 4096;
+    const expected = [1.813, height, 0.563];
+    await writeFile(join(dir, "bench.glb"), makeGlb([1.8125, height, 0.5625]));
+    const preview = await prepareProposalDir(dir, { dryRun: true });
+    assert.deepEqual(preview.updates[0].size_m, expected);
+    await prepareProposalDir(dir);
+    const thin = JSON.parse(await readFile(proposalPath, "utf8"));
+    assert.deepEqual(thin.assets[0].size_m, expected);
+    assert.deepEqual(await validateProposalDir(dir), []);
+  });
 });
