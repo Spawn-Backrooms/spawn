@@ -12,7 +12,19 @@ A zero-dependency Cloudflare Worker that automatically syncs newly approved GLB 
    - Automatically promotes `emissiveTexture` → `pbrMetallicRoughness.baseColorTexture` (`baseColorFactor: [1, 1, 1, 1]`) on any material missing a base color texture so glowing screens never render black.
    - Computes bottom-center pivot `(x, y, z, h)`, bounds, and `yardGlow` WGSL shader material arrays.
    - Uploads to Spawn CDN via `POST /api/sdk/v1/{world}/assets/upload-target` or `PUT /api/sdk/v1/{world}/assets/{name}`.
-4. Commits `yard/<id>.js` + updated `yardIndex.js` back to `@backroom/lattice` via `git-receive-pack` and (when `AUTO_PUBLISH="true"`) calls `POST /api/sdk/v1/{world}/agent/verb/publish`.
+4. When `SHARED_CATALOG_URL` is set, also reads the public reusable catalog (`lattice/catalog/shared-assets.v1.json`, schema `spawn.lattice.shared-catalog.v1`) and merges its approved entries after the hosted ones:
+   - Each entry is validated on its own (`id`, `sha256`, `bytes <= 6 MiB`, `role`, `use: "shared_catalog"`, `room_id: "shared"`, allowed `license`). A bad entry is listed in `report.skipped` with `source: "shared"` and a `shared_*` reason; it never stops the run.
+   - Each entry needs a `url` for its `.glb`: https only, on `spawnbackrooms.com`, `www.spawn.co`, or a `github.com` / `raw.githubusercontent.com` / `media.githubusercontent.com` path under `/Spawn-Backrooms/`. A missing URL is `shared_url_missing`; any other is `shared_url_rejected`.
+   - Entries are deduplicated by `sha256` against the hosted catalog (`report.shared_duplicate_count`) and `yardIndex.js`. A shared id that matches a hosted id with a different hash is skipped as `shared_id_conflict` so it cannot overwrite `yard/<id>.js`.
+   - Downloads get the same exact `bytes` + SHA-256 + GLB checks as hosted assets.
+   - If the shared catalog can't be fetched or parsed, `report.shared_catalog_error` says why and the hosted sync carries on.
+
+   It is off by default. To turn it on, add this to `vars` in `wrangler.jsonc` (leave `AUTO_PUBLISH` as it is):
+
+   ```jsonc
+   "SHARED_CATALOG_URL": "https://raw.githubusercontent.com/Spawn-Backrooms/spawn/main/lattice/catalog/shared-assets.v1.json"
+   ```
+5. Commits `yard/<id>.js` + updated `yardIndex.js` back to `@backroom/lattice` via `git-receive-pack` and (when `AUTO_PUBLISH="true"`) calls `POST /api/sdk/v1/{world}/agent/verb/publish`.
 
 ## Secrets
 
