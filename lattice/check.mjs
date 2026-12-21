@@ -119,7 +119,13 @@ function scanStrings(node, path, errors) {
   } else if (Array.isArray(node)) {
     for (let i = 0; i < node.length; i++) scanStrings(node[i], `${path}[${i}]`, errors);
   } else if (node && typeof node === "object") {
-    for (const [k, v] of Object.entries(node)) scanStrings(v, `${path}.${k}`, errors);
+    for (const [k, v] of Object.entries(node)) {
+      const before = errors.length;
+      scanStrings(k, `${path}.<key>`, errors);
+      // Keep forbidden keys out of diagnostics for nested values.
+      const field = errors.length === before ? k : "<key>";
+      scanStrings(v, `${path}.${field}`, errors);
+    }
   }
 }
 
