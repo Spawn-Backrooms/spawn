@@ -213,6 +213,16 @@ test("rejects bounding box mismatch and C12 envelope / entrance lane violations"
 
   const doorBlock = await createTempProposal(t, { asset: { placement: [0, 0, 4.8, 0] } });
   assert.ok((await validateProposalDir(doorBlock.dir)).some((e) => /entrance lane/.test(e)));
+
+  // Same lane as the server: front edge past z 3.88 blocks, even where the old 4.2 rule passed.
+  const nearDoor = await createTempProposal(t, { asset: { placement: [0, 0, 3.6, 0] } });
+  assert.ok((await validateProposalDir(nearDoor.dir)).some((e) => /entrance lane/.test(e)));
+
+  // A ceiling piece wholly above 3.5 m and a part clear of |x| < 1.58 leave the lane open.
+  const ceiling = await createTempProposal(t, { asset: { placement: [0, 3.6, 4.8, 0] } });
+  assert.ok(!(await validateProposalDir(ceiling.dir)).some((e) => /entrance lane/.test(e)));
+  const beside = await createTempProposal(t, { asset: { placement: [2.7, 0, 4.8, 0] } });
+  assert.ok(!(await validateProposalDir(beside.dir)).some((e) => /entrance lane/.test(e)));
 });
 
 test("checks rotated footprints even for very large finite yaw", async (t) => {

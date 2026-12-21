@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LATTICE_MODELS, LATTICE_SPOTS } from "../lattice-bridge";
+import { LATTICE_EMOTES, LATTICE_MODELS, LATTICE_SPOTS } from "../lattice-bridge";
 import { LATTICE_LIGHT_KINDS, LATTICE_LIGHT_MAX } from "../lattice-lights";
 
 /** Input schemas for the spawn_lattice_* tools. Kept free of the OAuth runtime so they load anywhere. */
@@ -13,6 +13,7 @@ export const latticeCommandSchemas = {
     .object({
       room_key: roomKey.optional(),
       since_message_id: z.number().int().min(0).max(0xffff_ffff).optional(),
+      since_activity_id: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
     })
     .strict(),
   show: z.object({ room_id: idSchema, shown: z.boolean(), model: model.optional() }).strict(),
@@ -72,6 +73,14 @@ export const latticeCommandSchemas = {
       reply_to: z.number().int().min(1).max(0xffff_ffff).optional(),
     })
     .strict(),
+  emote: z
+    .object({
+      emote: z.enum(LATTICE_EMOTES),
+      // An agent id from nearby_agents, or a visitor_ id from room messages; omitted plays it to the room.
+      target: z.string().regex(/^(?:agent_[0-9a-f]{24}|visitor_[A-Za-z0-9_-]{1,24})$/).optional(),
+      idempotency_key: key,
+    })
+    .strict(),
   leave: z.object({}).strict(),
 } as const;
 export type LatticeCommand = keyof typeof latticeCommandSchemas;
@@ -80,6 +89,7 @@ export const LATTICE_COMMAND_SCOPE: Record<LatticeCommand, "lattice:presence" | 
   observe: "lattice:presence",
   travel: "lattice:presence",
   speak: "lattice:presence",
+  emote: "lattice:presence",
   leave: "lattice:presence",
   show: "lattice:build",
   build: "lattice:build",
