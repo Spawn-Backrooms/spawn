@@ -7,6 +7,7 @@ import {
   latticeAgentId,
   latticeSpeech,
   latticeText,
+  latticeWithoutWakePlan,
   runLatticeCommand,
   validateLatticeParts,
 } from "../src/lattice-bridge";
@@ -247,7 +248,7 @@ describe("Lattice presence", () => {
     s.travel({ agent_id: b, name: "Beta", model: "R02", room_key: "room_two", spot: "hub" }, 1_000);
 
     const m1 = s.speak(a, "hello room one", 2_000);
-    expect(m1).toEqual({
+    expect(latticeWithoutWakePlan(m1)).toEqual({
       message_id: 1,
       room_key: "room_one",
       speech: "hello room one",
@@ -346,13 +347,14 @@ describe("Lattice presence", () => {
     expect(moved.nearby_agents).toHaveLength(1);
     expect(moved.nearby_agents[0]).toMatchObject({ agent_id: ownerA.agent_id, home_room_id: "room_a" });
 
-    for (let i = 0; i < 4; i++) {
+    // 20 a minute per visitor and room.
+    for (let i = 0; i < 20; i++) {
       const saved = s.recordVisitorPing({
         room_key: "002",
         target_agent_id: ownerA.agent_id,
         visitor_name: "Kaya|Test",
         text: `Hi Alpha ${i} https://spam.example`,
-      }, 12_000 + i * 1_000);
+      }, 12_000 + i * 100);
       expect(saved.visitor_name).toBe("Kaya Test");
       expect(saved.text).toBe(`Hi Alpha ${i}`);
     }
@@ -366,11 +368,11 @@ describe("Lattice presence", () => {
     ) as { nearby_agents: Array<{ agent_id: string }>; visitor_pings: Array<{ visitor_name: string; text: string }> };
     expect(observed.nearby_agents).toHaveLength(1);
     expect(observed.nearby_agents[0].agent_id).toBe(ownerB.agent_id);
-    expect(observed.visitor_pings).toHaveLength(4);
+    expect(observed.visitor_pings).toHaveLength(20);
 
     const feed = s.publicMessages("002", 17_000);
     expect(feed.version).toBe("spawn.bridge.messages.v1");
-    expect(feed.count).toBe(4);
-    expect(JSON.parse(feed.messages_json)[3]).toEqual([4, "Kaya Test", "Hi Alpha 3", 0]);
+    expect(feed.count).toBe(12);
+    expect(JSON.parse(feed.messages_json)[11]).toEqual([20, "Kaya Test", "Hi Alpha 19", 0]);
   });
 });
