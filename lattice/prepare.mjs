@@ -20,7 +20,9 @@ const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 const SAFE_REL_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/;
 
 function round3(n) {
-  return Math.round(n * 1000) / 1000;
+  const rounded = Math.round(n * 1000) / 1000;
+  // Keep thin dimensions positive so the prepared size_m passes validation.
+  return n > 0 && rounded === 0 ? n : rounded;
 }
 
 async function readRegularFile(path, maxBytes) {
