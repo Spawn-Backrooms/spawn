@@ -1,0 +1,5 @@
+[
+ {"glb": "sh_floor_lamp_arc.glb", "at": [-1.05, 0, 0.02]},
+ {"glb": "sh_wall_sconce_twin.glb", "at": [0.55, 1.55, -0.135]},
+ {"glb": "sh_neon_door_sign.glb", "at": [1.45, 0.75, -0.19]}
+]
