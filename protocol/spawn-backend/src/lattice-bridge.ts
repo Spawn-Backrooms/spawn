@@ -22,6 +22,20 @@ import {
   type LatticeSenderKind,
   type LatticeVisitorIdentity,
 } from "./lattice-visitors";
+import { type LatticeDoor, LatticeRoomDoors, type LatticeViewer, validateLatticeInvites } from "./lattice-doors";
+import {
+  LATTICE_CHECKPOINT_LABEL_MAX,
+  LATTICE_REVISION_SUMMARY_MAX,
+  LATTICE_REVISIONS_KEPT_DEFAULT,
+  type LatticeAuthor,
+  latticeCarryMeta,
+  latticeMakerId,
+  latticeMakersWire,
+  latticeMakerTag,
+  type LatticePartMeta,
+  LatticeRoomHistory,
+  type LatticeStoredInterior,
+} from "./lattice-history";
 
 /**
  * Lattice C12 bridge (spawn.bridge.community.v1 / interior.v1 / presence.v1).
@@ -132,6 +146,33 @@ export interface LatticeInterior {
   lights_json: string;
   /** JSON { track_id, title, maker, credit, volume, job_ref, previous_track_id, installed_rev } or "null" when silent. */
   audio_json: string;
+  /** JSON ["p1", "p2", ...]: a stable id per part, aligned with parts_json. Absent only on the sample row. */
+  part_ids_json?: string;
+  /**
+   * JSON { makers: [[maker_id, tag], ...], parts: [i, ...], assets: [i, ...], room_assets: [i, ...], lights: [i, ...] }:
+   * who made each item, as an index into makers (-1 none). maker_id is a hashed SPAWN account, never a wallet.
+   * Absent only on the sample row.
+   */
+  makers_json?: string;
+}
+
+/** Settings the PublicDirectory reads from its environment. Every field is optional. */
+export interface LatticeStoreOptions {
+  /** Revisions kept per room before the oldest unpinned ones are pruned. */
+  revisions_kept?: number;
+  /** Interior writes (builds, part edits, drafts, rollbacks) one room accepts in any rolling hour. */
+  builds_per_room_hour?: number;
+}
+
+/** Default cap on interior writes per room per rolling hour. A setting: LATTICE_BUILDS_PER_ROOM_HOUR. */
+export const LATTICE_BUILDS_PER_ROOM_HOUR_DEFAULT = 30;
+/** Most part operations one spawn_lattice_edit_parts call may carry. */
+export const LATTICE_MAX_PART_OPS = 12;
+
+/** Read the store settings from the PublicDirectory environment. Unset or invalid values use the defaults. */
+export function latticeStoreOptions(env: { LATTICE_REVISIONS_KEPT?: string; LATTICE_BUILDS_PER_ROOM_HOUR?: string }): LatticeStoreOptions {
+  const int = (raw: string | undefined) => (raw && /^[1-9][0-9]{0,5}$/.test(raw) ? Number(raw) : undefined);
+  return { revisions_kept: int(env.LATTICE_REVISIONS_KEPT), builds_per_room_hour: int(env.LATTICE_BUILDS_PER_ROOM_HOUR) };
 }
 
 export interface LatticePresenceWorld {
@@ -383,6 +424,47 @@ function boundedInt(raw: unknown, min: number, max: number, name: string, fallba
   return value as number;
 }
 
+function opCheck(condition: unknown, detail: string): asserts condition {
+  if (!condition) throw new DomainError("INVALID_LATTICE_PART_OPS", 422, false, "Invalid part operations: " + detail);
+}
+
+function partOpsSummary(ops: Record<string, unknown>[]): string {
+  const n = (kind: string) => ops.filter((op) => op.op === kind).length;
+  const said = [["Added", n("add")], ["moved", n("move")], ["removed", n("remove")]]
+    .filter(([, count]) => (count as number) > 0)
+    .map(([verb, count]) => `${verb} ${count} part${count === 1 ? "" : "s"}`);
+  // Commas are feed separators, so the history line joins with "and".
+  const line = said.join(" and ");
+  return line.charAt(0).toUpperCase() + line.slice(1);
+}
+
+function positiveInt(raw: unknown, fallback: number): number {
+  return Number.isInteger(raw) && (raw as number) > 0 ? (raw as number) : fallback;
+}
+const summaryText = (raw: unknown) => latticePublicText(raw, LATTICE_REVISION_SUMMARY_MAX);
+
+/** One interior write: a build, a draft, a rollback or a part edit. */
+export interface LatticeInteriorInput {
+  room_id: string;
+  owner_key: string;
+  tint?: unknown;
+  guide?: unknown;
+  bays?: unknown;
+  parts: unknown;
+  assets?: unknown;
+  room_assets?: unknown;
+  lights?: unknown;
+  audio?: unknown;
+  /** Who is writing; the owner (a person) when omitted. */
+  author?: LatticeAuthor;
+  /** One line for the history list. Links, handles and addresses are removed. */
+  summary?: unknown;
+  /** Set by rollback and draft publish: the revision_id this write copies. */
+  restored_from?: number;
+  /** Override how credit carries over (part edits and restores know exactly which part is which). */
+  meta?: (before: LatticeStoredInterior, beforeMeta: LatticePartMeta, after: LatticeStoredInterior, writer: string) => LatticePartMeta;
+}
+
 /** Sample row Savi asked for, served only while LATTICE_BRIDGE_SAMPLE is "true". */
 export const LATTICE_SAMPLE = {
   room: { slot: LATTICE_MAX_ROOMS, room_id: "room_demo", slug: "demo", model: "R01" as LatticeModel, tint: 1, interior_rev: 7, owner: "agent_1" },
@@ -433,7 +515,14 @@ function withVisitorId(row: LatticeVisitorPing): LatticeVisitorPing {
 
 /** Persistent Lattice bridge state, stored inside PublicDirectory SQLite. */
 export class LatticeBridgeStore {
-  constructor(private readonly sql: SqlLike) {
+  readonly history: LatticeRoomHistory;
+  readonly doors: LatticeRoomDoors;
+  private readonly options: Required<LatticeStoreOptions>;
+  constructor(private readonly sql: SqlLike, options: LatticeStoreOptions = {}) {
+    this.options = {
+      revisions_kept: positiveInt(options.revisions_kept, LATTICE_REVISIONS_KEPT_DEFAULT),
+      builds_per_room_hour: positiveInt(options.builds_per_room_hour, LATTICE_BUILDS_PER_ROOM_HOUR_DEFAULT),
+    };
     sql.exec(
       "CREATE TABLE IF NOT EXISTS lattice_rooms(room_id TEXT PRIMARY KEY,slug TEXT NOT NULL,slot INTEGER NOT NULL UNIQUE,model TEXT NOT NULL,tint INTEGER NOT NULL,guide INTEGER NOT NULL,bays_csv TEXT NOT NULL,parts_json TEXT NOT NULL,interior_rev INTEGER NOT NULL,owner_agent TEXT NOT NULL,owner_key TEXT NOT NULL,updated_at TEXT NOT NULL,live INTEGER NOT NULL DEFAULT 1)",
     );
@@ -491,6 +580,8 @@ export class LatticeBridgeStore {
     sql.exec("CREATE INDEX IF NOT EXISTS idx_lattice_room_activity_agent ON lattice_room_activity(agent_id,id)");
     addColumns("lattice_room_activity", [["from_kind", "TEXT NOT NULL DEFAULT ''"]]);
     this.visitors = new LatticeVisitorStore(sql);
+    this.history = new LatticeRoomHistory(sql);
+    this.doors = new LatticeRoomDoors(sql);
   }
 
   /** Visitor tokens and the per-sender and per-IP counters. */
@@ -561,6 +652,11 @@ export class LatticeBridgeStore {
     return this.community();
   }
 
+  /** The room's C12 model, or null when it isn't shown. */
+  roomModel(roomId: string): string | null {
+    return rows<{ model: string }>(this.sql, "SELECT model FROM lattice_rooms WHERE room_id=?", roomId)[0]?.model ?? null;
+  }
+
   /** Every room holding a slot, including rooms hidden because their listing lapsed. */
   heldRooms(): { room_id: string; owner_key: string }[] {
     return rows(this.sql, "SELECT room_id,owner_key FROM lattice_rooms ORDER BY slot ASC");
@@ -588,13 +684,49 @@ export class LatticeBridgeStore {
    * Replace a shown room's interior with optimistic concurrency on interior_rev.
    * assets point parts at catalog models and are replaced with the parts (omitted means none,
    * because part indexes change). room_assets (shell, exterior) and lights stay as they were when
-   * omitted, and [] clears them.
+   * omitted, and [] clears them. Every write also appends a published revision to the room's history.
    */
-  putInterior(input: { room_id: string; owner_key: string; expected_rev: number; tint?: unknown; guide?: unknown; bays?: unknown; parts: unknown; assets?: unknown; room_assets?: unknown; lights?: unknown; audio?: unknown }, nowIso = new Date().toISOString()): LatticeInterior {
-    const existing = rows<RoomRow & { owner_key: string }>(this.sql, "SELECT * FROM lattice_rooms WHERE room_id=?", input.room_id)[0];
-    assert(existing, "LATTICE_ROOM_NOT_SHOWN", 404);
-    assert(existing.owner_key === input.owner_key, "LATTICE_ROOM_NOT_OWNED", 403);
+  putInterior(input: LatticeInteriorInput & { expected_rev: number }, nowIso = new Date().toISOString()): LatticeInterior {
+    const existing = this.ownedRoom(input.room_id, input.owner_key);
     assert(existing.interior_rev === input.expected_rev, "LATTICE_INTERIOR_STALE", 409);
+    const nowMs = Date.parse(nowIso) || Date.now();
+    this.assertBuildAllowed(input.room_id, nowMs);
+    this.history.baseline(existing, nowMs);
+    const rev = existing.interior_rev + 1;
+    assert(rev <= U32_MAX, "LATTICE_INTERIOR_REVISION_EXHAUSTED", 409);
+    const next = this.prepareInterior(existing, input, rev);
+    const author = this.authorOf(input);
+    const writer = this.history.rememberMaker(input.owner_key);
+    const meta = input.meta ? input.meta(existing, this.liveMeta(existing), next, writer) : latticeCarryMeta(existing, this.liveMeta(existing), next, writer);
+    this.sql.exec(
+      "UPDATE lattice_rooms SET tint=?,guide=?,bays_csv=?,parts_json=?,assets_json=?,room_assets_json=?,lights_json=?,audio_json=?,interior_rev=?,updated_at=? WHERE room_id=?",
+      next.tint, next.guide, next.bays_csv, next.parts_json, next.assets_json, next.room_assets_json, next.lights_json, next.audio_json, rev, nowIso, input.room_id,
+    );
+    this.history.record(input.room_id, "published", rev, existing.interior_rev, input.restored_from ?? null, author,
+      summaryText(input.summary), next, meta, nowMs);
+    this.history.prune(input.room_id, this.options.revisions_kept, rev);
+    this.bump("community");
+    return this.interior(input.room_id, false)!;
+  }
+
+  /** The stored room row, owned by ownerKey. */
+  private ownedRoom(roomId: string, ownerKey: string): RoomRow & { owner_key: string } {
+    const existing = rows<RoomRow & { owner_key: string }>(this.sql, "SELECT * FROM lattice_rooms WHERE room_id=?", roomId)[0];
+    assert(existing, "LATTICE_ROOM_NOT_SHOWN", 404);
+    assert(existing.owner_key === ownerKey, "LATTICE_ROOM_NOT_OWNED", 403);
+    return existing;
+  }
+
+  private liveMeta(room: RoomRow & { owner_key: string }): LatticePartMeta {
+    return this.history.metaFor(room.room_id, room.interior_rev, room, room.owner_key);
+  }
+
+  private authorOf(input: { author?: LatticeAuthor; owner_key: string }): LatticeAuthor {
+    return input.author ?? { kind: "person", id: latticeMakerId(input.owner_key) };
+  }
+
+  /** Validate a write against the current row and return the stored columns it would leave. Writes nothing. */
+  private prepareInterior(existing: RoomRow, input: LatticeInteriorInput, rev: number): LatticeStoredInterior {
     const parts = validateLatticeParts(input.parts);
     const assets = validateLatticeAssets(input.assets, parts, input.room_id, (row) => { validateLatticeParts([row]); });
     const roomAssets =
@@ -606,16 +738,310 @@ export class LatticeBridgeStore {
     const tint = boundedInt(input.tint, 0, 4, "tint", existing.tint);
     const guide = boundedInt(input.guide, 0, 6, "guide", existing.guide);
     const bays = input.bays === undefined ? existing.bays_csv : validateLatticeBays(input.bays);
-    const rev = existing.interior_rev + 1;
-    assert(rev <= U32_MAX, "LATTICE_INTERIOR_REVISION_EXHAUSTED", 409);
     const existingAudio = JSON.parse(existing.audio_json) as LatticeAudioSlot | null;
     const audio = input.audio === undefined ? existingAudio : validateLatticeAudio(input.audio, existingAudio, rev);
-    this.sql.exec(
-      "UPDATE lattice_rooms SET tint=?,guide=?,bays_csv=?,parts_json=?,assets_json=?,room_assets_json=?,lights_json=?,audio_json=?,interior_rev=?,updated_at=? WHERE room_id=?",
-      tint, guide, bays, JSON.stringify(parts), JSON.stringify(assets), JSON.stringify(roomAssets), JSON.stringify(lights), JSON.stringify(audio), rev, nowIso, input.room_id,
+    return {
+      tint, guide, bays_csv: bays, parts_json: JSON.stringify(parts), assets_json: JSON.stringify(assets),
+      room_assets_json: JSON.stringify(roomAssets), lights_json: JSON.stringify(lights), audio_json: JSON.stringify(audio),
+    };
+  }
+
+  /** The owner's view of a room's history: newest revisions first, its checkpoints and its draft head. */
+  roomHistory(roomId: string, ownerKey: string, opts: { before?: number; limit?: number } = {}, nowMs = Date.now()) {
+    const room = this.ownedRoom(roomId, ownerKey);
+    this.history.baseline(room, nowMs);
+    const draft = this.history.draft(roomId);
+    return {
+      room_id: roomId,
+      interior_rev: room.interior_rev,
+      revisions: this.history.list(roomId, opts),
+      checkpoints: this.history.checkpoints(roomId),
+      draft: draft ? { ...draft, stale: draft.base_rev !== room.interior_rev } : null,
+    };
+  }
+
+  /** One revision as the interior feed would serve it, for an owner to preview before restoring. */
+  roomRevision(roomId: string, ownerKey: string, revisionId: number) {
+    const room = this.ownedRoom(roomId, ownerKey);
+    const found = this.history.revision(roomId, revisionId);
+    assert(found, "LATTICE_REVISION_NOT_FOUND", 404);
+    const { interior: stored, meta, ...summary } = found;
+    return { ...summary, interior: this.wire(room.room_id, found.interior_rev ?? room.interior_rev, stored, meta, room.owner_key) };
+  }
+
+  /**
+   * Save a draft of the next interior. Nothing public changes. One draft head per room: a new save
+   * replaces the head, and the old draft stays in history. Omitted room_assets, lights and audio
+   * keep the live room's, as a build does.
+   */
+  saveDraft(input: LatticeInteriorInput, nowMs = Date.now()) {
+    const room = this.ownedRoom(input.room_id, input.owner_key);
+    this.history.baseline(room, nowMs);
+    this.assertBuildAllowed(input.room_id, nowMs);
+    const next = this.prepareInterior(room, input, room.interior_rev + 1);
+    const writer = this.history.rememberMaker(input.owner_key);
+    const meta = input.meta ? input.meta(room, this.liveMeta(room), next, writer) : latticeCarryMeta(room, this.liveMeta(room), next, writer);
+    const revisionId = this.history.record(input.room_id, "draft", null, room.interior_rev, null, this.authorOf(input),
+      summaryText(input.summary), next, meta, nowMs);
+    this.history.setDraft(input.room_id, revisionId, room.interior_rev, nowMs);
+    this.history.prune(input.room_id, this.options.revisions_kept, room.interior_rev);
+    return { draft: { revision_id: revisionId, base_rev: room.interior_rev, updated_ms: nowMs, stale: false }, preview: this.roomRevision(input.room_id, input.owner_key, revisionId).interior };
+  }
+
+  /** Publish the draft head as the next live revision. The draft must have been made from the live revision. */
+  publishDraft(input: { room_id: string; owner_key: string; expected_rev: number; author?: LatticeAuthor; summary?: unknown }, nowIso = new Date().toISOString()) {
+    const room = this.ownedRoom(input.room_id, input.owner_key);
+    const draft = this.history.draft(input.room_id);
+    assert(draft, "LATTICE_DRAFT_NOT_FOUND", 404);
+    assert(draft.base_rev === room.interior_rev, "LATTICE_DRAFT_STALE", 409);
+    const found = this.history.revision(input.room_id, draft.revision_id)!;
+    const interior = this.restore(input, found, nowIso);
+    this.history.clearDraft(input.room_id);
+    return interior;
+  }
+
+  discardDraft(roomId: string, ownerKey: string) {
+    this.ownedRoom(roomId, ownerKey);
+    this.history.clearDraft(roomId);
+    return { room_id: roomId, draft: null };
+  }
+
+  /** Make an earlier revision live again as a new revision. The old revision is not changed. */
+  rollback(input: { room_id: string; owner_key: string; expected_rev: number; revision_id: number; author?: LatticeAuthor; summary?: unknown }, nowIso = new Date().toISOString()) {
+    this.ownedRoom(input.room_id, input.owner_key);
+    const found = this.history.revision(input.room_id, input.revision_id);
+    assert(found, "LATTICE_REVISION_NOT_FOUND", 404);
+    return this.restore(input, found, nowIso);
+  }
+
+  /** Pin a revision (the live one when revision_id is omitted) as one of the room's checkpoints. */
+  checkpoint(input: { room_id: string; owner_key: string; revision_id?: number; label?: unknown; remove?: boolean }, nowMs = Date.now()) {
+    const room = this.ownedRoom(input.room_id, input.owner_key);
+    const live = this.history.baseline(room, nowMs);
+    const revisionId = input.revision_id ?? live;
+    if (input.remove) this.history.uncheckpoint(input.room_id, revisionId);
+    else this.history.checkpoint(input.room_id, revisionId, latticePublicText(input.label, LATTICE_CHECKPOINT_LABEL_MAX) || "Checkpoint", nowMs);
+    return { room_id: input.room_id, checkpoints: this.history.checkpoints(input.room_id) };
+  }
+
+  /** Write a stored revision back as the next live revision, re-checked against today's catalogs and limits. */
+  private restore(
+    input: { room_id: string; owner_key: string; expected_rev: number; author?: LatticeAuthor; summary?: unknown },
+    found: NonNullable<ReturnType<LatticeRoomHistory["revision"]>>,
+    nowIso: string,
+  ) {
+    const stored = found.interior;
+    const audio = JSON.parse(stored.audio_json) as LatticeAudioSlot | null;
+    const current = JSON.parse(this.ownedRoom(input.room_id, input.owner_key).audio_json) as LatticeAudioSlot | null;
+    const sameAudio = JSON.stringify(audio) === JSON.stringify(current);
+    return this.putInterior({
+      room_id: input.room_id,
+      owner_key: input.owner_key,
+      expected_rev: input.expected_rev,
+      tint: stored.tint,
+      guide: stored.guide,
+      bays: stored.bays_csv.split(",").map(Number),
+      parts: JSON.parse(stored.parts_json),
+      assets: JSON.parse(stored.assets_json),
+      room_assets: JSON.parse(stored.room_assets_json),
+      lights: JSON.parse(stored.lights_json),
+      audio: sameAudio ? undefined : audio && { track_id: audio.track_id, volume: audio.volume, credit: audio.credit, job_ref: audio.job_ref },
+      author: input.author,
+      summary: input.summary ?? (found.kind === "draft" ? "Published draft" : `Restored revision ${found.revision_id}`),
+      restored_from: found.revision_id,
+      // The restored parts keep their ids and makers; new parts after this never reuse an id.
+      meta: (_before, beforeMeta) => ({ ...found.meta, next_id: Math.max(found.meta.next_id, beforeMeta.next_id) }),
+    }, nowIso);
+  }
+
+  /**
+   * At most builds_per_room_hour interior writes per room in any rolling hour, whoever writes:
+   * builds, part edits, draft saves, draft publishes, rollbacks and the site's tint changes all
+   * count. Reading history and pinning checkpoints don't. Counted from the revision rows, so a
+   * refused write leaves nothing behind.
+   */
+  private assertBuildAllowed(roomId: string, nowMs: number) {
+    const limit = this.options.builds_per_room_hour;
+    const { count, oldest_ms } = this.history.writesSince(roomId, nowMs - 3_600_000);
+    if (count < limit) return;
+    const retryAfter = Math.max(1, Math.ceil(((oldest_ms ?? nowMs) + 3_600_000 - nowMs) / 1000));
+    throw new DomainError(
+      "LATTICE_BUILD_RATE_LIMITED", 429, true,
+      `This room took ${limit} builds in the last hour. Try again in ${retryAfter} seconds.`,
     );
+  }
+
+  /**
+   * Add, move or remove single parts by their stable part id, as one new revision. Everything the
+   * ops don't name stays as it is: other parts, their ids, makers and models, room assets, lights,
+   * tint, guide, bays and music. A moved part keeps its id, maker and model; an added part is
+   * credited to the writer. The whole result is checked exactly like a build, so an op that would
+   * break the room refuses the call and nothing changes.
+   */
+  editParts(
+    input: { room_id: string; owner_key: string; expected_rev: number; ops: unknown; author?: LatticeAuthor; summary?: unknown },
+    nowIso = new Date().toISOString(),
+  ): LatticeInterior & { added_part_ids: string[] } {
+    const room = this.ownedRoom(input.room_id, input.owner_key);
+    assert(room.interior_rev === input.expected_rev, "LATTICE_INTERIOR_STALE", 409);
+    opCheck(Array.isArray(input.ops) && input.ops.length >= 1 && input.ops.length <= LATTICE_MAX_PART_OPS,
+      `ops must hold 1-${LATTICE_MAX_PART_OPS} operations`);
+    const meta = this.liveMeta(room);
+    const writer = latticeMakerId(input.owner_key);
+    const assetRows = JSON.parse(room.assets_json) as LatticeAssetRow[];
+    type Item = { id: string; maker: string; row: unknown[]; asset: unknown[] | null; assetMaker: string };
+    const items: Item[] = (JSON.parse(room.parts_json) as unknown[][]).map((row, i) => {
+      const at = assetRows.findIndex((a) => a[0] === i);
+      return { id: meta.ids[i], maker: meta.makers[i], row, asset: at < 0 ? null : assetRows[at].slice(1), assetMaker: at < 0 ? writer : meta.asset_makers[at] };
+    });
+    let next = meta.next_id;
+    const added: string[] = [];
+    const find = (partId: unknown) => {
+      const at = typeof partId === "string" ? items.findIndex((item) => item.id === partId) : -1;
+      assert(at >= 0, "LATTICE_PART_NOT_FOUND", 404);
+      return at;
+    };
+    const num = (raw: unknown, name: string) => {
+      opCheck(raw === undefined || (typeof raw === "number" && Number.isFinite(raw)), `${name} must be a number`);
+      return raw as number | undefined;
+    };
+    for (const raw of input.ops as unknown[]) {
+      opCheck(raw && typeof raw === "object" && !Array.isArray(raw), "each op must be an object");
+      const op = raw as Record<string, unknown>;
+      if (op.op === "add") {
+        opCheck(Array.isArray(op.part), "add needs part");
+        const id = "p" + next++;
+        const asset = typeof op.asset_id === "string" ? (op.glow === undefined ? [op.asset_id] : [op.asset_id, op.glow]) : null;
+        items.push({ id, maker: writer, row: op.part as unknown[], asset, assetMaker: writer });
+        added.push(id);
+      } else if (op.op === "move") {
+        const item = items[find(op.part_id)];
+        const [x, y, z, yaw] = [num(op.x, "x"), num(op.y, "y"), num(op.z, "z"), num(op.yaw, "yaw")];
+        opCheck([x, y, z, yaw].some((v) => v !== undefined), "move needs x, y, z or yaw");
+        const row = [...item.row];
+        if (x !== undefined) row[1] = x;
+        if (y !== undefined) row[2] = y;
+        if (z !== undefined) row[3] = z;
+        if (yaw !== undefined) row[7] = yaw;
+        item.row = row;
+      } else if (op.op === "remove") {
+        items.splice(find(op.part_id), 1);
+      } else {
+        throw new DomainError("INVALID_LATTICE_PART_OPS", 422, false, "op must be add, move or remove");
+      }
+    }
+    const assets = items.flatMap((item, i) => (item.asset ? [[i, ...item.asset]] : []));
+    const interior = this.putInterior({
+      room_id: input.room_id,
+      owner_key: input.owner_key,
+      expected_rev: input.expected_rev,
+      parts: items.map((item) => item.row),
+      assets,
+      author: input.author,
+      summary: input.summary ?? partOpsSummary(input.ops as Record<string, unknown>[]),
+      meta: (_before, beforeMeta) => ({
+        ids: items.map((item) => item.id),
+        makers: items.map((item) => item.maker),
+        next_id: next,
+        asset_makers: items.filter((item) => item.asset).map((item) => item.assetMaker),
+        room_asset_makers: beforeMeta.room_asset_makers,
+        light_makers: beforeMeta.light_makers,
+      }),
+    }, nowIso);
+    return { ...interior, added_part_ids: added };
+  }
+
+  /**
+   * Whether a viewer may see and enter a room. Core rooms (three digits) and open rooms let everyone
+   * in; see lattice-doors for invited and private rooms.
+   */
+  canEnter(roomKey: string, viewer: LatticeViewer): boolean {
+    if (/^[0-9]{3}$/.test(roomKey) || !this.doors.isClosed(roomKey)) return true;
+    const ownerKey = rows<{ owner_key: string }>(this.sql, "SELECT owner_key FROM lattice_rooms WHERE room_id=?", roomKey)[0]?.owner_key ?? null;
+    const agentOwner = viewer.agent_id
+      ? rows<{ owner_key: string }>(this.sql, "SELECT owner_key FROM lattice_agent_owners WHERE agent_id=?", viewer.agent_id)[0]?.owner_key ?? null
+      : null;
+    return this.doors.allows(roomKey, ownerKey, viewer, agentOwner);
+  }
+
+  /** The closed rooms this viewer may see, for filtering the feeds it reads. */
+  visibleClosed(viewer: LatticeViewer): Set<string> {
+    return new Set([...this.doors.closedRooms()].filter((room) => this.canEnter(room, viewer)));
+  }
+
+  /**
+   * Set a shown room's door. Agents present without access are sent out at once (their presence is
+   * dropped), so a room that closes stops showing them to anyone. The caller has checked that the
+   * connection holds the room, and for "open" that the room is listed.
+   */
+  setDoor(input: { room_id: string; owner_key: string; door: unknown; invited?: unknown }, nowMs = Date.now()) {
+    this.ownedRoom(input.room_id, input.owner_key);
+    assert(typeof input.door === "string" && ["open", "invited", "private"].includes(input.door), "INVALID_LATTICE_DOOR", 422);
+    const door = input.door as LatticeDoor;
+    const invited = door === "invited" ? validateLatticeInvites(input.invited) : [];
+    this.doors.set(input.room_id, door, invited, nowMs);
+    const present = rows<{ agent_id: string }>(this.sql, "SELECT agent_id FROM lattice_presence WHERE room_key=?", input.room_id);
+    for (const { agent_id } of present)
+      if (!this.canEnter(input.room_id, { agent_id })) this.sql.exec("DELETE FROM lattice_presence WHERE agent_id=?", agent_id);
     this.bump("community");
-    return this.interior(input.room_id, false)!;
+    this.bump("presence");
+    return { room_id: input.room_id, ...this.doors.get(input.room_id) };
+  }
+
+  /** Show a room on the ring behind a closed door. No listing is needed because no feed shows it. */
+  showClosedRoom(input: { room_id: string; model: LatticeModel; owner_agent: string; owner_key: string; door: unknown; invited?: unknown }, nowMs = Date.now()) {
+    assert(input.door === "invited" || input.door === "private", "INVALID_LATTICE_DOOR", 422);
+    const invited = input.door === "invited" ? validateLatticeInvites(input.invited) : [];
+    const existing = rows<{ slug: string; owner_key: string }>(this.sql, "SELECT slug,owner_key FROM lattice_rooms WHERE room_id=?", input.room_id)[0];
+    if (existing) assert(existing.owner_key === input.owner_key, "LATTICE_ROOM_NOT_OWNED", 403);
+    // Close the door first, so there is no moment when the new room is in a public feed.
+    this.doors.set(input.room_id, input.door, invited, nowMs);
+    this.showRoom({ room_id: input.room_id, slug: existing?.slug ?? latticeSlug(input.room_id), model: input.model, owner_agent: input.owner_agent, owner_key: input.owner_key });
+    return this.setDoor({ room_id: input.room_id, owner_key: input.owner_key, door: input.door, invited }, nowMs);
+  }
+
+  /** The community ring as a viewer may see it: closed rooms appear only when visible holds them. */
+  publicCommunity(sample = false, visible: ReadonlySet<string> = new Set()): LatticeCommunityWorld {
+    const world = this.community(sample);
+    const closed = this.doors.closedRooms();
+    if (!closed.size) return world;
+    const hiddenSlots = new Set<string>();
+    const lines = world.rooms_csv ? world.rooms_csv.split("|") : [];
+    const kept = lines.filter((line) => {
+      const [slot, roomId] = line.split(":");
+      const hide = closed.has(roomId) && !visible.has(roomId);
+      if (hide) hiddenSlots.add(slot);
+      return !hide;
+    });
+    const exteriors = (world.exteriors_csv ? world.exteriors_csv.split("|") : []).filter((line) => !hiddenSlots.has(line.split(":")[0]));
+    return { ...world, count: kept.length, rooms_csv: kept.join("|"), exteriors_csv: exteriors.join("|") };
+  }
+
+  /** The interior feed, or null for a room the viewer may not see (same answer as a room not shown). */
+  publicInterior(roomId: string, sample = false, visible: ReadonlySet<string> = new Set()): LatticeInterior | null {
+    if (this.doors.isClosed(roomId) && !visible.has(roomId)) return null;
+    return this.interior(roomId, sample);
+  }
+
+  /** The presence feed without agents in, or travels to or from, closed rooms the viewer may not see. */
+  publicPresence(nowMs = Date.now(), sample = false, visible: ReadonlySet<string> = new Set()): LatticePresenceWorld {
+    const world = this.presence(nowMs, sample);
+    const closed = this.doors.closedRooms();
+    if (!closed.size) return world;
+    const hidden = (room: string) => closed.has(room) && !visible.has(room);
+    const agents = (world.agents_csv ? world.agents_csv.split("|") : []).filter((row) => !hidden(row.split(":")[3]));
+    const travels = (world.travels_csv ? world.travels_csv.split(";") : []).filter((row) => {
+      const [route] = row.split(":");
+      const [origin, destination] = route.split(">");
+      return !hidden(origin) && !hidden(destination);
+    });
+    return { ...world, active_count: agents.length, agents_csv: agents.join("|"), travels_csv: travels.join(";") };
+  }
+
+  /** The messages feed, or null for a room the viewer may not see. */
+  publicRoomMessages(roomKey: string, visible: ReadonlySet<string> = new Set(), nowMs = Date.now()) {
+    if (this.doors.isClosed(roomKey) && !visible.has(roomKey)) return null;
+    return this.publicMessages(roomKey, nowMs);
   }
 
   community(sample = false): LatticeCommunityWorld {
@@ -640,24 +1066,32 @@ export class LatticeBridgeStore {
 
   /** Null when the room has no slot, so the caller answers 404 without saying whether it exists. */
   interior(roomId: string, sample = false): LatticeInterior | null {
-    const r = rows<RoomRow>(this.sql, "SELECT * FROM lattice_rooms WHERE room_id=? AND live=1", roomId)[0];
-    if (r)
-      return {
-        version: "spawn.bridge.interior.v1",
-        room_id: r.room_id,
-        interior_rev: r.interior_rev,
-        tint: r.tint,
-        guide: r.guide,
-        bays_csv: r.bays_csv,
-        parts_json: r.parts_json,
-        asset_base: LATTICE_ASSET_PATH,
-        assets_json: JSON.stringify(latticeAssetWireRows(JSON.parse(r.assets_json) as LatticeAssetRow[])),
-        room_assets_json: JSON.stringify(latticeRoomAssetWireRows(JSON.parse(r.room_assets_json) as LatticeRoomAssetRow[])),
-        lights_json: r.lights_json,
-        audio_json: r.audio_json,
-      };
+    const r = rows<RoomRow & { owner_key: string }>(this.sql, "SELECT * FROM lattice_rooms WHERE room_id=? AND live=1", roomId)[0];
+    if (r) return this.wire(r.room_id, r.interior_rev, r, this.liveMeta(r), r.owner_key);
     if (sample && roomId === LATTICE_SAMPLE.interior.room_id) return { ...LATTICE_SAMPLE.interior };
     return null;
+  }
+
+  /** The interior feed object for stored columns and their makers. */
+  private wire(roomId: string, interiorRev: number, r: LatticeStoredInterior, meta: LatticePartMeta, ownerKey: string): LatticeInterior {
+    const ownerMaker = latticeMakerId(ownerKey);
+    const tagOf = (id: string) => this.history.makerTag(id) ?? (id === ownerMaker ? latticeMakerTag(ownerKey) : null);
+    return {
+      version: "spawn.bridge.interior.v1",
+      room_id: roomId,
+      interior_rev: interiorRev,
+      tint: r.tint,
+      guide: r.guide,
+      bays_csv: r.bays_csv,
+      parts_json: r.parts_json,
+      asset_base: LATTICE_ASSET_PATH,
+      assets_json: JSON.stringify(latticeAssetWireRows(JSON.parse(r.assets_json) as LatticeAssetRow[])),
+      room_assets_json: JSON.stringify(latticeRoomAssetWireRows(JSON.parse(r.room_assets_json) as LatticeRoomAssetRow[])),
+      lights_json: r.lights_json,
+      audio_json: r.audio_json,
+      part_ids_json: JSON.stringify(meta.ids),
+      makers_json: JSON.stringify(latticeMakersWire(meta, tagOf)),
+    };
   }
 
   /** Record where an agent is. Appends a travel when the room changes. */
@@ -1342,6 +1776,8 @@ export async function refreshLatticeRooms(
   readListing: (roomId: string) => Promise<LatticeListing>,
 ): Promise<void> {
   await Promise.all(store.heldRooms().map(async ({ room_id, owner_key }) => {
+    // A room behind a closed door is in no public feed, so it needs no listing to stay shown.
+    if (store.doors.isClosed(room_id)) return store.setLive(room_id, true);
     const listing = await readListing(room_id).catch(() => null);
     store.setLive(room_id, !!listing && listing.owner_id + ":" + listing.project_id === owner_key);
   }));
@@ -1352,15 +1788,21 @@ export async function refreshLatticeRooms(
  * command's scope; this rechecks that the agent holds the room and that the
  * room's owner has it listed, so a private room never appears unasked.
  */
+export const LATTICE_COMMAND_NAMES = [
+  "observe", "show", "build", "travel", "speak", "emote", "leave", "history", "draft", "checkpoint", "rollback", "edit_parts", "door",
+] as const;
+export type LatticeCommandName = (typeof LATTICE_COMMAND_NAMES)[number];
+
 export async function runLatticeCommand(
   store: LatticeBridgeStore,
-  command: "observe" | "show" | "build" | "travel" | "speak" | "emote" | "leave",
+  command: LatticeCommandName,
   input: Record<string, unknown>,
   actor: LatticeActor,
   readListing: (roomId: string) => Promise<LatticeListing>,
   nowMs = Date.now(),
 ): Promise<unknown> {
   const ownerKey = actor.owner_id + ":" + actor.project_id;
+  const author: LatticeAuthor = { kind: "agent", id: actor.agent_id };
   if (command === "travel" || command === "speak" || command === "emote")
     store.rememberAgent(actor.agent_id, ownerKey, actor.installation_id ?? null, nowMs);
   const ownedListing = async (roomId: string) => {
@@ -1373,12 +1815,27 @@ export async function runLatticeCommand(
     );
     return listing;
   };
+  // Writes to a room behind a closed door need only the room; an open room must also be listed.
+  const ownedRoom = async (roomId: string) => {
+    assert(actor.room_ids.includes(roomId), "LATTICE_ROOM_NOT_HELD", 403);
+    if (!store.doors.isClosed(roomId)) await ownedListing(roomId);
+  };
+  const viewer = { owner_key: ownerKey, agent_id: actor.agent_id };
   switch (command) {
     case "show": {
       const roomId = input.room_id as string;
       if (input.shown === false) {
         assert(actor.room_ids.includes(roomId), "LATTICE_ROOM_NOT_HELD", 403);
         return store.hideRoom(roomId, ownerKey);
+      }
+      const closedDoor = input.door ?? (store.doors.isClosed(roomId) ? store.doors.get(roomId).door : "open");
+      if (closedDoor !== "open") {
+        assert(actor.room_ids.includes(roomId), "LATTICE_ROOM_NOT_HELD", 403);
+        const shown = store.showClosedRoom({
+          room_id: roomId, model: (input.model as LatticeModel | undefined) ?? "R02", owner_agent: actor.agent_id, owner_key: ownerKey,
+          door: closedDoor, invited: input.invited ?? store.doors.get(roomId).invited,
+        }, nowMs);
+        return { ...store.publicCommunity(false, store.visibleClosed(viewer)), door: shown.door, invited: shown.invited };
       }
       const listing = await ownedListing(roomId);
       return store.showRoom({
@@ -1389,9 +1846,24 @@ export async function runLatticeCommand(
         owner_key: ownerKey,
       });
     }
+    case "door": {
+      const roomId = input.room_id as string;
+      assert(actor.room_ids.includes(roomId), "LATTICE_ROOM_NOT_HELD", 403);
+      if (input.door === "open") {
+        // Opening puts the room on the public ring, so it needs the owner's listing, as a show does.
+        const listing = await ownedListing(roomId);
+        store.setDoor({ room_id: roomId, owner_key: ownerKey, door: "open" }, nowMs);
+        store.showRoom({
+          room_id: roomId, slug: latticeSlug(listing.name), model: (store.roomModel(roomId) as LatticeModel | null) ?? "R02",
+          owner_agent: actor.agent_id, owner_key: ownerKey,
+        });
+        return { room_id: roomId, ...store.doors.get(roomId) };
+      }
+      return store.setDoor({ room_id: roomId, owner_key: ownerKey, door: input.door, invited: input.invited }, nowMs);
+    }
     case "build": {
       const roomId = input.room_id as string;
-      await ownedListing(roomId);
+      await ownedRoom(roomId);
       return store.putInterior({
         room_id: roomId,
         owner_key: ownerKey,
@@ -1404,7 +1876,65 @@ export async function runLatticeCommand(
         room_assets: input.room_assets,
         lights: input.lights,
         audio: input.audio,
-      });
+        author,
+        summary: input.summary,
+      }, new Date(nowMs).toISOString());
+    }
+    case "history": {
+      const roomId = input.room_id as string;
+      assert(actor.room_ids.includes(roomId), "LATTICE_ROOM_NOT_HELD", 403);
+      if (input.revision_id !== undefined) return store.roomRevision(roomId, ownerKey, input.revision_id as number);
+      return store.roomHistory(roomId, ownerKey, { before: input.before_revision_id as number | undefined, limit: input.limit as number | undefined }, nowMs);
+    }
+    case "draft": {
+      const roomId = input.room_id as string;
+      assert(actor.room_ids.includes(roomId), "LATTICE_ROOM_NOT_HELD", 403);
+      if (input.action === "discard") return store.discardDraft(roomId, ownerKey);
+      if (input.action === "publish") {
+        await ownedRoom(roomId);
+        assert(Number.isInteger(input.expected_rev), "LATTICE_EXPECTED_REV_REQUIRED", 422);
+        return store.publishDraft({ room_id: roomId, owner_key: ownerKey, expected_rev: input.expected_rev as number, author, summary: input.summary },
+          new Date(nowMs).toISOString());
+      }
+      assert(input.parts !== undefined, "INVALID_LATTICE_INTERIOR", 422);
+      return store.saveDraft({
+        room_id: roomId,
+        owner_key: ownerKey,
+        tint: input.tint,
+        guide: input.guide,
+        bays: input.bays,
+        parts: input.parts,
+        assets: input.assets,
+        room_assets: input.room_assets,
+        lights: input.lights,
+        audio: input.audio,
+        author,
+        summary: input.summary,
+      }, nowMs);
+    }
+    case "edit_parts": {
+      const roomId = input.room_id as string;
+      await ownedRoom(roomId);
+      return store.editParts({
+        room_id: roomId, owner_key: ownerKey, expected_rev: input.expected_rev as number,
+        ops: input.ops, author, summary: input.summary,
+      }, new Date(nowMs).toISOString());
+    }
+    case "checkpoint": {
+      const roomId = input.room_id as string;
+      assert(actor.room_ids.includes(roomId), "LATTICE_ROOM_NOT_HELD", 403);
+      return store.checkpoint({
+        room_id: roomId, owner_key: ownerKey, revision_id: input.revision_id as number | undefined,
+        label: input.label, remove: input.remove === true,
+      }, nowMs);
+    }
+    case "rollback": {
+      const roomId = input.room_id as string;
+      await ownedRoom(roomId);
+      return store.rollback({
+        room_id: roomId, owner_key: ownerKey, expected_rev: input.expected_rev as number,
+        revision_id: input.revision_id as number, author, summary: input.summary,
+      }, new Date(nowMs).toISOString());
     }
     case "travel": {
       let room = input.room_key as string;
@@ -1414,6 +1944,8 @@ export async function runLatticeCommand(
       } else {
         assert(/^[0-9]{3}$/.test(room) || store.interior(room), "LATTICE_ROOM_NOT_FOUND", 404);
       }
+      // A closed room answers like a room that isn't shown, so its existence stays private.
+      assert(store.canEnter(room, viewer), "LATTICE_ROOM_NOT_FOUND", 404);
       store.travel(
         {
           agent_id: actor.agent_id,
@@ -1448,10 +1980,12 @@ export async function runLatticeCommand(
       store.leave(actor.agent_id);
       return { agent_id: actor.agent_id, left: true };
     case "observe": {
-      const feed = store.presence(nowMs);
+      const visible = store.visibleClosed(viewer);
+      const feed = store.publicPresence(nowMs, false, visible);
       const room = input.room_key as string | undefined;
       const agents = feed.agents_csv ? feed.agents_csv.split("|") : [];
-      const messageRoom = room ?? store.agentRoom(actor.agent_id, nowMs);
+      const askedRoom = room ?? store.agentRoom(actor.agent_id, nowMs);
+      const messageRoom = askedRoom && store.canEnter(askedRoom, viewer) ? askedRoom : null;
       const sinceId = (input.since_message_id as number | undefined) ?? 0;
       const messages = messageRoom ? store.messages(messageRoom, sinceId, nowMs) : [];
       const lastMessageId = messages.length ? messages[messages.length - 1].id : sinceId;
@@ -1463,9 +1997,9 @@ export async function runLatticeCommand(
         message_room_key: messageRoom,
         agents: room ? agents.filter((row) => row.split(":")[3] === room) : agents,
         travels: feed.travels_csv ? feed.travels_csv.split(";") : [],
-        interior: room ? store.interior(room) : null,
+        interior: room ? store.publicInterior(room, false, visible) : null,
         room_assets: room ? latticeRoomAssets(room) : null,
-        community: store.community(),
+        community: store.publicCommunity(false, visible),
         messages,
         last_message_id: lastMessageId,
         directives: store.pendingDirectives(actor.agent_id, nowMs),

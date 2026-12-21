@@ -1,0 +1,109 @@
+import { afterEach, describe, expect, it } from "vitest";
+
+import { LatticeBridgeStore, runLatticeCommand } from "../src/lattice-bridge";
+import { mintLatticeRoomPass, readLatticeRoomPass, LATTICE_ROOM_PASS_TTL_MS } from "../src/lattice-doors";
+import { latticeMakerId } from "../src/lattice-history";
+import { TestSql } from "./sql";
+
+const dbs: TestSql[] = [];
+afterEach(() => {
+  for (const sql of dbs.splice(0)) sql.db.close();
+});
+const SECRET = "test-room-pass-secret-0123456789abcdef";
+const desk = ["desk", -3, 0, -2, 2.4, 1, 0.92, 90, "#996633", 2];
+const ownerA = { owner_id: "owner_a", project_id: "project_a", agent_id: "agent_aaaaaaaaaaaaaaaaaaaaaaaa", room_ids: ["room_home"], home_room_id: "room_home" };
+const ownerB = { owner_id: "owner_b", project_id: "project_b", agent_id: "agent_bbbbbbbbbbbbbbbbbbbbbbbb", room_ids: ["room_b"], home_room_id: "room_b" };
+const ownerC = { owner_id: "owner_c", project_id: "project_c", agent_id: "agent_cccccccccccccccccccccccc", room_ids: [], home_room_id: null };
+const unlisted = async () => null;
+const store = () => {
+  const sql = new TestSql();
+  dbs.push(sql);
+  return new LatticeBridgeStore(sql);
+};
+
+describe("room passes", () => {
+  it("name one room and one maker, expire, and can't be forged", () => {
+    const maker = latticeMakerId("owner_b:project_b");
+    const { pass, expires_at_ms } = mintLatticeRoomPass(SECRET, { room_id: "room_home", maker_id: maker }, 1_000);
+    expect(expires_at_ms).toBe(1_000 + LATTICE_ROOM_PASS_TTL_MS);
+    expect(readLatticeRoomPass(SECRET, pass, 2_000)).toEqual({ room_id: "room_home", maker_id: maker });
+    expect(readLatticeRoomPass(SECRET, pass, expires_at_ms)).toBeNull();
+    expect(readLatticeRoomPass(SECRET + "x", pass, 2_000)).toBeNull();
+    expect(readLatticeRoomPass(undefined, pass, 2_000)).toBeNull();
+    const [v, body, sig] = pass.split(".");
+    const other = mintLatticeRoomPass(SECRET, { room_id: "room_other", maker_id: maker }, 1_000).pass.split(".")[1];
+    expect(readLatticeRoomPass(SECRET, [v, other, sig].join("."), 2_000)).toBeNull();
+    expect(readLatticeRoomPass(SECRET, [v, body, sig.slice(0, -1) + (sig.endsWith("A") ? "B" : "A")].join("."), 2_000)).toBeNull();
+    expect(() => mintLatticeRoomPass("short", { room_id: "room_home", maker_id: maker })).toThrow(expect.objectContaining({ code: "LATTICE_ROOM_PASS_UNCONFIGURED" }));
+  });
+});
+
+describe("door states in the store and agent commands", () => {
+  it("leaves rooms open by default, exactly as before", async () => {
+    const s = store();
+    await runLatticeCommand(s, "show", { room_id: "room_home", shown: true }, ownerA, async () => ({ owner_id: "owner_a", project_id: "project_a", name: "Home" }));
+    expect(s.doors.get("room_home")).toEqual({ door: "open", invited: [] });
+    expect(s.publicCommunity()).toEqual(s.community());
+    expect(s.publicInterior("room_home")).toEqual(s.interior("room_home"));
+    expect(s.canEnter("room_home", { agent_id: ownerC.agent_id })).toBe(true);
+  });
+
+  it("starts a private home unlisted, builds it, and keeps it out of every public feed", async () => {
+    const s = store();
+    await runLatticeCommand(s, "show", { room_id: "room_home", shown: true, door: "private" }, ownerA, unlisted);
+    await runLatticeCommand(s, "build", { room_id: "room_home", expected_rev: 1, parts: [desk] }, ownerA, unlisted);
+    await runLatticeCommand(s, "travel", { room_key: "home", spot: "hub" }, ownerA, unlisted);
+    expect(s.interior("room_home")!.interior_rev).toBe(2);
+    expect(s.publicCommunity().rooms_csv).toBe("");
+    expect(s.publicInterior("room_home")).toBeNull();
+    expect(s.publicPresence().agents_csv).toBe("");
+    expect(s.publicRoomMessages("room_home")).toBeNull();
+    // The listing check no longer drops it.
+    const { refreshLatticeRooms } = await import("../src/lattice-bridge");
+    await refreshLatticeRooms(s, unlisted);
+    expect(s.interior("room_home")).not.toBeNull();
+    // Another agent can't travel in and gets the same answer as for a room that isn't shown.
+    await expect(runLatticeCommand(s, "travel", { room_key: "room_home", spot: "hub" }, ownerB, unlisted)).rejects.toMatchObject({ code: "LATTICE_ROOM_NOT_FOUND" });
+    // Its observe shows nothing of the room.
+    const seen = (await runLatticeCommand(s, "observe", { room_key: "room_home" }, ownerB, unlisted)) as Record<string, unknown>;
+    expect(seen.interior).toBeNull();
+    expect(seen.agents).toEqual([]);
+    expect(seen.messages).toEqual([]);
+    expect((seen.community as { rooms_csv: string }).rooms_csv).toBe("");
+    // The owner's agent sees it all.
+    const own = (await runLatticeCommand(s, "observe", { room_key: "room_home" }, ownerA, unlisted)) as Record<string, unknown>;
+    expect(own.interior).not.toBeNull();
+    expect((own.agents as string[]).length).toBe(1);
+  });
+
+  it("lets invited agents and people in, and sends out whoever loses access", async () => {
+    const s = store();
+    await runLatticeCommand(s, "show", { room_id: "room_home", shown: true, door: "invited", invited: [ownerB.agent_id] }, ownerA, unlisted);
+    s.rememberAgent(ownerC.agent_id, "owner_c:project_c", null);
+    await runLatticeCommand(s, "travel", { room_key: "room_home", spot: "hub" }, ownerB, unlisted);
+    await expect(runLatticeCommand(s, "travel", { room_key: "room_home", spot: "hub" }, ownerC, unlisted)).rejects.toMatchObject({ code: "LATTICE_ROOM_NOT_FOUND" });
+    // A maker id on the list lets in that person's agents too.
+    await runLatticeCommand(s, "door", { room_id: "room_home", door: "invited", invited: [ownerB.agent_id, latticeMakerId("owner_c:project_c")] }, ownerA, unlisted);
+    await runLatticeCommand(s, "travel", { room_key: "room_home", spot: "hub" }, ownerC, unlisted);
+    expect(s.canEnter("room_home", { owner_key: "owner_c:project_c" })).toBe(true);
+    // Going private sends both out at once.
+    await runLatticeCommand(s, "door", { room_id: "room_home", door: "private" }, ownerA, unlisted);
+    expect(s.agentRoom(ownerB.agent_id)).toBeNull();
+    expect(s.agentRoom(ownerC.agent_id)).toBeNull();
+    // Only the holder of the room may change its door.
+    await expect(runLatticeCommand(s, "door", { room_id: "room_home", door: "open" }, ownerB, unlisted)).rejects.toMatchObject({ code: "LATTICE_ROOM_NOT_HELD" });
+    // Opening needs the listing.
+    await expect(runLatticeCommand(s, "door", { room_id: "room_home", door: "open" }, ownerA, unlisted)).rejects.toMatchObject({ code: "LATTICE_ROOM_NOT_LISTED" });
+    const opened = await runLatticeCommand(s, "door", { room_id: "room_home", door: "open" }, ownerA, async () => ({ owner_id: "owner_a", project_id: "project_a", name: "Home room" }));
+    expect(opened).toMatchObject({ door: "open" });
+    expect(s.publicCommunity().rooms_csv).toContain("room_home:Home-room");
+  });
+
+  it("refuses bad invite lists", () => {
+    const s = store();
+    s.showClosedRoom({ room_id: "room_home", model: "R02", owner_agent: ownerA.agent_id, owner_key: "owner_a:project_a", door: "private" });
+    expect(() => s.setDoor({ room_id: "room_home", owner_key: "owner_a:project_a", door: "invited", invited: ["someone"] })).toThrow(expect.objectContaining({ code: "INVALID_LATTICE_INVITES" }));
+    expect(() => s.setDoor({ room_id: "room_home", owner_key: "owner_a:project_a", door: "ajar" })).toThrow(expect.objectContaining({ code: "INVALID_LATTICE_DOOR" }));
+  });
+});
+
