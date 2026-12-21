@@ -23,6 +23,8 @@ export interface ModelRoute {
   pricing_version: string | null;
   input_micro_usd_per_token: string | null;
   output_micro_usd_per_token: string | null;
+  /** False when the route is known not to be authorized; absent when unknown (same as the site type). */
+  authorized?: boolean;
   available: boolean;
   unavailable_reason: string | null;
 }
