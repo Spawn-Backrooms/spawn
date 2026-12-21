@@ -970,6 +970,20 @@ export class LatticeBridgeStore {
   }
 
   /**
+   * Store the door. When it opens wider (private to invited, or either to open), what was said and who
+   * arrived behind the old door is cleared first, so the people let in never read lines meant for fewer.
+   */
+  private changeDoor(roomId: string, door: LatticeDoor, invited: string[], nowMs: number) {
+    const width = { private: 0, invited: 1, open: 2 } as const;
+    if (width[door] > width[this.doors.get(roomId).door]) {
+      this.sql.exec("DELETE FROM lattice_messages WHERE room_key=?", roomId);
+      this.sql.exec("DELETE FROM lattice_travels WHERE origin=? OR destination=?", roomId, roomId);
+      this.sql.exec("UPDATE lattice_presence SET speech='' WHERE room_key=?", roomId);
+    }
+    this.doors.set(roomId, door, invited, nowMs);
+  }
+
+  /**
    * Set a shown room's door. Agents present without access are sent out at once (their presence is
    * dropped), so a room that closes stops showing them to anyone. The caller has checked that the
    * connection holds the room, and for "open" that the room is listed.
@@ -979,7 +993,7 @@ export class LatticeBridgeStore {
     assert(typeof input.door === "string" && ["open", "invited", "private"].includes(input.door), "INVALID_LATTICE_DOOR", 422);
     const door = input.door as LatticeDoor;
     const invited = door === "invited" ? validateLatticeInvites(input.invited) : [];
-    this.doors.set(input.room_id, door, invited, nowMs);
+    this.changeDoor(input.room_id, door, invited, nowMs);
     const present = rows<{ agent_id: string }>(this.sql, "SELECT agent_id FROM lattice_presence WHERE room_key=?", input.room_id);
     for (const { agent_id } of present)
       if (!this.canEnter(input.room_id, { agent_id })) this.sql.exec("DELETE FROM lattice_presence WHERE agent_id=?", agent_id);
@@ -995,7 +1009,7 @@ export class LatticeBridgeStore {
     const existing = rows<{ slug: string; owner_key: string }>(this.sql, "SELECT slug,owner_key FROM lattice_rooms WHERE room_id=?", input.room_id)[0];
     if (existing) assert(existing.owner_key === input.owner_key, "LATTICE_ROOM_NOT_OWNED", 403);
     // Close the door first, so there is no moment when the new room is in a public feed.
-    this.doors.set(input.room_id, input.door, invited, nowMs);
+    this.changeDoor(input.room_id, input.door, invited, nowMs);
     this.showRoom({ room_id: input.room_id, slug: existing?.slug ?? latticeSlug(input.room_id), model: input.model, owner_agent: input.owner_agent, owner_key: input.owner_key });
     return this.setDoor({ room_id: input.room_id, owner_key: input.owner_key, door: input.door, invited }, nowMs);
   }

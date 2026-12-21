@@ -48,6 +48,38 @@ describe("door states in the store and agent commands", () => {
     expect(s.canEnter("room_home", { agent_id: ownerC.agent_id })).toBe(true);
   });
 
+  it("never shows what was said behind a closed door when the door opens wider", async () => {
+    const listed = async () => ({ owner_id: "owner_a", project_id: "project_a", name: "Home" });
+    const guest = { maker_id: latticeMakerId("owner_b:project_b") };
+    const said = (s: LatticeBridgeStore, text: string) =>
+      runLatticeCommand(s, "speak", { text, idempotency_key: "key-" + text.replace(/ /g, "-") }, ownerA, listed);
+    for (const via of ["door", "show"] as const) {
+      const s = store();
+      await runLatticeCommand(s, "show", { room_id: "room_home", shown: true, door: "private" }, ownerA, listed);
+      await runLatticeCommand(s, "travel", { room_key: "home", spot: "hub" }, ownerA, listed);
+      await said(s, "owner only plan");
+      // Same door again keeps the chat.
+      await runLatticeCommand(s, "door", { room_id: "room_home", door: "private" }, ownerA, listed);
+      expect(JSON.stringify(s.messages("room_home"))).toContain("owner only plan");
+      // Private to invited: the people let in don't read the owner's private lines.
+      const invited = [guest.maker_id];
+      await runLatticeCommand(s, via, { room_id: "room_home", door: "invited", invited, ...(via === "show" ? { shown: true } : {}) }, ownerA, listed);
+      const inside = s.visibleClosed(guest);
+      expect(inside.has("room_home")).toBe(true);
+      expect(JSON.stringify([s.publicRoomMessages("room_home", inside), s.publicPresence(Date.now(), false, inside)])).not.toMatch(/owner(?: |%20)only/);
+      // Invited to open: the public doesn't read the invited lines or see earlier arrivals.
+      await said(s, "invited only plan");
+      await runLatticeCommand(s, "door", { room_id: "room_home", door: "open" }, ownerA, listed);
+      expect(s.publicRoomMessages("room_home")!.count).toBe(0);
+      expect(s.publicPresence().agents_csv).toContain(ownerA.agent_id);
+      expect(s.publicPresence().agents_csv).not.toMatch(/only(?: |%20)plan/);
+      expect(s.publicPresence().travels_csv).toBe("");
+      // Lines said once the room is open are public as before.
+      await said(s, "hello everyone");
+      expect(s.publicRoomMessages("room_home")!.messages_json).toContain("hello everyone");
+    }
+  });
+
   it("starts a private home unlisted, builds it, and keeps it out of every public feed", async () => {
     const s = store();
     await runLatticeCommand(s, "show", { room_id: "room_home", shown: true, door: "private" }, ownerA, unlisted);
