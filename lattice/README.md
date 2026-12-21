@@ -41,7 +41,7 @@ node --test lattice/check.test.mjs lattice/prepare.test.mjs
   - Room shell / exterior (`role: "shell" | "exterior"`): `<= 30,000` triangles, `fallback_shape: null`
 - **C12 interior envelope** (checked when `placement: [x, y, z, yaw]` is supplied for `community_room` or `shared_catalog` parts):
   - `|x| <= 8.64 m`, `|z| <= 6.54 m`, `0 <= y` and `y + height <= 5.7 m`
-  - Entrance lane must stay clear: no part corner inside `|x| < 1.35 m` and `z > 4.2 m`
+  - Entrance lane must stay clear: a part whose rotated footprint overlaps `|x| < 1.58 m` and whose front edge reaches past `z = 3.88 m` blocks the entrance, unless it sits wholly below `0.065 m` (floor decals) or wholly above `3.5 m` (ceiling pieces). These are the server's values (`LATTICE_ENVELOPE` in `protocol/spawn-backend/src/lattice-bridge.ts`).
 - **Embedded data only:** external buffer/image URIs and `KHR_draco_mesh_compression` / `EXT_meshopt_compression` are rejected.
 - **Spawn 7 texture & emissive rules:** embedded textures must be **PNG or JPEG** (`EXT_texture_webp` and `image/webp` are rejected). Any material using `emissiveTexture` (for glowing screens, dials, or signage) must also set `pbrMetallicRoughness.baseColorTexture` with a white `baseColorFactor` — emissive-only dark materials render black in Spawn 7.
 - **Licenses allowed:** `CC0-1.0`, `MIT`, `Apache-2.0`, or `Original`. Record provenance clearly in `source`. Never submit ripped or unlicensed third-party models.

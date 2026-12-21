@@ -23,8 +23,12 @@ export const ENVELOPE = {
   half_x: 8.64,
   half_z: 6.54,
   max_y: 5.7,
-  door_half_x: 1.35,
-  door_z: 4.2,
+  // Entrance lane, same values and rule as LATTICE_ENVELOPE in
+  // protocol/spawn-backend/src/lattice-bridge.ts.
+  entrance_half_x: 1.58,
+  entrance_front_z: 3.88,
+  entrance_bottom_below: 3.5,
+  entrance_top_above: 0.065,
   max_dimension: 12,
 };
 
@@ -306,10 +310,21 @@ function checkPlacementEnvelope(placement, sizeM, at, errors) {
       errors.push(`${at}.placement rotated footprint exceeds C12 envelope (±${ENVELOPE.half_x}, ±${ENVELOPE.half_z})`);
       break;
     }
-    if (Math.abs(cx) < ENVELOPE.door_half_x && cz > ENVELOPE.door_z) {
-      errors.push(`${at}.placement rotated footprint intrudes on entrance lane (|x| < ${ENVELOPE.door_half_x}, z > ${ENVELOPE.door_z})`);
-      break;
-    }
+  }
+  // The server's rule: a footprint that overlaps |x| < entrance_half_x, reaches past
+  // z = entrance_front_z and sits in the band entrance_top_above < height < entrance_bottom_below
+  // blocks the entrance.
+  const rhx = Math.max(...corners.map(([cx]) => Math.abs(cx - x)));
+  const rhz = Math.max(...corners.map(([, cz]) => Math.abs(cz - z)));
+  const slack = 1e-9;
+  const blocksEntrance =
+    y < ENVELOPE.entrance_bottom_below &&
+    y + h > ENVELOPE.entrance_top_above &&
+    x - rhx < ENVELOPE.entrance_half_x &&
+    x + rhx > -ENVELOPE.entrance_half_x &&
+    z + rhz > ENVELOPE.entrance_front_z + slack;
+  if (blocksEntrance) {
+    errors.push(`${at}.placement rotated footprint intrudes on entrance lane (|x| < ${ENVELOPE.entrance_half_x}, front edge past z ${ENVELOPE.entrance_front_z}, height ${ENVELOPE.entrance_top_above}-${ENVELOPE.entrance_bottom_below}m)`);
   }
 }
 
