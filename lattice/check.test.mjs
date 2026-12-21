@@ -225,6 +225,28 @@ test("rejects bounding box mismatch and C12 envelope / entrance lane violations"
   assert.ok(!(await validateProposalDir(beside.dir)).some((e) => /entrance lane/.test(e)));
 });
 
+test("checks rotated footprints even for very large finite yaw", async (t) => {
+  const yaw = Number.MAX_VALUE;
+  // At 128 degrees the bench extends ~0.85m along X and ~0.97m along Z.
+  const inside = await createTempProposal(t, { asset: { placement: [7.7, 0, 0, yaw] } });
+  assert.deepEqual(await validateProposalDir(inside.dir), []);
+
+  // The same center is outside at zero rotation, even after many full turns.
+  const fullTurns = 360 * 2 ** 52;
+  const unrotated = await createTempProposal(t, { asset: { placement: [7.7, 0, 0, fullTurns] } });
+  assert.ok((await validateProposalDir(unrotated.dir)).some((e) => /exceeds C12 envelope/.test(e)));
+
+  const outside = await createTempProposal(t, { asset: { placement: [7.9, 0, 0, yaw] } });
+  assert.ok((await validateProposalDir(outside.dir)).some((e) => /exceeds C12 envelope/.test(e)));
+
+  // The rotated footprint clears the entrance lane beside the door and blocks it in front of it.
+  const clear = await createTempProposal(t, { asset: { placement: [2.5, 0, 3.5, yaw] } });
+  assert.deepEqual(await validateProposalDir(clear.dir), []);
+
+  const doorway = await createTempProposal(t, { asset: { placement: [1.4, 0, 3.5, yaw] } });
+  assert.ok((await validateProposalDir(doorway.dir)).some((e) => /entrance lane/.test(e)));
+});
+
 test("rejects undersized or missing previews and symlinks", async (t) => {
   const smallPng = await createTempProposal(t, { png: makePng(320, 180) });
   assert.ok((await validateProposalDir(smallPng.dir)).some((e) => /below minimum/.test(e)));
