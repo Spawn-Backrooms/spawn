@@ -149,7 +149,9 @@ const trimOws=(value:string)=>value.replace(/^[ \t]+|(?<![ \t])[ \t]+$/g,'');
 function requestLabelsPlainJson(request:Request):boolean {
  let contentType:unknown,contentEncoding:unknown;
  try{contentType=request.headers?.get('content-type');contentEncoding=request.headers?.get('content-encoding');}catch{return false;}
- if(contentEncoding)return false;
+ // RFC 9110 section 8.4.1: identity (alone or repeated) is the no-transformation
+ // coding, as in the external-work and commissioning body readers; any real coding refuses.
+ if(contentEncoding&&(typeof contentEncoding!=='string'||!contentEncoding.split(',').every((coding)=>/^[ \t]*identity[ \t]*$/i.test(coding))))return false;
  if(contentType===null||contentType===undefined)return true;
  if(typeof contentType!=='string'||!contentType)return false;
  const split=splitMediaTypeParams(contentType);

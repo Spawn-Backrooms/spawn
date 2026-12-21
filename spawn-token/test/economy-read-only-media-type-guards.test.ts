@@ -34,6 +34,32 @@ describe('createEconomyReadOnlyService media type and content-encoding guards', 
     expect(f.getGenesisHash).not.toHaveBeenCalled();
   });
 
+  it('reads an identity-encoded JSON body: identity is no transformation', async () => {
+    for (const encoding of ['identity', 'Identity', 'identity, identity', ' identity ']) {
+      const f = fixture();
+      const res = await f.service.fetch(labelledRequest({
+        'content-type': 'application/json',
+        'content-encoding': encoding,
+      }));
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ data: GENESIS });
+      expect(f.getGenesisHash).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('still refuses a real or mixed content coding without invoking RPC', async () => {
+    for (const encoding of ['br', 'identity, gzip', 'gzip, identity', 'identity,']) {
+      const f = fixture();
+      const res = await f.service.fetch(labelledRequest({
+        'content-type': 'application/json',
+        'content-encoding': encoding,
+      }));
+      expect(res.status).toBe(422);
+      expect(await res.json()).toEqual({ error: { code: 'INVALID_ECONOMY_READ_REQUEST' } });
+      expect(f.getGenesisHash).not.toHaveBeenCalled();
+    }
+  });
+
   it('refuses a body labelled as a non-JSON media type or a non-UTF-8 charset', async () => {
     const f = fixture();
     for (const contentType of [
