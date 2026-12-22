@@ -12,8 +12,9 @@ import {
   type MonidRecipient,
   type MonidRetainedScope,
 } from '../../src/monid-admission.ts';
-import { MonidBudgetError, MonidBudgetLedger } from '../../src/monid-budget-ledger.ts';
+import { MonidBudgetLedger, type MonidSql } from '../../src/monid-budget-ledger.ts';
 import { monidPriceDigest } from '../../src/monid-cost-bound.ts';
+import { MonidOriginalStore, type MonidOriginal } from '../../src/monid-original-store.ts';
 import { memorySql } from './monid-sql.ts';
 import { MonidEndpointRegistry, createAllowlistReviewVerifier } from '../../src/monid-endpoint-registry.ts';
 import {
@@ -44,6 +45,9 @@ const ALL_SURFACES = ['inference', 'fallback_inference', 'nested_inference', 'me
   'response_capture', 'flue_transcript', 'compaction_store', 'artifact', 'tool', 'file', 'cache', 'log', 'browser_state',
   'search', 'fetch', 'diagnostic_export'];
 
+export const DEATH_POINTS = ['resolve', 'reserve', 'reserved', 'open', 'review', 'claim', 'claimed', 'send', 'reply', 'record', 'recorded', 'replay', 'replayed'] as const;
+export type DeathPoint = typeof DEATH_POINTS[number];
+
 export interface World {
   now: number;
   /** Live state. Mutate it to model revocation, reassignment and drift. */
@@ -57,11 +61,19 @@ export interface World {
   stopping: 'denied' | 'allowed';
   response: () => MonidHttpResponse | Promise<MonidHttpResponse>;
   /** Called at each named await point, so a test can change state mid-flight. */
-  at: (point: 'resolve' | 'open' | 'review' | 'reserve' | 'claim' | 'send' | 'access') => void;
+  at: (point: 'resolve' | 'open' | 'review' | 'reserve' | 'claim' | 'replay' | 'send' | 'record' | 'access') => void;
+  /** The process dies when it reaches this point: nothing after it ever answers. */
+  dieAt: DeathPoint | null;
+  /** A new process over the same database, with none of the old one's memory. */
+  restart: () => void;
+  replay: any;
+  store: MonidOriginalStore;
+  sql: MonidSql;
   sent: MonidHttpRequest[];
   opened: Array<Record<string, unknown>>;
   reviewed: any[];
-  originals: Map<string, { scope: MonidRetainedScope; providerRunId: string | null }>;
+  /** What is really stored, read from the database. */
+  originals: { readonly size: number; all(): MonidOriginal[]; get(originalId: string): MonidOriginal; edit(originalId: string, scope: Partial<MonidRetainedScope>): void; setRun(originalId: string, runId: string | null): void };
   principal: MonidPrincipal;
   ports: MonidAdmissionPorts;
   gate: MonidAdmissionGate;
@@ -69,12 +81,12 @@ export interface World {
 
 export const PRINCIPAL: MonidPrincipal = { entry: 'native', ownerId: 'owner-01', actorId: 'agent-01', installationId: 'install-01' };
 export const TARGET = { operationId: 'op-01', roomId: 'room-01', stageId: 'step-01', workflowRevision: D('d') };
-export const RUN = { operation: 'run', ...TARGET, routeId: 'route-exa-search-01', input: { body: { query: 'spawn' } } } satisfies MonidOperationRequest;
+export const RUN = { operation: 'run', ...TARGET, routeId: 'route-exa-search-01', attempt: 0, input: { body: { query: 'spawn' } } } satisfies MonidOperationRequest;
 export const DISCOVER = { operation: 'discover', ...TARGET, query: { q: 'search the web', limit: 2 } } satisfies MonidOperationRequest;
 export const INSPECT = { operation: 'inspect', ...TARGET, providerId: 'exa', endpointId: '/search' } satisfies MonidOperationRequest;
 
 export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKind: 'independent' | 'fixture' = 'independent',
-  routeBound = '10000'): Promise<World> {
+  routeBound = '10000', sql: MonidSql = memorySql()): Promise<World> {
   const now = Date.now();
   const inspected = await new MonidHttpAdapter(async () => recorded('inspect-exa-search')).inspect('exa', '/search');
   const route = {
@@ -94,7 +106,7 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
     reviewReceipt: { version: 'spawn.monid-qualification.v1', ...bound, reviewedAt: '2026-12-11T00:00:00.000Z', kind: receiptKind },
   });
   const principal = { ...PRINCIPAL, entry };
-  const ledger = new MonidBudgetLedger(memorySql());
+  const ledger = new MonidBudgetLedger(sql);
   ledger.setScope({ scopeRef: 'undertaking-01', parentRef: null, payerRef: 'payer-01', costs: 'pass-through', limitMinor: '100000', currency: 'USD' });
   ledger.setScope({ scopeRef: 'room-01', parentRef: 'undertaking-01', payerRef: 'payer-01', costs: 'pass-through', limitMinor: '50000', currency: 'USD' });
   const w: World = {
@@ -111,7 +123,7 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
       roomRevision: D('c'), workflowRevision: D('d'), stageRevision: D('e'),
       operations: ['discover', 'inspect', 'run'], effects: ['read'], dataClasses: ['public', 'private_work'], expiresAtMs: now + DAY,
       provider: { workspaceRef: 'workspace-01', accountRef: 'account-01', payerRef: 'payer-01', credentialRef: CREDENTIAL },
-      budget: { scopeRef: 'room-01', maxAttempts: 1 },
+      budget: { scopeRef: 'room-01', maxAttempts: 1, onUnresolved: 'hold' },
       disclosure: { binding_hash: D('a'), policy_revision: D('b'), mode: 'spawn_production' },
     },
     profile: {
@@ -133,81 +145,143 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
       enabledBy: 'owner-01', enabledAt: new Date(now - DAY).toISOString() },
     lease: {}, review: { classes: ['private_work'], selectors: ['source:brief'], eligible: true },
     reconciliation: 'result', stopping: 'allowed', response: () => recorded('run-completed'), at: () => {},
-    sent: [], opened: [], reviewed: [], originals: new Map(),
+    sent: [], opened: [], reviewed: [], dieAt: null, restart: undefined as never, sql, store: undefined as never,
+    replay: { version: 'spawn.monid-replay-qualification.v1', providerId: 'exa', endpointId: '/search', adapterRevision: MONID_ADAPTER_REVISION,
+      hostedReplay: 'returns-original', upstream: 'unknown', evidenceRef: 'evidence-replay-01', qualifiedBy: 'reviewer-01', validUntilMs: now + 30 * DAY },
+    originals: undefined as never,
     ports: undefined as never, gate: undefined as never,
   };
-  w.ports = {
-    registry,
-    costBounds: { get: (providerId, endpointId) => providerId === 'exa' && endpointId === '/search' ? structuredClone(w.bound) : undefined },
-    budget: {
-      async reserve(request) { w.at('reserve'); return ledger.reserve(request, w.now); },
-      async release(reservationRef) { ledger.release(reservationRef); },
-    },
-    authority: {
-      async resolve() {
-        w.at('resolve');
-        return w.authority === null ? null : structuredClone({ authority: w.authority, profile: w.profile, route: w.route, binding: w.binding });
-      },
-      async authorizeReconciliation() { w.at('access'); return w.reconciliation; },
-      async authorizeStop() { w.at('access'); return w.stopping; },
-    },
-    credentials: {
-      async open(request) {
-        w.at('open');
-        w.opened.push(request);
-        return {
-          credentialRef: request.credentialRef, workspaceRef: request.workspaceRef, accountRef: request.accountRef, tenantRef: null,
-          purposes: [request.purpose], auditRef: 'audit-01',
-          transport: async (outgoing) => {
-            w.at('send');
-            // The real host adds the key here, after the gate's last look.
-            const authenticated = { ...outgoing, headers: { ...outgoing.headers, authorization: `Bearer ${SECRET}` } };
-            w.sent.push(structuredClone(outgoing));
-            if (!authenticated.headers.authorization) throw new Error('unreachable');
-            return w.response();
-          },
-          ...w.lease,
-        };
-      },
-    },
-    disclosure: {
-      async review(request) {
-        w.at('review');
-        w.reviewed.push(structuredClone(request));
-        const recipients = w.review.recipients ?? request.recipients;
-        const edges = recipients.map((to, index) => ({
-          id: `edge-${index}`, ...to, call_site: `monid/${request.operation}`, endpoint_policy_revision: D('c'), channel: 'sink', model: null,
-          openrouter_group: null, implicit_fallbacks: 'disabled', require_parameters: false, credential_ref: null,
-          classes: [...w.review.classes], readers: [to.destination], max_routine_retention_seconds: 60, required_parameters: [],
-        }));
-        const used = new Set<string>(recipients.map((to) => to.surface));
-        const plan = { version: 'spawn.disclosure-plan.v1', ...w.authority.disclosure, disabled: ALL_SURFACES.filter((name) => !used.has(name)), edges };
-        return {
-          payloadDigest: w.review.payloadDigest ?? request.payloadDigest, classes: w.review.classes, selectors: w.review.selectors, observed: plan,
-          snapshot: { plan: structuredClone(plan), qualifications: edges.map((subject) => ({
-            scope: { ...w.authority.disclosure }, subject: structuredClone(subject), evidence_hash: D('d'), eligible: w.review.eligible,
-            observed_at_ms: w.now - 1000, expires_at_ms: w.now + DAY, retention_seconds: 60, supported_parameters: [], openrouter: null,
-          })) },
-        };
-      },
-    },
-    originals: {
-      async claim(scope) {
-        w.at('claim');
-        if (w.authority === null || w.authority.state !== 'active') return { status: 'authority-changed' };
-        if ([...w.originals.values()].some((item) => item.scope.admissionId === scope.admissionId)) return { status: 'duplicate' };
-        try { ledger.claim(scope.reservationRef, scope.requestDigest, w.now); } catch (error) {
-          if (error instanceof MonidBudgetError) return { status: 'reservation-lost' };
-          throw error;
-        }
-        const originalId = `original-${w.originals.size + 1}`;
-        w.originals.set(originalId, { scope: structuredClone(scope), providerRunId: null });
-        return { status: 'claimed', originalId, idempotencyKey: `key-${scope.admissionId}` };
-      },
-      async load(originalId) { return structuredClone(w.originals.get(originalId) ?? null); },
-    },
+  // Everything `authorityDigest` covers, as the gate last read it. A host keeps
+  // these rows in the same database and compares them inside the transaction.
+  const facts = () => JSON.stringify([w.authority, w.profile, w.route, w.binding]);
+  const read = new Map<string, string>();
+  let last = '';
+  const openStore = () => new MonidOriginalStore(sql, {
+    ledger, now: () => w.now, leaseMs: 60_000,
+    authorityIsCurrent: (scope) => w.authority !== null && facts() === (read.get(scope.authorityDigest) ?? last),
+  });
+  w.store = openStore();
+  const row = (originalId: string): MonidOriginal => {
+    const [found] = w.originals.all().filter((item) => item.originalId === originalId);
+    if (!found) throw new Error(`no original ${originalId}`);
+    return found;
   };
-  w.gate = new MonidAdmissionGate(w.ports, { now: () => w.now });
+  w.originals = {
+    get size() { return Array.from(sql.exec('SELECT 1 FROM monid_originals')).length; },
+    all: () => Array.from(sql.exec('SELECT * FROM monid_originals ORDER BY rowid')).map((item) => ({
+      originalId: item['original_id'] as string, scope: JSON.parse(item['scope_json'] as string) as MonidRetainedScope,
+      request: JSON.parse(item['request_json'] as string) as unknown, state: item['state'] as MonidOriginal['state'],
+      idempotencyKey: item['idempotency_key'] as string, keyExpiresAtMs: item['key_expires_ms'] as number, sends: item['sends'] as number,
+      providerRunId: item['provider_run_id'] as string | null, lastCode: item['last_code'] as string | null,
+    })),
+    get: row,
+    edit: (originalId, scope) => { sql.exec('UPDATE monid_originals SET scope_json = ? WHERE original_id = ?', JSON.stringify({ ...row(originalId).scope, ...scope }), originalId); },
+    setRun: (originalId, runId) => { sql.exec('UPDATE monid_originals SET provider_run_id = ? WHERE original_id = ?', runId, originalId); },
+  };
+  const portsOf = (): MonidAdmissionPorts => {
+    const process = { dead: false };
+    const died = (point: DeathPoint) => {
+      if (w.dieAt === point) process.dead = true;
+      return process.dead ? new Promise<never>(() => {}) : undefined;
+    };
+    const store = w.store;
+    return {
+      replays: { get: () => structuredClone(w.replay) },
+      registry,
+      costBounds: { get: (providerId, endpointId) => providerId === 'exa' && endpointId === '/search' ? structuredClone(w.bound) : undefined },
+      budget: {
+        async reserve(request) { w.at('reserve'); await died('reserve'); const held = ledger.reserve(request, w.now); await died('reserved'); return held; },
+        async release(reservationRef) { if (process.dead) return new Promise<never>(() => {}); ledger.release(reservationRef); },
+      },
+      authority: {
+        async resolve() {
+          w.at('resolve');
+          await died('resolve');
+          last = facts();
+          return w.authority === null ? null : structuredClone({ authority: w.authority, profile: w.profile, route: w.route, binding: w.binding });
+        },
+        async authorizeReconciliation() { w.at('access'); return w.reconciliation; },
+        async authorizeStop() { w.at('access'); return w.stopping; },
+      },
+      credentials: {
+        async open(request) {
+          w.at('open');
+          await died('open');
+          w.opened.push(request);
+          return {
+            credentialRef: request.credentialRef, workspaceRef: request.workspaceRef, accountRef: request.accountRef, tenantRef: null,
+            purposes: [request.purpose], auditRef: 'audit-01',
+            transport: async (outgoing) => {
+              w.at('send');
+              await died('send');
+              // The real host adds the key here, after the gate's last look.
+              const authenticated = { ...outgoing, headers: { ...outgoing.headers, authorization: `Bearer ${SECRET}` } };
+              w.sent.push(structuredClone(outgoing));
+              if (!authenticated.headers.authorization) throw new Error('unreachable');
+              const response = await w.response();
+              await died('reply');
+              return response;
+            },
+            ...w.lease,
+          };
+        },
+      },
+      disclosure: {
+        async review(request) {
+          w.at('review');
+          await died('review');
+          w.reviewed.push(structuredClone(request));
+          const recipients = w.review.recipients ?? request.recipients;
+          const edges = recipients.map((to, index) => ({
+            id: `edge-${index}`, ...to, call_site: `monid/${request.operation}`, endpoint_policy_revision: D('c'), channel: 'sink', model: null,
+            openrouter_group: null, implicit_fallbacks: 'disabled', require_parameters: false, credential_ref: null,
+            classes: [...w.review.classes], readers: [to.destination], max_routine_retention_seconds: 60, required_parameters: [],
+          }));
+          const used = new Set<string>(recipients.map((to) => to.surface));
+          const plan = { version: 'spawn.disclosure-plan.v1', ...w.authority.disclosure, disabled: ALL_SURFACES.filter((name) => !used.has(name)), edges };
+          return {
+            payloadDigest: w.review.payloadDigest ?? request.payloadDigest, classes: w.review.classes, selectors: w.review.selectors, observed: plan,
+            snapshot: { plan: structuredClone(plan), qualifications: edges.map((subject) => ({
+              scope: { ...w.authority.disclosure }, subject: structuredClone(subject), evidence_hash: D('d'), eligible: w.review.eligible,
+              observed_at_ms: w.now - 1000, expires_at_ms: w.now + DAY, retention_seconds: 60, supported_parameters: [], openrouter: null,
+            })) },
+          };
+        },
+      },
+      originals: {
+        async claim(scope, request) {
+          w.at('claim');
+          await died('claim');
+          read.set(scope.authorityDigest, last);
+          const result = await store.claim(scope, request);
+          await died('claimed');
+          return result;
+        },
+        async beginReplay(originalId) {
+          w.at('replay');
+          await died('replay');
+          const result = await store.beginReplay(originalId);
+          await died('replayed');
+          return result;
+        },
+        async record(originalId, fence, outcome) {
+          w.at('record');
+          await died('record');
+          const result = await store.record(originalId, fence, outcome);
+          await died('recorded');
+          return result;
+        },
+        async load(originalId) { return store.load(originalId); },
+      },
+    };
+  };
+  w.restart = () => {
+    w.dieAt = null;
+    w.store = openStore();
+    w.ports = portsOf();
+    w.gate = new MonidAdmissionGate(w.ports, { now: () => w.now, timeoutMs: 1000 });
+  };
+  w.restart();
   return w;
 }
 

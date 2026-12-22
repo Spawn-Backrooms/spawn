@@ -199,7 +199,7 @@ async function runs(w: World, operationId = 'op-01', input: Record<string, unkno
 test('the economic trace: allowance, hold, provider liability, remaining allowance', async () => {
   const w = await world();
   const { originalId } = await runs(w);
-  const { scope } = w.originals.get(originalId)!;
+  const { scope } = w.originals.get(originalId);
   assert.equal(scope.liabilityMinor, '10000');
   assert.equal(w.ledger.reservation(scope.reservationRef)['state'], 'claimed');
   assert.deepEqual(w.ledger.balance('undertaking-01'), { limitMinor: '100000', heldMinor: '10000', spentMinor: '0', availableMinor: '90000' });
@@ -221,7 +221,7 @@ test('a stage maximum limits the whole stage, one run after another or all at on
     // The room itself still had 30000 to give.
     assert.equal(w.ledger.balance('room-01').heldMinor, '20000');
     // Money the stage has spent stays counted, and a raised maximum adds to it.
-    const { scope } = w.originals.values().next().value!;
+    const { scope } = w.originals.all()[0]!;
     w.ledger.settle(scope.reservationRef, { actualMinor: '10000', evidenceRef: 'bill-01' });
     await assert.rejects(start(5), refusal('MONID_BUDGET_INSUFFICIENT'));
     stageLimit(w, '30000');
