@@ -85,6 +85,8 @@ export interface RoomToolPorts {
   gate: MonidAdmissionGate; store: MonidOriginalStore; runs: MonidRunStore; driver: MonidRunDriver; evidence: MonidEvidenceDesk; settlement: MonidSettlementDesk;
   /** The live stage, or null when this agent does not hold it. */
   stage(principal: MonidPrincipal, place: RoomToolPlace): Promise<RoomToolStage | null>;
+  /** The provider asked for fewer requests. The room sees only that its start was refused. */
+  onRateLimited?: (accountRef: string, retryAfterMs: number | null) => void;
 }
 
 export class RoomToolError extends Error {
@@ -180,11 +182,24 @@ export class MonidRoomTools {
     } catch (error) {
       // Another agent may have won the same request, or the reply may be lost.
       // Either way the stored original says what happened, not this error.
+      if (error instanceof MonidAdmissionError && error.code === 'MONID_RATE_LIMITED') {
+        const limited = this.ports.store.latest(principal.ownerId, place.roomId, place.stageId, operationId);
+        const scope = limited === null ? undefined : (await this.ports.store.load(limited.originalId))?.scope as MonidRetainedScope | undefined;
+        if (scope !== undefined) this.ports.onRateLimited?.(scope.accountRef, error.retryAfterSeconds === undefined ? null : error.retryAfterSeconds * 1000);
+      }
       const after = this.ports.store.latest(principal.ownerId, place.roomId, place.stageId, operationId);
       if (after !== null && after.attempt === attempt) return this.view(principal, after.originalId, codeOf(error, '') === 'MONID_ALREADY_CLAIMED');
       if (error instanceof MonidAdmissionError) return { kind: 'not-started', code: error.code, questions: [] };
       throw error;
     }
+  }
+
+  /** Which option was chosen for one attempt, and why, for a trace. */
+  decision(ownerId: string, operationId: string, attempt: number): { optionId: string | null; outcome: string; by: string } | null {
+    const [row] = Array.from(this.sql.exec('SELECT actor_id, decision_json FROM monid_tool_decisions WHERE owner_id = ? AND operation_id = ? AND attempt = ?', ownerId, operationId, attempt));
+    if (row === undefined) return null;
+    const decision = JSON.parse(row['decision_json'] as string) as { outcome: string; chosen: { optionId: string } | null };
+    return { optionId: decision.chosen?.optionId ?? null, outcome: decision.outcome, by: row['actor_id'] as string };
   }
 
   /** The newest runs of a stage this agent holds, so that a replacement can find them. */
