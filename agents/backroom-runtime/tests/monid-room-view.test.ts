@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { MONID_STOP_TRIES } from '../src/monid-run-lifecycle.ts';
 import { dollars, roomToolView, type RoomToolViewFacts } from '../src/monid-room-view.ts';
 import { RUN } from './fixtures/monid-room-world.ts';
 import { INPUT, PLACE, toolHost, type ToolHost } from './fixtures/monid-tool-host.ts';
@@ -89,6 +90,21 @@ test('stop is offered only when it can work, and always says why not', async () 
   await h.tools.handle(h.w.principal, PLACE, { action: 'stop', operation_ref: id });
   const asked = await reload(h, id);
   assert.deepEqual([asked.state, stop(asked)[0]], ['stopping', false], 'asked is not stopped');
+});
+
+test('after a refusal or silence, the page says so and lets a person ask again', async () => {
+  for (const [answer, said] of [['refused', /would not stop it/], ['unanswered', /did not answer/]] as const) {
+    const h = await toolHost();
+    h.w.response = reply('RUNNING', { stoppable: true });
+    const id = await start(h);
+    h.w.runs.apply(id, { kind: 'stop-requested', supported: true });
+    for (let index = 0; index < (answer === 'refused' ? 1 : MONID_STOP_TRIES); index++) h.w.runs.apply(id, { kind: 'stop-answered', answer });
+    const view = await reload(h, id), stop = view.actions.find((item) => item.id === 'stop')!;
+    assert.deepEqual([view.state, stop.enabled], ['running', true], answer);
+    assert.match(view.message, said);
+    await h.tools.handle(h.w.principal, PLACE, { action: 'stop', operation_ref: id });
+    assert.equal((await reload(h, id)).state, 'stopping');
+  }
 });
 
 test('work for an earlier version of the stage cannot be reviewed or used', async () => {
