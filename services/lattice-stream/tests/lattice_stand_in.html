@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Stand-in | Spawn</title>
+<body style="margin:0;background:#000"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas>
+<script>
+// A stand-in for the game: a moving WebGL picture and a steady tone. ?frozen, ?black and ?silent break it.
+const q = new URLSearchParams(location.search), c = document.getElementById("c");
+c.width = innerWidth; c.height = innerHeight;
+const g = c.getContext("webgl2");
+const p = g.createProgram();
+for (const [t, s] of [[g.VERTEX_SHADER, "#version 300 es\nvoid main(){vec2 v=vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.;gl_Position=vec4(v,0,1);}"],
+  [g.FRAGMENT_SHADER, "#version 300 es\nprecision mediump float;uniform float t;uniform float k;uniform vec2 r;out vec4 o;void main(){vec2 u=gl_FragCoord.xy/r;o=vec4(k*(.5+.5*sin(u.x*20.+t*2.)),k*(.5+.5*cos(u.y*14.-t)),k*.4,1);}"]]) {
+  const h = g.createShader(t); g.shaderSource(h, s); g.compileShader(h); g.attachShader(p, h);
+}
+g.linkProgram(p); g.useProgram(p);
+const u = n => g.getUniformLocation(p, n);
+g.uniform2f(u("r"), c.width, c.height); g.uniform1f(u("k"), q.has("black") ? 0 : 1);
+g.viewport(0, 0, c.width, c.height);
+let frames = 0; window.keys = [];
+addEventListener("keydown", e => window.keys.push(e.code));
+(function draw(ms) { g.uniform1f(u("t"), q.has("frozen") ? 0 : ms / 1000); g.drawArrays(g.TRIANGLES, 0, 3); frames++; requestAnimationFrame(draw); })(0);
+if (!q.has("silent")) { const a = new AudioContext(), o = a.createOscillator(), v = a.createGain(); o.frequency.value = 440; v.gain.value = .3; o.connect(v).connect(a.destination); o.start(); }
+</script>

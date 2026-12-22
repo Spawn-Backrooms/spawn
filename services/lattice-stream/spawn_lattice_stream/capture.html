@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>spawn-stream-recorder</title>
+<script>
+// Runs in its own window beside the game. It records the game's tab, picture and sound together, and
+// sends the recording to the streamer over a local socket. The tab capture survives page loads in that
+// tab, so a reload of the game never ends the stream.
+let stream, recorder, socket, screen, small;
+
+async function begin({ width, height, fps }) {
+  stream = await navigator.mediaDevices.getDisplayMedia({
+    video: { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: fps, max: fps } },
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+  });
+  const [video] = stream.getVideoTracks();
+  screen = Object.assign(document.createElement("video"), { muted: true, srcObject: stream });
+  small = Object.assign(document.createElement("canvas"), { width: 64, height: 36 }).getContext("2d", { willReadFrequently: true });
+  screen.play();
+  return { video: video.getSettings(), audioTracks: stream.getAudioTracks().length };
+}
+
+// A new encoder needs a recording from its first byte, so each connection gets a fresh recorder.
+async function record({ port, videoBitrate }) {
+  halt();
+  socket = new WebSocket(`ws://127.0.0.1:${port}/media`);
+  socket.binaryType = "arraybuffer";
+  await new Promise((ok, no) => { socket.onopen = ok; socket.onerror = () => no(new Error("no local socket")); });
+  const mine = socket;
+  recorder = new MediaRecorder(stream, {
+    mimeType: "video/webm;codecs=vp8,opus",
+    videoBitsPerSecond: videoBitrate,
+    audioBitsPerSecond: 192000,
+  });
+  // Chunks must leave in order, and a Blob is read asynchronously, so the reads are chained.
+  let last = Promise.resolve();
+  recorder.ondataavailable = ({ data }) => {
+    last = last.then(async () => {
+      if (mine.readyState === WebSocket.OPEN && data.size) mine.send(await data.arrayBuffer());
+    });
+  };
+  recorder.start(200);
+  return true;
+}
+
+function halt() {
+  if (recorder && recorder.state !== "inactive") recorder.stop();
+  if (socket) socket.close();
+  recorder = socket = undefined;
+}
+
+// One tiny grey picture of what is being recorded, to tell a live game from a stuck or black one.
+function look() {
+  small.drawImage(screen, 0, 0, 64, 36);
+  const { data } = small.getImageData(0, 0, 64, 36), grey = [];
+  for (let i = 0; i < data.length; i += 4) grey.push((data[i] * 54 + data[i + 1] * 183 + data[i + 2] * 19) >> 8);
+  return btoa(String.fromCharCode(...grey));
+}
+
+</script>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lattice stream</title>
+<style>
+  :root { color-scheme: dark; font: 17px/1.45 system-ui, sans-serif; background: #0b0f12; color: #e8f1ee; }
+  body { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1.1rem 3rem; }
+  h1 { font-size: 1.3rem; margin: 0 0 1rem; }
+  #now { font-size: 1.6rem; font-weight: 650; margin: 0; }
+  #more { color: #a4b5b0; margin: .3rem 0 1.4rem; min-height: 3em; }
+  label { display: block; margin: 0 0 1rem; color: #a4b5b0; }
+  input, select, button { font: inherit; width: 100%; box-sizing: border-box; min-height: 3rem; border-radius: .6rem; border: 1px solid #33443f; background: #141b1f; color: inherit; padding: 0 .8rem; margin-top: .3rem; }
+  button { font-weight: 650; background: #4cffa9; color: #06120c; border: 0; margin-top: .6rem; }
+  button.stop { background: #ff6b5e; }
+  button.quiet { background: none; color: #a4b5b0; font-weight: 400; }
+  button:disabled { opacity: .4; }
+  :focus-visible { outline: 3px solid #9adfff; outline-offset: 2px; }
+  [hidden] { display: none; }
+</style>
+<h1>Lattice stream</h1>
+<form id="unlock" hidden>
+  <label>Control secret
+    <input id="secret" type="password" autocomplete="off" spellcheck="false" required>
+  </label>
+  <button>Unlock on this device</button>
+</form>
+<main id="panel" hidden>
+  <p id="now" role="status">Checking</p>
+  <p id="more"></p>
+  <label id="time">How long
+    <select id="hours"><option value="0.25">15 minutes</option><option value="1">1 hour</option><option value="2" selected>2 hours</option><option value="4">4 hours</option><option value="12">12 hours</option><option value="23.5">23.5 hours</option></select>
+  </label>
+  <button id="start">Start</button>
+  <button id="stop" class="stop">Stop now</button>
+  <button id="lock" class="quiet">Forget the secret on this device</button>
+</main>
+<script>
+const $ = id => document.getElementById(id), KEY = "spawn-lattice-stream";
+const REASONS = {
+  STOPPED: "You stopped it.", TIME_UP: "Its time was up.", CLOUDFLARE_REFUSED: "Cloudflare did not take the picture. Check that the live input is on.",
+  GAME_UNAVAILABLE: "Lattice would not open for 10 minutes.", TOKEN_REFUSED: "Spawn refused the streamer's token.", NO_GRAPHICS: "The machine could not draw Lattice.",
+  NOT_SET_UP: "The stream secret is missing something.", MACHINE_LOST: "The machine went silent.", MACHINE_FAILED: "The machine failed.", NOT_STARTED: "Modal did not start it.",
+};
+const ERRORS = { UNAUTHORIZED: "That secret was refused.", SERVICE_OFF: "The service is switched off.", DAILY_LIMIT: "Today's hours are used up." };
+let secret = localStorage.getItem(KEY) || "", timer;
+
+async function call(method, path, body = "") {
+  const at = String(Math.floor(Date.now() / 1000)), text = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", text.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mark = new Uint8Array(await crypto.subtle.sign("HMAC", key, text.encode(`${at}.${method}.${path}.${body}`)));
+  const answer = await fetch(path, {
+    method, body: body || undefined,
+    headers: { "x-spawn-timestamp": at, "x-spawn-signature": [...mark].map(b => b.toString(16).padStart(2, "0")).join("") },
+  });
+  const content = await answer.json();
+  if (answer.status === 401) lock();
+  if (content.error) throw new Error(ERRORS[content.error] || content.error);
+  return content;
+}
+
+function show(s) {
+  const stream = s.stream, on = stream && stream.state !== "ended", m = stream && stream.machine;
+  $("now").textContent = !on ? (s.enabled ? "Off" : "Switched off") : m && m.state === "live" ? "Live" : m ? m.state[0].toUpperCase() + m.state.slice(1) : "Starting";
+  const used = `${s.hours_today} of ${s.hours_per_day} hours used today, about $${s.modal_usd_today.toFixed(2)}.`;
+  $("more").textContent = on ? `Ends by itself at ${new Date(stream.ends_at * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. ${used}`
+    : `${stream && stream.reason ? (REASONS[stream.reason] || stream.reason) + " " : ""}${used}`;
+  $("start").hidden = $("time").hidden = on;
+  $("start").disabled = !s.enabled;
+  $("stop").hidden = !on;
+}
+
+async function refresh() {
+  clearTimeout(timer);
+  try { show(await call("GET", "/v1/status")); } catch (e) { $("more").textContent = e.message; }
+  if (secret) timer = setTimeout(refresh, 10000);
+}
+
+function lock() { localStorage.removeItem(KEY); secret = ""; clearTimeout(timer); $("unlock").hidden = false; $("panel").hidden = true; }
+
+function press(button, work) {
+  button.onclick = async () => {
+    button.disabled = true;
+    let problem;
+    try { await work(); } catch (e) { problem = e.message; }
+    button.disabled = false;
+    if (secret) await refresh();
+    if (problem) $("more").textContent = problem;
+  };
+}
+
+$("unlock").onsubmit = e => { e.preventDefault(); secret = $("secret").value.trim(); $("secret").value = ""; localStorage.setItem(KEY, secret); open(); };
+press($("start"), () => call("POST", "/v1/start", JSON.stringify({ hours: Number($("hours").value) })));
+press($("stop"), () => call("POST", "/v1/stop", "{}"));
+$("lock").onclick = lock;
+function open() { $("unlock").hidden = !!secret; $("panel").hidden = !secret; if (secret) refresh(); }
+open();
+</script>
+</html>

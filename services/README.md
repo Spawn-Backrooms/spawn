@@ -3,6 +3,7 @@
 | Folder | What it is |
 | --- | --- |
 | [`clipper-modal`](clipper-modal) | The GPU worker behind CLIPS: finds the moments worth clipping in a long video, reframes and captions them, and imports videos from a link. Runs on [Modal](https://modal.com), built on [OpenShorts](https://github.com/mutonby/openshorts) (MIT). |
+| [`lattice-stream`](lattice-stream) | Streams Lattice live to X, Pump.fun or anywhere else that takes RTMP, from a rented GPU and through Cloudflare, with no computer of yours running. Off by default. |
 
 SPAWN's Backroom agent runtime is in [`../agents/backroom-runtime`](../agents/backroom-runtime).
 

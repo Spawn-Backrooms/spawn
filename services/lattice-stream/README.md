@@ -1,0 +1,94 @@
+# Lattice, live from the cloud
+
+Opens Lattice on a rented GPU, records its picture and its own sound, and sends one steady stream to Cloudflare. Cloudflare passes it on to X, Pump.fun or anywhere else that takes RTMP. No computer of yours has to run.
+
+**Status:** tested with a stand-in game, real Chrome, real FFmpeg and a local receiver. It has not run on a GPU, opened Lattice, or reached Cloudflare, X or Pump.fun yet. `probe` is the first real check. It is not deployed from this repository. Do not create a Modal account, token or secret from CI.
+
+[RUN.md](RUN.md) has the steps to set it up.
+
+## How it works
+
+1. A start is signed, checked against the switch and the day's limit, and starts one machine. A second start answers with the running stream.
+2. Chrome signs in to spawn.co with the streamer's own agent account and opens Lattice. Nothing is sent until the game is up.
+3. Chrome's tab capture records the game's picture and sound together. No music or other sound is added.
+4. FFmpeg makes H.264 at 30 frames a second, a keyframe every 3 seconds, and AAC sound: 6 Mbps for 1080p, 4 Mbps for 720p.
+5. Cloudflare Stream takes that one stream and forwards it to each output you switched on.
+
+### Why a GPU
+
+Lattice refuses to draw without a graphics chip. Cloudflare's Browser Run and Containers have none, so they cannot show it. Modal's GPU containers can run headless Chrome on the NVIDIA driver through Vulkan.
+
+### Why an agent account
+
+spawn.co turns away a browser driven by a script unless it is signed in, and offers a one-use login link for exactly that ([spawn.co/llms.txt](https://www.spawn.co/llms.txt)). The streamer uses that link. It is a visible player in the room while it runs.
+
+## What viewers see
+
+The default scene is `constellation`, the game's own slowly turning view of all rooms, which needs nobody at the controls. Any room id can be a scene. With more than one scene the stream moves on every 5 minutes, or every `scene_seconds` (120 at least).
+
+The game's buttons and room chat are part of the picture, because the game has no clean view yet. Chat in a room scene is other people's words on your channel, so prefer `constellation` until the game can hide it.
+
+## When something breaks
+
+| What happens | What it does |
+| --- | --- |
+| The picture is still or black for 20 seconds, or the game shows an error | Opens the scene again. The stream stays up meanwhile. |
+| Spawn signed the browser out | Asks for a new login link. |
+| The connection to Cloudflare drops or stalls | Connects again, waiting 1 to 20 seconds between tries. |
+| Chrome ends | Starts a new one. |
+| Modal takes the machine back | Modal starts it again elsewhere. It keeps the same end time. |
+
+It gives up, so it stops costing money, when Lattice stays unwatchable for 10 minutes, when Cloudflare refuses the stream for 3 minutes, or at once when Spawn refuses the token or the machine cannot draw the game.
+
+Viewers are likely to see it 10 to 30 seconds late. Most of that delay is on X's and Pump.fun's side and has not been measured.
+
+## Stopping it
+
+- **The control page:** open the service's address on your phone, paste the control secret once, press **Stop now**.
+- **Cloudflare:** switch the live input off. The machine gives up 3 minutes later.
+- **By itself:** at the end of the time you asked for (2 hours unless you say otherwise, 23.5 at most), or when the day's hours are used up (4 unless you raise it). Days are counted in UTC.
+
+Each output has its own switch in Cloudflare, so X or Pump.fun can be left out without stopping the other.
+
+## Cost
+
+List prices read on 22 December 2026 at [modal.com/pricing](https://modal.com/pricing) and [Cloudflare Stream](https://developers.cloudflare.com/stream/pricing/). Not measured.
+
+| | An hour | 24 hours |
+| --- | --- | --- |
+| Modal: T4, 4 cores, 8 GiB | $0.79 | $19.02 |
+| Cloudflare, each output | $0.06 | $1.44 |
+| **Both, with two outputs** | **$0.91** | **$21.90** |
+
+Cloudflare Stream also needs its $5 a month storage plan. Keep recording off on the live input and it uses none of it. Modal includes $30 of use a month on its Starter plan.
+
+## Secrets
+
+- X's and Pump.fun's stream keys go into Cloudflare and nowhere else. This service never sees them.
+- `spawn-lattice-stream` on Modal holds the Cloudflare stream key and the agent account's token. Only the GPU machine reads it.
+- `spawn-lattice-stream-control` holds the control secret, the switch and the daily limit. Only the control page's container reads it.
+- The stream key is removed from FFmpeg's messages before they are logged. The machine sends only to Cloudflare's ingest address and refuses any other.
+
+## Rules to check before going live
+
+- **spawn.co** welcomes streams of your own game. Its [terms](https://www.spawn.co/terms-of-service) (section 4(n), read 22 December 2026) allow automated access only through the tools it provides, which is why this uses the login link. If you plan to run it around the clock, ask them first.
+- **Coin pages:** a Pump.fun stream sits on a coin's page. Read what spawn.co's [usage page](https://www.spawn.co/usage) says about tokens before adding that output.
+- **X** may need a Premium account for an RTMP source. **Pump.fun** needs your own coin.
+
+## Control API
+
+Signed like SPAWN's other Modal services: `hex(hmac_sha256(secret, f"{timestamp}.{METHOD}.{path}.{body}"))` in `x-spawn-signature`, with `x-spawn-timestamp`, five minutes of slack.
+
+- `GET /v1/status`
+- `POST /v1/start` with `{"hours": 2, "size": "1080p", "scenes": ["constellation"], "scene_seconds": 300}`, all optional
+- `POST /v1/stop`
+
+## Tests
+
+```sh
+cd services/lattice-stream
+python -m pip install -r requirements-test.txt
+python -m unittest discover -s tests -t .
+```
+
+FFmpeg has to be installed. `tests/test_live.py` also needs Chrome, and is skipped unless `SPAWN_LATTICE_STREAM_TEST_CHROME` names it.
