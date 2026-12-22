@@ -137,6 +137,7 @@ const retainedScopeSchema = v.strictObject({
   routeId: identifier, workspaceRef: identifier, accountRef: identifier, payerRef: v.nullable(identifier),
   tenantRef: identifier, credentialRef,
   reservationRef: identifier, liabilityMinor: monidMoneyMinor, boundDigest: digest, claimByMs: instant,
+  cancelBehavior: v.picklist(['supported', 'unsupported']), resultDueMs: instant,
 });
 export type MonidRetainedScope = v.InferOutput<typeof retainedScopeSchema>;
 
@@ -343,6 +344,8 @@ interface Evaluated {
   route: MonidQualifiedRoute | undefined;
   liability: MonidLiability | undefined;
   tenantRef: string;
+  /** The stage's own deadline, counted from dispatch. */
+  deadlineMs: number;
   /** What the whole stage may spend, across all its operations. */
   stageAllowance: { stageRef: string; limitMinor: string };
 }
@@ -363,6 +366,8 @@ function withoutRaw<T>(value: T): WithoutRaw<T> {
 /** Status and cost only: what a reader without result access may see. */
 export interface MonidAccountingResult {
   kind: MonidRunKind; runId: string; status: MonidRunStatus; stoppable: boolean; costMinor?: string;
+  /** The caller may see status and cost, but not output or how it ended upstream. */
+  withheld: true;
 }
 
 export class MonidAdmissionGate {
@@ -436,6 +441,7 @@ export class MonidAdmissionGate {
         accountRef: authority.provider.accountRef, payerRef: authority.provider.payerRef,
         tenantRef: state.tenantRef, credentialRef: authority.provider.credentialRef,
         ...held, liabilityMinor: liability.totalMinor, boundDigest: liability.boundDigest,
+        cancelBehavior: route.cancelBehavior, resultDueMs: Math.min(this.clock() + state.deadlineMs, Number.MAX_SAFE_INTEGER),
       };
       let claim: MonidClaimResult;
       try { claim = await this.ports.originals.claim(scope, request); } catch {
@@ -547,9 +553,15 @@ export class MonidAdmissionGate {
     Promise<MonidAccountingResult | WithoutRaw<MonidRunResult>> {
     if (await this.reconciliationAccess(principal, scope) === 'result') return result;
     return {
-      kind: result.kind, runId: result.runId, status: result.status, stoppable: result.stoppable,
+      kind: result.kind, runId: result.runId, status: result.status, stoppable: result.stoppable, withheld: true,
       ...(result.kind === 'completed' && result.costMinor !== undefined ? { costMinor: result.costMinor } : {}),
     };
+  }
+
+  /** Refuse unless this caller may stop this original's run and its id is known. */
+  async assertStoppable(rawPrincipal: MonidPrincipal, originalId: string): Promise<void> {
+    const { runId } = await this.retained(parse(principalSchema, rawPrincipal, 'MONID_PRINCIPAL_INVALID'), originalId, 'stop');
+    need(runId !== null, 'MONID_RUN_IDENTITY_UNKNOWN');
   }
 
   /**
@@ -680,7 +692,7 @@ export class MonidAdmissionGate {
     await this.assertDisclosure(current, request.operation, recipients, wire.body);
     await this.unchanged(principal, current);
     return {
-      authority, route, liability, requestDigest: wireDigest(wire),
+      authority, route, liability, requestDigest: wireDigest(wire), deadlineMs: current.stage.deadlineMs,
       stageAllowance: {
         stageRef: `stage-${sha256Digest(canonicalJson([authority.budget?.scopeRef ?? null, authority.roomId, authority.stageId])).slice(7, 47)}`,
         limitMinor: current.stage.budgetPolicy.maxCostMinor ?? '0',

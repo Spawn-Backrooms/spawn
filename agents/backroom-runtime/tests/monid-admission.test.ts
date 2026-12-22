@@ -304,7 +304,7 @@ test('accounting access shows status and cost, never output, even if withdrawn m
   const originalId = await dispatched(w, completed.runId);
   w.response = () => { w.reconciliation = 'accounting'; return recorded('get-run-completed'); };
   assert.deepEqual(await w.gate.readRun(w.principal, originalId),
-    { kind: 'completed', runId: completed.runId, status: 'COMPLETED', stoppable: false, costMinor: '10000' });
+    { kind: 'completed', runId: completed.runId, status: 'COMPLETED', stoppable: false, withheld: true, costMinor: '10000' });
 });
 
 test('reading status does not allow stopping, and stopping does not allow reading', async () => {
