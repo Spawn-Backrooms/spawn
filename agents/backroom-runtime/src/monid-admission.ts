@@ -151,6 +151,11 @@ export interface MonidAuthorityPort {
    */
   authorizeReconciliation(principal: MonidPrincipal, scope: MonidRetainedScope):
     Promise<'denied' | 'accounting' | 'result'>;
+  /**
+   * May this principal ask the provider to stop that work? Separate from reading:
+   * someone who may see status and cost may not therefore end the run.
+   */
+  authorizeStop(principal: MonidPrincipal, scope: MonidRetainedScope): Promise<'denied' | 'allowed'>;
 }
 
 /**
@@ -433,7 +438,7 @@ export class MonidAdmissionGate {
     fetchArtifact: (url: string) => Promise<T>): Promise<T> {
     const principal = parse(principalSchema, rawPrincipal, 'MONID_PRINCIPAL_INVALID');
     const host = artifactHost(url);
-    const { scope } = await this.retained(principal, originalId);
+    const { scope } = await this.retained(principal, originalId, 'read-run');
     const current = await this.current(principal, scope.roomId, scope.stageId, null);
     need(current.authority.workflowRevision === scope.workflowRevision, 'MONID_WORKFLOW_CHANGED');
     await this.assertDisclosure(current, 'artifact',
@@ -546,9 +551,9 @@ export class MonidAdmissionGate {
 
   /** The endpoint must still hold a verified independent review for this route. */
   private qualification(route: MonidQualifiedRoute): unknown {
-    const record = this.ports.registry.get(route.providerId, route.endpointId);
+    const record = hostRead(() => this.ports.registry.get(route.providerId, route.endpointId), 'MONID_REGISTRY_UNAVAILABLE');
     if (record === undefined) return refuse('MONID_PROPOSAL_NOT_QUALIFIED');
-    const admitted = this.ports.registry.admitProposal(record, route.routeId);
+    const admitted = hostRead(() => this.ports.registry.admitProposal(record, route.routeId), 'MONID_REGISTRY_UNAVAILABLE');
     if (!admitted.admitted) refuse(admitted.reason ?? 'MONID_PROPOSAL_NOT_QUALIFIED');
     // The review covered one adapter, one effect, one price bound. A route that
     // claims more than was reviewed is not the reviewed route.
@@ -599,7 +604,7 @@ export class MonidAdmissionGate {
     need(decision.status === 'match', 'MONID_DISCLOSURE_DENIED');
   }
 
-  private async retained(principal: MonidPrincipal, originalId: string) {
+  private async retained(principal: MonidPrincipal, originalId: string, purpose: 'read-run' | 'stop') {
     need(v.is(identifier, originalId), 'MONID_REQUEST_INVALID');
     const original = await port(() => this.ports.originals.load(originalId), 'MONID_ORIGINAL_UNAVAILABLE');
     // Absent and not-yours are the same answer, so ids cannot be probed.
@@ -607,7 +612,7 @@ export class MonidAdmissionGate {
     const scope = parse(retainedScopeSchema, original.scope, 'MONID_ORIGINAL_INVALID');
     need(scope.ownerId === principal.ownerId, 'MONID_RECONCILIATION_DENIED');
     need(scope.tenantRef === deriveMonidTenant(scope), 'MONID_ORIGINAL_INVALID');
-    await this.reconciliationAccess(principal, scope);
+    await this.retainedAccess(principal, scope, purpose);
     return { scope, runId: original.providerRunId };
   }
 
@@ -617,14 +622,20 @@ export class MonidAdmissionGate {
     return access === 'accounting' || access === 'result' ? access : refuse('MONID_RECONCILIATION_DENIED');
   }
 
+  private async retainedAccess(principal: MonidPrincipal, scope: MonidRetainedScope, purpose: 'read-run' | 'stop'): Promise<void> {
+    if (purpose === 'read-run') { await this.reconciliationAccess(principal, scope); return; }
+    need(await port(() => this.ports.authority.authorizeStop(principal, structuredClone(scope)), 'MONID_AUTHORITY_UNAVAILABLE') === 'allowed',
+      'MONID_STOP_DENIED');
+  }
+
   private async retainedAdapter(principal: MonidPrincipal, originalId: string, purpose: 'read-run' | 'stop') {
-    const { scope, runId } = await this.retained(principal, originalId);
+    const { scope, runId } = await this.retained(principal, originalId, purpose);
     // A lost acknowledgement is not a failed run. It stays unknown (M06).
     if (runId === null) return refuse('MONID_RUN_IDENTITY_UNKNOWN');
     // The credential may have been rotated since, so its handle may differ; the
     // workspace, account and tenant may not.
     const lease = await this.open(purpose, scope, false);
-    await this.reconciliationAccess(principal, scope);
+    await this.retainedAccess(principal, scope, purpose);
     const sent: Sent = { count: 0 };
     return { scope, runId, sent, adapter: new MonidHttpAdapter(boundTransport(lease, purpose, scope.tenantRef, sent)) };
   }
@@ -688,6 +699,10 @@ async function captureWire(request: MonidOperationRequest, route: MonidQualified
 /** Call a host port; its failure is a refusal, and its message is never passed on. */
 async function port<T>(call: () => Promise<T>, code: string): Promise<T> {
   try { return await call(); } catch { return refuse(code); }
+}
+/** The same for a port that answers at once. */
+function hostRead<T>(call: () => T, code: string): T {
+  try { return call(); } catch { return refuse(code); }
 }
 
 /** Call the provider; report only the stable code and whether anything was sent. */

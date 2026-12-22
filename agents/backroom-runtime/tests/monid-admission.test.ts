@@ -305,6 +305,46 @@ test('accounting access shows status and cost, never output, even if withdrawn m
     { kind: 'completed', runId: completed.runId, status: 'COMPLETED', stoppable: false, costMinor: '10000' });
 });
 
+test('reading status does not allow stopping, and stopping does not allow reading', async () => {
+  const w = await world();
+  const originalId = await dispatched(w);
+  w.response = () => recorded('stop-accepted');
+  for (const reconciliation of ['accounting', 'result'] as const) {
+    w.reconciliation = reconciliation;
+    w.stopping = 'denied';
+    await assert.rejects(w.gate.requestStop(w.principal, originalId), code('MONID_STOP_DENIED'));
+  }
+  // Withdrawn while the credential was being opened.
+  w.stopping = 'allowed';
+  w.at = (point) => { if (point === 'open') w.stopping = 'denied'; };
+  await assert.rejects(w.gate.requestStop(w.principal, originalId), code('MONID_STOP_DENIED'));
+  w.at = () => {};
+  w.ports.authority.authorizeStop = async () => { throw new Error(SECRET); };
+  await assert.rejects(w.gate.requestStop(w.principal, originalId), code('MONID_AUTHORITY_UNAVAILABLE'));
+  w.ports.authority.authorizeStop = async () => 'allowed';
+  assert.equal(w.sent.length, 0);
+  w.reconciliation = 'denied';
+  assert.equal((await w.gate.requestStop(w.principal, originalId)).status, 'STOPPING');
+  await assert.rejects(w.gate.readRun(w.principal, originalId), code('MONID_RECONCILIATION_DENIED'));
+});
+
+test('a registry that throws is a refusal without its message', async () => {
+  for (const method of ['get', 'admitProposal'] as const) {
+    const w = await world();
+    const admission = await w.gate.admit(w.principal, RUN);
+    w.ports.registry[method] = () => { throw new Error(`row held ${SECRET}`); };
+    for (const attempt of [() => w.gate.admit(w.principal, RUN), () => w.gate.run(w.principal, admission)]) {
+      await assert.rejects(attempt(), (error: unknown) => {
+        assert.ok(code('MONID_REGISTRY_UNAVAILABLE')(error));
+        const { message, stack, cause } = error as Error;
+        assert.ok(!JSON.stringify({ ...(error as object), message, stack, cause }).includes(SECRET));
+        return true;
+      });
+    }
+    assert.equal(w.sent.length, 0);
+  }
+});
+
 test('an artifact is fetched only from an allowed host, without Monid credentials', async () => {
   const w = await world();
   const originalId = await dispatched(w);
