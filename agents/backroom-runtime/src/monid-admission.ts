@@ -1,0 +1,709 @@
+import * as v from 'valibot';
+import { checkDisclosurePlan } from './disclosure-policy.ts';
+import {
+  isRouteExecutableForRoom,
+  monidEffectClassSchema,
+  parseQualifiedRoute,
+  parseRoomCapabilityProfile,
+  parseRoomRouteBinding,
+  type MonidQualifiedRoute,
+  type MonidRoomCapabilityProfile,
+  type MonidRoomRouteBinding,
+  type MonidStageRequirement,
+} from './monid-contracts.ts';
+import type { MonidEndpointRegistry } from './monid-endpoint-registry.ts';
+import {
+  MONID_ADAPTER_REVISION,
+  MonidAdapterError,
+  MonidHttpAdapter,
+  canonicalJson,
+  isValidMonidEndpointPath,
+  sha256Digest,
+  type MonidDiscoverQuery,
+  type MonidHttpRequest,
+  type MonidRunInput,
+  type MonidRunKind,
+  type MonidRunResult,
+  type MonidRunStatus,
+  type MonidTransport,
+} from './monid-http-adapter.ts';
+
+/**
+ * Room admission for Monid operations (Monid program M03, Spawn issue #1124).
+ *
+ * This is the only intended path from a room to the M02 adapter. It decides
+ * nothing from what a caller or model says about itself:
+ * - who is asking comes from the host's authenticated session (`MonidPrincipal`);
+ * - what they may do comes from `MonidAuthorityPort`, the live state owner;
+ * - tenant, account, payer and credential come from that authority, never from
+ *   the request, and the tenant is derived here so it cannot be mis-assigned;
+ * - what may leave the room is checked against the exact bytes about to be sent.
+ *
+ * Every one of those is read again immediately before the effect claim, and the
+ * claim must compare the same authority digest in the host's own transaction.
+ * Nothing here is mounted: without host ports there is no reachable route.
+ * See docs/monid-room-admission.md.
+ */
+
+export const MONID_AUTHORITY_VERSION = 'spawn.monid-room-authority.v1' as const;
+export const MONID_ADMISSION_VERSION = 'spawn.monid-room-admission.v1' as const;
+export const MONID_RETAINED_SCOPE_VERSION = 'spawn.monid-retained-scope.v1' as const;
+/** The Monid recipient, as named in export policy and disclosure plans. */
+export const MONID_RECIPIENT = 'api.monid.ai' as const;
+export const MONID_TENANT_HEADER = 'x-monid-tenant' as const;
+
+const identifier = v.pipe(v.string(), v.regex(/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/));
+const digest = v.pipe(v.string(), v.regex(/^sha256:[a-f0-9]{64}$/));
+/** Same opaque handle grammar as disclosure-policy.ts. Never a secret. */
+const credentialRef = v.pipe(v.string(), v.regex(/^credential-ref:[0-9a-f]{32}$/));
+const instant = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
+const entry = v.picklist(['native', 'connected-agent']);
+const newWork = v.picklist(['discover', 'inspect', 'run']);
+const dataClass = v.picklist(['public', 'private_work', 'private_receipt', 'private_identity', 'private_media']);
+const unique = <T>(values: T[]) => new Set(values).size === values.length;
+
+/** Built by the host from its authenticated session. Never from tool arguments. */
+const principalSchema = v.strictObject({ entry, ownerId: identifier, actorId: identifier, installationId: identifier });
+export type MonidPrincipal = v.InferOutput<typeof principalSchema>;
+
+/**
+ * What a model or connected agent may say. Anything else is refused, so there is
+ * no field in which to name a tenant, account, payer, credential or cost.
+ * `operationId` is the logical operation: a retry repeats it, an intentional
+ * second identical call uses a new one.
+ */
+const target = { operationId: identifier, roomId: identifier, stageId: identifier, workflowRevision: digest };
+const requestSchema = v.variant('operation', [
+  v.strictObject({ operation: v.literal('discover'), ...target, query: v.record(v.string(), v.unknown()) }),
+  v.strictObject({
+    operation: v.literal('inspect'), ...target, providerId: identifier,
+    endpointId: v.pipe(v.string(), v.check((value: string) => isValidMonidEndpointPath(value))),
+  }),
+  v.strictObject({
+    operation: v.literal('run'), ...target, routeId: identifier,
+    input: v.optional(v.record(v.string(), v.unknown())),
+  }),
+]);
+export type MonidOperationRequest = v.InferOutput<typeof requestSchema>;
+
+/** Current authority as the host's state owner holds it at this instant. */
+const authoritySchema = v.strictObject({
+  version: v.literal(MONID_AUTHORITY_VERSION),
+  authorityRef: identifier,
+  state: v.picklist(['active', 'revoked']),
+  entry,
+  ownerId: identifier,
+  actorId: identifier,
+  installationId: identifier,
+  roomId: identifier,
+  stageId: identifier,
+  assignmentRef: identifier,
+  /** Changes on every reassignment, so A -> B -> A is not the same assignment. */
+  assignmentRevision: digest,
+  roomRevision: digest,
+  workflowRevision: digest,
+  stageRevision: digest,
+  operations: v.pipe(v.array(newWork), v.maxLength(3), v.check(unique)),
+  effects: v.pipe(v.array(monidEffectClassSchema), v.maxLength(5), v.check(unique)),
+  dataClasses: v.pipe(v.array(dataClass), v.maxLength(5), v.check(unique)),
+  expiresAtMs: v.nullable(instant),
+  provider: v.strictObject({
+    workspaceRef: identifier, accountRef: identifier, payerRef: v.nullable(identifier), credentialRef,
+  }),
+  disclosure: v.strictObject({
+    binding_hash: digest, policy_revision: digest, mode: v.picklist(['spawn_production', 'external_host']),
+  }),
+});
+export type MonidRoomAuthority = v.InferOutput<typeof authoritySchema>;
+
+/** The provider scope one operation was admitted under. Holds handles, no secret. */
+const retainedScopeSchema = v.strictObject({
+  version: v.literal(MONID_RETAINED_SCOPE_VERSION),
+  admissionId: identifier, operationId: identifier, authorityRef: identifier, authorityDigest: digest,
+  requestDigest: digest, ownerId: identifier, actorId: identifier, installationId: identifier,
+  roomId: identifier, stageId: identifier, workflowRevision: digest, stageRevision: digest,
+  routeId: identifier, workspaceRef: identifier, accountRef: identifier, payerRef: v.nullable(identifier),
+  tenantRef: identifier, credentialRef,
+});
+export type MonidRetainedScope = v.InferOutput<typeof retainedScopeSchema>;
+
+export interface MonidAdmission {
+  readonly version: typeof MONID_ADMISSION_VERSION;
+  readonly admissionId: string;
+  /** Everything that must still be true at dispatch, as one digest. */
+  readonly authorityDigest: string;
+  /** The exact provider method, path and body. */
+  readonly requestDigest: string;
+  readonly request: MonidOperationRequest;
+}
+
+type Operation = v.InferOutput<typeof newWork>;
+export type MonidCredentialPurpose = Operation | 'read-run' | 'stop';
+
+/** One read of the live owner of rooms, assignments and grants. `null` means no such authority. */
+export interface MonidAuthorityPort {
+  resolve(principal: MonidPrincipal, selector: { roomId: string; stageId: string; routeId: string | null }): Promise<{
+    authority: unknown; profile: unknown; route: unknown; binding: unknown;
+  } | null>;
+  /**
+   * May this principal read back work already dispatched under `scope`? Answered
+   * under current disclosure rules: `accounting` allows status and cost only.
+   */
+  authorizeReconciliation(principal: MonidPrincipal, scope: MonidRetainedScope):
+    Promise<'denied' | 'accounting' | 'result'>;
+}
+
+/**
+ * The host's protected credential store. It returns a transport that already
+ * authenticates; the secret itself never reaches this package.
+ */
+export interface MonidCredentialPort {
+  open(request: {
+    purpose: MonidCredentialPurpose; credentialRef: string; workspaceRef: string; accountRef: string; tenantRef: string;
+  }): Promise<MonidCredentialLease>;
+}
+export interface MonidCredentialLease {
+  credentialRef: string;
+  workspaceRef: string;
+  accountRef: string;
+  /** null for a workspace credential, which can reach every tenant in the workspace. */
+  tenantRef: string | null;
+  purposes: readonly MonidCredentialPurpose[];
+  /** Host audit entry for this use. */
+  auditRef: string;
+  transport: MonidTransport;
+}
+
+/** Classifies the exact outgoing payload and supplies the disclosure evidence for it. */
+export interface MonidDisclosurePort {
+  review(request: {
+    roomId: string; stageId: string; workflowRevision: string; operation: Operation | 'artifact';
+    recipients: readonly MonidRecipient[]; payloadDigest: string; payload: unknown;
+  }): Promise<{ payloadDigest: string; classes: string[]; selectors: string[]; snapshot: unknown; observed: unknown }>;
+}
+export interface MonidRecipient { surface: 'search' | 'tool' | 'fetch'; destination: string; endpoint: string }
+
+/**
+ * Durable originals. `claim` must, in one transaction, compare `authorityDigest`
+ * with current authority, record `scope`, and grant at most one claim per
+ * admission. M05 adds the reservation and M06 the recovery states behind it.
+ */
+export interface MonidOriginalPort {
+  claim(scope: MonidRetainedScope): Promise<
+    | { status: 'claimed'; originalId: string; idempotencyKey: string }
+    | { status: 'duplicate' | 'authority-changed' }>;
+  load(originalId: string): Promise<{ scope: unknown; providerRunId: string | null } | null>;
+}
+
+export interface MonidAdmissionPorts {
+  authority: MonidAuthorityPort;
+  credentials: MonidCredentialPort;
+  disclosure: MonidDisclosurePort;
+  originals: MonidOriginalPort;
+  registry: Pick<MonidEndpointRegistry, 'get' | 'admitProposal'>;
+}
+
+/**
+ * A refusal. The message is only the code: provider text, transport messages and
+ * causes can carry credentials or room content, so none is attached.
+ * `effect: 'unknown'` means a request left, so the original must be reconciled.
+ */
+export class MonidAdmissionError extends Error {
+  readonly code: string;
+  readonly effect: 'none' | 'unknown';
+  readonly httpStatus?: number;
+  readonly retryAfterSeconds?: number;
+  constructor(code: string, effect: 'none' | 'unknown' = 'none', provider?: MonidAdapterError) {
+    super(code);
+    this.name = 'MonidAdmissionError';
+    this.code = code;
+    this.effect = effect;
+    this.httpStatus = provider?.httpStatus;
+    this.retryAfterSeconds = provider?.retryAfterSeconds;
+  }
+}
+function refuse(code: string): never { throw new MonidAdmissionError(code); }
+function need(condition: boolean, code: string): asserts condition { if (!condition) refuse(code); }
+
+/** Copy own plain data once, so a getter or Proxy cannot answer differently later. */
+function ownData(value: unknown, code: string, depth = 0, budget = { nodes: 0 }): unknown {
+  if (++budget.nodes > 20_000 || depth > 32) refuse(code);
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : refuse(code);
+  if (typeof value !== 'object') refuse(code);
+  const isArray = Array.isArray(value);
+  const proto = Object.getPrototypeOf(value);
+  if (isArray ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) refuse(code);
+  const copy: Record<string, unknown> = Object.create(null);
+  const items: unknown[] = [];
+  for (const key of Reflect.ownKeys(value)) {
+    if (isArray && key === 'length') continue;
+    const own = Object.getOwnPropertyDescriptor(value, key);
+    // Workers RPC stamps a non-enumerable disposer on what it returns.
+    if (key === Symbol.dispose && own?.enumerable === false) continue;
+    if (typeof key !== 'string' || !own?.enumerable || !('value' in own)) refuse(code);
+    if (isArray) {
+      if (key !== String(items.length)) refuse(code);
+      items.push(ownData(own.value, code, depth + 1, budget));
+    } else if (own.value !== undefined) copy[key] = ownData(own.value, code, depth + 1, budget);
+  }
+  if (isArray && items.length !== value.length) refuse(code);
+  return isArray ? items : copy;
+}
+function parse<T>(schema: v.GenericSchema<unknown, T>, raw: unknown, code: string): T {
+  let own: unknown;
+  try { own = ownData(raw, code); } catch { refuse(code); }
+  const result = v.safeParse(schema, own);
+  return result.success ? result.output : refuse(code);
+}
+function parsed<T>(read: () => T, code: string): T {
+  try { return read(); } catch { return refuse(code); }
+}
+
+/**
+ * One tenant per owner, provider account and room. Derived rather than looked
+ * up, so no caller value or host mapping mistake can point a room at another's.
+ */
+export function deriveMonidTenant(scope: { ownerId: string; accountRef: string; roomId: string }): string {
+  const hash = sha256Digest(canonicalJson(['spawn.monid-tenant.v1', scope.ownerId, scope.accountRef, scope.roomId]));
+  return `spawn-${hash.slice('sha256:'.length, 'sha256:'.length + 40)}`;
+}
+
+/** Endpoint name for disclosure plans, whose grammar has no `{placeholder}`. */
+export function monidEndpointRecipient(providerId: string, endpointId: string): string {
+  return `${providerId}/ep-${sha256Digest(`${providerId}\0${endpointId}`).slice(7, 39)}`;
+}
+
+const wireDigest = (request: MonidHttpRequest) =>
+  sha256Digest(canonicalJson({ method: request.method, path: request.path, body: request.body ?? null }));
+
+const PATHS: Record<MonidCredentialPurpose, RegExp> = {
+  discover: /^\/v1\/discover\/endpoints$/,
+  inspect: /^\/v1\/inspect$/,
+  run: /^\/v1\/run$/,
+  'read-run': /^\/v1\/runs\/[0-9A-HJKMNP-TV-Z]{26}$/,
+  stop: /^\/v1\/runs\/[0-9A-HJKMNP-TV-Z]{26}\/stop$/,
+};
+
+interface Sent { count: number }
+
+/** One send, to one known path, always carrying the derived tenant. */
+function boundTransport(lease: MonidCredentialLease, purpose: MonidCredentialPurpose, tenantRef: string,
+  sent: Sent, expectedDigest?: string): MonidTransport {
+  return (request) => {
+    if (sent.count > 0 || !PATHS[purpose].test(request.path) ||
+        (expectedDigest !== undefined && wireDigest(request) !== expectedDigest)) {
+      return Promise.reject(new MonidAdapterError('MONID_REQUEST_CHANGED', 'MONID_REQUEST_CHANGED'));
+    }
+    sent.count++;
+    return lease.transport({ ...request, headers: { ...request.headers, [MONID_TENANT_HEADER]: tenantRef } });
+  };
+}
+
+interface Evaluated {
+  authority: MonidRoomAuthority;
+  authorityDigest: string;
+  requestDigest: string;
+  route: MonidQualifiedRoute | undefined;
+  tenantRef: string;
+}
+
+/** A completed discovery card or inspection without the raw provider payload. */
+type WithoutRaw<T> = T extends unknown ? Omit<T, 'rawCard' | 'rawInspect' | 'rawPrice' | 'rawRun'> : never;
+function withoutRaw<T>(value: T): WithoutRaw<T> {
+  const strip = (item: unknown): unknown => {
+    if (item === null || typeof item !== 'object') return item;
+    const copy = { ...(item as Record<string, unknown>) };
+    for (const key of ['rawCard', 'rawInspect', 'rawPrice', 'rawRun']) delete copy[key];
+    if (copy['price'] !== undefined) copy['price'] = strip(copy['price']);
+    return copy;
+  };
+  return strip(value) as WithoutRaw<T>;
+}
+
+/** Status and cost only: what a reader without result access may see. */
+export interface MonidAccountingResult {
+  kind: MonidRunKind; runId: string; status: MonidRunStatus; stoppable: boolean; costMinor?: string;
+}
+
+export class MonidAdmissionGate {
+  private readonly ports: MonidAdmissionPorts;
+  private readonly now: () => number;
+  private readonly maxEvidenceAgeMs: number;
+
+  constructor(ports: MonidAdmissionPorts, options: { now?: () => number; maxEvidenceAgeMs?: number } = {}) {
+    this.ports = ports;
+    this.now = options.now ?? Date.now;
+    this.maxEvidenceAgeMs = options.maxEvidenceAgeMs ?? 86_400_000;
+  }
+
+  /** Admit one new operation. Sends nothing and opens no credential. */
+  async admit(rawPrincipal: MonidPrincipal, rawRequest: unknown): Promise<MonidAdmission> {
+    const principal = parse(principalSchema, rawPrincipal, 'MONID_PRINCIPAL_INVALID');
+    const request = parse(requestSchema, rawRequest, 'MONID_REQUEST_INVALID');
+    const { authorityDigest, requestDigest } = await this.evaluate(principal, request);
+    return Object.freeze({
+      version: MONID_ADMISSION_VERSION,
+      admissionId: admissionId(request, authorityDigest, requestDigest),
+      authorityDigest, requestDigest, request,
+    });
+  }
+
+  /** Free metadata search. It still discloses the query, so it is still admitted. */
+  async discover(principal: MonidPrincipal, admission: MonidAdmission) {
+    const { adapter, request, sent } = await this.prepare(principal, admission, 'discover');
+    if (request.operation !== 'discover') return refuse('MONID_OPERATION_MISMATCH');
+    const found = await guarded(sent, () => adapter.discover(request.query as unknown as MonidDiscoverQuery));
+    return { total: found.total, observedAt: found.observedAt, cards: found.cards.map(withoutRaw) };
+  }
+
+  async inspect(principal: MonidPrincipal, admission: MonidAdmission) {
+    const { adapter, request, sent } = await this.prepare(principal, admission, 'inspect');
+    if (request.operation !== 'inspect') return refuse('MONID_OPERATION_MISMATCH');
+    return withoutRaw(await guarded(sent, () => adapter.inspect(request.providerId, request.endpointId)));
+  }
+
+  /**
+   * Claim and send one run. After the last authority read there are only two
+   * steps: the host's compare-and-claim, then the send, with nothing awaited
+   * between them. A second call with the same admission gets `duplicate`.
+   */
+  async run(principal: MonidPrincipal, admission: MonidAdmission):
+    Promise<{ originalId: string; result: WithoutRaw<MonidRunResult> }> {
+    const { adapter, request, sent, state, id } = await this.prepare(principal, admission, 'run');
+    const route = state.route;
+    if (request.operation !== 'run' || route === undefined) return refuse('MONID_OPERATION_MISMATCH');
+    const { authority } = state;
+    const claim = await port(() => this.ports.originals.claim({
+      version: MONID_RETAINED_SCOPE_VERSION,
+      admissionId: id, operationId: request.operationId, authorityRef: authority.authorityRef,
+      authorityDigest: state.authorityDigest, requestDigest: state.requestDigest,
+      ownerId: authority.ownerId, actorId: authority.actorId, installationId: authority.installationId,
+      roomId: authority.roomId, stageId: authority.stageId,
+      workflowRevision: authority.workflowRevision, stageRevision: authority.stageRevision,
+      routeId: route.routeId, workspaceRef: authority.provider.workspaceRef,
+      accountRef: authority.provider.accountRef, payerRef: authority.provider.payerRef,
+      tenantRef: state.tenantRef, credentialRef: authority.provider.credentialRef,
+    }), 'MONID_CLAIM_UNAVAILABLE');
+    if (claim.status === 'duplicate') refuse('MONID_ALREADY_CLAIMED');
+    if (claim.status !== 'claimed') refuse('MONID_AUTHORITY_CHANGED');
+    need(v.is(identifier, claim.originalId) && v.is(identifier, claim.idempotencyKey), 'MONID_CLAIM_INVALID');
+    const result = await guarded(sent, () => adapter.run({
+      provider: route.providerId, endpoint: route.endpointId,
+      input: request.input as MonidRunInput | undefined, idempotencyKey: claim.idempotencyKey,
+    }, route));
+    return { originalId: claim.originalId, result: withoutRaw(result) };
+  }
+
+  /**
+   * Read back one run that was already dispatched. Uses the scope retained with
+   * the original, so it works after revocation, and can reach only that
+   * original's own run: the caller supplies no run, tenant or credential.
+   */
+  async readRun(rawPrincipal: MonidPrincipal, originalId: string):
+    Promise<MonidAccountingResult | WithoutRaw<MonidRunResult>> {
+    const principal = parse(principalSchema, rawPrincipal, 'MONID_PRINCIPAL_INVALID');
+    const { adapter, sent, runId, scope } = await this.retainedAdapter(principal, originalId, 'read-run');
+    const result = await guarded(sent, () => adapter.getRun(runId));
+    // The provider call took time: what may be shown is decided now, not then.
+    if (await this.reconciliationAccess(principal, scope) === 'result') return withoutRaw(result);
+    return {
+      kind: result.kind, runId: result.runId, status: result.status, stoppable: result.stoppable,
+      ...(result.kind === 'completed' && result.costMinor !== undefined ? { costMinor: result.costMinor } : {}),
+    };
+  }
+
+  /**
+   * Ask the provider to stop one retained run. The answer is that a stop was
+   * requested; only a later `readRun` reporting STOPPED is a confirmed stop.
+   */
+  async requestStop(rawPrincipal: MonidPrincipal, originalId: string): Promise<{ runId: string; status: MonidRunStatus }> {
+    const principal = parse(principalSchema, rawPrincipal, 'MONID_PRINCIPAL_INVALID');
+    const { adapter, sent, runId } = await this.retainedAdapter(principal, originalId, 'stop');
+    const stop = await guarded(sent, () => adapter.stop(runId));
+    return { runId, status: stop.status };
+  }
+
+  /**
+   * Check that one artifact URL from a retained run may be fetched, then call
+   * `fetchArtifact`. No Monid credential or tenant is passed. The host fetcher
+   * must refuse redirects and private addresses after DNS (M08 owns the import).
+   */
+  async fetchArtifact<T>(rawPrincipal: MonidPrincipal, originalId: string, url: string,
+    fetchArtifact: (url: string) => Promise<T>): Promise<T> {
+    const principal = parse(principalSchema, rawPrincipal, 'MONID_PRINCIPAL_INVALID');
+    const host = artifactHost(url);
+    const { scope } = await this.retained(principal, originalId);
+    const current = await this.current(principal, scope.roomId, scope.stageId, null);
+    need(current.authority.workflowRevision === scope.workflowRevision, 'MONID_WORKFLOW_CHANGED');
+    await this.assertDisclosure(current, 'artifact',
+      [{ surface: 'fetch', destination: host, endpoint: `${host}/artifact` }],
+      // A signed URL is itself a credential, so the reviewer sees its digest.
+      { host, urlDigest: sha256Digest(url) });
+    need(await this.reconciliationAccess(principal, scope) === 'result', 'MONID_RECONCILIATION_DENIED');
+    await this.unchanged(principal, current);
+    return port(() => fetchArtifact(url), 'MONID_ARTIFACT_FETCH_FAILED');
+  }
+
+  // -- checks ----------------------------------------------------------------
+
+  /** Authority, credential, then authority again: opening a credential takes time. */
+  private async prepare(rawPrincipal: MonidPrincipal, admission: MonidAdmission, operation: Operation) {
+    const principal = parse(principalSchema, rawPrincipal, 'MONID_PRINCIPAL_INVALID');
+    // The admission may have been stored and returned by a caller. Only its
+    // request is used, and it is judged afresh; the digests can only refuse.
+    const request = parse(requestSchema, admission?.request, 'MONID_REQUEST_INVALID');
+    const { authorityDigest, requestDigest, admissionId: id } = admission;
+    need(request.operation === operation, 'MONID_OPERATION_MISMATCH');
+    const same = (state: Evaluated) => {
+      need(state.authorityDigest === authorityDigest, 'MONID_AUTHORITY_CHANGED');
+      need(state.requestDigest === requestDigest &&
+        admissionId(request, authorityDigest, requestDigest) === id, 'MONID_REQUEST_CHANGED');
+      return state;
+    };
+    const first = same(await this.evaluate(principal, request));
+    const lease = await this.open(operation, { ...first.authority.provider, tenantRef: first.tenantRef }, true);
+    const state = same(await this.evaluate(principal, request));
+    const sent: Sent = { count: 0 };
+    const adapter = new MonidHttpAdapter(boundTransport(lease, operation, state.tenantRef, sent, requestDigest));
+    return { adapter, request, sent, state, id };
+  }
+
+  private async current(principal: MonidPrincipal, roomId: string, stageId: string, routeId: string | null) {
+    const found = await port(() => this.ports.authority.resolve(principal, { roomId, stageId, routeId }),
+      'MONID_AUTHORITY_UNAVAILABLE');
+    if (found === null || found === undefined) return refuse('MONID_AUTHORITY_DENIED');
+    const authority = parse(authoritySchema, found.authority, 'MONID_AUTHORITY_INVALID');
+    // The port is trusted to answer, not to have answered the right question.
+    need(authority.entry === principal.entry && authority.ownerId === principal.ownerId &&
+      authority.actorId === principal.actorId && authority.installationId === principal.installationId &&
+      authority.roomId === roomId && authority.stageId === stageId, 'MONID_AUTHORITY_DENIED');
+    need(authority.state === 'active', 'MONID_AUTHORITY_REVOKED');
+    const nowMs = this.clock();
+    need(authority.expiresAtMs === null || nowMs < authority.expiresAtMs, 'MONID_AUTHORITY_EXPIRED');
+    const profile = parsed(() => parseRoomCapabilityProfile(found.profile), 'MONID_PROFILE_INVALID');
+    need(profile.roomId === roomId && profile.roomRevision === authority.roomRevision &&
+      profile.workflowRevision === authority.workflowRevision, 'MONID_WORKFLOW_CHANGED');
+    need(profile.actorAssignment.actorId === authority.actorId, 'MONID_AUTHORITY_DENIED');
+    const stage = profile.stageRequirements.find((item) => item.stageId === stageId);
+    if (stage === undefined) return refuse('MONID_STAGE_REQUIREMENT_MISSING');
+    need(stage.stageRevision === authority.stageRevision, 'MONID_WORKFLOW_CHANGED');
+    return { authority, profile, stage, nowMs, routeId, route: found.route, binding: found.binding };
+  }
+
+  /**
+   * The disclosure review is a host call and takes time, so authority is read
+   * once more after it. This is the last thing awaited before a claim or send.
+   */
+  private async unchanged(principal: MonidPrincipal, before: Awaited<ReturnType<MonidAdmissionGate['current']>>): Promise<void> {
+    const after = await this.current(principal, before.authority.roomId, before.authority.stageId, before.routeId);
+    const facts = (read: typeof before) => canonicalJson([read.authority, read.profile,
+      ownData(read.route ?? null, 'MONID_ROUTE_INVALID'), ownData(read.binding ?? null, 'MONID_BINDING_INVALID')]);
+    need(facts(after) === facts(before), 'MONID_AUTHORITY_CHANGED');
+  }
+
+  private async evaluate(principal: MonidPrincipal, request: MonidOperationRequest): Promise<Evaluated> {
+    const current = await this.current(principal, request.roomId, request.stageId,
+      request.operation === 'run' ? request.routeId : null);
+    const { authority, profile } = current;
+    need(request.workflowRevision === authority.workflowRevision, 'MONID_WORKFLOW_CHANGED');
+    need(authority.operations.includes(request.operation), 'MONID_OPERATION_NOT_GRANTED');
+
+    let route: MonidQualifiedRoute | undefined;
+    let binding: MonidRoomRouteBinding | undefined;
+    let qualification: unknown = null;
+    let recipients: MonidRecipient[];
+    if (request.operation === 'run') {
+      route = parsed(() => parseQualifiedRoute(current.route), 'MONID_ROUTE_INVALID');
+      need(route.routeId === request.routeId, 'MONID_ROUTE_MISMATCH');
+      binding = current.binding === null || current.binding === undefined ? undefined
+        : parsed(() => parseRoomRouteBinding(current.binding), 'MONID_BINDING_INVALID');
+      const executable = isRouteExecutableForRoom(profile, route, binding, request.stageId, current.nowMs);
+      if (!executable.executable) refuse(executable.reason);
+      need(route.effectClasses.every((effect) => authority.effects.includes(effect)), 'MONID_EFFECT_NOT_GRANTED');
+      assertPayer(authority, profile, route);
+      qualification = this.qualification(route);
+      recipients = [
+        { surface: 'tool', destination: MONID_RECIPIENT, endpoint: `${MONID_RECIPIENT}/v1/run` },
+        // Monid forwards the input, so the upstream provider reads it too.
+        { surface: 'tool', destination: route.providerId, endpoint: monidEndpointRecipient(route.providerId, route.endpointId) },
+      ];
+    } else {
+      const path = request.operation === 'discover' ? 'v1/discover/endpoints' : 'v1/inspect';
+      recipients = [{ surface: 'search', destination: MONID_RECIPIENT, endpoint: `${MONID_RECIPIENT}/${path}` }];
+    }
+    const wire = await captureWire(request, route);
+    await this.assertDisclosure(current, request.operation, recipients, wire.body);
+    await this.unchanged(principal, current);
+    return {
+      authority, route, requestDigest: wireDigest(wire),
+      tenantRef: deriveMonidTenant({ ...authority, accountRef: authority.provider.accountRef }),
+      authorityDigest: sha256Digest(canonicalJson({
+        authority, profile, route: route ?? null, binding: binding ?? null, qualification,
+      })),
+    };
+  }
+
+  /** The endpoint must still hold a verified independent review for this route. */
+  private qualification(route: MonidQualifiedRoute): unknown {
+    const record = this.ports.registry.get(route.providerId, route.endpointId);
+    if (record === undefined) return refuse('MONID_PROPOSAL_NOT_QUALIFIED');
+    const admitted = this.ports.registry.admitProposal(record, route.routeId);
+    if (!admitted.admitted) refuse(admitted.reason ?? 'MONID_PROPOSAL_NOT_QUALIFIED');
+    // The review covered one adapter, one effect, one price bound. A route that
+    // claims more than was reviewed is not the reviewed route.
+    need(route.adapterRevision === MONID_ADAPTER_REVISION && record.adapterRevision === MONID_ADAPTER_REVISION &&
+      route.inspectedMetadataDigest === record.reviewedMetadataDigest &&
+      route.effectClasses.every((effect) => effect === record.effectClass) &&
+      route.priceBound.maxCostMinor === record.billingBounds.maxCostMinor, 'MONID_ROUTE_REVIEW_MISMATCH');
+    return { recordId: record.recordId, schemaDigest: record.schemaDigest, receipt: record.qualificationReceipt };
+  }
+
+  private async assertDisclosure(
+    current: { authority: MonidRoomAuthority; profile: MonidRoomCapabilityProfile; stage: MonidStageRequirement },
+    operation: Operation | 'artifact', recipients: MonidRecipient[], payload: unknown): Promise<void> {
+    const { authority, profile, stage } = current;
+    need(recipients.every((to) => profile.exportPolicy.allowedDestinations.includes(to.destination)),
+      'MONID_DESTINATION_NOT_ALLOWED');
+    const payloadDigest = sha256Digest(canonicalJson(payload ?? null));
+    const raw = await port(() => this.ports.disclosure.review({
+      roomId: authority.roomId, stageId: authority.stageId, workflowRevision: authority.workflowRevision,
+      operation, recipients: structuredClone(recipients), payloadDigest, payload: structuredClone(payload),
+    }), 'MONID_DISCLOSURE_UNAVAILABLE');
+    const own = parse(v.record(v.string(), v.unknown()), raw, 'MONID_DISCLOSURE_INVALID');
+    const review = parse(v.object({
+      payloadDigest: digest,
+      classes: v.pipe(v.array(dataClass), v.minLength(1)),
+      selectors: v.array(v.string()),
+      observed: v.object({
+        edges: v.array(v.object({
+          surface: v.string(), destination: v.string(), endpoint: v.string(), classes: v.array(v.string()),
+        })),
+      }),
+    }), own, 'MONID_DISCLOSURE_INVALID');
+    need(review.payloadDigest === payloadDigest, 'MONID_DISCLOSURE_INVALID');
+    need(review.classes.every((item) => authority.dataClasses.includes(item)), 'MONID_DATA_CLASS_NOT_GRANTED');
+    // Room content must name what it came from. Only purely public payloads,
+    // such as an endpoint name, may come from nowhere in the room.
+    need(review.selectors.every((item) => stage.exportSelectors.includes(item)) &&
+      (review.selectors.length > 0 || review.classes.every((item) => item === 'public')),
+      'MONID_EXPORT_NOT_PERMITTED');
+    // The comparator proves the plan matches policy; this proves the plan is
+    // about these recipients and these data classes.
+    need(recipients.every((to) => review.observed.edges.some((edge) =>
+      edge.surface === to.surface && edge.destination === to.destination && edge.endpoint === to.endpoint &&
+      review.classes.every((item) => edge.classes.includes(item)))), 'MONID_DISCLOSURE_RECIPIENT_MISSING');
+    const decision = checkDisclosurePlan(
+      { ...authority.disclosure, now_ms: this.clock(), max_age_ms: this.maxEvidenceAgeMs },
+      own['snapshot'], own['observed']);
+    need(decision.status === 'match', 'MONID_DISCLOSURE_DENIED');
+  }
+
+  private async retained(principal: MonidPrincipal, originalId: string) {
+    need(v.is(identifier, originalId), 'MONID_REQUEST_INVALID');
+    const original = await port(() => this.ports.originals.load(originalId), 'MONID_ORIGINAL_UNAVAILABLE');
+    // Absent and not-yours are the same answer, so ids cannot be probed.
+    if (original === null || original === undefined) return refuse('MONID_RECONCILIATION_DENIED');
+    const scope = parse(retainedScopeSchema, original.scope, 'MONID_ORIGINAL_INVALID');
+    need(scope.ownerId === principal.ownerId, 'MONID_RECONCILIATION_DENIED');
+    need(scope.tenantRef === deriveMonidTenant(scope), 'MONID_ORIGINAL_INVALID');
+    await this.reconciliationAccess(principal, scope);
+    return { scope, runId: original.providerRunId };
+  }
+
+  private async reconciliationAccess(principal: MonidPrincipal, scope: MonidRetainedScope): Promise<'accounting' | 'result'> {
+    const access = await port(() => this.ports.authority.authorizeReconciliation(principal, structuredClone(scope)),
+      'MONID_AUTHORITY_UNAVAILABLE');
+    return access === 'accounting' || access === 'result' ? access : refuse('MONID_RECONCILIATION_DENIED');
+  }
+
+  private async retainedAdapter(principal: MonidPrincipal, originalId: string, purpose: 'read-run' | 'stop') {
+    const { scope, runId } = await this.retained(principal, originalId);
+    // A lost acknowledgement is not a failed run. It stays unknown (M06).
+    if (runId === null) return refuse('MONID_RUN_IDENTITY_UNKNOWN');
+    // The credential may have been rotated since, so its handle may differ; the
+    // workspace, account and tenant may not.
+    const lease = await this.open(purpose, scope, false);
+    await this.reconciliationAccess(principal, scope);
+    const sent: Sent = { count: 0 };
+    return { scope, runId, sent, adapter: new MonidHttpAdapter(boundTransport(lease, purpose, scope.tenantRef, sent)) };
+  }
+
+  private async open(purpose: MonidCredentialPurpose,
+    scope: { credentialRef: string; workspaceRef: string; accountRef: string; tenantRef: string },
+    exactCredential: boolean): Promise<MonidCredentialLease> {
+    const lease = await port(() => this.ports.credentials.open({
+      purpose, credentialRef: scope.credentialRef, workspaceRef: scope.workspaceRef,
+      accountRef: scope.accountRef, tenantRef: scope.tenantRef,
+    }), 'MONID_CREDENTIAL_UNAVAILABLE');
+    need(typeof lease?.transport === 'function' && v.is(identifier, lease.auditRef) &&
+      v.is(credentialRef, lease.credentialRef), 'MONID_CREDENTIAL_INVALID');
+    need(lease.workspaceRef === scope.workspaceRef && lease.accountRef === scope.accountRef &&
+      (lease.tenantRef === null || lease.tenantRef === scope.tenantRef) &&
+      (!exactCredential || lease.credentialRef === scope.credentialRef), 'MONID_CREDENTIAL_MISMATCH');
+    need(Array.isArray(lease.purposes) && lease.purposes.includes(purpose), 'MONID_CREDENTIAL_PURPOSE_DENIED');
+    return lease;
+  }
+
+  private clock(): number {
+    const nowMs = this.now();
+    need(Number.isSafeInteger(nowMs) && nowMs >= 0, 'MONID_CLOCK_INVALID');
+    return nowMs;
+  }
+}
+
+function admissionId(request: MonidOperationRequest, authorityDigest: string, requestDigest: string): string {
+  return `adm-${sha256Digest(canonicalJson([request.operationId, authorityDigest, requestDigest])).slice(7, 47)}`;
+}
+
+/** The payer is the room's, and only a zero-price route may have none. */
+function assertPayer(authority: MonidRoomAuthority, profile: MonidRoomCapabilityProfile, route: MonidQualifiedRoute): void {
+  const payer = authority.provider.payerRef;
+  need((profile.payerReference ?? null) === payer, 'MONID_PAYER_MISMATCH');
+  need(payer !== null || route.priceBound.maxCostMinor === '0', 'MONID_PAYER_MISSING');
+}
+
+/**
+ * The exact request the M02 adapter would send, without sending it. Running the
+ * adapter's own validation here also means a bad input fails before any claim.
+ */
+async function captureWire(request: MonidOperationRequest, route: MonidQualifiedRoute | undefined): Promise<MonidHttpRequest> {
+  let wire: MonidHttpRequest | undefined;
+  const adapter = new MonidHttpAdapter((outgoing) => {
+    wire = structuredClone(outgoing);
+    return Promise.reject(new Error('captured'));
+  });
+  try {
+    if (request.operation === 'discover') await adapter.discover(request.query as unknown as MonidDiscoverQuery);
+    else if (request.operation === 'inspect') await adapter.inspect(request.providerId, request.endpointId);
+    else if (route !== undefined) {
+      await adapter.run({ provider: route.providerId, endpoint: route.endpointId, input: request.input as MonidRunInput | undefined }, route);
+    }
+  } catch (error) {
+    if (wire === undefined) refuse(error instanceof MonidAdapterError ? error.code : 'MONID_REQUEST_INVALID');
+  }
+  return wire ?? refuse('MONID_REQUEST_INVALID');
+}
+
+/** Call a host port; its failure is a refusal, and its message is never passed on. */
+async function port<T>(call: () => Promise<T>, code: string): Promise<T> {
+  try { return await call(); } catch { return refuse(code); }
+}
+
+/** Call the provider; report only the stable code and whether anything was sent. */
+async function guarded<T>(sent: Sent, call: () => Promise<T>): Promise<T> {
+  try { return await call(); } catch (error) {
+    const provider = error instanceof MonidAdapterError ? error : undefined;
+    throw new MonidAdmissionError(provider?.code ?? 'MONID_TRANSPORT_ERROR', sent.count > 0 ? 'unknown' : 'none', provider);
+  }
+}
+
+function artifactHost(url: string): string {
+  let parsedUrl: URL;
+  try { parsedUrl = new URL(url); } catch { return refuse('MONID_ARTIFACT_URL_INVALID'); }
+  const host = parsedUrl.hostname;
+  need(parsedUrl.protocol === 'https:' && parsedUrl.port === '' && !parsedUrl.username && !parsedUrl.password &&
+    !/[\s\\]/.test(url) && url.length <= 8192 && /^[a-z0-9.-]+\.[a-z][a-z0-9-]*$/.test(host) &&
+    !/\.(?:local|localhost|internal)$/.test(host), 'MONID_ARTIFACT_URL_INVALID');
+  return host;
+}

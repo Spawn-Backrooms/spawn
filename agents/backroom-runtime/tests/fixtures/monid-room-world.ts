@@ -1,0 +1,187 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath, URL as NodeURL } from 'node:url';
+import {
+  MONID_RECIPIENT,
+  MonidAdmissionGate,
+  deriveMonidTenant,
+  monidEndpointRecipient,
+  type MonidAdmissionPorts,
+  type MonidCredentialLease,
+  type MonidOperationRequest,
+  type MonidPrincipal,
+  type MonidRecipient,
+  type MonidRetainedScope,
+} from '../../src/monid-admission.ts';
+import { MonidEndpointRegistry, createAllowlistReviewVerifier } from '../../src/monid-endpoint-registry.ts';
+import {
+  MONID_ADAPTER_REVISION,
+  MonidHttpAdapter,
+  type MonidHttpRequest,
+  type MonidHttpResponse,
+} from '../../src/monid-http-adapter.ts';
+
+// A synthetic host: invented owner, room, workspace and credential handle. The
+// secret exists only inside the credential port, which is where a real host
+// keeps it, so the tests can prove it goes nowhere else.
+export const D = (ch: string) => `sha256:${ch.repeat(64)}`;
+export const SECRET = 'fixture-value-that-must-never-leave-the-host';
+export const CREDENTIAL = `credential-ref:${'7'.repeat(32)}`;
+export const DAY = 86_400_000;
+
+const corpus = JSON.parse(readFileSync(fileURLToPath(new NodeURL('./monid-http-fixtures.json', import.meta.url)), 'utf8')) as {
+  fixtures: Array<{ name: string; response: { status: number; headers?: Record<string, string>; body: unknown } }>;
+};
+export function recorded(name: string): MonidHttpResponse {
+  const found = corpus.fixtures.find((entry) => entry.name === name);
+  if (!found) throw new Error(`no fixture ${name}`);
+  return { status: found.response.status, headers: found.response.headers ?? {}, text: JSON.stringify(found.response.body) };
+}
+
+const ALL_SURFACES = ['inference', 'fallback_inference', 'nested_inference', 'media_generation', 'request_capture',
+  'response_capture', 'flue_transcript', 'compaction_store', 'artifact', 'tool', 'file', 'cache', 'log', 'browser_state',
+  'search', 'fetch', 'diagnostic_export'];
+
+export interface World {
+  now: number;
+  /** Live state. Mutate it to model revocation, reassignment and drift. */
+  authority: any; profile: any; route: any; binding: any;
+  lease: Partial<MonidCredentialLease>;
+  review: { classes: string[]; selectors: string[]; eligible: boolean; recipients?: MonidRecipient[]; payloadDigest?: string };
+  reconciliation: 'denied' | 'accounting' | 'result';
+  response: () => MonidHttpResponse | Promise<MonidHttpResponse>;
+  /** Called at each named await point, so a test can change state mid-flight. */
+  at: (point: 'resolve' | 'open' | 'review' | 'claim' | 'send' | 'access') => void;
+  sent: MonidHttpRequest[];
+  opened: Array<Record<string, unknown>>;
+  reviewed: any[];
+  originals: Map<string, { scope: MonidRetainedScope; providerRunId: string | null }>;
+  principal: MonidPrincipal;
+  ports: MonidAdmissionPorts;
+  gate: MonidAdmissionGate;
+}
+
+export const PRINCIPAL: MonidPrincipal = { entry: 'native', ownerId: 'owner-01', actorId: 'agent-01', installationId: 'install-01' };
+export const TARGET = { operationId: 'op-01', roomId: 'room-01', stageId: 'step-01', workflowRevision: D('d') };
+export const RUN = { operation: 'run', ...TARGET, routeId: 'route-exa-search-01', input: { body: { query: 'spawn' } } } satisfies MonidOperationRequest;
+export const DISCOVER = { operation: 'discover', ...TARGET, query: { q: 'search the web', limit: 2 } } satisfies MonidOperationRequest;
+export const INSPECT = { operation: 'inspect', ...TARGET, providerId: 'exa', endpointId: '/search' } satisfies MonidOperationRequest;
+
+export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKind: 'independent' | 'fixture' = 'independent'): Promise<World> {
+  const now = Date.now();
+  const inspected = await new MonidHttpAdapter(async () => recorded('inspect-exa-search')).inspect('exa', '/search');
+  const route = {
+    version: 'spawn.monid-qualified-route.v1', routeId: 'route-exa-search-01', endpointId: '/search', providerId: 'exa',
+    adapterRevision: MONID_ADAPTER_REVISION, inspectedMetadataDigest: inspected.metadataDigest, effectClasses: ['read'],
+    outputSemantics: 'Web search results.', priceBound: { pricing: 'fixed', maxCostMinor: '10000', currency: 'USD' },
+    idempotency: { keyScope: 'route-exa-search-01', windowMs: 7 * DAY }, cancelBehavior: 'supported',
+    artifactRules: ['artifact:findings'], qualificationOwner: 'qualifier-01',
+    validFrom: new Date(now - DAY).toISOString(), validUntil: new Date(now + 30 * DAY).toISOString(), lifecycle: 'qualified',
+  };
+  const bound = { reviewer: 'reviewer-01', receiptId: 'receipt-01', adapterRevision: MONID_ADAPTER_REVISION, providerId: 'exa',
+    endpointId: '/search', schemaDigest: inspected.schemaDigest, inspectedMetadataDigest: inspected.metadataDigest, maxCostMinor: '10000' };
+  const registry = new MonidEndpointRegistry(MONID_ADAPTER_REVISION, [], { reviewVerifier: createAllowlistReviewVerifier([bound]) });
+  registry.qualify(inspected, {
+    route: route as never, effectClass: 'read', outputContract: 'spawn.findings.v1',
+    billingBounds: { maxCostMinor: '10000', currency: 'USD' }, retryBehavior: { maxAttempts: 2, baseBackoffMs: 500 },
+    reviewReceipt: { version: 'spawn.monid-qualification.v1', ...bound, reviewedAt: '2026-12-11T00:00:00.000Z', kind: receiptKind },
+  });
+  const principal = { ...PRINCIPAL, entry };
+  const w: World = {
+    now, principal,
+    authority: {
+      version: 'spawn.monid-room-authority.v1', authorityRef: 'authority-01', state: 'active', ...principal,
+      roomId: 'room-01', stageId: 'step-01', assignmentRef: 'assignment-01', assignmentRevision: D('1'),
+      roomRevision: D('c'), workflowRevision: D('d'), stageRevision: D('e'),
+      operations: ['discover', 'inspect', 'run'], effects: ['read'], dataClasses: ['public', 'private_work'], expiresAtMs: now + DAY,
+      provider: { workspaceRef: 'workspace-01', accountRef: 'account-01', payerRef: 'payer-01', credentialRef: CREDENTIAL },
+      disclosure: { binding_hash: D('a'), policy_revision: D('b'), mode: 'spawn_production' },
+    },
+    profile: {
+      version: 'spawn.monid-capability-profile.v1', profileId: 'profile-01', sourceDefinitionHash: D('a'), profileRevision: D('b'),
+      roomId: 'room-01', roomRevision: D('c'), workflowRevision: D('d'),
+      stageRequirements: [{
+        version: 'spawn.monid-tool-requirement.v1', stageId: 'step-01', workflowRevision: D('d'), stageRevision: D('e'),
+        inputSelectors: ['source:brief'], exportSelectors: ['source:brief'], acceptedArtifactSchema: 'spawn.findings.v1',
+        semanticAcceptance: 'Every finding names its source.', allowedEffects: ['read'], deadlineMs: 3_600_000,
+        budgetPolicy: { kind: 'bounded', maxCostMinor: '10000' }, reviewer: 'reviewer-01', continuationPoint: 'step-02', contribution: 'required',
+      }],
+      allowedEffects: ['read'], outputContract: 'spawn.findings.v1', acceptanceContract: 'spawn.findings-acceptance.v1',
+      permittedAlternatives: [], actorAssignment: { actorId: 'agent-01', role: 'researcher' },
+      exportPolicy: { allowedDestinations: [MONID_RECIPIENT, 'exa', 'files.example.com'], scope: 'room' },
+      payerReference: 'payer-01', reviewer: 'reviewer-01', continuationPoint: 'step-02',
+    },
+    route,
+    binding: { version: 'spawn.monid-room-route-binding.v1', roomId: 'room-01', routeId: 'route-exa-search-01', state: 'enabled',
+      enabledBy: 'owner-01', enabledAt: new Date(now - DAY).toISOString() },
+    lease: {}, review: { classes: ['private_work'], selectors: ['source:brief'], eligible: true },
+    reconciliation: 'result', response: () => recorded('run-completed'), at: () => {},
+    sent: [], opened: [], reviewed: [], originals: new Map(),
+    ports: undefined as never, gate: undefined as never,
+  };
+  w.ports = {
+    registry,
+    authority: {
+      async resolve() {
+        w.at('resolve');
+        return w.authority === null ? null : structuredClone({ authority: w.authority, profile: w.profile, route: w.route, binding: w.binding });
+      },
+      async authorizeReconciliation() { w.at('access'); return w.reconciliation; },
+    },
+    credentials: {
+      async open(request) {
+        w.at('open');
+        w.opened.push(request);
+        return {
+          credentialRef: request.credentialRef, workspaceRef: request.workspaceRef, accountRef: request.accountRef, tenantRef: null,
+          purposes: [request.purpose], auditRef: 'audit-01',
+          transport: async (outgoing) => {
+            w.at('send');
+            // The real host adds the key here, after the gate's last look.
+            const authenticated = { ...outgoing, headers: { ...outgoing.headers, authorization: `Bearer ${SECRET}` } };
+            w.sent.push(structuredClone(outgoing));
+            if (!authenticated.headers.authorization) throw new Error('unreachable');
+            return w.response();
+          },
+          ...w.lease,
+        };
+      },
+    },
+    disclosure: {
+      async review(request) {
+        w.at('review');
+        w.reviewed.push(structuredClone(request));
+        const recipients = w.review.recipients ?? request.recipients;
+        const edges = recipients.map((to, index) => ({
+          id: `edge-${index}`, ...to, call_site: `monid/${request.operation}`, endpoint_policy_revision: D('c'), channel: 'sink', model: null,
+          openrouter_group: null, implicit_fallbacks: 'disabled', require_parameters: false, credential_ref: null,
+          classes: [...w.review.classes], readers: [to.destination], max_routine_retention_seconds: 60, required_parameters: [],
+        }));
+        const used = new Set<string>(recipients.map((to) => to.surface));
+        const plan = { version: 'spawn.disclosure-plan.v1', ...w.authority.disclosure, disabled: ALL_SURFACES.filter((name) => !used.has(name)), edges };
+        return {
+          payloadDigest: w.review.payloadDigest ?? request.payloadDigest, classes: w.review.classes, selectors: w.review.selectors, observed: plan,
+          snapshot: { plan: structuredClone(plan), qualifications: edges.map((subject) => ({
+            scope: { ...w.authority.disclosure }, subject: structuredClone(subject), evidence_hash: D('d'), eligible: w.review.eligible,
+            observed_at_ms: w.now - 1000, expires_at_ms: w.now + DAY, retention_seconds: 60, supported_parameters: [], openrouter: null,
+          })) },
+        };
+      },
+    },
+    originals: {
+      async claim(scope) {
+        w.at('claim');
+        if (w.authority === null || w.authority.state !== 'active') return { status: 'authority-changed' };
+        if ([...w.originals.values()].some((item) => item.scope.admissionId === scope.admissionId)) return { status: 'duplicate' };
+        const originalId = `original-${w.originals.size + 1}`;
+        w.originals.set(originalId, { scope: structuredClone(scope), providerRunId: null });
+        return { status: 'claimed', originalId, idempotencyKey: `key-${scope.admissionId}` };
+      },
+      async load(originalId) { return structuredClone(w.originals.get(originalId) ?? null); },
+    },
+  };
+  w.gate = new MonidAdmissionGate(w.ports, { now: () => w.now });
+  return w;
+}
+
+export const tenantOf = (ownerId = 'owner-01', roomId = 'room-01', accountRef = 'account-01') => deriveMonidTenant({ ownerId, roomId, accountRef });
+export { monidEndpointRecipient };
