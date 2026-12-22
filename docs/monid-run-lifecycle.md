@@ -31,13 +31,19 @@ Repeated and reordered reports give the same result.
 
 ## Checks
 
-The wait starts at 2 seconds and doubles to 5 minutes, starting over when the status changes. A longer `Retry-After` is honoured up to one hour. A check that never comes back is made again after 2 minutes. Checks stop after 2,500 and the run is flagged `checks-exhausted`; `recheck` starts them again. Five failed checks in a row, or passing the stage's deadline, flags the run and checking continues.
+The wait starts at 2 seconds and doubles to 5 minutes, starting over when the status changes. A longer `Retry-After` is honoured up to one hour. A check that never comes back is made again after 2 minutes. Checks stop after 2,500 and the run is flagged `checks-exhausted`; `recheck` starts them again. Five failed checks in a row, or passing the stage's deadline, flags the run and checking continues. The next good check clears `check-failing`.
 
 `needsAttention()` lists every flagged run for a person or for M12. Nothing here sends a notification.
 
 ## Stopping
 
-`stop` needs `authorizeStop`. The request is stored before it is sent, so it survives a crash. It is tried up to five times, as the person who asked.
+`stop` needs `authorizeStop`. The request is stored before it is sent, so it survives a crash. It has its own times, apart from the checks, and runs out separately from them.
+
+- With no answer it is tried again after 15 seconds, then twice as long each time up to 15 minutes. After ten tries, about an hour, it is `unanswered` and flagged `stop-unanswered`.
+- A longer `Retry-After` is honoured up to one hour, also when someone asks again.
+- Tries are made as the person who asked last.
+- After `unanswered` or `refused` a person may ask again, and it starts over. `unsupported` is final.
+- An answer starts the checks again if they had run out, because only a check can show how the run ends.
 
 - Only a `STOPPED` report confirms a stop. An accepted request, a local timeout or a passed deadline does not.
 - An endpoint reviewed as `unsupported` is not called. The answer says so, and the run is followed to its end.
