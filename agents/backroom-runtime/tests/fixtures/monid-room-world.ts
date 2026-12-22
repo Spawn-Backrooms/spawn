@@ -12,6 +12,9 @@ import {
   type MonidRecipient,
   type MonidRetainedScope,
 } from '../../src/monid-admission.ts';
+import { MonidBudgetError, MonidBudgetLedger } from '../../src/monid-budget-ledger.ts';
+import { monidPriceDigest } from '../../src/monid-cost-bound.ts';
+import { memorySql } from './monid-sql.ts';
 import { MonidEndpointRegistry, createAllowlistReviewVerifier } from '../../src/monid-endpoint-registry.ts';
 import {
   MONID_ADAPTER_REVISION,
@@ -47,11 +50,14 @@ export interface World {
   authority: any; profile: any; route: any; binding: any;
   lease: Partial<MonidCredentialLease>;
   review: { classes: string[]; selectors: string[]; eligible: boolean; recipients?: MonidRecipient[]; payloadDigest?: string };
+  /** The reviewed cost bound for exa /search. */
+  bound: any;
+  ledger: MonidBudgetLedger;
   reconciliation: 'denied' | 'accounting' | 'result';
   stopping: 'denied' | 'allowed';
   response: () => MonidHttpResponse | Promise<MonidHttpResponse>;
   /** Called at each named await point, so a test can change state mid-flight. */
-  at: (point: 'resolve' | 'open' | 'review' | 'claim' | 'send' | 'access') => void;
+  at: (point: 'resolve' | 'open' | 'review' | 'reserve' | 'claim' | 'send' | 'access') => void;
   sent: MonidHttpRequest[];
   opened: Array<Record<string, unknown>>;
   reviewed: any[];
@@ -67,27 +73,37 @@ export const RUN = { operation: 'run', ...TARGET, routeId: 'route-exa-search-01'
 export const DISCOVER = { operation: 'discover', ...TARGET, query: { q: 'search the web', limit: 2 } } satisfies MonidOperationRequest;
 export const INSPECT = { operation: 'inspect', ...TARGET, providerId: 'exa', endpointId: '/search' } satisfies MonidOperationRequest;
 
-export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKind: 'independent' | 'fixture' = 'independent'): Promise<World> {
+export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKind: 'independent' | 'fixture' = 'independent',
+  routeBound = '10000'): Promise<World> {
   const now = Date.now();
   const inspected = await new MonidHttpAdapter(async () => recorded('inspect-exa-search')).inspect('exa', '/search');
   const route = {
     version: 'spawn.monid-qualified-route.v1', routeId: 'route-exa-search-01', endpointId: '/search', providerId: 'exa',
     adapterRevision: MONID_ADAPTER_REVISION, inspectedMetadataDigest: inspected.metadataDigest, effectClasses: ['read'],
-    outputSemantics: 'Web search results.', priceBound: { pricing: 'fixed', maxCostMinor: '10000', currency: 'USD' },
+    outputSemantics: 'Web search results.', priceBound: { pricing: 'fixed', maxCostMinor: routeBound, currency: 'USD' },
     idempotency: { keyScope: 'route-exa-search-01', windowMs: 7 * DAY }, cancelBehavior: 'supported',
     artifactRules: ['artifact:findings'], qualificationOwner: 'qualifier-01',
     validFrom: new Date(now - DAY).toISOString(), validUntil: new Date(now + 30 * DAY).toISOString(), lifecycle: 'qualified',
   };
   const bound = { reviewer: 'reviewer-01', receiptId: 'receipt-01', adapterRevision: MONID_ADAPTER_REVISION, providerId: 'exa',
-    endpointId: '/search', schemaDigest: inspected.schemaDigest, inspectedMetadataDigest: inspected.metadataDigest, maxCostMinor: '10000' };
+    endpointId: '/search', schemaDigest: inspected.schemaDigest, inspectedMetadataDigest: inspected.metadataDigest, maxCostMinor: routeBound };
   const registry = new MonidEndpointRegistry(MONID_ADAPTER_REVISION, [], { reviewVerifier: createAllowlistReviewVerifier([bound]) });
-  registry.qualify(inspected, {
+  const record = registry.qualify(inspected, {
     route: route as never, effectClass: 'read', outputContract: 'spawn.findings.v1',
-    billingBounds: { maxCostMinor: '10000', currency: 'USD' }, retryBehavior: { maxAttempts: 2, baseBackoffMs: 500 },
+    billingBounds: { maxCostMinor: routeBound, currency: 'USD' }, retryBehavior: { maxAttempts: 2, baseBackoffMs: 500 },
     reviewReceipt: { version: 'spawn.monid-qualification.v1', ...bound, reviewedAt: '2026-12-11T00:00:00.000Z', kind: receiptKind },
   });
   const principal = { ...PRINCIPAL, entry };
+  const ledger = new MonidBudgetLedger(memorySql());
+  ledger.setScope({ scopeRef: 'undertaking-01', parentRef: null, payerRef: 'payer-01', costs: 'pass-through', limitMinor: '100000', currency: 'USD' });
+  ledger.setScope({ scopeRef: 'room-01', parentRef: 'undertaking-01', payerRef: 'payer-01', costs: 'pass-through', limitMinor: '50000', currency: 'USD' });
   const w: World = {
+    ledger,
+    bound: {
+      version: 'spawn.monid-cost-bound.v1', providerId: 'exa', endpointId: '/search', adapterRevision: MONID_ADAPTER_REVISION,
+      schemaDigest: record.schemaDigest, priceDigest: monidPriceDigest(record), units: { limitedBy: 'single' }, stopLiabilityMinor: '0',
+      continuingLiabilityMinor: '0', evidenceRef: 'evidence-bound-01', qualifiedBy: 'reviewer-01', validUntilMs: now + 10 * DAY,
+    },
     now, principal,
     authority: {
       version: 'spawn.monid-room-authority.v1', authorityRef: 'authority-01', state: 'active', ...principal,
@@ -95,6 +111,7 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
       roomRevision: D('c'), workflowRevision: D('d'), stageRevision: D('e'),
       operations: ['discover', 'inspect', 'run'], effects: ['read'], dataClasses: ['public', 'private_work'], expiresAtMs: now + DAY,
       provider: { workspaceRef: 'workspace-01', accountRef: 'account-01', payerRef: 'payer-01', credentialRef: CREDENTIAL },
+      budget: { scopeRef: 'room-01', maxAttempts: 1 },
       disclosure: { binding_hash: D('a'), policy_revision: D('b'), mode: 'spawn_production' },
     },
     profile: {
@@ -104,7 +121,7 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
         version: 'spawn.monid-tool-requirement.v1', stageId: 'step-01', workflowRevision: D('d'), stageRevision: D('e'),
         inputSelectors: ['source:brief'], exportSelectors: ['source:brief'], acceptedArtifactSchema: 'spawn.findings.v1',
         semanticAcceptance: 'Every finding names its source.', allowedEffects: ['read'], deadlineMs: 3_600_000,
-        budgetPolicy: { kind: 'bounded', maxCostMinor: '10000' }, reviewer: 'reviewer-01', continuationPoint: 'step-02', contribution: 'required',
+        budgetPolicy: { kind: 'bounded', maxCostMinor: routeBound }, reviewer: 'reviewer-01', continuationPoint: 'step-02', contribution: 'required',
       }],
       allowedEffects: ['read'], outputContract: 'spawn.findings.v1', acceptanceContract: 'spawn.findings-acceptance.v1',
       permittedAlternatives: [], actorAssignment: { actorId: 'agent-01', role: 'researcher' },
@@ -121,6 +138,11 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
   };
   w.ports = {
     registry,
+    costBounds: { get: (providerId, endpointId) => providerId === 'exa' && endpointId === '/search' ? structuredClone(w.bound) : undefined },
+    budget: {
+      async reserve(request) { w.at('reserve'); return ledger.reserve(request, w.now); },
+      async release(reservationRef) { ledger.release(reservationRef); },
+    },
     authority: {
       async resolve() {
         w.at('resolve');
@@ -174,6 +196,10 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
         w.at('claim');
         if (w.authority === null || w.authority.state !== 'active') return { status: 'authority-changed' };
         if ([...w.originals.values()].some((item) => item.scope.admissionId === scope.admissionId)) return { status: 'duplicate' };
+        try { ledger.claim(scope.reservationRef, scope.requestDigest, w.now); } catch (error) {
+          if (error instanceof MonidBudgetError) return { status: 'reservation-lost' };
+          throw error;
+        }
         const originalId = `original-${w.originals.size + 1}`;
         w.originals.set(originalId, { scope: structuredClone(scope), providerRunId: null });
         return { status: 'claimed', originalId, idempotencyKey: `key-${scope.admissionId}` };
@@ -185,5 +211,7 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
   return w;
 }
 
+/** Set the stage's own maximum. The default pays for one run. */
+export const stageLimit = (w: World, minor: string) => { w.profile.stageRequirements[0].budgetPolicy.maxCostMinor = minor; };
 export const tenantOf = (ownerId = 'owner-01', roomId = 'room-01', accountRef = 'account-01') => deriveMonidTenant({ ownerId, roomId, accountRef });
 export { monidEndpointRecipient };

@@ -1,4 +1,6 @@
 import * as v from 'valibot';
+import type { MonidBudgetPort } from './monid-budget-ledger.ts';
+import { monidMoneyMinor, monidWorstCaseLiability, type MonidLiability } from './monid-cost-bound.ts';
 import { checkDisclosurePlan } from './disclosure-policy.ts';
 import {
   isRouteExecutableForRoom,
@@ -11,7 +13,7 @@ import {
   type MonidRoomRouteBinding,
   type MonidStageRequirement,
 } from './monid-contracts.ts';
-import type { MonidEndpointRegistry } from './monid-endpoint-registry.ts';
+import type { MonidEndpointRegistry, MonidQualifiedEndpointRecord } from './monid-endpoint-registry.ts';
 import {
   MONID_ADAPTER_REVISION,
   MonidAdapterError,
@@ -110,6 +112,10 @@ const authoritySchema = v.strictObject({
   provider: v.strictObject({
     workspaceRef: identifier, accountRef: identifier, payerRef: v.nullable(identifier), credentialRef,
   }),
+  /** Where provider cost is reserved. null means this room may not spend, even on a free route. */
+  budget: v.nullable(v.strictObject({
+    scopeRef: identifier, maxAttempts: v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(10)),
+  })),
   disclosure: v.strictObject({
     binding_hash: digest, policy_revision: digest, mode: v.picklist(['spawn_production', 'external_host']),
   }),
@@ -124,6 +130,7 @@ const retainedScopeSchema = v.strictObject({
   roomId: identifier, stageId: identifier, workflowRevision: digest, stageRevision: digest,
   routeId: identifier, workspaceRef: identifier, accountRef: identifier, payerRef: v.nullable(identifier),
   tenantRef: identifier, credentialRef,
+  reservationRef: identifier, liabilityMinor: monidMoneyMinor, boundDigest: digest, claimByMs: instant,
 });
 export type MonidRetainedScope = v.InferOutput<typeof retainedScopeSchema>;
 
@@ -191,12 +198,13 @@ export interface MonidRecipient { surface: 'search' | 'tool' | 'fetch'; destinat
 /**
  * Durable originals. `claim` must, in one transaction, compare `authorityDigest`
  * with current authority, record `scope`, and grant at most one claim per
- * admission. M05 adds the reservation and M06 the recovery states behind it.
+ * admission. The same transaction must move `reservationRef` from held to claimed
+ * before `claimByMs`, and refuse with `reservation-lost` if it cannot.
  */
 export interface MonidOriginalPort {
   claim(scope: MonidRetainedScope): Promise<
     | { status: 'claimed'; originalId: string; idempotencyKey: string }
-    | { status: 'duplicate' | 'authority-changed' }>;
+    | { status: 'duplicate' | 'authority-changed' | 'reservation-lost' }>;
   load(originalId: string): Promise<{ scope: unknown; providerRunId: string | null } | null>;
 }
 
@@ -206,6 +214,9 @@ export interface MonidAdmissionPorts {
   disclosure: MonidDisclosurePort;
   originals: MonidOriginalPort;
   registry: Pick<MonidEndpointRegistry, 'get' | 'admitProposal'>;
+  budget: MonidBudgetPort;
+  /** Reviewed cost bounds. Undefined means the endpoint has none and cannot spend. */
+  costBounds: { get(providerId: string, endpointId: string): unknown };
 }
 
 /**
@@ -310,7 +321,10 @@ interface Evaluated {
   authorityDigest: string;
   requestDigest: string;
   route: MonidQualifiedRoute | undefined;
+  liability: MonidLiability | undefined;
   tenantRef: string;
+  /** What the whole stage may spend, across all its operations. */
+  stageAllowance: { stageRef: string; limitMinor: string };
 }
 
 /** A completed discovery card or inspection without the raw provider payload. */
@@ -335,11 +349,13 @@ export class MonidAdmissionGate {
   private readonly ports: MonidAdmissionPorts;
   private readonly now: () => number;
   private readonly maxEvidenceAgeMs: number;
+  private readonly claimWindowMs: number;
 
-  constructor(ports: MonidAdmissionPorts, options: { now?: () => number; maxEvidenceAgeMs?: number } = {}) {
+  constructor(ports: MonidAdmissionPorts, options: { now?: () => number; maxEvidenceAgeMs?: number; claimWindowMs?: number } = {}) {
     this.ports = ports;
     this.now = options.now ?? Date.now;
     this.maxEvidenceAgeMs = options.maxEvidenceAgeMs ?? 86_400_000;
+    this.claimWindowMs = options.claimWindowMs ?? 60_000;
   }
 
   /** Admit one new operation. Sends nothing and opens no credential. */
@@ -369,35 +385,73 @@ export class MonidAdmissionGate {
   }
 
   /**
-   * Claim and send one run. After the last authority read there are only two
-   * steps: the host's compare-and-claim, then the send, with nothing awaited
-   * between them. A second call with the same admission gets `duplicate`.
+   * Reserve, claim and send one run. The hold is taken before the last authority
+   * read, so after that read there are only two steps: the host's
+   * compare-and-claim, then the send, with nothing awaited between them. A second
+   * call with the same admission gets `MONID_ALREADY_CLAIMED`.
    */
   async run(principal: MonidPrincipal, admission: MonidAdmission):
     Promise<{ originalId: string; result: WithoutRaw<MonidRunResult> }> {
-    const { adapter, request, sent, state, id } = await this.prepare(principal, admission, 'run');
-    const route = state.route;
-    if (request.operation !== 'run' || route === undefined) return refuse('MONID_OPERATION_MISMATCH');
-    const { authority } = state;
-    const claim = await port(() => this.ports.originals.claim({
-      version: MONID_RETAINED_SCOPE_VERSION,
-      admissionId: id, operationId: request.operationId, authorityRef: authority.authorityRef,
-      authorityDigest: state.authorityDigest, requestDigest: state.requestDigest,
-      ownerId: authority.ownerId, actorId: authority.actorId, installationId: authority.installationId,
-      roomId: authority.roomId, stageId: authority.stageId,
-      workflowRevision: authority.workflowRevision, stageRevision: authority.stageRevision,
-      routeId: route.routeId, workspaceRef: authority.provider.workspaceRef,
-      accountRef: authority.provider.accountRef, payerRef: authority.provider.payerRef,
-      tenantRef: state.tenantRef, credentialRef: authority.provider.credentialRef,
-    }), 'MONID_CLAIM_UNAVAILABLE');
-    if (claim.status === 'duplicate') refuse('MONID_ALREADY_CLAIMED');
-    if (claim.status !== 'claimed') refuse('MONID_AUTHORITY_CHANGED');
-    need(v.is(identifier, claim.originalId) && v.is(identifier, claim.idempotencyKey), 'MONID_CLAIM_INVALID');
-    const result = await guarded(sent, () => adapter.run({
-      provider: route.providerId, endpoint: route.endpointId,
-      input: request.input as MonidRunInput | undefined, idempotencyKey: claim.idempotencyKey,
-    }, route));
-    return { originalId: claim.originalId, result: withoutRaw(result) };
+    let held: { reservationRef: string; claimByMs: number } | undefined;
+    let claimed = false;
+    try {
+      const { adapter, request, sent, state, id } = await this.prepare(principal, admission, 'run', async (first, admittedId) => {
+        held = await this.reserve(first, admittedId);
+      });
+      const { route, liability, authority } = state;
+      if (request.operation !== 'run' || route === undefined || liability === undefined || held === undefined) {
+        return refuse('MONID_OPERATION_MISMATCH');
+      }
+      const scope: MonidRetainedScope = {
+        version: MONID_RETAINED_SCOPE_VERSION,
+        admissionId: id, operationId: request.operationId, authorityRef: authority.authorityRef,
+        authorityDigest: state.authorityDigest, requestDigest: state.requestDigest,
+        ownerId: authority.ownerId, actorId: authority.actorId, installationId: authority.installationId,
+        roomId: authority.roomId, stageId: authority.stageId,
+        workflowRevision: authority.workflowRevision, stageRevision: authority.stageRevision,
+        routeId: route.routeId, workspaceRef: authority.provider.workspaceRef,
+        accountRef: authority.provider.accountRef, payerRef: authority.provider.payerRef,
+        tenantRef: state.tenantRef, credentialRef: authority.provider.credentialRef,
+        ...held, liabilityMinor: liability.totalMinor, boundDigest: liability.boundDigest,
+      };
+      let claim: Awaited<ReturnType<MonidOriginalPort['claim']>>;
+      try { claim = await this.ports.originals.claim(scope); } catch {
+        // The claim may have been stored. The hold is not ours to free any more.
+        claimed = true;
+        return refuse('MONID_CLAIM_UNAVAILABLE');
+      }
+      // A duplicate means another caller's claim owns this same hold.
+      claimed = claim.status === 'claimed' || claim.status === 'duplicate';
+      if (claim.status === 'duplicate') refuse('MONID_ALREADY_CLAIMED');
+      if (claim.status === 'reservation-lost') refuse('MONID_RESERVATION_LOST');
+      if (claim.status !== 'claimed') refuse('MONID_AUTHORITY_CHANGED');
+      need(v.is(identifier, claim.originalId) && v.is(identifier, claim.idempotencyKey), 'MONID_CLAIM_INVALID');
+      const { originalId, idempotencyKey } = claim;
+      const result = await guarded(sent, () => adapter.run({ ...runRequest(request.input, route, liability), idempotencyKey }, route));
+      return { originalId, result: withoutRaw(result) };
+    } finally {
+      // Nothing was dispatched, so give the hold back. If this fails the hold
+      // stays until it expires, which can only under-spend.
+      if (held !== undefined && !claimed) {
+        try { await this.ports.budget.release(held.reservationRef); } catch { /* the refusal above is the answer */ }
+      }
+    }
+  }
+
+  private async reserve(state: Evaluated, admittedId: string): Promise<{ reservationRef: string; claimByMs: number }> {
+    const { authority, liability } = state;
+    if (authority.budget === null || liability === undefined) return refuse('MONID_BUDGET_SCOPE_MISSING');
+    const reservationRef = `res-${admittedId}`;
+    const claimByMs = this.clock() + this.claimWindowMs;
+    const outcome = await port(() => this.ports.budget.reserve({
+      reservationRef, scopeRef: authority.budget!.scopeRef, stage: state.stageAllowance,
+      payerRef: authority.provider.payerRef,
+      requestDigest: state.requestDigest, boundDigest: liability.boundDigest,
+      amountMinor: liability.totalMinor, currency: 'USD', claimByMs,
+    }), 'MONID_BUDGET_UNAVAILABLE');
+    if (outcome.status === 'insufficient') refuse('MONID_BUDGET_INSUFFICIENT');
+    need(outcome.status === 'held' && outcome.reservationRef === reservationRef, 'MONID_BUDGET_REFUSED');
+    return { reservationRef, claimByMs };
   }
 
   /**
@@ -453,7 +507,8 @@ export class MonidAdmissionGate {
   // -- checks ----------------------------------------------------------------
 
   /** Authority, credential, then authority again: opening a credential takes time. */
-  private async prepare(rawPrincipal: MonidPrincipal, admission: MonidAdmission, operation: Operation) {
+  private async prepare(rawPrincipal: MonidPrincipal, admission: MonidAdmission, operation: Operation,
+    beforeLastRead?: (first: Evaluated, admittedId: string) => Promise<void>) {
     const principal = parse(principalSchema, rawPrincipal, 'MONID_PRINCIPAL_INVALID');
     // The admission may have been stored and returned by a caller. Only its
     // request is used, and it is judged afresh; the digests can only refuse.
@@ -468,6 +523,7 @@ export class MonidAdmissionGate {
     };
     const first = same(await this.evaluate(principal, request));
     const lease = await this.open(operation, { ...first.authority.provider, tenantRef: first.tenantRef }, true);
+    await beforeLastRead?.(first, id);
     const state = same(await this.evaluate(principal, request));
     const sent: Sent = { count: 0 };
     const adapter = new MonidHttpAdapter(boundTransport(lease, operation, state.tenantRef, sent, requestDigest));
@@ -517,6 +573,7 @@ export class MonidAdmissionGate {
     let route: MonidQualifiedRoute | undefined;
     let binding: MonidRoomRouteBinding | undefined;
     let qualification: unknown = null;
+    let liability: MonidLiability | undefined;
     let recipients: MonidRecipient[];
     if (request.operation === 'run') {
       route = parsed(() => parseQualifiedRoute(current.route), 'MONID_ROUTE_INVALID');
@@ -527,7 +584,9 @@ export class MonidAdmissionGate {
       if (!executable.executable) refuse(executable.reason);
       need(route.effectClasses.every((effect) => authority.effects.includes(effect)), 'MONID_EFFECT_NOT_GRANTED');
       assertPayer(authority, profile, route);
-      qualification = this.qualification(route);
+      const record = this.qualification(route);
+      liability = this.liability(authority, current.stage, route, record, request.input, current.nowMs);
+      qualification = { recordId: record.recordId, schemaDigest: record.schemaDigest, receipt: record.qualificationReceipt, liability };
       recipients = [
         { surface: 'tool', destination: MONID_RECIPIENT, endpoint: `${MONID_RECIPIENT}/v1/run` },
         // Monid forwards the input, so the upstream provider reads it too.
@@ -537,11 +596,15 @@ export class MonidAdmissionGate {
       const path = request.operation === 'discover' ? 'v1/discover/endpoints' : 'v1/inspect';
       recipients = [{ surface: 'search', destination: MONID_RECIPIENT, endpoint: `${MONID_RECIPIENT}/${path}` }];
     }
-    const wire = await captureWire(request, route);
+    const wire = await captureWire(request, route, liability);
     await this.assertDisclosure(current, request.operation, recipients, wire.body);
     await this.unchanged(principal, current);
     return {
-      authority, route, requestDigest: wireDigest(wire),
+      authority, route, liability, requestDigest: wireDigest(wire),
+      stageAllowance: {
+        stageRef: `stage-${sha256Digest(canonicalJson([authority.budget?.scopeRef ?? null, authority.roomId, authority.stageId])).slice(7, 47)}`,
+        limitMinor: current.stage.budgetPolicy.maxCostMinor ?? '0',
+      },
       tenantRef: deriveMonidTenant({ ...authority, accountRef: authority.provider.accountRef }),
       authorityDigest: sha256Digest(canonicalJson({
         authority, profile, route: route ?? null, binding: binding ?? null, qualification,
@@ -550,7 +613,7 @@ export class MonidAdmissionGate {
   }
 
   /** The endpoint must still hold a verified independent review for this route. */
-  private qualification(route: MonidQualifiedRoute): unknown {
+  private qualification(route: MonidQualifiedRoute): MonidQualifiedEndpointRecord {
     const record = hostRead(() => this.ports.registry.get(route.providerId, route.endpointId), 'MONID_REGISTRY_UNAVAILABLE');
     if (record === undefined) return refuse('MONID_PROPOSAL_NOT_QUALIFIED');
     const admitted = hostRead(() => this.ports.registry.admitProposal(record, route.routeId), 'MONID_REGISTRY_UNAVAILABLE');
@@ -561,7 +624,21 @@ export class MonidAdmissionGate {
       route.inspectedMetadataDigest === record.reviewedMetadataDigest &&
       route.effectClasses.every((effect) => effect === record.effectClass) &&
       route.priceBound.maxCostMinor === record.billingBounds.maxCostMinor, 'MONID_ROUTE_REVIEW_MISMATCH');
-    return { recordId: record.recordId, schemaDigest: record.schemaDigest, receipt: record.qualificationReceipt };
+    return record;
+  }
+
+  /** The worst this exact run can cost must fit the route, then the stage. */
+  private liability(authority: MonidRoomAuthority, stage: MonidStageRequirement, route: MonidQualifiedRoute,
+    record: MonidQualifiedEndpointRecord, input: unknown, nowMs: number): MonidLiability {
+    if (authority.budget === null) return refuse('MONID_BUDGET_SCOPE_MISSING');
+    const check = monidWorstCaseLiability(
+      hostRead(() => this.ports.costBounds.get(route.providerId, route.endpointId), 'MONID_COST_BOUND_UNAVAILABLE'), record,
+      input as MonidRunInput | undefined, authority.budget.maxAttempts, nowMs);
+    if (!check.bounded) return refuse(check.reason);
+    const { liability } = check;
+    need(BigInt(liability.attemptMinor) <= BigInt(route.priceBound.maxCostMinor), 'MONID_ROUTE_BOUND_EXCEEDED');
+    need(BigInt(liability.totalMinor) <= BigInt(stage.budgetPolicy.maxCostMinor ?? '0'), 'MONID_BUDGET_EXCEEDED');
+    return liability;
   }
 
   private async assertDisclosure(
@@ -678,7 +755,8 @@ function assertPayer(authority: MonidRoomAuthority, profile: MonidRoomCapability
  * The exact request the M02 adapter would send, without sending it. Running the
  * adapter's own validation here also means a bad input fails before any claim.
  */
-async function captureWire(request: MonidOperationRequest, route: MonidQualifiedRoute | undefined): Promise<MonidHttpRequest> {
+async function captureWire(request: MonidOperationRequest, route: MonidQualifiedRoute | undefined,
+  liability: MonidLiability | undefined): Promise<MonidHttpRequest> {
   let wire: MonidHttpRequest | undefined;
   const adapter = new MonidHttpAdapter((outgoing) => {
     wire = structuredClone(outgoing);
@@ -687,13 +765,19 @@ async function captureWire(request: MonidOperationRequest, route: MonidQualified
   try {
     if (request.operation === 'discover') await adapter.discover(request.query as unknown as MonidDiscoverQuery);
     else if (request.operation === 'inspect') await adapter.inspect(request.providerId, request.endpointId);
-    else if (route !== undefined) {
-      await adapter.run({ provider: route.providerId, endpoint: route.endpointId, input: request.input as MonidRunInput | undefined }, route);
-    }
+    else if (route !== undefined && liability !== undefined) await adapter.run(runRequest(request.input, route, liability), route);
   } catch (error) {
     if (wire === undefined) refuse(error instanceof MonidAdapterError ? error.code : 'MONID_REQUEST_INVALID');
   }
   return wire ?? refuse('MONID_REQUEST_INVALID');
+}
+
+/** `maxCost` is the worst this input can bill, so a higher estimate is refused by Monid too. */
+function runRequest(input: unknown, route: MonidQualifiedRoute, liability: MonidLiability) {
+  return {
+    provider: route.providerId, endpoint: route.endpointId, input: input as MonidRunInput | undefined,
+    maxCost: Number(liability.runMinor) / 1_000_000,
+  };
 }
 
 /** Call a host port; its failure is a refusal, and its message is never passed on. */

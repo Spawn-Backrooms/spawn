@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MonidAdmissionError, deriveMonidTenant } from '../src/monid-admission.ts';
 import {
-  CREDENTIAL, D, DAY, DISCOVER, INSPECT, RUN, SECRET, recorded, tenantOf, world, type World,
-} from './fixtures/monid-room-world.ts';
+  CREDENTIAL, D, DAY, DISCOVER, INSPECT, RUN, SECRET, recorded, tenantOf, world, type World, stageLimit } from './fixtures/monid-room-world.ts';
 
 const code = (expected: string, effect: 'none' | 'unknown' = 'none') => (error: unknown) => {
   assert.ok(error instanceof MonidAdmissionError, String(error));
@@ -138,6 +137,7 @@ test('nothing is awaited between a granted claim and the send', async () => {
 
 test('one admission is sent once, however many callers hold it', async () => {
   const w = await world();
+  stageLimit(w, '100000');
   const admission = await w.gate.admit(w.principal, RUN);
   const settled = await Promise.allSettled([1, 2, 3].map(() => w.gate.run(w.principal, admission)));
   assert.equal(settled.filter((item) => item.status === 'fulfilled').length, 1);
@@ -227,6 +227,7 @@ test('discovery text is reviewed as an export; an endpoint name needs no source'
 
 test('no secret, handle or tenant appears in anything returned, reviewed or thrown', async () => {
   const w = await world();
+  stageLimit(w, '100000');
   const seen: unknown[] = [];
   const body = JSON.parse(recorded('run-completed').text);
   w.response = () => ({ status: 200, headers: {}, text: JSON.stringify({ ...body, workspace: 'workspace-01', tenant: tenantOf() }) });
