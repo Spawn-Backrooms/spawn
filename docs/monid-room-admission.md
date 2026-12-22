@@ -3,7 +3,7 @@
 Spawn issue: [#1124](https://github.com/Spawn-Backrooms/spawn/issues/1124). Builds on M01 ([contracts](monid-capability-contracts.md)) and M02 ([adapter and registry](monid-http-adapter.md)).
 Implementation: `agents/backroom-runtime/src/monid-admission.ts`. Tests: `agents/backroom-runtime/tests/monid-admission.test.ts`.
 
-`MonidAdmissionGate` stands between a room and the M02 adapter. It is not mounted anywhere. It does nothing until a host supplies all five ports below, and a room still needs an enabled binding to an independently reviewed route.
+`MonidAdmissionGate` stands between a room and the M02 adapter. It is not mounted anywhere. It does nothing until a host supplies every port below, and a room still needs an enabled binding to an independently reviewed route.
 
 ## Who decides what
 
@@ -24,12 +24,12 @@ Native agents and connected agents call the same methods. Only `principal.entry`
 
 1. `admit` reads authority, checks everything, and returns an admission: the request plus one digest of the authority facts and one of the exact provider request. It opens no credential and sends nothing.
 2. `run` repeats every check. A stored admission can only cause a refusal, never a permission.
-3. The host opens the credential, which takes time, so every check is repeated.
+3. The host opens the credential and the worst-case cost is reserved ([spending limits](monid-spending-limits.md)). Both take time, so every check is repeated.
 4. The disclosure review also takes time, so authority is read once more. This is the last read.
-5. `MonidOriginalPort.claim` runs. **The host must compare `authorityDigest` with current authority inside the same transaction that records the claim**, and grant one claim per admission. The reference gate cannot do this for the host.
+5. `MonidOriginalPort.claim` runs. **The host must compare `authorityDigest` with current authority inside the same transaction that records the claim**, move the reservation from held to claimed, and grant one claim per admission. The reference gate cannot do this for the host.
 6. The request is sent. Nothing is awaited between a granted claim and the send.
 
-A revocation, reassignment, workflow change, route change, payer change or credential replacement at any of these points stops the run. Discovery and inspection use the same steps without a claim, because they are free and have no effect to duplicate.
+A revocation, reassignment, workflow change, route change, payer change or credential replacement at any of these points stops the run and gives the reservation back. Discovery and inspection use the same steps without a claim, because they are free and have no effect to duplicate.
 
 ## Credentials
 
@@ -72,6 +72,8 @@ Reading needs `authorizeReconciliation`, checked again after the provider answer
 | `disclosure` | Payload classification and qualified destination evidence |
 | `originals` | Durable claims, with the transaction described above |
 | `registry` | The M02 registry with a trusted review verifier |
+| `budget` | The live budget owner |
+| `costBounds` | Reviewed cost bounds, one per endpoint |
 
 These live outside this repository. The issue calls for an authorized maintainer handoff.
 
