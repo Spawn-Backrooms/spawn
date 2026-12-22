@@ -27,9 +27,9 @@ attempt  = run + stop liability
 reserved = attempt x authorized attempts
 ```
 
-One attempt must fit the route's price bound. The total must fit the stage budget. Monid is sent `run` as `maxCost`, so it also refuses a higher estimate.
+One attempt must fit the route's price bound. The total must fit the stage's maximum, together with everything that stage has already held or spent. Monid is sent `run` as `maxCost`, so it also refuses a higher estimate.
 
-These refuse, each with its own code: no bound, an expired bound, a bound for other metadata, a changed price, a price with tiers or an unclear unit, a missing or oversized unit limit. Continuing costs, such as a rented resource, are refused until M11.
+These refuse, each with its own code: no bound, an expired bound, a bound for other metadata, a changed price, a price with tiers or an unclear unit, a missing or oversized unit limit, or the limiting field sent in more than one place. Continuing costs, such as a rented resource, are refused until M11.
 
 A discovered or inspected price is an observation, not a quote. The bound is only as good as its evidence, and it expires.
 
@@ -39,6 +39,7 @@ A discovered or inspected price is an observation, not a quote. The bound is onl
 
 - A reservation names the exact request digest, bound digest, payer, amount and scope. Repeating it is one hold. Changing any term is a conflict.
 - Spending counts against its scope and every parent, checked and written in one transaction. Rooms sharing an undertaking cannot jointly exceed it.
+- The stage is a scope inside the room's. Its limit is the stage's `maxCostMinor`, shared by every operation there. It is counted by room and stage id, so a new workflow revision does not refill it; raising the maximum does.
 - An `inclusive` child commission stops the count. Its agreed price already covers its tools, so the parent is not charged for them again.
 - An unclaimed hold can be released, and expires after `claimByMs` (60 seconds by default). A claimed hold ends only when the final provider cost is recorded.
 - A bill above the hold is recorded in full. The scope goes negative and refuses new work.

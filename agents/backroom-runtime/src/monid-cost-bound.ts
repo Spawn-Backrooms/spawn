@@ -110,6 +110,10 @@ export function monidWorstCaseLiability(
     const asked = values !== undefined && Object.hasOwn(values, field) ? values[field] : undefined;
     // Leaving the field out means the provider's own default, which is not bounded here.
     if (typeof asked !== 'number' || !Number.isSafeInteger(asked) || asked < 1) return no('MONID_UNIT_LIMIT_REQUIRED');
+    // The same field anywhere else could be the one the endpoint obeys.
+    const named = Object.values(input ?? {}).flatMap((item) => item !== null && typeof item === 'object' ? Object.keys(item) : [])
+      .filter((key) => key.toLowerCase() === field.toLowerCase());
+    if (named.length !== 1) return no('MONID_UNIT_LIMIT_AMBIGUOUS');
     if (asked > maxUnits) return no('MONID_UNIT_LIMIT_EXCEEDED');
     units = asked;
   }

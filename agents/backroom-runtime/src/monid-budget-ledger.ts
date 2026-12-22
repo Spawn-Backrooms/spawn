@@ -40,6 +40,11 @@ export type MonidBudgetScope = v.InferOutput<typeof scopeSchema>;
 export const monidReserveRequestSchema = v.strictObject({
   reservationRef: identifier,
   scopeRef: identifier,
+  /**
+   * The stage's own allowance, inside `scopeRef`. Everything the stage has held or
+   * spent counts against it, whichever operation it was for.
+   */
+  stage: v.strictObject({ stageRef: identifier, limitMinor: monidMoneyMinor }),
   payerRef: v.nullable(identifier),
   requestDigest: digest,
   boundDigest: digest,
@@ -139,8 +144,13 @@ export class MonidBudgetLedger {
         // Already claimed: the same hold, unchanged. The claim itself reports the duplicate.
         if (old['state'] === 'claimed' || old['state'] === 'settled') return { status: 'held', reservationRef: request.reservationRef };
       }
-      const chain = this.charged(request.scopeRef);
-      need(chain.every((scope) => scope['payer_ref'] === request.payerRef), 'MONID_PAYER_MISMATCH');
+      const parents = this.charged(request.scopeRef);
+      need(parents.every((scope) => scope['payer_ref'] === request.payerRef), 'MONID_PAYER_MISMATCH');
+      // The stage is a scope like any other. Its limit follows the current policy;
+      // what it has already used stays counted.
+      this.setScope({ scopeRef: request.stage.stageRef, parentRef: request.scopeRef, payerRef: request.payerRef,
+        costs: 'pass-through', limitMinor: request.stage.limitMinor, currency: 'USD' });
+      const chain = this.charged(request.stage.stageRef);
       if (old?.['state'] !== 'held') {
         const amount = BigInt(request.amountMinor);
         if (chain.some((scope) => BigInt(this.balance(scope['scope_ref'] as string).availableMinor) < amount)) return { status: 'insufficient' };

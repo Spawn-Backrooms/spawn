@@ -10,7 +10,7 @@ import { monidPriceDigest, monidWorstCaseLiability } from '../src/monid-cost-bou
 import type { MonidQualifiedEndpointRecord } from '../src/monid-endpoint-registry.ts';
 import { normalizeMonidPrice } from '../src/monid-http-adapter.ts';
 import { memorySql, sqlOn } from './fixtures/monid-sql.ts';
-import { D, RUN, world, type World } from './fixtures/monid-room-world.ts';
+import { D, RUN, SECRET, stageLimit, world, type World } from './fixtures/monid-room-world.ts';
 
 const refusal = (code: string) => (error: unknown) => error instanceof MonidAdmissionError && error.code === code && error.effect === 'none' ||
   assert.fail(`expected ${code}, got ${(error as Error).message}`);
@@ -89,7 +89,7 @@ function ledger(sql = memorySql()): MonidBudgetLedger {
   return book;
 }
 const ask = (reservationRef: string, scopeRef: string, amountMinor: string, overrides: Partial<MonidReserveRequest> = {}): MonidReserveRequest =>
-  ({ reservationRef, scopeRef, payerRef: 'payer', requestDigest: D('1'), boundDigest: D('2'), amountMinor, currency: 'USD', claimByMs: 100, ...overrides });
+  ({ reservationRef, scopeRef, stage: { stageRef: `stage-of-${scopeRef}`, limitMinor: '9999999999999999' }, payerRef: 'payer', requestDigest: D('1'), boundDigest: D('2'), amountMinor, currency: 'USD', claimByMs: 100, ...overrides });
 
 test('rooms sharing one undertaking cannot jointly exceed it', () => {
   const book = ledger();
@@ -207,8 +207,77 @@ test('the economic trace: allowance, hold, provider liability, remaining allowan
   assert.deepEqual(w.ledger.balance('undertaking-01'), { limitMinor: '100000', heldMinor: '0', spentMinor: '10000', availableMinor: '90000' });
 });
 
+test('a stage maximum limits the whole stage, one run after another or all at once', async () => {
+  for (const together of [false, true]) {
+    const w = await world();
+    stageLimit(w, '20000');
+    const start = (index: number) => runs(w, `op-${index}`);
+    const settled: Array<PromiseSettledResult<unknown>> = [];
+    if (together) settled.push(...await Promise.allSettled([0, 1, 2, 3, 4].map(start)));
+    else for (const index of [0, 1, 2, 3, 4]) settled.push(...await Promise.allSettled([start(index)]));
+    assert.equal(settled.filter((item) => item.status === 'fulfilled').length, 2);
+    for (const item of settled) if (item.status === 'rejected') assert.ok(refusal('MONID_BUDGET_INSUFFICIENT')(item.reason));
+    assert.equal(w.sent.length, 2);
+    // The room itself still had 30000 to give.
+    assert.equal(w.ledger.balance('room-01').heldMinor, '20000');
+    // Money the stage has spent stays counted, and a raised maximum adds to it.
+    const { scope } = w.originals.values().next().value!;
+    w.ledger.settle(scope.reservationRef, { actualMinor: '10000', evidenceRef: 'bill-01' });
+    await assert.rejects(start(5), refusal('MONID_BUDGET_INSUFFICIENT'));
+    stageLimit(w, '30000');
+    await start(6);
+    await assert.rejects(start(7), refusal('MONID_BUDGET_INSUFFICIENT'));
+    assert.equal(w.sent.length, 3);
+  }
+});
+
+test('a new workflow revision does not refill a stage', async () => {
+  const w = await world();
+  await runs(w);
+  w.authority.workflowRevision = w.profile.workflowRevision = w.profile.stageRequirements[0].workflowRevision = D('8');
+  await assert.rejects(w.gate.run(w.principal, await w.gate.admit(w.principal, { ...RUN, operationId: 'op-02', workflowRevision: D('8') })),
+    refusal('MONID_BUDGET_INSUFFICIENT'));
+  assert.equal(w.sent.length, 1);
+});
+
+test('stages of one room have separate maximums under the room limit', () => {
+  const book = ledger();
+  const at = (reservationRef: string, stageRef: string, amount: string) =>
+    book.reserve(ask(reservationRef, 'room-a', amount, { stage: { stageRef, limitMinor: '60' } }), 0).status;
+  assert.deepEqual([at('r1', 'stage-1', '60'), at('r2', 'stage-1', '1'), at('r3', 'stage-2', '20'), at('r4', 'stage-2', '1')],
+    ['held', 'insufficient', 'held', 'insufficient']);
+  // A lowered maximum stops new work without touching what is held.
+  assert.equal(book.reserve(ask('r5', 'room-a', '0', { stage: { stageRef: 'stage-1', limitMinor: '10' } }), 0).status, 'insufficient');
+  assert.equal(book.balance('stage-1').heldMinor, '60');
+});
+
+test('a cost bound store or budget owner that throws does not leak or hide the refusal', async () => {
+  const bound = await world();
+  bound.ports.costBounds.get = () => { throw new Error(SECRET); };
+  await assert.rejects(runs(bound), (error: unknown) => refusal('MONID_COST_BOUND_UNAVAILABLE')(error) && !String((error as Error).stack).includes(SECRET));
+  const w = await world();
+  w.at = (point) => { if (point === 'claim') w.authority.state = 'revoked'; };
+  w.ports.budget.release = () => { throw new Error(SECRET); };
+  await assert.rejects(runs(w), refusal('MONID_AUTHORITY_CHANGED'));
+  assert.equal(w.sent.length, 0);
+});
+
+test('a counted field sent twice is refused', () => {
+  const result = priced(PER_RESULT);
+  const limited = bound(result, { units: byInput });
+  const check = (input: Parameters<typeof monidWorstCaseLiability>[2]) => {
+    const found = monidWorstCaseLiability(limited, result, input, 1, 0);
+    return found.bounded ? 'bounded' : found.reason;
+  };
+  assert.equal(check({ body: { numResults: 5 } }), 'bounded');
+  assert.equal(check({ body: { numResults: 5 }, queryParams: { numResults: 100_000 } }), 'MONID_UNIT_LIMIT_AMBIGUOUS');
+  assert.equal(check({ body: { numResults: 5 }, pathParams: { numResults: '9' } } as never), 'MONID_UNIT_LIMIT_AMBIGUOUS');
+  assert.equal(check({ body: { numResults: 5, NumResults: 100_000 } }), 'MONID_UNIT_LIMIT_AMBIGUOUS');
+});
+
 test('simultaneous runs stop at the room limit and only funded ones are sent', async () => {
   const w = await world();
+  stageLimit(w, '100000');
   w.ledger.setScope({ scopeRef: 'room-01', parentRef: 'undertaking-01', payerRef: 'payer-01', costs: 'pass-through', limitMinor: '30000', currency: 'USD' });
   const settled = await Promise.allSettled(Array.from({ length: 8 }, (_, index) => runs(w, `op-${index}`)));
   assert.equal(settled.filter((item) => item.status === 'fulfilled').length, 3);

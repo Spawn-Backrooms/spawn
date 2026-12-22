@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MonidAdmissionError, deriveMonidTenant } from '../src/monid-admission.ts';
 import {
-  CREDENTIAL, D, DAY, DISCOVER, INSPECT, RUN, SECRET, recorded, tenantOf, world, type World,
-} from './fixtures/monid-room-world.ts';
+  CREDENTIAL, D, DAY, DISCOVER, INSPECT, RUN, SECRET, recorded, tenantOf, world, type World, stageLimit } from './fixtures/monid-room-world.ts';
 
 const code = (expected: string, effect: 'none' | 'unknown' = 'none') => (error: unknown) => {
   assert.ok(error instanceof MonidAdmissionError, String(error));
@@ -138,6 +137,7 @@ test('nothing is awaited between a granted claim and the send', async () => {
 
 test('one admission is sent once, however many callers hold it', async () => {
   const w = await world();
+  stageLimit(w, '100000');
   const admission = await w.gate.admit(w.principal, RUN);
   const settled = await Promise.allSettled([1, 2, 3].map(() => w.gate.run(w.principal, admission)));
   assert.equal(settled.filter((item) => item.status === 'fulfilled').length, 1);
@@ -227,6 +227,7 @@ test('discovery text is reviewed as an export; an endpoint name needs no source'
 
 test('no secret, handle or tenant appears in anything returned, reviewed or thrown', async () => {
   const w = await world();
+  stageLimit(w, '100000');
   const seen: unknown[] = [];
   const body = JSON.parse(recorded('run-completed').text);
   w.response = () => ({ status: 200, headers: {}, text: JSON.stringify({ ...body, workspace: 'workspace-01', tenant: tenantOf() }) });
@@ -303,6 +304,46 @@ test('accounting access shows status and cost, never output, even if withdrawn m
   w.response = () => { w.reconciliation = 'accounting'; return recorded('get-run-completed'); };
   assert.deepEqual(await w.gate.readRun(w.principal, originalId),
     { kind: 'completed', runId: completed.runId, status: 'COMPLETED', stoppable: false, costMinor: '10000' });
+});
+
+test('reading status does not allow stopping, and stopping does not allow reading', async () => {
+  const w = await world();
+  const originalId = await dispatched(w);
+  w.response = () => recorded('stop-accepted');
+  for (const reconciliation of ['accounting', 'result'] as const) {
+    w.reconciliation = reconciliation;
+    w.stopping = 'denied';
+    await assert.rejects(w.gate.requestStop(w.principal, originalId), code('MONID_STOP_DENIED'));
+  }
+  // Withdrawn while the credential was being opened.
+  w.stopping = 'allowed';
+  w.at = (point) => { if (point === 'open') w.stopping = 'denied'; };
+  await assert.rejects(w.gate.requestStop(w.principal, originalId), code('MONID_STOP_DENIED'));
+  w.at = () => {};
+  w.ports.authority.authorizeStop = async () => { throw new Error(SECRET); };
+  await assert.rejects(w.gate.requestStop(w.principal, originalId), code('MONID_AUTHORITY_UNAVAILABLE'));
+  w.ports.authority.authorizeStop = async () => 'allowed';
+  assert.equal(w.sent.length, 0);
+  w.reconciliation = 'denied';
+  assert.equal((await w.gate.requestStop(w.principal, originalId)).status, 'STOPPING');
+  await assert.rejects(w.gate.readRun(w.principal, originalId), code('MONID_RECONCILIATION_DENIED'));
+});
+
+test('a registry that throws is a refusal without its message', async () => {
+  for (const method of ['get', 'admitProposal'] as const) {
+    const w = await world();
+    const admission = await w.gate.admit(w.principal, RUN);
+    w.ports.registry[method] = () => { throw new Error(`row held ${SECRET}`); };
+    for (const attempt of [() => w.gate.admit(w.principal, RUN), () => w.gate.run(w.principal, admission)]) {
+      await assert.rejects(attempt(), (error: unknown) => {
+        assert.ok(code('MONID_REGISTRY_UNAVAILABLE')(error));
+        const { message, stack, cause } = error as Error;
+        assert.ok(!JSON.stringify({ ...(error as object), message, stack, cause }).includes(SECRET));
+        return true;
+      });
+    }
+    assert.equal(w.sent.length, 0);
+  }
 });
 
 test('an artifact is fetched only from an allowed host, without Monid credentials', async () => {

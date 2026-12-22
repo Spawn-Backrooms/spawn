@@ -59,6 +59,8 @@ The gate checks the classification it is given. Whether the host classified room
 
 Reading needs `authorizeReconciliation`, checked again after the provider answers. `accounting` shows status and cost; `result` also shows output. An original with no provider run id is refused with `MONID_RUN_IDENTITY_UNKNOWN`: it is unknown, not failed.
 
+Stopping needs `authorizeStop`, which is a separate answer: a person who may see status and cost may not therefore end the run, and one who may stop it may not therefore read it.
+
 `requestStop` reports that a stop was requested. Only a later `STOPPED` from `readRun` confirms one.
 
 `fetchArtifact` checks an artifact host against current authority and export policy, then calls the host's fetcher with no Monid credential. The host fetcher must refuse redirects and private addresses after DNS. The gate does not prove that the URL came from this run's output; M08 owns that.

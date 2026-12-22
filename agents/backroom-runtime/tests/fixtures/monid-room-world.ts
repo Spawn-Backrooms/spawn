@@ -54,6 +54,7 @@ export interface World {
   bound: any;
   ledger: MonidBudgetLedger;
   reconciliation: 'denied' | 'accounting' | 'result';
+  stopping: 'denied' | 'allowed';
   response: () => MonidHttpResponse | Promise<MonidHttpResponse>;
   /** Called at each named await point, so a test can change state mid-flight. */
   at: (point: 'resolve' | 'open' | 'review' | 'reserve' | 'claim' | 'send' | 'access') => void;
@@ -131,7 +132,7 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
     binding: { version: 'spawn.monid-room-route-binding.v1', roomId: 'room-01', routeId: 'route-exa-search-01', state: 'enabled',
       enabledBy: 'owner-01', enabledAt: new Date(now - DAY).toISOString() },
     lease: {}, review: { classes: ['private_work'], selectors: ['source:brief'], eligible: true },
-    reconciliation: 'result', response: () => recorded('run-completed'), at: () => {},
+    reconciliation: 'result', stopping: 'allowed', response: () => recorded('run-completed'), at: () => {},
     sent: [], opened: [], reviewed: [], originals: new Map(),
     ports: undefined as never, gate: undefined as never,
   };
@@ -148,6 +149,7 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
         return w.authority === null ? null : structuredClone({ authority: w.authority, profile: w.profile, route: w.route, binding: w.binding });
       },
       async authorizeReconciliation() { w.at('access'); return w.reconciliation; },
+      async authorizeStop() { w.at('access'); return w.stopping; },
     },
     credentials: {
       async open(request) {
@@ -209,5 +211,7 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
   return w;
 }
 
+/** Set the stage's own maximum. The default pays for one run. */
+export const stageLimit = (w: World, minor: string) => { w.profile.stageRequirements[0].budgetPolicy.maxCostMinor = minor; };
 export const tenantOf = (ownerId = 'owner-01', roomId = 'room-01', accountRef = 'account-01') => deriveMonidTenant({ ownerId, roomId, accountRef });
 export { monidEndpointRecipient };
