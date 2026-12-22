@@ -67,6 +67,9 @@ test('a stop is confirmed only by STOPPED', () => {
     ['unsupported', [running, { kind: 'stop-requested', supported: false }], 'unsupported'],
     ['no answer yet', [running, asked, silent], 'requested'],
     ['never an answer', [running, asked, ...Array<MonidRunEvent>(MONID_STOP_TRIES).fill(silent)], 'unanswered'],
+    ['asked again after silence', [running, asked, ...Array<MonidRunEvent>(MONID_STOP_TRIES).fill(silent), asked], 'requested'],
+    ['asked again after a refusal', [running, asked, refused, asked, accepted], 'accepted'],
+    ['asked again where none can stop', [running, { kind: 'stop-requested', supported: false }, asked], 'unsupported'],
     ['asked twice', [running, asked, accepted, asked], 'accepted'],
     ['asked after the end', [seen('COMPLETED', '1'), asked], 'none'],
     ['answer nobody asked for', [running, accepted], 'none'],
@@ -81,6 +84,7 @@ test('failed checks never end a run', () => {
   const state = after(seen('RUNNING'), ...Array<MonidRunEvent>(MONID_FAILURES_BEFORE_ATTENTION).fill(failed));
   assert.deepEqual([state.status, state.attention, state.lastCode], ['RUNNING', ['check-failing'], 'MONID_TIMEOUT']);
   assert.deepEqual(reduceMonidRun(state, seen('COMPLETED', '1')).attention, []);
+  assert.deepEqual(reduceMonidRun(state, seen('RUNNING')).attention, [], 'and one good check clears the flag');
 });
 
 // -- the store and driver -----------------------------------------------------------
@@ -224,10 +228,108 @@ test('an unanswered stop is tried again by the scheduler, then flagged', async (
   const { w, originalId } = await started();
   w.response = () => { if (w.sent.at(-1)!.path.endsWith('/stop')) throw new Error('reset'); return reply('RUNNING'); };
   assert.equal((await w.driver.stop(w.principal, originalId)).stop, 'requested');
-  for (let index = 0; index < 6; index++) { await next(w); if (index === 1) w.restart(); }
+  for (let index = 0; w.runs.load(originalId)!.state.stop === 'requested'; index++) { await next(w); if (index === 1) w.restart(); }
   const { state } = w.runs.load(originalId)!;
   assert.equal(stops(w), MONID_STOP_TRIES);
-  assert.deepEqual([state.stop, state.status, state.attention], ['unanswered', 'RUNNING', ['stop-unanswered']]);
+  // The tries last about an hour, which is also past this stage's deadline.
+  assert.deepEqual([state.stop, state.status, state.attention], ['unanswered', 'RUNNING', ['stop-unanswered', 'overdue']]);
+});
+
+const isStop = (w: World) => w.sent.at(-1)!.path.endsWith('/stop');
+/** Run everything due until the stop has been sent `count` times. Returns the gaps. */
+async function stopGaps(w: World, count: number) {
+  const gaps: number[] = [];
+  for (let last = w.now; gaps.length < count;) { const before = stops(w); await next(w); if (stops(w) > before) { gaps.push(w.now - last); last = w.now; } }
+  return gaps;
+}
+
+test('an outage of forty minutes does not use up a stop', async () => {
+  const { w, originalId } = await started();
+  const back = w.now + 40 * 60_000;
+  w.response = () => { if (w.now < back) throw new Error('unreachable'); return isStop(w) ? reply('STOPPING', {}, 202) : reply('RUNNING'); };
+  await w.driver.stop(w.principal, originalId);
+  assert.deepEqual(await stopGaps(w, 7), [15_000, 30_000, 60_000, 120_000, 240_000, 480_000, 900_000]);
+  assert.equal(w.runs.load(originalId)!.state.stop, 'requested');
+  assert.ok(w.runs.load(originalId)!.state.attention.includes('check-failing'));
+  await stopGaps(w, 1);
+  assert.equal(w.runs.load(originalId)!.state.stop, 'accepted');
+  await next(w);
+  assert.ok(!w.runs.load(originalId)!.state.attention.includes('check-failing'));
+});
+
+test('a stop honours Monid’s own wait, whoever asks again', async () => {
+  const { w, originalId } = await started();
+  w.response = () => isStop(w) ? failing(429, { 'retry-after': '1800' })() : reply('RUNNING');
+  await w.driver.stop(w.principal, originalId);
+  assert.equal(w.runs.load(originalId)!.nextStopAtMs! - w.now, 1_800_000);
+  assert.equal((await w.driver.stop(w.principal, originalId)).stop, 'requested');
+  assert.equal(stops(w), 1);
+  assert.deepEqual(await stopGaps(w, MONID_STOP_TRIES - 1), Array(MONID_STOP_TRIES - 1).fill(1_800_000));
+  assert.equal(w.runs.load(originalId)!.state.stop, 'unanswered');
+  assert.equal((await w.driver.stop(w.principal, originalId)).stop, 'requested');
+  assert.equal(stops(w), MONID_STOP_TRIES, 'a new request waits too');
+  assert.equal(w.runs.load(originalId)!.nextStopAtMs! - w.now, 1_800_000);
+  w.response = () => isStop(w) ? failing(429, { 'retry-after': '90000' })() : reply('RUNNING');
+  assert.deepEqual(await stopGaps(w, 2), [1_800_000, MONID_RUN_POLLING.maxRetryAfterMs], 'but not for a day');
+});
+
+test('a waiting stop is sent once, as the last person who asked, and leaves the checks alone', async () => {
+  const { w, originalId } = await started();
+  w.response = () => { if (isStop(w)) throw new Error('reset'); return failing(429, { 'retry-after': '900' })(); };
+  await next(w);
+  const checkAt = w.runs.load(originalId)!.nextCheckAtMs;
+  await w.driver.stop(w.principal, originalId);
+  assert.equal(w.runs.load(originalId)!.nextCheckAtMs, checkAt);
+  const at = w.runs.load(originalId)!.nextStopAtMs!;
+  await w.driver.stop({ ...w.principal, actorId: 'manager-02' }, originalId);
+  assert.deepEqual([stops(w), w.runs.load(originalId)!.nextStopAtMs], [1, at], 'asking again does not send again');
+  w.now = at;
+  w.response = () => new Promise(() => {});
+  const [taken] = w.runs.takeDue();
+  assert.deepEqual([taken!.stopDue, taken!.checkDue, taken!.stopBy?.actorId], [true, false, 'manager-02']);
+  assert.deepEqual([w.runs.takeDue().length, w.runs.load(originalId)!.nextStopAtMs], [0, at + MONID_RUN_POLLING.leaseMs], 'one worker at a time');
+});
+
+test('a person can ask again after silence or a refusal', async () => {
+  for (const first of ['unanswered', 'refused'] as const) {
+    const { w, originalId } = await started();
+    w.response = () => { if (!isStop(w)) return reply('RUNNING'); if (first === 'refused') return failing(409)(); throw new Error('reset'); };
+    await w.driver.stop(w.principal, originalId);
+    if (first === 'unanswered') await stopGaps(w, MONID_STOP_TRIES - 1);
+    const before = w.runs.load(originalId)!, sent = stops(w);
+    assert.deepEqual([before.state.stop, before.nextStopAtMs], [first, null]);
+    w.response = () => isStop(w) ? reply('STOPPING', {}, 202) : reply('STOPPED');
+    const again = await w.driver.stop({ ...w.principal, actorId: 'manager-02' }, originalId);
+    assert.deepEqual([again.stop, again.stopTries, again.attention.includes('stop-unanswered'), stops(w)], ['accepted', 1, false, sent + 1], first);
+    assert.equal(w.stopAsked.at(-1), 'manager-02');
+    await next(w);
+    assert.equal(w.runs.load(originalId)!.state.stop, 'confirmed');
+  }
+});
+
+test('a stop asked for after checks ran out is still tried until it is answered', async () => {
+  const { w, originalId } = await started();
+  w.response = () => reply('RUNNING');
+  w.sql.exec(`UPDATE monid_runs SET state_json = json_set(state_json, '$.checks', ?) WHERE original_id = ?`, MONID_RUN_POLLING.maxChecks - 1, originalId);
+  await next(w);
+  assert.equal(w.runs.nextWakeMs(), null);
+  w.response = () => { if (isStop(w)) throw new Error('reset'); return reply('RUNNING'); };
+  await w.driver.stop(w.principal, originalId);
+  w.restart();
+  assert.deepEqual(await stopGaps(w, 2), [15_000, 30_000]);
+  w.response = () => isStop(w) ? reply('STOPPING', {}, 202) : reply('STOPPED');
+  await stopGaps(w, 1);
+  const run = w.runs.load(originalId)!;
+  assert.deepEqual([run.state.stop, run.state.attention, run.nextCheckAtMs !== null], ['accepted', [], true], 'and an answer starts the checks again');
+  await next(w);
+  assert.equal(w.runs.load(originalId)!.state.stop, 'confirmed');
+  // Never answered: flagged, not dropped.
+  const other = await started();
+  other.w.sql.exec(`UPDATE monid_runs SET next_check_ms = NULL, state_json = json_set(state_json, '$.checks', ?)`, MONID_RUN_POLLING.maxChecks);
+  other.w.response = () => { throw new Error('reset'); };
+  await other.w.driver.stop(other.w.principal, other.originalId);
+  await stopGaps(other.w, MONID_STOP_TRIES - 1);
+  assert.ok(other.w.runs.load(other.originalId)!.state.attention.includes('stop-unanswered'));
 });
 
 test('an endpoint or run that cannot stop says so and is followed to its end', async () => {
@@ -263,12 +365,13 @@ test('a stop is retried as the person who asked for it', async () => {
   w.response = () => { if (w.sent.at(-1)!.path.endsWith('/stop')) throw new Error('reset'); return reply('RUNNING'); };
   await w.driver.stop({ ...w.principal, actorId: 'manager-01' }, originalId);
   w.restart();
-  await next(w);
+  await stopGaps(w, 1);
   assert.equal(stops(w), 2);
   assert.ok(w.stopAsked.length > 0 && w.stopAsked.every((actor) => actor === 'manager-01'));
   // Permission withdrawn: no further stop is sent, and the run is still followed.
   w.stopping = 'denied';
-  await next(w);
+  w.now = w.runs.load(originalId)!.nextStopAtMs!;
+  await w.driver.tick();
   assert.equal(stops(w), 2);
   assert.equal(w.runs.load(originalId)!.state.status, 'RUNNING');
 });
