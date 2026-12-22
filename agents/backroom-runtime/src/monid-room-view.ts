@@ -176,7 +176,8 @@ export function roomToolView(facts: RoomToolViewFacts): RoomToolView {
       case 'starting': return show('running', `Starting ${name}`, 'You can leave this page.', [act('stop', 'Stop', 'It has not started yet.')], { permission });
       case 'running': {
         const asked = op.stop === 'requested' || op.stop === 'accepted';
-        return show(asked ? 'stopping' : 'running', asked ? 'Asked to stop' : `${name} is running`, asked ? 'It may still finish and be charged.' : 'You can leave this page.', [stopAction(), act('check-again', 'Check now')]);
+        return show(asked ? 'stopping' : 'running', asked ? 'Asked to stop' : `${name} is running`, asked ? 'It may still finish and be charged.'
+          : op.stop === 'refused' ? 'The provider would not stop it just then. You can ask again.' : op.stop === 'unanswered' ? 'The provider did not answer the request to stop. You can ask again.' : 'You can leave this page.', [stopAction(), act('check-again', 'Check now')]);
       }
       case 'finished': return show('running', 'Preparing the result', 'It finished. The result is being checked and copied.', [act('check-again', 'Check now')]);
       case 'in-review': return show('awaiting-review', op.result?.valid === false ? 'It finished, but the result looks wrong' : 'Ready for review', viewer.sees === 'result' ? `Accept it only if: ${stage.acceptance}` : 'You cannot see the result, only what it cost.',
@@ -191,8 +192,7 @@ export function roomToolView(facts: RoomToolViewFacts): RoomToolView {
 
     function stopAction(): RoomToolAction {
       if (op.stop === 'unsupported' || tool?.canStop === false) return act('stop', 'Stop', 'This tool cannot be stopped once it starts.');
-      if (op.stop === 'refused') return act('stop', 'Stop', 'The provider would not stop it.');
-      if (op.stop !== 'none') return act('stop', 'Stop', 'Already asked.');
+      if (!['none', 'refused', 'unanswered'].includes(op.stop)) return act('stop', 'Stop', 'Already asked.');
       return act('stop', 'Stop', viewer.mayStop ? null : 'You cannot stop this run.');
     }
   }

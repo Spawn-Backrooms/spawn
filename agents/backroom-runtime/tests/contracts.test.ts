@@ -163,7 +163,10 @@ test('tampered original bytes cannot become a successful model response', async 
 
 test('model dispatch outside the native execution scope is refused', async () => {
   const value = await setup('no_context');
-  assert.throws(() => value.provider.streamSimple(value.model, value.context, {}), /NATIVE_MODEL_CONTEXT_REQUIRED/);
+  // A provider returns every refusal as an error result, never as a throw out of stream().
+  const message = await value.provider.streamSimple(value.model, value.context, {}).result();
+  assert.equal(message.stopReason, 'error');
+  assert.equal(message.errorMessage, 'NATIVE_MODEL_CONTEXT_REQUIRED');
   assert.equal(value.native.snapshot(value.binding.binding_ref).effects.length, 0);
 });
 
