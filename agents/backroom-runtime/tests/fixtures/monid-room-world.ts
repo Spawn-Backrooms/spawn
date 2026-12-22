@@ -15,6 +15,7 @@ import {
 import { MonidBudgetLedger, type MonidSql } from '../../src/monid-budget-ledger.ts';
 import { monidPriceDigest } from '../../src/monid-cost-bound.ts';
 import { MonidOriginalStore, type MonidOriginal } from '../../src/monid-original-store.ts';
+import { MonidRunDriver, MonidRunStore } from '../../src/monid-run-lifecycle.ts';
 import { memorySql } from './monid-sql.ts';
 import { MonidEndpointRegistry, createAllowlistReviewVerifier } from '../../src/monid-endpoint-registry.ts';
 import {
@@ -59,6 +60,8 @@ export interface World {
   ledger: MonidBudgetLedger;
   reconciliation: 'denied' | 'accounting' | 'result';
   stopping: 'denied' | 'allowed';
+  /** Who each stop was checked for. */
+  stopAsked: string[];
   response: () => MonidHttpResponse | Promise<MonidHttpResponse>;
   /** Called at each named await point, so a test can change state mid-flight. */
   at: (point: 'resolve' | 'open' | 'review' | 'reserve' | 'claim' | 'replay' | 'send' | 'record' | 'access') => void;
@@ -68,6 +71,8 @@ export interface World {
   restart: () => void;
   replay: any;
   store: MonidOriginalStore;
+  runs: MonidRunStore;
+  driver: MonidRunDriver;
   sql: MonidSql;
   sent: MonidHttpRequest[];
   opened: Array<Record<string, unknown>>;
@@ -144,8 +149,8 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
     binding: { version: 'spawn.monid-room-route-binding.v1', roomId: 'room-01', routeId: 'route-exa-search-01', state: 'enabled',
       enabledBy: 'owner-01', enabledAt: new Date(now - DAY).toISOString() },
     lease: {}, review: { classes: ['private_work'], selectors: ['source:brief'], eligible: true },
-    reconciliation: 'result', stopping: 'allowed', response: () => recorded('run-completed'), at: () => {},
-    sent: [], opened: [], reviewed: [], dieAt: null, restart: undefined as never, sql, store: undefined as never,
+    reconciliation: 'result', stopping: 'allowed', stopAsked: [], response: () => recorded('run-completed'), at: () => {},
+    sent: [], opened: [], reviewed: [], dieAt: null, restart: undefined as never, sql, store: undefined as never, runs: undefined as never, driver: undefined as never,
     replay: { version: 'spawn.monid-replay-qualification.v1', providerId: 'exa', endpointId: '/search', adapterRevision: MONID_ADAPTER_REVISION,
       hostedReplay: 'returns-original', upstream: 'unknown', evidenceRef: 'evidence-replay-01', qualifiedBy: 'reviewer-01', validUntilMs: now + 30 * DAY },
     originals: undefined as never,
@@ -157,10 +162,9 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
   const read = new Map<string, string>();
   let last = '';
   const openStore = () => new MonidOriginalStore(sql, {
-    ledger, now: () => w.now, leaseMs: 60_000,
+    ledger, runs: w.runs, now: () => w.now, leaseMs: 60_000,
     authorityIsCurrent: (scope) => w.authority !== null && facts() === (read.get(scope.authorityDigest) ?? last),
   });
-  w.store = openStore();
   const row = (originalId: string): MonidOriginal => {
     const [found] = w.originals.all().filter((item) => item.originalId === originalId);
     if (!found) throw new Error(`no original ${originalId}`);
@@ -177,6 +181,16 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
     get: row,
     edit: (originalId, scope) => { sql.exec('UPDATE monid_originals SET scope_json = ? WHERE original_id = ?', JSON.stringify({ ...row(originalId).scope, ...scope }), originalId); },
     setRun: (originalId, runId) => { sql.exec('UPDATE monid_originals SET provider_run_id = ? WHERE original_id = ?', runId, originalId); },
+  };
+  // Monid gives every idempotency key its own run. The recorded reply has one id,
+  // so later keys get a changed one.
+  const keys: string[] = [];
+  const distinctRun = (outgoing: MonidHttpRequest, response: MonidHttpResponse): MonidHttpResponse => {
+    const key = outgoing.headers['idempotency-key'];
+    if (key === undefined) return response;
+    if (!keys.includes(key)) keys.push(key);
+    const index = keys.indexOf(key);
+    return index === 0 ? response : { ...response, text: response.text.replace(/("runId":"[0-9A-Z]{25})[0-9A-Z]"/, `$1${index}"`) };
   };
   const portsOf = (): MonidAdmissionPorts => {
     const process = { dead: false };
@@ -201,7 +215,7 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
           return w.authority === null ? null : structuredClone({ authority: w.authority, profile: w.profile, route: w.route, binding: w.binding });
         },
         async authorizeReconciliation() { w.at('access'); return w.reconciliation; },
-        async authorizeStop() { w.at('access'); return w.stopping; },
+        async authorizeStop(principal) { w.at('access'); w.stopAsked.push(principal.actorId); return w.stopping; },
       },
       credentials: {
         async open(request) {
@@ -218,7 +232,7 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
               const authenticated = { ...outgoing, headers: { ...outgoing.headers, authorization: `Bearer ${SECRET}` } };
               w.sent.push(structuredClone(outgoing));
               if (!authenticated.headers.authorization) throw new Error('unreachable');
-              const response = await w.response();
+              const response = distinctRun(outgoing, await w.response());
               await died('reply');
               return response;
             },
@@ -277,9 +291,13 @@ export async function world(entry: MonidPrincipal['entry'] = 'native', receiptKi
   };
   w.restart = () => {
     w.dieAt = null;
+    w.runs = new MonidRunStore(sql, { now: () => w.now, workIsCurrent: (scope) => w.authority !== null && w.authority.state === 'active' &&
+      w.authority.roomId === scope.roomId && w.authority.stageId === scope.stageId &&
+      w.authority.workflowRevision === scope.workflowRevision && w.authority.stageRevision === scope.stageRevision });
     w.store = openStore();
     w.ports = portsOf();
     w.gate = new MonidAdmissionGate(w.ports, { now: () => w.now, timeoutMs: 1000 });
+    w.driver = new MonidRunDriver(w.gate, w.runs);
   };
   w.restart();
   return w;

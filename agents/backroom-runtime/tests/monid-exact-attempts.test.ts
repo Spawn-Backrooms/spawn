@@ -264,7 +264,7 @@ test('recovery shows only what the caller may see after the call, and stores the
     if (expected === 'refused') await assert.rejects(w.gate.recover(w.principal, originalId), code('MONID_RECONCILIATION_DENIED', 'unknown'), name);
     else {
       assert.deepEqual((await w.gate.recover(w.principal, originalId)).result,
-        { kind: 'completed', runId: RUN_ID, status: 'COMPLETED', stoppable: false, costMinor: '10000' }, name);
+        { kind: 'completed', runId: RUN_ID, status: 'COMPLETED', stoppable: false, withheld: true, costMinor: '10000' }, name);
     }
     assert.deepEqual([w.originals.get(originalId).state, w.originals.get(originalId).providerRunId, p.executions], ['acknowledged', RUN_ID, 1], name);
   }

@@ -52,6 +52,8 @@ export interface MonidOriginalStoreOptions {
    */
   authorityIsCurrent: (scope: MonidRetainedScope) => boolean;
   ledger: MonidBudgetLedger;
+  /** Starts following a run in the transaction that stores its id (M07). */
+  runs?: { track(originalId: string, runId: string, scope: MonidRetainedScope): void };
   now?: () => number;
   /** How long one worker may take to send and record. The gate sends only if its whole timeout still fits. */
   leaseMs?: number;
@@ -154,6 +156,7 @@ export class MonidOriginalStore {
       if (outcome.kind === 'acknowledged') {
         this.sql.exec(`UPDATE monid_originals SET state = 'acknowledged', provider_run_id = ?, last_code = ?, lease_until_ms = 0 WHERE original_id = ?`,
           v.parse(runIdentity, outcome.runId), outcome.runStatus, originalId);
+        this.options.runs?.track(originalId, outcome.runId, JSON.parse(row['scope_json'] as string) as MonidRetainedScope);
         return true;
       }
       // A refusal proves nothing ran only if it answers the only send there was.
