@@ -25,7 +25,7 @@ type Role = 'provision' | 'renew' | 'release' | 'use' | 'search';
 const ENDPOINT: Record<Role, string> = { provision: '/numbers', renew: '/numbers-renew', release: '/numbers-release', use: '/messages', search: '/search' };
 
 interface Bench {
-  w: World; desk: MonidResourceDesk; bills: MonidSettlementDesk; contracts: any[]; denied: Set<MonidResourceAction>; disposition: any; operator: MonidPrincipal;
+  w: World; desk: MonidResourceDesk; bills: MonidSettlementDesk; contracts: any[]; denied: Set<MonidResourceAction>; disposition: any; duringRead: () => void; effect: string | null; operator: MonidPrincipal;
   /** Send one run at an endpoint, answered with this output. */
   call(role: Role, body: Record<string, unknown>, reply?: Record<string, unknown> | 'lost' | 'refused', at?: Partial<{ stageId: string }>): Promise<string>;
   poll(): Promise<void>;
@@ -40,7 +40,7 @@ async function bench(change: (contract: any) => void = () => {}): Promise<Bench>
   const contract = contractOf(w.now);
   change(contract);
   const originalRoute = structuredClone(w.route), originalBound = structuredClone(w.bound);
-  const b = { w, contracts: [contract], denied: new Set(), disposition: null, operator: { ...w.principal, ownerId: 'operator-01', actorId: 'operator-01' } } as unknown as Bench;
+  const b = { w, contracts: [contract], denied: new Set(), disposition: null, duringRead: () => {}, effect: null, operator: { ...w.principal, ownerId: 'operator-01', actorId: 'operator-01' } } as unknown as Bench;
   w.ledger.setScope({ scopeRef: 'undertaking-02', parentRef: null, payerRef: 'payer-01', costs: 'pass-through', limitMinor: '1000000', currency: 'USD' });
   w.ledger.setScope({ scopeRef: 'room-long', parentRef: 'undertaking-02', payerRef: 'payer-01', costs: 'pass-through', limitMinor: '1000000', currency: 'USD' });
   w.authority.budget.scopeRef = 'room-long';
@@ -48,14 +48,14 @@ async function bench(change: (contract: any) => void = () => {}): Promise<Bench>
   w.profile.allowedEffects = ['read', 'persistent']; w.profile.stageRequirements[0].allowedEffects = ['read', 'persistent'];
   w.profile.stageRequirements[0].budgetPolicy.maxCostMinor = '1000000';
   b.desk = w.resources = new MonidResourceDesk(w.sql, {
-    contracts: () => structuredClone(b.contracts), disposition: async () => structuredClone(b.disposition), liability: (id) => b.bills.liability(id),
+    contracts: () => structuredClone(b.contracts), disposition: async () => { b.duringRead(); return structuredClone(b.disposition); }, liability: (id) => b.bills.liability(id),
     authorize: (action, actor, resource) => !b.denied.has(action) && (actor.ownerId === resource.ownerId || actor.ownerId === 'operator-01'),
   }, { operatorRole: 'resource-operator', now: () => w.now });
   let operations = 0, output: unknown = {}, status = 'COMPLETED', id = '';
   let endpoint = '/numbers';
   b.call = async (role, body, reply = {}) => {
     endpoint = ENDPOINT[role];
-    const effect = role === 'provision' || role === 'renew' ? 'persistent' : 'read';
+    const effect: any = b.effect ?? (role === 'provision' || role === 'renew' ? 'persistent' : 'read');
     const text = recorded('inspect-exa-search').text.replaceAll('/search', endpoint);
     const inspected = await new MonidHttpAdapter(async () => ({ status: 200, headers: {}, text })).inspect('exa', endpoint);
     const routeId = `route${endpoint.replaceAll('/', '-')}`;
@@ -402,6 +402,26 @@ test('a transfer needs both sides and moves neither past costs nor renewal', asy
   const fixed = await bench((contract) => { contract.transfer = 'unsupported'; });
   const stays = await fixed.provision();
   assert.throws(() => fixed.desk.offerTransfer(fixed.w.principal, stays, to), code('MONID_RESOURCE_TRANSFER_UNQUALIFIED'));
+});
+
+test('a payer change, a mislabelled route and a change during the records read are all refused', async () => {
+  const b = await bench();
+  const ref = await b.provision();
+  grant(b, ref);
+  b.w.ledger.setScope({ scopeRef: 'room-other', parentRef: null, payerRef: 'payer-02', costs: 'pass-through', limitMinor: '1000000', currency: 'USD' });
+  b.w.authority.budget.scopeRef = 'room-other';
+  b.w.authority.provider.payerRef = b.w.profile.payerReference = 'payer-02';
+  await assert.rejects(b.call('renew', { id: NUMBER }), code('MONID_RESOURCE_PAYER_CHANGED'));
+  b.disposition = present(b, { state: 'absent' });
+  b.duringRead = () => { b.desk.revokeRenewal(b.w.principal, ref); };
+  await assert.rejects(b.desk.verify(b.operator, ref), code('MONID_RESOURCE_CHANGED'));
+  assert.equal(only(b).state, 'active');
+  for (const role of ['provision', 'renew'] as const) {
+    const c = await bench();
+    grant(c, await c.provision());
+    c.effect = 'read';
+    await assert.rejects(c.call(role, { id: NUMBER }), code('MONID_RESOURCE_EFFECT_MISMATCH'));
+  }
 });
 
 test('only an exact time from the provider sets how long is paid for', async () => {
