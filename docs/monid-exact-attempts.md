@@ -9,7 +9,7 @@ A paid request is stored exactly as it will be sent, before it is sent. If the p
 
 One original is one attempt at one operation: owner, room, stage, `operationId`, `attempt`. The idempotency key is a digest of those and the tenant, so a retry of the same attempt always has the same key. Two identical requests that are both meant need two operation ids.
 
-Asking for the same attempt again is refused with `MONID_ALREADY_CLAIMED`. Asking for it with a different input, route, workspace, account, payer or tenant is refused with `MONID_OPERATION_REUSED`. The entry point is not part of the identity, so a native agent and a connected agent converge on one attempt.
+Asking for the same attempt again is refused with `MONID_ALREADY_CLAIMED`. Asking for it with a different input, route, workspace, account, payer or tenant is refused with `MONID_OPERATION_REUSED`. The entry point is not part of the identity, so a native agent and a connected agent converge on one attempt. If the stage or room has no money left for the new request, it is refused with `MONID_BUDGET_INSUFFICIENT` before the duplicate is noticed.
 
 ## States
 
@@ -35,6 +35,8 @@ Only 400, 401, 402, 403, 404, 410 and 429 count as a refusal, and only when they
 - the replay window is open.
 
 If any of these fails, the original stays as it was and its money stays held. After a revocation or a workflow change an unknown original cannot be recovered this way. It waits for a person or for reconciliation (M12).
+
+The outcome is stored first. Then the caller sees what `authorizeReconciliation` allows after the call: the result, status and cost only, or a refusal whose effect is `unknown`.
 
 Monid keeps a key for seven days. Recovery stops one hour before that, so a slow repeat cannot arrive after the key is forgotten and start a second run. The run id of an acknowledged original has no such limit. `unresolved()` lists what still needs attention and marks what is past the window.
 

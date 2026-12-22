@@ -221,7 +221,7 @@ test('a stage maximum limits the whole stage, one run after another or all at on
     // The room itself still had 30000 to give.
     assert.equal(w.ledger.balance('room-01').heldMinor, '20000');
     // Money the stage has spent stays counted, and a raised maximum adds to it.
-    const { scope } = w.originals.values().next().value!;
+    const { scope } = w.originals.all()[0]!;
     w.ledger.settle(scope.reservationRef, { actualMinor: '10000', evidenceRef: 'bill-01' });
     await assert.rejects(start(5), refusal('MONID_BUDGET_INSUFFICIENT'));
     stageLimit(w, '30000');

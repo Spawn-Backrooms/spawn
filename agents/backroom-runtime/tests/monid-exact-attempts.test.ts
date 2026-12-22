@@ -9,7 +9,7 @@ import { MonidAdmissionError, type MonidOperationRequest } from '../src/monid-ad
 import { MonidBudgetLedger } from '../src/monid-budget-ledger.ts';
 import { MONID_REPLAY_MARGIN_MS, MONID_REPLAY_WINDOW_MS, MonidOriginalStore } from '../src/monid-original-store.ts';
 import { memorySql, sqlOn } from './fixtures/monid-sql.ts';
-import { D, DAY, DEATH_POINTS, RUN, recorded, world, type DeathPoint, type World } from './fixtures/monid-room-world.ts';
+import { D, DAY, DEATH_POINTS, RUN, SECRET, recorded, stageLimit, world, type DeathPoint, type World } from './fixtures/monid-room-world.ts';
 
 const code = (expected: string, effect: 'none' | 'unknown' = 'none') => (error: unknown) => {
   assert.ok(error instanceof MonidAdmissionError, String(error));
@@ -249,6 +249,37 @@ test('recovery needs the authority the original was admitted under', async () =>
   assert.equal(w.sent.length, 1);
 });
 
+test('recovery shows only what the caller may see after the call, and stores the outcome first', async () => {
+  for (const [name, before, during, expected] of [
+    ['status and cost only', 'accounting', 'accounting', 'reduced'],
+    ['output withdrawn during the call', 'result', 'accounting', 'reduced'],
+    ['all access withdrawn during the call', 'result', 'denied', 'refused'],
+  ] as const) {
+    const w = await world();
+    const p = provider(w);
+    const originalId = await lost(w);
+    const answer = w.response;
+    w.reconciliation = before;
+    w.response = () => { w.reconciliation = during; return answer(); };
+    if (expected === 'refused') await assert.rejects(w.gate.recover(w.principal, originalId), code('MONID_RECONCILIATION_DENIED', 'unknown'), name);
+    else {
+      assert.deepEqual((await w.gate.recover(w.principal, originalId)).result,
+        { kind: 'completed', runId: RUN_ID, status: 'COMPLETED', stoppable: false, costMinor: '10000' }, name);
+    }
+    assert.deepEqual([w.originals.get(originalId).state, w.originals.get(originalId).providerRunId, p.executions], ['acknowledged', RUN_ID, 1], name);
+  }
+});
+
+test('a replay evidence store that throws is a refusal without its message', async () => {
+  const w = await world();
+  provider(w);
+  const originalId = await lost(w);
+  w.ports.replays.get = () => { throw new Error(SECRET); };
+  await assert.rejects(w.gate.recover(w.principal, originalId), (error: unknown) =>
+    code('MONID_REPLAY_EVIDENCE_UNAVAILABLE')(error) && !String((error as Error).stack).includes(SECRET));
+  assert.equal(w.sent.length, 1);
+});
+
 test('a finished or missing original is never repeated', async () => {
   const w = await world();
   const { originalId } = await run(w);
@@ -268,6 +299,7 @@ test('a finished or missing original is never repeated', async () => {
 
 test('repeated requests converge on one attempt', async () => {
   const w = await world();
+  stageLimit(w, '100000');
   const p = provider(w);
   const settled = await Promise.allSettled([run(w), run(w), run(w)]);
   assert.equal(settled.filter((item) => item.status === 'fulfilled').length, 1);
@@ -281,6 +313,7 @@ test('repeated requests converge on one attempt', async () => {
 
 test('native and connected agents share one attempt', async () => {
   const w = await world('native');
+  stageLimit(w, '100000');
   const p = provider(w);
   await run(w);
   w.principal = { ...w.principal, entry: 'connected-agent' };
@@ -292,6 +325,7 @@ test('native and connected agents share one attempt', async () => {
 
 test('an operation cannot be reused with other input, endpoint, payer or scope', async () => {
   const w = await world();
+  stageLimit(w, '100000');
   await run(w);
   await assert.rejects(run(w, { input: { body: { query: 'other' } } }), code('MONID_OPERATION_REUSED'));
   assert.equal(w.ledger.balance('room-01').heldMinor, '10000');
@@ -379,6 +413,7 @@ test('a claim whose answer is lost is recovered, not claimed again', async () =>
 test('a paid fallback waits for an unknown outcome unless the room accepts paying twice', async () => {
   for (const policy of ['hold', 'allow-new-liability']) {
     const w = await world();
+    stageLimit(w, '100000');
     const p = provider(w);
     w.authority.budget.onUnresolved = policy;
     await lost(w);
@@ -395,6 +430,7 @@ test('a paid fallback waits for an unknown outcome unless the room accepts payin
 test('attempts are taken in order', async () => {
   const w = await world();
   allowAttempts(w, 2);
+  stageLimit(w, '100000');
   await assert.rejects(run(w, { attempt: 1 }), code('MONID_ATTEMPT_UNRESOLVED'));
   await run(w);
   await assert.rejects(run(w, { attempt: 1 }), code('MONID_ATTEMPT_UNRESOLVED'));

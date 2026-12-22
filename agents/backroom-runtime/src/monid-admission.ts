@@ -465,7 +465,7 @@ export class MonidAdmissionGate {
    * not allowed the original stays unknown and its money stays held.
    */
   async recover(rawPrincipal: MonidPrincipal, originalId: string):
-    Promise<{ originalId: string; result: WithoutRaw<MonidRunResult> }> {
+    Promise<{ originalId: string; result: MonidAccountingResult | WithoutRaw<MonidRunResult> }> {
     const principal = parse(principalSchema, rawPrincipal, 'MONID_PRINCIPAL_INVALID');
     const { scope, runId, request } = await this.retained(principal, originalId, 'read-run');
     if (runId !== null) return refuse('MONID_ALREADY_ACKNOWLEDGED');
@@ -475,15 +475,20 @@ export class MonidAdmissionGate {
     }, 'run');
     const { route, liability } = state;
     if (route === undefined || liability === undefined) return refuse('MONID_OPERATION_MISMATCH');
-    const replay = v.safeParse(replaySchema, this.ports.replays.get(route.providerId, route.endpointId));
+    const replay = v.safeParse(replaySchema, hostRead(() => this.ports.replays.get(route.providerId, route.endpointId), 'MONID_REPLAY_EVIDENCE_UNAVAILABLE'));
     need(replay.success && replay.output.providerId === route.providerId && replay.output.endpointId === route.endpointId &&
       replay.output.adapterRevision === MONID_ADAPTER_REVISION && this.clock() < replay.output.validUntilMs,
       'MONID_REPLAY_NOT_QUALIFIED');
     const taken = await port(() => this.ports.originals.beginReplay(originalId), 'MONID_CLAIM_UNAVAILABLE');
     if (taken.status !== 'replay') return refuse(REPLAY_REFUSALS[taken.status] ?? 'MONID_CLAIM_INVALID');
     const input = (request as { input?: unknown }).input;
-    return this.send({ ...taken, originalId }, sent, (idempotencyKey) =>
+    const { result } = await this.send({ ...taken, originalId }, sent, (idempotencyKey) =>
       adapter.run({ ...runRequest(input, route, liability), idempotencyKey }, route));
+    // The outcome is stored by now. What this caller may see is decided after the
+    // call, as for a read; a refusal here does not mean that nothing ran.
+    try { return { originalId, result: await this.visible(principal, scope, result) }; } catch (error) {
+      throw new MonidAdmissionError(error instanceof MonidAdmissionError ? error.code : 'MONID_RECONCILIATION_DENIED', 'unknown');
+    }
   }
 
   /** Send once and store what was learned before telling anyone. */
@@ -534,8 +539,13 @@ export class MonidAdmissionGate {
     const principal = parse(principalSchema, rawPrincipal, 'MONID_PRINCIPAL_INVALID');
     const { adapter, sent, runId, scope } = await this.retainedAdapter(principal, originalId, 'read-run');
     const result = await guarded(sent, () => adapter.getRun(runId));
-    // The provider call took time: what may be shown is decided now, not then.
-    if (await this.reconciliationAccess(principal, scope) === 'result') return withoutRaw(result);
+    return this.visible(principal, scope, withoutRaw(result));
+  }
+
+  /** The provider call took time: what may be shown is decided now, not then. */
+  private async visible(principal: MonidPrincipal, scope: MonidRetainedScope, result: WithoutRaw<MonidRunResult>):
+    Promise<MonidAccountingResult | WithoutRaw<MonidRunResult>> {
+    if (await this.reconciliationAccess(principal, scope) === 'result') return result;
     return {
       kind: result.kind, runId: result.runId, status: result.status, stoppable: result.stoppable,
       ...(result.kind === 'completed' && result.costMinor !== undefined ? { costMinor: result.costMinor } : {}),
