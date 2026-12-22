@@ -15,7 +15,7 @@ const code = (expected: string, effect: 'none' | 'unknown' = 'none') => (error: 
 const RUN_ID = '01JGX222222222222222222222';
 async function dispatched(w: World, runId: string | null = RUN_ID): Promise<string> {
   const { originalId } = await w.gate.run(w.principal, await w.gate.admit(w.principal, RUN));
-  w.originals.get(originalId)!.providerRunId = runId;
+  w.originals.setRun(originalId, runId);
   w.sent.length = 0; w.opened.length = 0;
   return originalId;
 }
@@ -34,7 +34,7 @@ for (const entry of ['native', 'connected-agent'] as const) {
     assert.deepEqual(w.sent.map((item) => item.path), ['/v1/discover/endpoints', '/v1/inspect', '/v1/run']);
     assert.ok(w.sent.every((item) => item.headers['x-monid-tenant'] === tenantOf()));
     assert.deepEqual(w.sent[2]!.body, { provider: 'exa', endpoint: '/search', maxCost: 0.01, input: { body: { query: 'spawn' } } });
-    assert.match(w.sent[2]!.headers['idempotency-key']!, /^key-adm-/);
+    assert.match(w.sent[2]!.headers['idempotency-key']!, /^spawn-[a-f0-9]{64}$/);
   });
 
   // The authorization matrix. Each row changes one fact and expects one refusal
@@ -133,7 +133,7 @@ test('nothing is awaited between a granted claim and the send', async () => {
   const points: string[] = [];
   w.at = (point) => { points.push(point); };
   await w.gate.run(w.principal, admission);
-  assert.deepEqual(points.slice(-3), ['resolve', 'claim', 'send']);
+  assert.deepEqual(points.slice(-4), ['resolve', 'claim', 'send', 'record']);
 });
 
 test('one admission is sent once, however many callers hold it', async () => {
@@ -227,6 +227,7 @@ test('discovery text is reviewed as an export; an endpoint name needs no source'
 
 test('no secret, handle or tenant appears in anything returned, reviewed or thrown', async () => {
   const w = await world();
+  w.authority.budget.onUnresolved = 'allow-new-liability';
   const seen: unknown[] = [];
   const body = JSON.parse(recorded('run-completed').text);
   w.response = () => ({ status: 200, headers: {}, text: JSON.stringify({ ...body, workspace: 'workspace-01', tenant: tenantOf() }) });
@@ -254,7 +255,7 @@ test('no secret, handle or tenant appears in anything returned, reviewed or thro
   seen.push(w.reviewed);
   const text = JSON.stringify(seen);
   for (const hidden of [SECRET, CREDENTIAL, tenantOf(), 'workspace-01', 'account-01', 'payer-01']) assert.ok(!text.includes(hidden), hidden);
-  assert.ok(!JSON.stringify([...w.originals.values()]).includes(SECRET));
+  assert.ok(!JSON.stringify(w.originals.all()).includes(SECRET));
 });
 
 test('dispatched work is read back after revocation, on its original scope only', async () => {
@@ -284,7 +285,7 @@ test('reading back needs its own permission and cannot probe other originals', a
   w.reconciliation = 'denied';
   await assert.rejects(w.gate.readRun(w.principal, originalId), code('MONID_RECONCILIATION_DENIED'));
   w.reconciliation = 'result';
-  w.originals.get(originalId)!.scope.tenantRef = tenantOf('owner-02');
+  w.originals.edit(originalId, { tenantRef: tenantOf('owner-02') });
   await assert.rejects(w.gate.readRun(w.principal, originalId), code('MONID_ORIGINAL_INVALID'));
   assert.equal(w.opened.length, 0);
 });

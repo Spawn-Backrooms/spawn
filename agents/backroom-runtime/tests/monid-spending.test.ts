@@ -199,7 +199,7 @@ async function runs(w: World, operationId = 'op-01', input: Record<string, unkno
 test('the economic trace: allowance, hold, provider liability, remaining allowance', async () => {
   const w = await world();
   const { originalId } = await runs(w);
-  const { scope } = w.originals.get(originalId)!;
+  const { scope } = w.originals.get(originalId);
   assert.equal(scope.liabilityMinor, '10000');
   assert.equal(w.ledger.reservation(scope.reservationRef)['state'], 'claimed');
   assert.deepEqual(w.ledger.balance('undertaking-01'), { limitMinor: '100000', heldMinor: '10000', spentMinor: '0', availableMinor: '90000' });

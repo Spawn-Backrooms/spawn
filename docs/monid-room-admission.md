@@ -16,7 +16,7 @@ Implementation: `agents/backroom-runtime/src/monid-admission.ts`. Tests: `agents
 | Route, price bound, effects | M01 route and binding, matched to the stored M02 review | The proposal |
 | What may leave the room | `MonidDisclosurePort`, on the exact outgoing payload | A caller's description of the payload |
 
-A request may carry only `operation`, `operationId`, `roomId`, `stageId`, `workflowRevision`, and the query, endpoint or route with its input. Any other field is refused with `MONID_REQUEST_INVALID`.
+A request may carry only `operation`, `operationId`, `roomId`, `stageId`, `workflowRevision`, and the query, endpoint or route with its input. A run may also carry `attempt`, which defaults to 0. Any other field is refused with `MONID_REQUEST_INVALID`.
 
 Native agents and connected agents call the same methods. Only `principal.entry` differs, and it must match the authority record.
 
@@ -26,8 +26,9 @@ Native agents and connected agents call the same methods. Only `principal.entry`
 2. `run` repeats every check. A stored admission can only cause a refusal, never a permission.
 3. The host opens the credential and the worst-case cost is reserved ([spending limits](monid-spending-limits.md)). Both take time, so every check is repeated.
 4. The disclosure review also takes time, so authority is read once more. This is the last read.
-5. `MonidOriginalPort.claim` runs. **The host must compare `authorityDigest` with current authority inside the same transaction that records the claim**, move the reservation from held to claimed, and grant one claim per admission. The reference gate cannot do this for the host.
+5. `MonidOriginalPort.claim` stores the exact request. **The host must compare `authorityDigest` with current authority inside the same transaction that records the claim**, move the reservation from held to claimed, and grant one claim per operation attempt. `MonidOriginalStore` does this when the host gives it a synchronous authority check on the same database ([exact attempts](monid-exact-attempts.md)).
 6. The request is sent. Nothing is awaited between a granted claim and the send.
+7. The outcome is stored before it is returned.
 
 A revocation, reassignment, workflow change, route change, payer change or credential replacement at any of these points stops the run and gives the reservation back. Discovery and inspection use the same steps without a claim, because they are free and have no effect to duplicate.
 
@@ -57,7 +58,7 @@ The gate checks the classification it is given. Whether the host classified room
 
 `readRun` and `requestStop` use the scope retained with the original, so they work after revocation. They take an original id, not a run id or tenant, and reach only that original's run. A rotated credential is accepted for the same workspace and account. They cannot start anything.
 
-Reading needs `authorizeReconciliation`, checked again after the provider answers. `accounting` shows status and cost; `result` also shows output. An original with no provider run id is refused with `MONID_RUN_IDENTITY_UNKNOWN`: it is unknown, not failed.
+Reading needs `authorizeReconciliation`, checked again after the provider answers. `accounting` shows status and cost; `result` also shows output. An original with no provider run id is refused with `MONID_RUN_IDENTITY_UNKNOWN`: it is unknown, not failed. `recover` is the only way to look for it, and it needs current authority.
 
 `requestStop` reports that a stop was requested. Only a later `STOPPED` from `readRun` confirms one.
 
@@ -70,7 +71,8 @@ Reading needs `authorizeReconciliation`, checked again after the provider answer
 | `authority` | Rooms, installations, assignments, grants |
 | `credentials` | Protected credential store and authenticated Monid transport |
 | `disclosure` | Payload classification and qualified destination evidence |
-| `originals` | Durable claims, with the transaction described above |
+| `originals` | Durable originals, with the transaction described above |
+| `replays` | Reviewed evidence that an endpoint can be asked again with the same key |
 | `registry` | The M02 registry with a trusted review verifier |
 | `budget` | The live budget owner |
 | `costBounds` | Reviewed cost bounds, one per endpoint |
