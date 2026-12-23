@@ -252,10 +252,16 @@ const normalizeLegacyLabel = (
   fallback: unknown,
 ): unknown => {
   if (typeof value !== "string") return value;
-  const trimmed = value.trim();
-  if (trimmed.length < 1 || trimmed.length > max) return value;
+  // Clean before the length gate: a legacy label padded past max with
+  // forbidden format/control characters (or made only of them) cleans
+  // down to a short visible label (or the fallback), and gating on the
+  // raw length first stranded such retained rooms on read. A cleaned
+  // label still over max returns the original for validation to reject.
   const cleaned = cleanLegacyLabel(value);
-  return rendersBlank(cleaned) ? fallback : cleaned;
+  if (rendersBlank(cleaned)) return fallback;
+  const trimmed = typeof cleaned === "string" ? cleaned.trim() : "";
+  if (trimmed.length < 1 || trimmed.length > max) return value;
+  return cleaned;
 };
 
 const normalizeLegacyLookLabels = (look: unknown): unknown => {
