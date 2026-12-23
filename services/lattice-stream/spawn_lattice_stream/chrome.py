@@ -61,9 +61,10 @@ class ChromeError(RuntimeError):
 
 
 class Chrome:
-    def __init__(self, binary: str, graphics: str, width: int, height: int, fps: int):
+    def __init__(self, binary: str, graphics: str, width: int, height: int, fps: int, side: int = 0):
+        """`side` is how much of the page to leave out of the picture on the left and on the right."""
         self.binary, self.flags = binary, GRAPHICS[graphics]
-        self.width, self.height, self.fps = width, height, fps
+        self.width, self.height, self.fps, self.side = width + 2 * side, height, fps, side
         self.port = 0
         self.media: asyncio.Queue[bytes] | None = None
         self._ids = itertools.count(1)
@@ -126,7 +127,7 @@ class Chrome:
             shutil.rmtree(self._profile, ignore_errors=True)
 
     def _shape(self) -> dict:
-        return {"width": self.width, "height": self.height, "fps": self.fps}
+        return {"width": self.width, "height": self.height, "fps": self.fps, "side": self.side}
 
     @property
     def alive(self) -> bool:

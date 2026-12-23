@@ -23,13 +23,14 @@ def destination(url: str, key: str) -> str:
     return f"rtmps://live.cloudflare.com:443/live/{key.strip()}"
 
 
-def command(target: str, width: int, height: int, fps: int, kbps: int) -> list[str]:
+def command(target: str, width: int, height: int, fps: int, kbps: int, side: int = 0) -> list[str]:
+    """`side` is the part of the recording to cut off on the left and on the right."""
     keyframes = str(fps * KEYFRAME_SECONDS)
     # One output only. With a second one, FFmpeg outlives a lost connection and nobody notices.
     return [
         "ffmpeg", "-hide_banner", "-loglevel", "warning", "-nostats", "-progress", "pipe:1", "-stats_period", "1",
         "-fflags", "+genpts", "-f", "webm", "-i", "pipe:0", "-map", "0:v:0", "-map", "0:a:0",
-        "-vf", f"fps={fps},scale={width}:{height},format=yuv420p",
+        "-vf", f"fps={fps},{frame(width, height, side)},format=yuv420p",
         "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "high", "-bf", "0",
         "-b:v", f"{kbps}k", "-minrate", f"{kbps}k", "-maxrate", f"{kbps}k", "-bufsize", f"{kbps * 2}k",
         "-x264-params", "nal-hrd=cbr:force-cfr=1",
@@ -39,12 +40,16 @@ def command(target: str, width: int, height: int, fps: int, kbps: int) -> list[s
     ]
 
 
+def frame(width: int, height: int, side: int) -> str:
+    return f"scale={width + 2 * side}:{height}" + (f",crop={width}:{height}" if side else "")
+
+
 class Encoder:
     """One FFmpeg run. When it ends or gets stuck, the streamer makes a new one."""
 
-    def __init__(self, target: str, width: int, height: int, fps: int, kbps: int):
+    def __init__(self, target: str, width: int, height: int, fps: int, kbps: int, side: int = 0):
         self.target = target
-        self.args = command(target, width, height, fps, kbps)
+        self.args = command(target, width, height, fps, kbps, side)
         self.log: deque[str] = deque(maxlen=20)
         self.behind = False
         self.sent = 0

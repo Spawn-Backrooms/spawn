@@ -18,6 +18,7 @@ WORLD = "/@backroom/lattice"
 CONSTELLATION = "constellation"  # the game's own slowly turning view of every room
 LOAD_SECONDS = 90
 VIEW_SECONDS = 40
+RAIL = 64  # Spawn keeps its own buttons in the last 48 pixels of the page, on the right
 LOST_LOOKS = 3  # one missing look is only the game redrawing its buttons
 
 # Read from the page around the game.
@@ -36,12 +37,12 @@ _FOCUS = """(() => {
   return !!frame;
 })()"""
 # The game is one drawing, but Spawn can also write its buttons into the game's page, for screen readers.
-# This asks for them once, presses the wanted one if it is there, and says what the game shows.
+# This asks for them once, presses what leads to the wanted view, and says what the game showed before that.
 _BUTTONS = """((wanted) => {
   const frame = [...document.querySelectorAll('iframe')].find(f => f.clientWidth > innerWidth / 2);
   let inside = null;
   try { inside = frame && frame.contentDocument; } catch {}
-  if (!inside) return { all: false, every: false, map: false, any: false };
+  if (!inside) return { all: false, every: false, map: false, any: false, stream: false, clear: false };
   const read = inside.getElementById('roles');
   if (read) read.click();
   const name = b => (b.getAttribute('aria-label') || b.textContent).trim();
@@ -49,8 +50,13 @@ _BUTTONS = """((wanted) => {
   const every = buttons.find(b => /^\\W*all\\b/i.test(name(b)));
   const map = buttons.find(b => /constellation/i.test(name(b)));
   const all = !!every && name(every).startsWith('\u25cf');
-  if (wanted && !all) (every || map || { click() {} }).click();
-  return { all, every: !!every, map: !!map, any: buttons.length > 0 };
+  const stream = every && buttons.find(b => /^\\W*stream\\b/i.test(name(b)));
+  const press = wanted === 'all' ? !all && (every || map) : wanted === 'stream' && stream;
+  if (press) press.click();
+  return {
+    all, every: !!every, map: !!map, any: buttons.length > 0, stream: !!stream,
+    clear: buttons.every(b => /stream|exit|controls/i.test(name(b))),
+  };
 })(%s)"""
 
 _REASONS = [
@@ -68,6 +74,14 @@ class GameError(RuntimeError):
 
 def path_for(scene: str) -> str:
     return WORLD if scene == CONSTELLATION else f"{WORLD}?linkQuery={quote(f'room={scene}', safe='')}"
+
+
+def side_for(scenes: list[str]) -> int:
+    """How much wider than the stream the page is, on each side, so that Spawn's rail falls outside the picture.
+
+    The view of all rooms keeps everything in the middle. A room has buttons at both edges, so it gets the whole page.
+    """
+    return RAIL if all(scene == CONSTELLATION for scene in scenes) else 0
 
 
 def login_link(token: str, scene: str, opener=urllib.request.urlopen) -> str:
@@ -93,7 +107,7 @@ class Lattice:
     def __init__(self, chrome, token: str, link=login_link, load_seconds: float = LOAD_SECONDS):
         self.chrome, self.token, self.link, self.load_seconds = chrome, token, link, load_seconds
         self.signed_in = False
-        self.scene, self.lost = "", 0
+        self.scene, self.lost, self.streaming = "", 0, False
 
     async def show(self, scene: str) -> None:
         """Opens a scene and returns once the game is up. Raises GameError with the reason if it is not."""
@@ -110,7 +124,7 @@ class Lattice:
             url = ORIGIN + path_for(scene)
         else:
             url = await asyncio.to_thread(self.link, self.token, scene)
-        self.scene = ""
+        self.scene, self.streaming = "", False
         await self.chrome.open(url)
         self.signed_in = True
         steady = 0
@@ -131,8 +145,10 @@ class Lattice:
     async def _arrange(self, scene: str) -> None:
         """Closes the welcome card a new player gets, then opens the view of all rooms, the only one that turns."""
         for second in range(VIEW_SECONDS):
-            view = await self._buttons(press=scene == CONSTELLATION)
-            if view["all"] or (scene != CONSTELLATION and view["map"]):
+            view = await self._buttons("all" if scene == CONSTELLATION else None)
+            if view["all"]:
+                return await self._hide_buttons()
+            if scene != CONSTELLATION and view["map"]:
                 return
             # The card hides the game's own buttons and lets no other key through.
             if view["any"] and not view["every"] and second % 4 == 3:
@@ -142,13 +158,23 @@ class Lattice:
         if scene == CONSTELLATION:
             raise GameError("NO_CONSTELLATION")
 
-    async def _buttons(self, press: bool = False) -> dict:
+    async def _hide_buttons(self) -> None:
+        """Starts the game's own stream mode where it has one. Without it the view of all rooms stays, buttons and all."""
+        self.streaming = (await self._buttons("stream"))["stream"]
+        for _ in range(5 if self.streaming else 0):
+            await asyncio.sleep(1)
+            if (await self._buttons())["clear"]:
+                return
+
+    async def _buttons(self, press: str | None = None) -> dict:
         return await self.chrome.run(self.chrome.game, _BUTTONS % json.dumps(press))
 
     async def look(self) -> dict:
         page = await self.chrome.run(self.chrome.game, _READ)
         reason = next((code for code, words in _REASONS if words.search(page["says"])), None)
         if self.scene == CONSTELLATION and page["game"] and not reason:
-            self.lost = 0 if (await self._buttons())["all"] else self.lost + 1
+            view = await self._buttons()
+            # Stream mode takes the game's buttons away, so then their absence is the good sign.
+            self.lost = 0 if view["all"] or (self.streaming and view["clear"]) else self.lost + 1
             reason = "VIEW_LOST" if self.lost >= LOST_LOOKS else None
         return {"game": page["game"], "refused": reason}

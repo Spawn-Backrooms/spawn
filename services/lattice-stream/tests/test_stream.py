@@ -7,7 +7,7 @@ import urllib.error
 from spawn_lattice_stream.broadcast import Broadcast, Watch
 from spawn_lattice_stream.chrome import ChromeError
 from spawn_lattice_stream.encoder import Encoder, command, destination
-from spawn_lattice_stream.game import GameError, Lattice, login_link, path_for
+from spawn_lattice_stream.game import GameError, Lattice, login_link, path_for, side_for
 
 LOUD = bytes(range(100, 164)) * 36
 
@@ -29,6 +29,11 @@ class Destination(unittest.TestCase):
         for name, value in [("-g", "90"), ("-bf", "0"), ("-b:v", "6000k"), ("-c:v", "libx264"), ("-c:a", "aac"), ("-b:a", "128k")]:
             self.assertEqual(args[args.index(name) + 1], value)
         self.assertEqual(args[-1], "rtmps://x", "one output, last, so a lost connection ends FFmpeg")
+        self.assertIn("fps=30,scale=1920:1080,format=yuv420p", args)
+
+    def test_spawns_rail_is_cut_off_only_where_nothing_else_is_lost(self):
+        self.assertEqual((side_for(["constellation"]), side_for(["constellation", "004"])), (64, 0))
+        self.assertIn("fps=30,scale=2048:1080,crop=1920:1080,format=yuv420p", command("rtmps://x", 1920, 1080, 30, 6000, 64))
 
 
 class Links(unittest.TestCase):
@@ -216,7 +221,7 @@ class SignIn(unittest.TestCase):
 
             async def run(self, _session, script):
                 if "wanted" in script:
-                    return {"all": True, "every": True, "map": False, "any": True}
+                    return {"all": True, "every": True, "map": False, "any": True, "stream": False, "clear": False}
                 said = self.says.pop(0)
                 return {"game": said == "ok", "host": "www.spawn.co", "says": "" if said == "ok" else said}
         from unittest import mock

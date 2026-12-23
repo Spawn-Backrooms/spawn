@@ -26,7 +26,9 @@ spawn.co turns away a browser driven by a script unless it is signed in, and off
 
 The default scene is `constellation`, the game's own slowly turning view of all rooms, which needs nobody at the controls. The game first shows a welcome card, then a still view of one building, so the streamer closes the card and presses **All** by the names Spawn gives the buttons for screen readers. Any room id can be a scene. With more than one scene the stream moves on every 5 minutes, or every `scene_seconds` (120 at least).
 
-The game's buttons and room chat are part of the picture, because the game has no clean view yet. Chat in a room scene is other people's words on your channel, so prefer `constellation` until the game can hide it.
+Where that view has the game's own **Stream** button, the streamer presses it, and the game takes its buttons, chat and names away. Without the button they stay in the picture. The button was announced for the game on 22 December 2026 and was not public yet, so this has only met a stand-in.
+
+Spawn's own buttons on the right stay out of the picture: the page is opened 64 pixels wider on each side than the stream, and the edges are cut off. Nothing on Spawn's page is changed. A stream with a room scene shows the whole page instead, because a room has buttons at both edges. Its chat is other people's words on your channel, so prefer `constellation`.
 
 ## When something breaks
 

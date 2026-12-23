@@ -6,14 +6,16 @@
 let place = "card", readable = false;
 const shows = {
   card: ["Guide", "Explore", "Build a room"], floor: ["\u25ce Atlas M", "\u2726 Constellation V"],
-  one: ["All \u00b7 111", "\u25cf Media"], all: ["\u25cf All \u00b7 111", "Media"],
+  one: ["All \u00b7 111", "\u25cf Media"], all: ["\u25cf All \u00b7 111", "Media"], stream: [],
 };
+// ?stream adds the stream mode announced for the game: it takes every button away.
+if (location.search.includes("stream")) { shows.one.push("Stream"); shows.all.push("Stream"); }
 const go = to => { place = to; draw(); };
 function draw() {
   list.replaceChildren(...(readable ? shows[place] : []).map(name => {
     const button = document.createElement("button");
     button.textContent = name;
-    button.onclick = () => { if (name.includes("Constellation")) go("one"); if (name.includes("All")) go("all"); };
+    button.onclick = () => { if (name.includes("Constellation")) go("one"); if (name.includes("All")) go("all"); if (name === "Stream") go("stream"); };
     return button;
   }));
 }

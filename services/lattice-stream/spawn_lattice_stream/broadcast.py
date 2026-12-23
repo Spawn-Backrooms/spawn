@@ -47,14 +47,14 @@ class Broadcast:
         self, *, open_chrome, open_game, target: str, size: tuple[int, int, int], fps: int, scenes: list[str],
         scene_seconds: int, seconds_left, beat, stopped=lambda: False, encoder=Encoder,
         give_up_game: float = GIVE_UP_GAME_SECONDS, give_up_cloudflare: float = GIVE_UP_CLOUDFLARE_SECONDS,
-        trouble_seconds: int = TROUBLE_SECONDS,
+        trouble_seconds: int = TROUBLE_SECONDS, side: int = 0,
     ):
         """seconds_left() counts down to the deadline. beat(word) and stopped() are asked about every 10 seconds."""
         self.open_chrome, self.open_game, self.target = open_chrome, open_game, target
         self.size, self.fps, self.scenes, self.scene_seconds = size, fps, scenes, scene_seconds
         self.seconds_left, self.beat, self.stopped, self.new_encoder = seconds_left, beat, stopped, encoder
         self.give_up_game, self.give_up_cloudflare = give_up_game, give_up_cloudflare
-        self.trouble_seconds = trouble_seconds
+        self.trouble_seconds, self.side = trouble_seconds, side
         self.encoder: Encoder | None = None
         self.turn = 0
         self.counts = {"game_reloads": 0, "reconnects": 0, "chrome_restarts": 0}
@@ -161,7 +161,7 @@ class Broadcast:
     async def _start_encoder(self, chrome: Chrome) -> None:
         width, height, kbps = self.size
         media = await chrome.record(RECORDING_BITRATE)
-        self.encoder = self.new_encoder(self.target, width, height, self.fps, kbps)
+        self.encoder = self.new_encoder(self.target, width, height, self.fps, kbps, self.side)
         await self.encoder.start(media)
 
     async def _stop_encoder(self) -> None:

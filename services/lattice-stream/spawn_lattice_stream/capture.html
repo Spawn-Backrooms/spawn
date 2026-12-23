@@ -5,9 +5,10 @@
 // Runs in its own window beside the game. It records the game's tab, picture and sound together, and
 // sends the recording to the streamer over a local socket. The tab capture survives page loads in that
 // tab, so a reload of the game never ends the stream.
-let stream, recorder, socket, screen, small;
+let stream, recorder, socket, screen, small, left = 0;
 
-async function begin({ width, height, fps }) {
+async function begin({ width, height, fps, side }) {
+  left = side / width;
   stream = await navigator.mediaDevices.getDisplayMedia({
     video: { width: { ideal: width }, height: { ideal: height }, frameRate: { ideal: fps, max: fps } },
     audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
@@ -48,9 +49,10 @@ function halt() {
   recorder = socket = undefined;
 }
 
-// One tiny grey picture of what is being recorded, to tell a live game from a stuck or black one.
+// One tiny grey picture of what viewers get, to tell a live game from a stuck or black one.
 function look() {
-  small.drawImage(screen, 0, 0, 64, 36);
+  const wide = screen.videoWidth, from = wide * left;
+  small.drawImage(screen, from, 0, wide - 2 * from, screen.videoHeight, 0, 0, 64, 36);
   const { data } = small.getImageData(0, 0, 64, 36), grey = [];
   for (let i = 0; i < data.length; i += 4) grey.push((data[i] * 54 + data[i + 1] * 183 + data[i + 2] * 19) >> 8);
   return btoa(String.fromCharCode(...grey));

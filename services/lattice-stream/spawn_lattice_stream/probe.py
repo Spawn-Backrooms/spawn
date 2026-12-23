@@ -11,7 +11,8 @@ import time
 from pathlib import Path
 
 from spawn_lattice_stream.chrome import GRAPHICS, Chrome, ChromeError
-from spawn_lattice_stream.game import CONSTELLATION, GameError, Lattice
+from spawn_lattice_stream.encoder import frame
+from spawn_lattice_stream.game import CONSTELLATION, RAIL, GameError, Lattice
 from spawn_lattice_stream.policy import FPS, SIZES
 
 RECORD_SECONDS = 20
@@ -45,14 +46,15 @@ async def _try(chrome_path: str, graphics: str, token: str) -> dict:
     found: dict = {}
     files: dict[str, bytes] = {}
     try:
-        async with Chrome(chrome_path, graphics, width, height, FPS) as chrome:
+        async with Chrome(chrome_path, graphics, width, height, FPS, RAIL) as chrome:
             found["chip"] = await chrome.run(chrome.game, _CHIP)
             if not token:
                 return {**found, "files": files}
             began = time.monotonic()
             try:
-                await Lattice(chrome, token).show(CONSTELLATION)
-                found["lattice"] = "UP"
+                game = Lattice(chrome, token)
+                await game.show(CONSTELLATION)
+                found["lattice"], found["stream_mode"] = "UP", game.streaming
             except GameError as error:
                 found["lattice"] = error.code
                 if error.code != "NO_CONSTELLATION":  # then the game is up all the same, and worth measuring
@@ -75,7 +77,7 @@ async def _try(chrome_path: str, graphics: str, token: str) -> dict:
         source.write_bytes(clip)
         found["frames_a_second"] = _frame_rate(source)
         began = time.monotonic()
-        _said("ffmpeg", "-loglevel", "error", "-i", str(source), "-vf", f"fps={FPS}", "-c:v", "libx264", "-preset", "veryfast",
+        _said("ffmpeg", "-loglevel", "error", "-i", str(source), "-vf", f"fps={FPS},{frame(width, height, RAIL)}", "-c:v", "libx264", "-preset", "veryfast",
               "-b:v", f"{kbps}k", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", str(out))
         # Above 1 the machine keeps up while live.
         found["encode_speed"] = round(RECORD_SECONDS / (time.monotonic() - began), 2)

@@ -1,7 +1,8 @@
 <!doctype html><meta charset="utf-8"><title>Stand-in | Spawn</title>
 <body style="margin:0;background:#000"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas>
 <script>
-// A stand-in for the game: a moving WebGL picture and a steady tone. ?frozen, ?black and ?silent break it.
+// A stand-in for the game: a moving WebGL picture and a steady tone. ?frozen, ?black and ?silent break it. ?rail adds a
+// white strip where Spawn has its own buttons.
 const q = new URLSearchParams(location.search), c = document.getElementById("c");
 c.width = innerWidth; c.height = innerHeight;
 const g = c.getContext("webgl2");
@@ -14,6 +15,7 @@ g.linkProgram(p); g.useProgram(p);
 const u = n => g.getUniformLocation(p, n);
 g.uniform2f(u("r"), c.width, c.height); g.uniform1f(u("k"), q.has("black") ? 0 : 1);
 g.viewport(0, 0, c.width, c.height);
+if (q.has("rail")) document.body.insertAdjacentHTML("beforeend", "<div style='position:fixed;right:0;top:0;width:48px;height:100%;background:#fff'></div>");
 let frames = 0; window.keys = [];
 addEventListener("keydown", e => window.keys.push(e.code));
 (function draw(ms) { g.uniform1f(u("t"), q.has("frozen") ? 0 : ms / 1000); g.drawArrays(g.TRIANGLES, 0, 3); frames++; requestAnimationFrame(draw); })(0);

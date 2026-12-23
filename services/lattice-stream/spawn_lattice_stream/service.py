@@ -67,7 +67,7 @@ def broadcast(stream_id: str) -> None:
     from spawn_lattice_stream.broadcast import Broadcast
     from spawn_lattice_stream.chrome import Chrome
     from spawn_lattice_stream.encoder import destination
-    from spawn_lattice_stream.game import Lattice
+    from spawn_lattice_stream.game import Lattice, side_for
 
     streams = Streams(records)
     stream = streams.get(stream_id)
@@ -80,12 +80,13 @@ def broadcast(stream_id: str) -> None:
         print(f"the secret is not complete: {error}")
         streams.end(stream_id, "NOT_SET_UP")
         return
-    size = SIZES[stream["size"]]
+    size, side = SIZES[stream["size"]], side_for(stream["scenes"])
     graphics = os.environ.get("SPAWN_LATTICE_STREAM_GRAPHICS") or "webgpu"
     job = Broadcast(
-        open_chrome=lambda: Chrome(CHROME, graphics, size[0], size[1], FPS),
+        open_chrome=lambda: Chrome(CHROME, graphics, size[0], size[1], FPS, side),
         open_game=lambda chrome: Lattice(chrome, token),
         target=target, size=size, fps=FPS, scenes=stream["scenes"], scene_seconds=stream["scene_seconds"],
+        side=side,
         seconds_left=lambda: stream["deadline"] - time.time(),
         # A stop ends the machine. If that call is lost, the machine still finds the end here.
         stopped=lambda: streams.ended(stream_id),

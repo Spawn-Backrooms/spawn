@@ -46,6 +46,7 @@ If neither says `UP`, stop here: the word it says instead and the picture `probe
 In the Cloudflare dashboard, open **Stream**, choose the $5 a month plan, then **Live inputs**, and create one called Lattice with recording off. Copy its RTMPS key.
 
 ```bash
+git pull
 python -m spawn_lattice_stream.call keys
 python -m spawn_lattice_stream.call new-secret
 modal secret create spawn-lattice-stream --from-json ~/.spawn-lattice-stream-keys.json --force
