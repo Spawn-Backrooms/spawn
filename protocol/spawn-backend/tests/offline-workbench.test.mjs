@@ -97,6 +97,22 @@ test('research scheduler advances past denied or pending threads and accepts onl
   const x=a.research.claim(f.who(A).service);assert.equal(x.packet.delivery_id,first.delivery_id);const y=a.research.claim(f.who(A).service);assert.equal(y.packet.delivery_id,second.delivery_id);
   const ref={delivery_id:y.packet.delivery_id,envelope_sha256:y.packet.envelope_sha256,coordinator:y.packet.coordinator,target:y.packet.envelope.target};const o=f.ws(C).research.observe(ref,f.who(A).service);assert.equal(o.status,'UNKNOWN');assert.throws(()=>a.research.settle(ref,{...o,envelope_sha256:hash('changed')},f.who(C).service),/OFFLINE_OBSERVATION_CHANGED/);assert.equal(a.research.counts().charged,2);
 });
+test('a queued research cancel does not shadow its undelivered predecessor in claim selection',t=>{
+  const f=fixture(t),a=f.ws(A),b=f.ws(B),root=f.research(A,B,'shadowed-root'),receipt=a.research.transport.append(root,f.who(A).user);
+  const first=a.research.claim(f.who(A).service);assert.equal(first.packet.delivery_id,receipt.delivery_id);assert.equal(first.attempt,1);
+  // The first lease lapses undelivered, then a cancel is appended behind it.
+  // fairRow rotation would select the cancel next; transport.next refuses it
+  // while the root is undelivered, so the claim must re-lease the root
+  // instead of returning null.
+  f.advance(30001);
+  const cancelPayload={kind:'cancel',reason:'Stop this research'};
+  const cancel=a.research.transport.append({...root,message_id:'shadowed-root-2',reply_to:'shadowed-root-1',sequence:2,original_key:'shadowed-root-2',payload:cancelPayload,payload_sha256:hash(cancelPayload)},f.who(A).user);
+  const second=a.research.claim(f.who(A).service);assert.ok(second);assert.equal(second.packet.delivery_id,receipt.delivery_id);assert.equal(second.attempt,2);
+  const ack=b.research.transport.receive(second.packet,f.who(A).service);
+  const ref={delivery_id:receipt.delivery_id,envelope_sha256:receipt.envelope_sha256,coordinator:second.packet.coordinator,target:B};
+  assert.equal(a.research.settle(ref,{...ack,status:'APPLIED',receipt:ack},f.who(B).service),'APPLIED');
+  const third=a.research.claim(f.who(A).service);assert.ok(third);assert.equal(third.packet.delivery_id,cancel.delivery_id);assert.equal(third.attempt,1);
+});
 test('independent recipient consent can deny fresh delivery while original remains charged',t=>{
   const f=fixture(t,{capacity:1}),{receipt}=send(f,A,B,'recipient-withdrawn');
   f.withdrawn.add(endpointKey(B));f.worker.tick();
