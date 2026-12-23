@@ -39,11 +39,11 @@ assert.equal(inventory.textContent,'KEY —','powering plate still requires key 
 key('w');repeat('d',3);assert.equal(inventory.textContent,'KEY ✓');key('d');repeat('s',3);repeat('d',3);
 assert.match(status.textContent,/Signal restored!/);
 const elapsed=(now-begun)/1000;begun=now;key('Enter');assert.match(status.textContent,/Room 1\/3/);assert.equal(inventory.textContent,'KEY —');
-const up=buttons.find(b=>b.dataset.move==='up');up.onpointerdown();window.onpointerup();advance(.2);
+const up=buttons.find(b=>b.dataset.move==='up');up.onpointerdown();window.onpointerup();advance(.2);up.onclick({detail:1});// the click trailing a pointer press must not move again once the cooldown lapses
 const pointerRoute=[['up',3],['right',4],['down',8],['right',4],['up',8],['right',4],['down',8],['right',3],['up',4],['right',1]];
 function pointer(direction,count=1){for(let i=0;i<count;i++){
   const button=buttons.find(b=>b.dataset.move===direction);
-  button.onpointerdown();window.onpointerup();button.onclick();advance(.18);
+  button.onpointerdown();window.onpointerup();button.onclick({detail:1});advance(.18);
 }}
 for(const [direction,count] of pointerRoute)pointer(direction,count);
 assert.match(status.textContent,/Room 2\/3/,'pointer-only movement also completes the first room');

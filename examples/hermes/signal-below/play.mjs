@@ -23,7 +23,7 @@ import {start,step,active,powered,maps,spikes,plate,keyAt,exit,W,H,PLAYING} from
   function act(action){if(state)state=step(state,action,0);draw();}
   function restart(){held=null;state=start();last=performance.now();startButton.textContent='Retry';canvas.focus();draw();}
   startButton.onclick=restart;
-  for(const b of document.querySelectorAll('[data-move]')){const move=b.dataset.move;b.onpointerdown=()=>act(held=move);b.onclick=()=>act(move);}
+  for(const b of document.querySelectorAll('[data-move]')){const move=b.dataset.move;b.onpointerdown=()=>act(held=move);b.onclick=e=>{if(!e?.detail)act(move);};// A pointer click follows pointerdown, which already moved (and held repeats); only a detail-0 keyboard/assistive click is a fresh press.
   const dirs={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};
   document.onkeydown=e=>{const k=e.altKey||e.ctrlKey||e.metaKey?'':e.key.toLowerCase(),move=dirs[k];
     if(!move&&k!==' '&&!(k==='enter'&&state?.phase!==PLAYING))return;
