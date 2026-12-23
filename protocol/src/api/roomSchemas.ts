@@ -1011,6 +1011,29 @@ export const workflow = z.object({
       });
     }
   }
+  // The per-step check above bounds each cap on its own, but the caps
+  // are allocations of the one consented ceiling: steps capped at 600
+  // and 600 under a 1000 maximum are together authorized to spend past
+  // that consent even though neither cap exceeds it alone. A draft
+  // without execution consent yet keeps its planned caps unbounded, as
+  // above. Compare as BigInt, and only once every spelling is
+  // canonical, so a malformed amount reports its format issue instead.
+  if (
+    value.execution &&
+    /^[1-9]\d*$/.test(value.execution.max_budget_micro_usd) &&
+    value.steps.every((step) => /^(0|[1-9]\d*)$/.test(step.budget_cap_micro_usd)) &&
+    value.steps.reduce(
+      (sum, step) => sum + BigInt(step.budget_cap_micro_usd),
+      0n,
+    ) > BigInt(value.execution.max_budget_micro_usd)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["steps"],
+      message:
+        "workflow step budget_cap_micro_usd values must not sum above execution.max_budget_micro_usd",
+    });
+  }
 });
 export const association = z
   .object({ room, task, association: taskLink })
