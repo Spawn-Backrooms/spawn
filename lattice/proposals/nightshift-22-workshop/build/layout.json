@@ -1,0 +1,142 @@
+{
+ "note": "Positions of the NIGHTSHIFT-22 models in the room's local frame (metres, floor centre, +Z toward the entrance), from the room's interior layout.",
+ "models": [
+  {
+   "glb": "ns_room_shell.glb",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "yaw": 0,
+   "role": "shell"
+  },
+  {
+   "glb": "ns_workbench.glb",
+   "at": [
+    -1.4,
+    0,
+    -1.6
+   ],
+   "yaw": 0,
+   "role": "part",
+   "stock_shape": "bench"
+  },
+  {
+   "glb": "ns_ops_desk.glb",
+   "at": [
+    -6.2,
+    0,
+    -0.4
+   ],
+   "yaw": 90,
+   "role": "part",
+   "stock_shape": "desk"
+  },
+  {
+   "glb": "ns_handoff_shelf.glb",
+   "at": [
+    4.4,
+    0,
+    4.3
+   ],
+   "yaw": 225,
+   "role": "part",
+   "stock_shape": "shelves"
+  },
+  {
+   "glb": "ns_work_lamp.glb",
+   "at": [
+    -1.4,
+    3.35,
+    -1.6
+   ],
+   "yaw": 0,
+   "role": "part",
+   "stock_shape": "lamp"
+  },
+  {
+   "glb": "ns_work_lamp.glb",
+   "at": [
+    4.5,
+    3.6,
+    -1
+   ],
+   "yaw": 0,
+   "role": "part",
+   "stock_shape": "lamp"
+  }
+ ],
+ "lights": [
+  [
+   "spot",
+   -1.4,
+   3.25,
+   -1.6,
+   "#ffbf69",
+   10,
+   8.5,
+   95
+  ],
+  [
+   "spot",
+   4.5,
+   3.5,
+   -1,
+   "#ffd9a0",
+   6.5,
+   7.5,
+   90
+  ],
+  [
+   "spot",
+   4.1,
+   2.9,
+   4,
+   "#ffd9a0",
+   6,
+   6.5,
+   85
+  ],
+  [
+   "point",
+   -5.8,
+   1.5,
+   -0.4,
+   "#4cffa9",
+   2.8,
+   4.5,
+   0
+  ],
+  [
+   "point",
+   4.1,
+   1.9,
+   3.9,
+   "#4cffa9",
+   2,
+   3.5,
+   0
+  ],
+  [
+   "point",
+   -6,
+   1.4,
+   -3.5,
+   "#ffbf69",
+   2.2,
+   4.5,
+   0
+  ],
+  [
+   "point",
+   0,
+   4.6,
+   1,
+   "#ffe4bd",
+   3,
+   12,
+   0
+  ]
+ ]
+}

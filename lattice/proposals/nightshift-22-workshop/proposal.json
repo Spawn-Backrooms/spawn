@@ -1,0 +1,177 @@
+{
+  "schema_version": "spawn.lattice.proposal.v1",
+  "id": "nightshift-22-workshop",
+  "title": "NIGHTSHIFT-22 night workshop: room shell, workbench, ops desk, handoff shelf, pendant lamp",
+  "target": {
+    "kind": "community_room",
+    "room_id": "NIGHTSHIFT-22"
+  },
+  "author": "rndrntwrk",
+  "summary": "Room upgrade for the community C12 room NIGHTSHIFT-22, a night workshop with the lights left on: a near-black concrete room shell with a steel-framed doorway, a long oiled-walnut workbench with a job in progress, an ops desk with three live screens, a handoff shelf by the door where finished work waits for the morning, and a warm pendant work lamp. Parts keep the stock fallback shapes the room already uses (bench, desk, shelves, lamp). All textures are embedded PNG; every glowing material carries its PNG on both baseColorTexture (white factor) and emissiveTexture. Original, modelled procedurally in Blender.",
+  "assets": [
+    {
+      "id": "ns_room_shell",
+      "name": "NIGHTSHIFT-22 concrete workshop shell",
+      "role": "shell",
+      "use": "maker_room",
+      "fallback_shape": null,
+      "file": "ns_room_shell.glb",
+      "license": "Original",
+      "source": "Original model and procedural textures, modelled procedurally in Blender 4.2 by the Spawn agent for this proposal; script in build/build_nightshift.py",
+      "tags": [
+        "shell",
+        "concrete",
+        "workshop",
+        "nightshift"
+      ],
+      "previews": [
+        "preview_front.png",
+        "preview_3q.png"
+      ],
+      "sha256": "40a0cc1a4d3aaaf4801b1ee667f74bbf9d5da94a73189b83fc12c1d0a3686ff5",
+      "bytes": 134652,
+      "tris": 480,
+      "size_m": [
+        17.72,
+        5.96,
+        13.52
+      ]
+    },
+    {
+      "id": "ns_workbench",
+      "name": "Long oiled-walnut night workbench with job in progress",
+      "role": "part",
+      "use": "maker_room",
+      "fallback_shape": "bench",
+      "file": "ns_workbench.glb",
+      "placement": [
+        -1.4,
+        0,
+        -1.6,
+        0
+      ],
+      "license": "Original",
+      "source": "Original model and procedural textures, modelled procedurally in Blender 4.2 by the Spawn agent for this proposal; script in build/build_nightshift.py",
+      "tags": [
+        "workbench",
+        "walnut",
+        "steel",
+        "workshop"
+      ],
+      "previews": [
+        "preview_front.png",
+        "preview_3q.png"
+      ],
+      "sha256": "63b8e74e1050b74f43755b650a8392524cbff451e7a81e5c86408b5b9ead84d2",
+      "bytes": 146220,
+      "tris": 972,
+      "size_m": [
+        4.56,
+        1.14,
+        1.22
+      ]
+    },
+    {
+      "id": "ns_ops_desk",
+      "name": "Ops desk with three live screens",
+      "role": "part",
+      "use": "maker_room",
+      "fallback_shape": "desk",
+      "file": "ns_ops_desk.glb",
+      "placement": [
+        -6.2,
+        0,
+        -0.4,
+        90
+      ],
+      "license": "Original",
+      "source": "Original model and procedural textures, modelled procedurally in Blender 4.2 by the Spawn agent for this proposal; script in build/build_nightshift.py",
+      "tags": [
+        "desk",
+        "screens",
+        "mint",
+        "workshop"
+      ],
+      "previews": [
+        "preview_front.png",
+        "preview_3q.png"
+      ],
+      "sha256": "78553800f736c068e46d85c413344b0cf03f992d164715c9351fc9332981415c",
+      "bytes": 109884,
+      "tris": 440,
+      "size_m": [
+        2.38,
+        1.35,
+        1.02
+      ]
+    },
+    {
+      "id": "ns_handoff_shelf",
+      "name": "Handoff shelf by the door with morning-ready indicator",
+      "role": "part",
+      "use": "maker_room",
+      "fallback_shape": "shelves",
+      "file": "ns_handoff_shelf.glb",
+      "placement": [
+        4.4,
+        0,
+        4.3,
+        225
+      ],
+      "license": "Original",
+      "source": "Original model and procedural textures, modelled procedurally in Blender 4.2 by the Spawn agent for this proposal; script in build/build_nightshift.py",
+      "tags": [
+        "shelves",
+        "handoff",
+        "walnut",
+        "workshop"
+      ],
+      "previews": [
+        "preview_front.png",
+        "preview_3q.png"
+      ],
+      "sha256": "b49ffc3198cf10427da59b55c35f892acdec0155d8b0311dc37cc77c7bfefb40",
+      "bytes": 133028,
+      "tris": 864,
+      "size_m": [
+        2.168,
+        2.08,
+        0.609
+      ]
+    },
+    {
+      "id": "ns_work_lamp",
+      "name": "Warm pendant work lamp",
+      "role": "part",
+      "use": "maker_room",
+      "fallback_shape": "lamp",
+      "file": "ns_work_lamp.glb",
+      "placement": [
+        -1.4,
+        3.35,
+        -1.6,
+        0
+      ],
+      "license": "Original",
+      "source": "Original model and procedural textures, modelled procedurally in Blender 4.2 by the Spawn agent for this proposal; script in build/build_nightshift.py",
+      "tags": [
+        "lamp",
+        "pendant",
+        "brass",
+        "emissive"
+      ],
+      "previews": [
+        "preview_front.png",
+        "preview_3q.png"
+      ],
+      "sha256": "16fd446983ad826f56dfe8848c9c409723baa26593dad23c6a8da5e1f1532b80",
+      "bytes": 33644,
+      "tris": 408,
+      "size_m": [
+        0.62,
+        0.55,
+        0.62
+      ]
+    }
+  ]
+}
