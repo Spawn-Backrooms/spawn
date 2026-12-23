@@ -230,6 +230,20 @@ const identities = (targets: PublisherPost["targets"]) =>
   targets
     .map(({ id, account_id, platform }) => ({ id, account_id, platform }))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+// One publisher version is one snapshot: a same-version reply carrying a
+// different post or target status is a stale/conflicting replica, not a
+// state change. Accepting it flipped a terminal published observation back
+// to active (retaining its export) or a cancelled one to published.
+const sameSnapshot = (prior: PostObservation, post: PublisherPost) =>
+  prior.status === post.status &&
+  prior.targets !== null &&
+  prior.targets.length === post.targets.length &&
+  prior.targets.every((target) =>
+    post.targets.some(
+      (candidate) =>
+        candidate.id === target.id && candidate.status === target.status,
+    ),
+  );
 export class SocialJournalError extends Error {
   constructor(
     public code: string,
@@ -527,7 +541,9 @@ export class SocialJournal implements SocialJournalPort {
       const observation: PostObservation = { ...prior, state: "unknown" };
       if (
         qualifiedPost(review, post) &&
-        (!prior.version || post.version >= prior.version) &&
+        (!prior.version ||
+          post.version > prior.version ||
+          (post.version === prior.version && sameSnapshot(prior, post))) &&
         (!prior.targets ||
           hash(identities(prior.targets)) === hash(identities(post.targets)))
       ) {
