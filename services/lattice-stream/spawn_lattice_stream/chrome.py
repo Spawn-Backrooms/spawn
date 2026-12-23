@@ -226,11 +226,16 @@ class Chrome:
         if answer.get("errorText"):
             raise ChromeError(f"the page did not open: {answer['errorText']}")
 
-    async def press(self, key: str) -> None:
-        """One named key, such as Escape, sent to whichever frame has the focus."""
-        stroke = {"key": key, "code": key, "windowsVirtualKeyCode": {"Escape": 27}[key]}
+    async def press(self, key: str, seconds: float = 0) -> None:
+        """One key, held for that long, sent to whichever frame has the focus."""
+        named = {"Escape": 27, "ArrowLeft": 37, "ArrowRight": 39}
+        stroke = {"key": key, "code": key, "windowsVirtualKeyCode": named[key]} if key in named else {
+            "key": key, "code": f"Key{key.upper()}", "windowsVirtualKeyCode": ord(key.upper())}
         await self.send("Input.dispatchKeyEvent", {"type": "rawKeyDown", **stroke}, self.game)
-        await self.send("Input.dispatchKeyEvent", {"type": "keyUp", **stroke}, self.game)
+        try:
+            await asyncio.sleep(seconds)
+        finally:
+            await self.send("Input.dispatchKeyEvent", {"type": "keyUp", **stroke}, self.game)
 
     async def graphics(self) -> str:
         """Why Chrome does or does not draw on the chip: what it logged, then its own chrome://gpu page. Leaves the game."""

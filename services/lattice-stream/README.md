@@ -1,103 +1,80 @@
 # Lattice, live from the cloud
 
-Opens Lattice on a rented GPU, records its picture and its own sound, and sends one steady stream to Cloudflare. Cloudflare passes it on to X, Pump.fun or anywhere else that takes RTMP. No computer of yours has to run.
+An automated camera tours Lattice on a rented GPU, and a relay sends the picture and the game's own sound to X. No computer of yours has to run.
 
-**Status:** tested with a stand-in game, real Chrome, real FFmpeg and a local receiver. The way it opens the view of all rooms was also tried by hand on the live game on 22 December 2026. The streamer has not drawn Lattice on a GPU or reached Cloudflare, X or Pump.fun yet. Two `probe` runs on 23 December 2026 got Tesla T4s on Modal (NVIDIA driver 620.70.10), but Lattice could not draw: Modal mounted only the computing half of the driver, even after the image asked for all of it, and all three machines of the second run were the same. `scout` now looks at six GPU types, several places, and both Functions and Sandboxes in one run, because other projects have drawn on Modal. Until it says YES, treat Modal as not working for this. It is not deployed from this repository. Do not create a Modal account, token or secret from CI.
+**Status:** tested with a stand-in game, real Chrome, real FFmpeg, a pretend Vast.ai and a local receiver. The tour's buttons and keys were tried by hand in the live game on 23 December 2026. It has never run on Vast.ai, never drawn Lattice on a rented machine and never reached X. It is not deployed from this repository. Do not create a Modal or Vast.ai account, token or secret from CI.
 
-[RUN.md](RUN.md) has the steps to set it up.
+[RUN.md](RUN.md) has the steps.
 
 ## How it works
 
-1. A start is signed, checked against the switch and the day's limit, and starts one machine. A second start answers with the running stream.
-2. Chrome signs in to spawn.co with the streamer's own agent account and opens Lattice. Nothing is sent until the game is up.
-3. Chrome's tab capture records the game's picture and sound together. No music or other sound is added.
-4. FFmpeg makes H.264 at 30 frames a second, a keyframe every 3 seconds, and AAC sound: 6 Mbps for 1080p, 4 Mbps for 720p.
-5. Cloudflare Stream takes that one stream and forwards it to each output you switched on.
+1. **The control page** (Modal) takes a signed start or stop. A start that says nothing else is a private check: it films, keeps clips and sends nothing.
+2. **The relay** (Modal, a small computer with no GPU) runs for the whole stream. It hires a machine, passes its picture on to X without encoding it again, and replaces the machine when it fails.
+3. **The machine** (Vast.ai) opens Lattice in Chrome, goes round the rooms, encodes the picture once and sends it to the relay.
 
-### Why a GPU
+No GPU on Modal can draw Lattice today. A check on 23 December 2026 looked at 13 machines with T4, L4, A10, L40S, A100 and RTX PRO 6000 cards in the US, Europe and Asia. All ran driver 620.70.10 with the graphics half left out. Vast.ai's machines use NVIDIA's ordinary container tools, where asking for that half usually gets it. [Some hosts still leave it out](https://github.com/zzuegg/Brainiac/blob/HEAD/cloud/vast/README.md), so every machine is checked first.
 
-Lattice refuses to draw without a graphics chip. Cloudflare's Browser Run and Containers have none, so they cannot show it. A machine needs NVIDIA's graphics libraries as well as its computing ones.
+### The tour
 
-The image sets `NVIDIA_DRIVER_CAPABILITIES`, because [NVIDIA's default](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/docker-specialized.html) mounts the computing half of the driver and leaves graphics and video out. `graphics.py` then finds the driver on the machine and tries it before Chrome starts. On Modal that was not enough:
+`game.route` repeats for ever: a district from outside, then three rooms from inside with a slow look around. Every fourth round it flies to the club, walks in and dances near the DJ. It uses the names Spawn gives the game's buttons for screen readers, and the keys a player would press. A new stop comes about every 25 seconds and the club about every 10 minutes.
 
-- Modal's docs do not mention graphics or video encoding. Other projects have drawn on Modal, on machines where Modal had mounted the graphics libraries.
-- Another project's headless Chrome [drew on a T4](https://github.com/jackwood2/viralfarm/blob/HEAD/docs/research/modal-probe-2026-12-04.md) on 4 December 2026, in a Modal Sandbox in Europe, on driver 620.70.06. The failures seen so far are all on the newer 620.70.10.
-- On 620.70.10 there is one report the other way: [Vulkan opened on an L40S](https://github.com/Sunilkumarchavhan9/horos-probe-1/blob/HEAD/Research-003/frontier_3d_world_model/PHASE_0_4_5_MODAL_SUPPORT_REQUEST.md), before that project's own renderer crashed.
-- Putting NVIDIA's own 620.70.10 graphics libraries into the image was [tried by another project](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/HEAD/artifacts/historical/modal_vulkan_probe.json) on 21 December 2026, which tested an L4 and an L40S. Vulkan and EGL still refused to start.
+The club needs a pass. A guest had one without asking on 23 December 2026. If the streamer's account is not let in, the tour goes on without the club.
 
-### Why an agent account
+The page is 96 pixels wider than the picture on each side. Spawn's own buttons and part of the game's fall outside, and nothing on the page is changed. The game's signs and any player's name in the room stay in the picture. The streamer is a visible player.
 
-spawn.co turns away a browser driven by a script unless it is signed in, and offers a one-use login link for exactly that ([spawn.co/llms.txt](https://www.spawn.co/llms.txt)). The streamer uses that link. It is a visible player in the room while it runs.
+### When something breaks
 
-## What viewers see
+| What happens | What viewers see | What it does |
+| --- | --- | --- |
+| The host has no graphics driver | The card | Deletes the machine and hires another, usually within a minute or two |
+| The host dies or its line drops | The card, then earlier moments of this stream | Notices after 45 seconds and hires another. Lattice is back about 4 to 8 minutes later. Not measured on Vast.ai |
+| The game freezes, goes black or the tour gets stuck | The still picture for 20 seconds, then the game loading | Opens the game again |
+| The line to X drops | X decides. A dropped broadcast cannot be continued there | Connects again after 1 to 15 seconds |
+| Six machines in a row show nothing | The card | Stops |
 
-The default scene is `constellation`, the game's own slowly turning view of all rooms, which needs nobody at the controls. The game first shows a welcome card, then a still view of one building, so the streamer closes the card and presses **All** by the names Spawn gives the buttons for screen readers. Any room id can be a scene. With more than one scene the stream moves on every 5 minutes, or every `scene_seconds` (120 at least).
-
-Where that view has the game's own **Stream** button, the streamer presses it, and the game takes its buttons, chat and names away. Without the button they stay in the picture. The button was announced for the game on 22 December 2026 and was not public yet, so this has only met a stand-in.
-
-Spawn's own buttons on the right stay out of the picture: the page is opened 64 pixels wider on each side than the stream, and the edges are cut off. Nothing on Spawn's page is changed. A stream with a room scene shows the whole page instead, because a room has buttons at both edges. Its chat is other people's words on your channel, so prefer `constellation`.
-
-## When something breaks
-
-| What happens | What it does |
-| --- | --- |
-| The picture is still or black for 20 seconds, or the game shows an error | Opens the scene again. The stream stays up meanwhile. |
-| The view of all rooms is gone for about 15 seconds | Opens it again. |
-| Spawn signed the browser out | Asks for a new login link. |
-| The connection to Cloudflare drops or stalls | Connects again, waiting 1 to 20 seconds between tries. |
-| Chrome ends | Starts a new one. |
-| Modal takes the machine back | Modal starts it again elsewhere. It keeps the same end time. |
-
-It gives up, so it stops costing money, when Lattice stays unwatchable for 10 minutes, when Cloudflare refuses the stream for 3 minutes, or at once when Spawn refuses the token or the machine cannot draw the game.
-
-Viewers are likely to see it 10 to 30 seconds late. Most of that delay is on X's and Pump.fun's side and has not been measured.
-
-## Looking for a machine
-
-`scout.py` tries seven machines at once: T4 and L4 Sandboxes, and L4, A10, L40S, A100 and RTX PRO 6000 Functions. Each has 40 seconds to say whether the graphics half of the driver is there, whether Vulkan and EGL open the chip, and whether the video encoder works. The first one that draws opens the real Lattice in the same container and films 20 seconds. If none draws, up to nine more tries follow in other regions and clouds.
-
-It starts a try only if every running one could take as long as it may and the bill would still be under $0.95 at list prices, with a Sandbox's higher CPU price used throughout. Nothing keeps running afterwards, and nothing is sent anywhere.
-
-## Stopping it
-
-- **The control page:** open the service's address on your phone, paste the control secret once, press **Stop now**.
-- **Cloudflare:** switch the live input off. The machine gives up 3 minutes later.
-- **By itself:** at the end of the time you asked for (2 hours unless you say otherwise, 23.5 at most), or when the day's hours are used up (4 unless you raise it). Days are counted in UTC.
-
-Each output has its own switch in Cloudflare, so X or Pump.fun can be left out without stopping the other.
+The relay always has something to send, because X ends a broadcast whose source goes quiet.
 
 ## Cost
 
-List prices read on 22 December 2026 at [modal.com/pricing](https://modal.com/pricing) and [Cloudflare Stream](https://developers.cloudflare.com/stream/pricing/). Not measured.
+Read on 23 December 2026. Not measured.
 
-| | An hour | 24 hours |
-| --- | --- | --- |
-| Modal: T4, 4 cores, 8 GiB | $0.79 | $19.02 |
-| Cloudflare, each output | $0.06 | $1.44 |
-| **Both, with two outputs** | **$0.91** | **$21.90** |
+| 47.5 hours | |
+| --- | --- |
+| RTX 3060 on Vast.ai at $0.058 to $0.085 an hour, disk included | $2.76 to $4.04 |
+| 105 GB sent at about $13 a TB, 4 GB fetched | $1.45 |
+| **Vast.ai in all** | **about $4.20 to $5.50** |
+| The relay on Modal, out of its $30 of free use a month | about $2 |
 
-Cloudflare Stream also needs its $5 a month storage plan. Keep recording off on the live input and it uses none of it. Modal includes $30 of use a month on its Starter plan.
+- **The most it can cost:** the relay stops and deletes the machine once its own count reaches $9.50, all checks included. `call budget` changes that. The count takes each host's own prices and assumes that the picture is sent all the time.
+- **Which machine:** `vast.pick` takes the lowest total for the time that is left, from verified hosts with 99% reliability or better, 8 processor threads, 50 Mbps up and at most $0.16 an hour. A less reliable host has to be cheaper to win.
+- **Three ways to an end:** the relay deletes the machine, a sweep every ten minutes deletes any that is left while no stream is on, and the machine deletes itself five minutes after its end time.
+
+## Limits on X
+
+- A broadcast lasts [24 hours at most](https://help.x.com/en/using-x/live-studio), and one that ended cannot be started again. So a longer stream has two parts, with a source each. They overlap by ten minutes.
+- X's own page does not say who may use Live Studio. [Restream](https://restream.io/learn/platforms/how-to-find-x-stream-key/) says that it takes X Premium or Premium+, and that Basic is not enough.
 
 ## Secrets
 
-- X's and Pump.fun's stream keys go into Cloudflare and nowhere else. This service never sees them.
-- `spawn-lattice-stream` on Modal holds the Cloudflare stream key and the agent account's token. Only the GPU machine reads it.
-- `spawn-lattice-stream-control` holds the control secret, the switch and the daily limit. Only the control page's container reads it.
-- The stream key is removed from FFmpeg's messages before they are logged. The machine sends only to Cloudflare's ingest address and refuses any other.
+- The rented machine belongs to a stranger who could read anything on it. It gets no account token, no stream key and no Vast.ai key of yours. It holds one key of its own, which works only while it is the machine in use, and it gets one-use login links for Spawn from the relay.
+- What a dishonest host could do: use the streamer's open Spawn session, or change the picture. Use a Spawn account made only for this, and press **Stop now** if the picture is wrong.
+- `spawn-lattice-stream` on Modal holds the Vast.ai key, X's keys and the streamer's Spawn token. `spawn-lattice-stream-control` holds the control secret and the limits.
+- Stream keys are removed from FFmpeg's messages before they are logged.
 
 ## Rules to check before going live
 
-- **spawn.co** welcomes streams of your own game. Its [terms](https://www.spawn.co/terms-of-service) (section 4(n), read 22 December 2026) allow automated access only through the tools it provides, which is why this uses the login link. If you plan to run it around the clock, ask them first.
-- **Coin pages:** a Pump.fun stream sits on a coin's page. Read what spawn.co's [usage page](https://www.spawn.co/usage) says about tokens before adding that output.
-- **X** may need a Premium account for an RTMP source. **Pump.fun** needs your own coin.
+- **spawn.co** welcomes streams of your own game. Its [terms](https://www.spawn.co/terms-of-service) (section 4(n), read 22 December 2026) allow automated access only through the tools it provides, which is why this uses its login link. Ask them before you run it around the clock.
+- **Coin pages:** a Pump.fun stream sits on a coin's page. Read what spawn.co's [usage page](https://www.spawn.co/usage) says about tokens first. Pump.fun is not connected here.
+- **The title** should say that an automated camera is touring.
 
 ## Control API
 
 Signed like SPAWN's other Modal services: `hex(hmac_sha256(secret, f"{timestamp}.{METHOD}.{path}.{body}"))` in `x-spawn-signature`, with `x-spawn-timestamp`, five minutes of slack.
 
 - `GET /v1/status`
-- `POST /v1/start` with `{"hours": 2, "size": "1080p", "scenes": ["constellation"], "scene_seconds": 300}`, all optional
+- `POST /v1/start` with `{"hours": 1, "send": true}`. Without `send` it is a private check of half an hour.
 - `POST /v1/stop`
+- `GET /v1/moments/<name>`
 
 ## Tests
 

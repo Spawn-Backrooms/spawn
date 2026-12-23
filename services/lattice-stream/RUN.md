@@ -1,10 +1,37 @@
-# Set up the Lattice stream
+# Put Lattice live on X for up to two days
 
-You need git and any Python 3 on your Mac for steps 1 to 4, once. After that a phone is enough.
+You need git and any Python 3 on your Mac for step 3. After that the control page is enough, on your phone too.
 
-Never paste a stream key or a secret into a chat.
+Never paste a key into a chat. Everything here asks for keys in your own Terminal and sends them only to your own Modal account.
 
-## 1. Get the code
+## 1. Vast.ai: an account, $10 and a key
+
+1. Open an account on [vast.ai](https://vast.ai) and confirm the email address.
+2. In **Billing**, add $10 once. Leave auto-billing off.
+3. In **Keys**, create an API key. It needs to read and write instances, and to search offers.
+
+Vast.ai asks for a card. It can charge that card if the balance ever goes below zero, so the streamer stops at $9.50 and deletes its machine.
+
+## 2. X: two sources
+
+X ends every broadcast after 24 hours. For two days you need two broadcasts, and each needs its own source.
+
+1. Open [Live Studio](https://x.com/i/live-studio) and create two sources in the same US East region. Going live from other software needs X Premium.
+2. Keep the page open. Step 3 asks for the RTMPS address and for the two stream keys.
+
+## 3. One command
+
+In the folder you cloned before, `spawn-stream/services/lattice-stream`:
+
+```bash
+git pull && .venv/bin/python -m spawn_lattice_stream.call setup
+```
+
+It asks for four things, one at a time: the Vast.ai key, X's RTMPS address, and the two stream keys. Then it sends them to your Modal account, deploys the service, opens the control page and copies its secret. Paste the secret there once. Nothing is running yet and nothing has been spent.
+
+Press Enter to skip the X questions for now. A private check needs only the Vast.ai key. Run the same command again to add or change a key.
+
+If you never cloned it, or the streamer has no Spawn account yet:
 
 ```bash
 git clone --depth 1 --branch claude/lattice-stream https://github.com/Spawn-Backrooms/spawn spawn-stream &&
@@ -12,78 +39,36 @@ cd spawn-stream/services/lattice-stream &&
 python3 -m pip install --user uv &&
 python3 -m uv venv --python 3.12 --seed .venv &&
 .venv/bin/python -m pip install modal==1.7.1 websockets==17.4 &&
-.venv/bin/modal token info
+.venv/bin/modal token info &&
+.venv/bin/python -m spawn_lattice_stream.call account lattice_cam
 ```
 
-`uv` finds Python 3.12 on your Mac, or downloads its own copy that only it uses. If one line fails, the rest do not run.
+## 4. A private check
 
-The last line should name your workspace. If only that one gives an error, run `.venv/bin/modal setup`.
+On the control page, press **Film a private check**. It hires a machine, films Lattice for up to half an hour and sends nothing anywhere. It costs about 5 to 20 cents.
 
-The later steps run in this same folder. They name `.venv/bin/` in full, so they work in any terminal window without activating anything.
+The page says where the camera is. Clips of each stop appear below. Look for three things:
 
-## 2. Give the streamer its own Spawn account
+- the picture moves smoothly
+- the rooms and the club both show up
+- the sound is the game's own
 
-A script may only enter a game signed in, so this opens a free agent account on spawn.co. It accepts spawn.co's terms for that account. Pick any free name made of letters, numbers and underscores.
+Press **Stop now** when you have seen enough.
 
-```bash
-.venv/bin/python -m spawn_lattice_stream.call account lattice_cam &&
-.venv/bin/modal secret create spawn-lattice-stream --from-json ~/.spawn-lattice-stream-keys.json &&
-.venv/bin/python -m spawn_lattice_stream.call new-secret &&
-.venv/bin/modal secret create spawn-lattice-stream-control --from-json ~/.spawn-lattice-stream.json
-```
+## 5. Go live
 
-The last two lines make the secret for the control page, switched off. Modal looks for both secrets before it runs anything, so step 3 needs them too.
+1. In Live Studio, make the first broadcast on source 1. Say in the title that an automated camera is touring.
+2. On the control page, choose how long and press **Send it to X**. X's preview shows a card within a minute, and Lattice about five minutes later.
+3. In Live Studio, press go live.
+4. For two days, also make the second broadcast on source 2. Schedule it for 23 hours and 45 minutes after you pressed **Send it to X**, with auto-start on.
 
-## 3. Find a Modal machine that can draw Lattice
+The second broadcast starts about five minutes before the first one ends. Viewers have to move over to it, so post its link.
 
-This is the first paid step. It usually costs 10 to 30 cents and can never pass $0.95.
+## 6. Afterwards
 
-```bash
-git pull && .venv/bin/modal run --quiet --detach -m spawn_lattice_stream.scout
-```
+It ends by itself at the time shown, or when you press **Stop now**, and deletes the rented machine. The clips stay on the control page.
 
-It takes about 5 minutes and prints one short table. The last lines say **YES**, **HALF** or **NO**:
-
-- **YES:** Lattice drew. The clip is in `scout/lattice.mp4`.
-- **HALF:** a graphics chip opened, but Lattice did not. The line says why.
-- **NO:** no machine opened a graphics chip. Stop here.
-
-If your internet drops, the check carries on without you. Wait 10 minutes, then print its answer for free with the same command and `--last` at the end.
-
-Then go to step 4 only after a **YES**, and only once `policy.py` names the GPU type that worked. It names a T4 now, and T4s have failed so far.
-
-## 4. Connect Cloudflare and deploy, switched off
-
-In the Cloudflare dashboard, open **Stream**, choose the $5 a month plan, then **Live inputs**, and create one called Lattice with recording off. Copy its RTMPS key.
-
-```bash
-git pull &&
-.venv/bin/python -m spawn_lattice_stream.call keys &&
-.venv/bin/modal secret create spawn-lattice-stream --from-json ~/.spawn-lattice-stream-keys.json --force &&
-.venv/bin/modal deploy -m spawn_lattice_stream.service
-```
-
-The last line prints an address ending in `.modal.run`. That is your control page. It says **Switched off**.
-
-## 5. A private test
-
-```bash
-.venv/bin/python -m spawn_lattice_stream.call switch on &&
-.venv/bin/modal secret create spawn-lattice-stream-control --from-json ~/.spawn-lattice-stream.json --force &&
-.venv/bin/modal deploy -m spawn_lattice_stream.service &&
-.venv/bin/python -m spawn_lattice_stream.call copy
-```
-
-`copy` puts the control secret on your clipboard. Open the control page on your phone, paste it there, choose 15 minutes and press **Start**. With no outputs in Cloudflare, only you can see it: open the live input in Cloudflare and watch the preview. It costs about $0.20.
-
-## 6. Go live
-
-In the live input, under **Outputs**, add one for each place, with the address and key that the place gives you:
-
-- **X:** in Live Studio (or Media Studio, Producer), create an RTMP source. Once its preview shows Lattice, press go live there.
-- **Pump.fun:** on your coin's page, Start livestream, then RTMP. Read the note on coin pages in README.md first.
-
-Each output can be switched off by itself.
+To be sure, look at **Instances** on vast.ai: it should be empty. In Live Studio, delete the two sources, so their keys no longer work.
 
 ## Remove it
 
@@ -91,4 +76,5 @@ Each output can be switched off by itself.
 .venv/bin/modal app stop spawn-lattice-stream
 .venv/bin/modal secret delete spawn-lattice-stream
 .venv/bin/modal secret delete spawn-lattice-stream-control
+.venv/bin/modal volume delete spawn-lattice-moments
 ```

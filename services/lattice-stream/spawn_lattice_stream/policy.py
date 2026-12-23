@@ -7,31 +7,27 @@ import hmac
 import json
 import re
 
-# modal.com/pricing and developers.cloudflare.com/stream/pricing, read 22 December 2026.
-GPU = "T4"
-CPU_CORES = 4.0
-MEMORY_GIB = 8
-MODAL_USD_PER_SECOND = 0.000150 + CPU_CORES * 0.0000131 + MEMORY_GIB * 0.00000222
-CLOUDFLARE_USD_PER_OUTPUT_MINUTE = 0.001
+# All the money this may ever spend on Vast.ai, checks included. It leaves a little of a $10 deposit unspent.
+BUDGET_USD = 9.50
+SIZE = (1920, 1080, 4500)  # width, height, kbit/s
+SOUND_KBPS = 128
+FPS = 30
+SENT_KBPS = 4900  # both, with the packaging around them
 
-# Modal ends any function after 24 hours. This leaves it room to close down by itself.
-MAX_HOURS = 23.5
-DEFAULT_HOURS = 2.0
-DEFAULT_HOURS_PER_DAY = 4.0
+# X ends any broadcast after 24 hours, and so does Modal with a function. So a long stream is made of two parts, each
+# its own broadcast. The second is on air before the first ends.
+PART_SECONDS = 23 * 3600 + 50 * 60
+OVERLAP_SECONDS = 10 * 60
+PARTS = 2
+MAX_HOURS = 47.5
+DEFAULT_HOURS = 1.0
+CHECK_HOURS = 0.5
+
 MAX_REQUEST_BYTES = 4096
 MIN_SECRET_LENGTH = 32
 SIGNATURE_SKEW_SECONDS = 300
 
-# Each visit to a room is a page load, and Spawn counts page loads against the account.
-MIN_SCENE_SECONDS = 120
-MAX_SCENES = 12
-
-SIZES = {"1080p": (1920, 1080, 6000), "720p": (1280, 720, 4000)}
-FPS = 30
-
-_ROOM = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,91}$")
 _SHA256 = re.compile(r"^[a-f0-9]{64}$")
-STREAM_ID = re.compile(r"^stream_[a-f0-9]{16}$")
 
 
 class PolicyError(ValueError):
@@ -47,10 +43,6 @@ def _need(condition: bool, code: str) -> None:
         raise PolicyError(code)
 
 
-def _number(value) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
 def parse_start(body: bytes) -> dict:
     """The options of one stream. Unknown fields are refused, so a typo never means a default."""
     try:
@@ -58,34 +50,37 @@ def parse_start(body: bytes) -> dict:
     except ValueError:
         raise PolicyError("BODY_REFUSED") from None
     _need(isinstance(given, dict), "BODY_REFUSED")
-    _need(not set(given) - {"hours", "size", "scenes", "scene_seconds"}, "FIELD_UNKNOWN")
-    hours = given.get("hours", DEFAULT_HOURS)
-    _need(_number(hours) and 0.05 <= hours <= MAX_HOURS, "HOURS_REFUSED")
-    size = given.get("size", "1080p")
-    _need(isinstance(size, str) and size in SIZES, "SIZE_REFUSED")
-    scenes = given.get("scenes", ["constellation"])
-    _need(isinstance(scenes, list) and 1 <= len(scenes) <= MAX_SCENES, "SCENES_REFUSED")
-    _need(all(isinstance(scene, str) and _ROOM.match(scene) for scene in scenes), "SCENES_REFUSED")
-    seconds = given.get("scene_seconds", 300)
-    _need(_number(seconds) and MIN_SCENE_SECONDS <= seconds <= 86400, "SCENE_SECONDS_REFUSED")
-    return {"hours": float(hours), "size": size, "scenes": scenes, "scene_seconds": int(seconds)}
+    _need(not set(given) - {"hours", "send"}, "FIELD_UNKNOWN")
+    send = given.get("send", False)
+    _need(isinstance(send, bool), "SEND_REFUSED")
+    hours = given.get("hours", DEFAULT_HOURS if send else CHECK_HOURS)
+    _need(isinstance(hours, (int, float)) and not isinstance(hours, bool) and 0.05 <= hours <= MAX_HOURS, "HOURS_REFUSED")
+    return {"hours": float(hours), "send": send}
+
+
+def part_times(stream: dict, part: int) -> tuple[float, float]:
+    """When this part of a stream is on, start and end."""
+    start = stream["accepted_at"] + part * (PART_SECONDS - OVERLAP_SECONDS)
+    return start, min(start + PART_SECONDS, stream["deadline"])
+
+
+def longest(keys: int) -> float:
+    """How many seconds a stream to X may last with that many stream keys, one for each broadcast."""
+    return min(MAX_HOURS * 3600, keys * PART_SECONDS - (keys - 1) * OVERLAP_SECONDS) if keys > 0 else 0
 
 
 def settings(env) -> dict:
     """Off unless the switch says exactly "true"."""
     try:
-        per_day = float(env.get("SPAWN_LATTICE_STREAM_HOURS_PER_DAY") or DEFAULT_HOURS_PER_DAY)
+        budget = float(env.get("SPAWN_LATTICE_STREAM_BUDGET_USD") or BUDGET_USD)
     except ValueError:
-        per_day = DEFAULT_HOURS_PER_DAY
+        budget = BUDGET_USD
     return {
         "secret": env.get("SPAWN_LATTICE_STREAM_CONTROL_SECRET", ""),
         "enabled": env.get("SPAWN_LATTICE_STREAM_ENABLED") == "true",
-        "hours_per_day": min(per_day, 24.0) if per_day > 0 else 0.0,
+        "budget_usd": budget if budget > 0 else 0.0,
+        "x_keys": min(PARTS, int(env.get("SPAWN_LATTICE_STREAM_X_KEYS") or 0)),
     }
-
-
-def modal_usd(seconds: float) -> float:
-    return round(seconds * MODAL_USD_PER_SECOND, 2)
 
 
 def sign_request(secret: str, timestamp: str, method: str, path: str, body: bytes) -> str:

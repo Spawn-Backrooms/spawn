@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shlex
+import subprocess
 import tempfile
 import time
 import unittest
@@ -15,7 +16,7 @@ from fastapi.testclient import TestClient
 from spawn_lattice_stream import call
 from spawn_lattice_stream import service as hosted
 from spawn_lattice_stream.policy import sign_request
-from tests.helpers import SECRET, service
+from tests.helpers import SECRET, service, wait_for
 
 
 class Web(unittest.TestCase):
@@ -37,7 +38,7 @@ class Web(unittest.TestCase):
         self.assertEqual(self.calls["spawned"], [])
 
     def test_a_signed_start_and_stop(self):
-        started = self.send("POST", "/v1/start", json.dumps({"hours": 1}).encode())
+        started = self.send("POST", "/v1/start", json.dumps({"hours": 1, "send": True}).encode())
         self.assertEqual((started.status_code, started.headers["cache-control"]), (202, "no-store"))
         self.assertEqual(self.send("POST", "/v1/stop", b"{}").json()["stream"]["reason"], "STOPPED")
 
@@ -45,54 +46,64 @@ class Web(unittest.TestCase):
         self.assertEqual(self.send("POST", "/v1/start", b"x" * 5000).status_code, 413)
 
 
-class Machine(unittest.TestCase):
-    def test_nothing_runs_by_itself_or_twice(self):
-        self.assertEqual((hosted.machine["retries"], hosted.machine["gpu"]), (0, "T4"))
-        self.assertEqual(sorted(hosted.app.registered_functions), ["broadcast", "control", "look"])
+class Hosted(unittest.TestCase):
+    def test_what_is_deployed(self):
+        self.assertEqual(sorted(hosted.app.registered_functions), ["control", "relay", "sweep"])
 
-    def check(self, *results):
-        kept, answers = [], iter(results)
-        with (tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()),
-              mock.patch.object(hosted.look, "remote", lambda _sign_in: next(answers)),
-              mock.patch.object(call, "keep_key", lambda *pair: kept.append(pair))):
-            hosted.probe.info.raw_f(True, out)
-            files = sorted(path.name for path in Path(out).iterdir())
-        return kept, files, len(list(answers))
+    def test_each_part_goes_to_its_own_source_and_a_check_goes_nowhere(self):
+        env = {"SPAWN_LATTICE_STREAM_X_URL": "rtmps://x.example:443/x/", "SPAWN_LATTICE_STREAM_X_KEY_1": "one", "SPAWN_LATTICE_STREAM_X_KEY_2": "two"}
+        self.assertEqual([hosted.addresses(env, {"send": True}, part) for part in (0, 1)], [["rtmps://x.example:443/x/one"], ["rtmps://x.example:443/x/two"]])
+        self.assertEqual(hosted.addresses({}, {"send": False}, 0), [])
 
-    def test_a_check_moves_on_from_a_host_without_a_driver_and_keeps_the_best_setting(self):
-        bare = {"driver": {"vulkan": None, "egl": None}, "tries": {}}
-        good = {"driver": {"vulkan": "/x.json", "egl": None}, "tries": {
-            "webgl": {"lattice": "NO_GRAPHICS", "files": {"gpu.txt": b"why"}},
-            "webgpu": {"lattice": "UP", "frames_a_second": 29.5, "files": {"clip.mp4": b"x"}}}}
-        self.assertEqual(self.check(bare, good), ([("SPAWN_LATTICE_STREAM_GRAPHICS", "webgpu")], ["probe.json", "webgl-gpu.txt", "webgpu-clip.mp4"], 0))
-        self.assertEqual(self.check(bare, bare, bare, good), ([], ["probe.json"], 1))
+    def run_start(self, folder, driver):
+        """The first script of a machine, with pretend tools around it. Answers what it asked the control page."""
+        tools = Path(folder, "bin")
+        tools.mkdir()
+        (tools / "find").write_text(f"#!/bin/bash\n{'echo /usr/lib/libGLX_nvidia.so.0' if driver else 'true'}\n")
+        (tools / "curl").write_text(f"#!/bin/bash\necho \"$@\" >> {folder}/asked\n[[ \"$*\" == */v1/code ]] && cat {folder}/code.tgz\nexit 0\n")
+        (tools / "nohup").write_text(f"#!/bin/bash\necho \"$@\" > {folder}/started\n")
+        for tool in tools.iterdir():
+            tool.chmod(0o755)
+        Path(folder, "code.tgz").write_bytes(hosted.package())
+        script = hosted.START.replace("/srv/code", f"{folder}/code").replace("/var/log", folder)
+        subprocess.run(["bash", "-c", script], check=True, timeout=30, stdout=subprocess.DEVNULL, env={
+            "PATH": f"{tools}:{os.environ['PATH']}", "SPAWN_LATTICE_KEY": "k1", "SPAWN_LATTICE_HUB": "https://hub", "SPAWN_LATTICE_UNTIL": "0"})
+        return Path(folder, "asked").read_text().splitlines()
+
+    def test_a_new_machine_fetches_this_package_and_starts(self):
+        with tempfile.TemporaryDirectory() as folder:
+            asked = self.run_start(folder, True)
+            self.assertEqual(asked, ["-fsSL -m 60 -H Authorization: Bearer k1 https://hub/v1/code"])
+            here = {path.name for path in Path(hosted.__file__).parent.glob("*.*")}
+            self.assertEqual({path.name for path in Path(folder, "code", "spawn_lattice_stream").iterdir()}, here)
+            self.assertTrue(wait_for(Path(folder, "started").exists))
+            self.assertEqual(Path(folder, "started").read_text(), "bash spawn_lattice_stream/machine.sh\n")
+        self.assertLess(len(hosted.START), 4048, "Vast.ai takes no longer script")
+
+    def test_a_machine_without_the_graphics_driver_says_so_and_fetches_nothing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            asked = self.run_start(folder, False)
+            self.assertEqual(asked, ["-fsS -m 20 -o /dev/null -H Authorization: Bearer k1 -H x-failed: NO_DRIVER https://hub/v1/machine"])
+            self.assertFalse(Path(folder, "code").exists())
 
 
 class Guide(unittest.TestCase):
-    def test_every_step_of_run_md_finds_what_it_needs(self):
-        """Follows RUN.md line by line against a pretend Modal, which looks for every secret before it runs anything."""
+    def test_the_one_command_of_run_md(self):
+        """Follows RUN.md against a pretend Modal: a new clone first, then the one command."""
         text = Path(hosted.__file__).parents[1].joinpath("RUN.md").read_text("utf-8").split("## Remove it")[0]
-        blocks = re.findall(r"```bash\n(.*?)```", text, re.S)
-        lines = [line.strip() for block in blocks for line in re.split(r"&&|\n", block) if line.strip()]
-        needed, made, ran, said = {hosted.SECRET_NAME, hosted.CONTROL_SECRET_NAME}, {}, [], io.StringIO()
+        setup, first = ([line.strip() for line in re.split(r"&&|\n", block) if line.strip()] for block in re.findall(r"```bash\n(.*?)```", text, re.S))
+        ran, answers = [], iter(["k" * 40, "rtmps://or.example:443/x", "a" * 20, "b" * 20])
 
-        def spawn(_request, timeout):
-            return io.BytesIO(b'{"token": "sak_x"}')
-        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"HOME": home}), contextlib.redirect_stdout(said):
+        def run(args, **_options):
+            ran.append(args[1:3])
+            return subprocess.CompletedProcess(args, 0, "https://me--spawn-lattice-stream-control.modal.run")
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"HOME": home}), contextlib.redirect_stdout(io.StringIO()):
             os.environ.pop("SPAWN_LATTICE_STREAM_FILE", None)
-            for line in lines:
-                with self.subTest(line=line):
-                    match shlex.split(line):
-                        case [".venv/bin/python", "-m", "spawn_lattice_stream.call", *args]:
-                            self.assertEqual(call.main(args, spawn, run=lambda *_a, **_k: None, ask=lambda _p: "k" * 40), 0)
-                        case [".venv/bin/modal", "secret", "create", name, "--from-json", path, *force]:
-                            self.assertEqual(name in made, force == ["--force"])
-                            made[name] = json.loads(Path(path).expanduser().read_text())
-                        case [".venv/bin/modal", ("run" | "deploy") as verb, *_flags, "-m", _target]:
-                            self.assertLessEqual(needed, set(made))
-                            ran.append((verb, made[hosted.CONTROL_SECRET_NAME]["SPAWN_LATTICE_STREAM_ENABLED"],
-                                        "SPAWN_LATTICE_STREAM_INGEST_KEY" in made[hosted.SECRET_NAME]))
-        self.assertEqual(ran, [("run", "false", False), ("deploy", "false", True), ("deploy", "true", True)])
+            for line in first + setup:
+                match shlex.split(line):
+                    case [".venv/bin/python", "-m", "spawn_lattice_stream.call", *args]:
+                        self.assertEqual(call.main(args, lambda *_a, **_k: io.BytesIO(b'{"token": "sak_x"}'), run=run, ask=lambda _p: next(answers)), 0, line)
+        self.assertEqual(ran[:3], [["secret", "create"], ["secret", "create"], ["deploy", "-m"]])
 
 
 if __name__ == "__main__":

@@ -1,42 +1,37 @@
-"""FFmpeg: the recording in, one steady H.264 and AAC stream out to Cloudflare."""
+"""FFmpeg: the recording in, one steady H.264 and AAC stream out."""
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
-import re
 import time
 from collections import deque
-from urllib.parse import urlsplit
 
-KEYFRAME_SECONDS = 3  # Cloudflare takes 2 to 8, X asks for 3
+from spawn_lattice_stream.policy import SOUND_KBPS
+
+KEYFRAME_SECONDS = 3  # what X asks for
 STUCK_SECONDS = 45
-
-
-def destination(url: str, key: str) -> str:
-    """Where the picture goes: Cloudflare's own ingest and nowhere else."""
-    parts = urlsplit(url.strip())
-    if (parts.scheme, parts.hostname, parts.port, parts.path.rstrip("/")) != ("rtmps", "live.cloudflare.com", 443, "/live"):
-        raise ValueError("SPAWN_LATTICE_STREAM_INGEST_URL must be Cloudflare's rtmps://live.cloudflare.com:443/live/")
-    if not re.fullmatch(r"[A-Za-z0-9_-]{16,200}", key.strip()):
-        raise ValueError("SPAWN_LATTICE_STREAM_INGEST_KEY does not look like a Cloudflare stream key")
-    return f"rtmps://live.cloudflare.com:443/live/{key.strip()}"
 
 
 def command(target: str, width: int, height: int, fps: int, kbps: int, side: int = 0) -> list[str]:
     """`side` is the part of the recording to cut off on the left and on the right."""
-    keyframes = str(fps * KEYFRAME_SECONDS)
     # One output only. With a second one, FFmpeg outlives a lost connection and nobody notices.
     return [
         "ffmpeg", "-hide_banner", "-loglevel", "warning", "-nostats", "-progress", "pipe:1", "-stats_period", "1",
         "-fflags", "+genpts", "-f", "webm", "-i", "pipe:0", "-map", "0:v:0", "-map", "0:a:0",
-        "-vf", f"fps={fps},{frame(width, height, side)},format=yuv420p",
-        "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "high", "-bf", "0",
+        "-vf", f"fps={fps},{frame(width, height, side)}", "-af", "aresample=async=1000:first_pts=0", *shape(fps, kbps), target,
+    ]
+
+
+def shape(fps: int, kbps: int) -> list[str]:
+    """How everything on air is made. `splice` can join two pieces only because both were made exactly like this."""
+    keyframes = str(fps * KEYFRAME_SECONDS)
+    return [
+        "-pix_fmt", "yuv420p", "-color_range", "tv", "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "high", "-level", "4.1", "-bf", "0",
         "-b:v", f"{kbps}k", "-minrate", f"{kbps}k", "-maxrate", f"{kbps}k", "-bufsize", f"{kbps * 2}k",
-        "-x264-params", "nal-hrd=cbr:force-cfr=1",
-        "-g", keyframes, "-keyint_min", keyframes, "-sc_threshold", "0",
-        "-af", "aresample=async=1000:first_pts=0", "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
-        "-f", "flv", "-flvflags", "no_duration_filesize", target,
+        "-x264-params", "nal-hrd=cbr:force-cfr=1", "-g", keyframes, "-keyint_min", keyframes, "-sc_threshold", "0",
+        "-c:a", "aac", "-b:a", f"{SOUND_KBPS}k", "-ar", "48000", "-ac", "2",
+        "-f", "mpegts", "-muxdelay", "0", "-muxpreload", "0", "-flush_packets", "1",
     ]
 
 
@@ -69,7 +64,7 @@ class Encoder:
 
     @property
     def sending(self) -> bool:
-        """True once Cloudflare took the connection and the stream still moves."""
+        """True while the picture goes out."""
         return self.running and self.sent > 0 and time.monotonic() - self._moved < 10
 
     @property
@@ -100,15 +95,13 @@ class Encoder:
 
     async def _listen(self) -> None:
         async for line in self._process.stderr:
-            # FFmpeg names its output in errors, and that name holds the stream key.
-            text = line.decode(errors="replace").strip().replace(self.target, "<cloudflare>")
-            self.log.append(re.sub(r"rtmps?://\S+", "<cloudflare>", text)[:300])
+            self.log.append(line.decode(errors="replace").strip()[:300])
 
     async def stop(self) -> None:
         for task in self._tasks:
             task.cancel()
         if self.running:
-            # Closing the input lets FFmpeg say goodbye to Cloudflare. A stuck one is killed.
+            # Closing the input lets FFmpeg finish. A stuck one is killed.
             with contextlib.suppress(Exception):
                 self._process.stdin.close()
             try:

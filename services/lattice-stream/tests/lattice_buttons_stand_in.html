@@ -1,24 +1,44 @@
 <!doctype html><meta charset="utf-8">
-<body><button id="roles">Read this game's buttons and words</button><div id="list"></div>
+<body style="margin:0"><iframe id="drawing" src="lattice_stand_in.html?small" style="position:fixed;inset:0;width:100%;height:100%;border:0"></iframe>
+<div style="position:relative"><button id="roles">Read this game's buttons and words</button><div id="list"></div></div>
 <script>
-// A stand-in for how Lattice behaved on 22 December 2026: a welcome card that only Escape closes, a first
-// view of one building, and buttons that are readable only once asked for.
-let place = "card", readable = false;
-const shows = {
-  card: ["Guide", "Explore", "Build a room"], floor: ["\u25ce Atlas M", "\u2726 Constellation V"],
-  one: ["All \u00b7 111", "\u25cf Media"], all: ["\u25cf All \u00b7 111", "Media"], stream: [],
-};
-// ?stream adds the stream mode announced for the game: it takes every button away.
-if (location.search.includes("stream")) { shows.one.push("Stream"); shows.all.push("Stream"); }
-const go = to => { place = to; draw(); };
+// A stand-in for Lattice's buttons as they were on 23 December 2026: a welcome card that Escape closes, rooms reached
+// through the atlas, the view from outside, and a club that has to be walked into. ?nopass keeps the club shut.
+let place = "card", readable = false, room = 0, walked = 0, down = 0;
+window.been = [];
+const q = new URLSearchParams(location.search), rooms = ["INDEX-09", "CLIPS-00", "GRAIN-02"];
+const shows = () => ({
+  card: ["Chat J", "\u00d7", "01 / GUIDE Guide", "PARTY / SUB 09 Invite 003 / 125"],
+  floor: ["\u25ce Atlas M", "Club pass K", "\u2726 Constellation V", "Routes R", "\u00d7"],
+  atlas: ["\u00d7", "\u2726 3D CONSTELLATION ORBIT \u2197", "Club pass K", ...(q.has("nopass") ? [] : ["\u25c6 SUB 09 \u00b7 FLY TO CLUB 1 / 125 \u2197"]), `Next: ${rooms[room % 3]} \u2192`, "Fly to 006"],
+  orbit: ["\u2212", "+", "\u25ce Atlas", "\u00d7 Floor", "\u25cf All \u00b7 111", "Hub \u00b7 6", "Builders", "Skynet"],
+  bridge: ["9 / Characters", "WALK TO THE DOOR \u00b7 1/125 / Fly back"],
+  club: ["SUB 09 \u00b7 2/125 / Fly back", "X Dance", "Z Moves", "V Bodycam"],
+})[place];
+const go = to => { place = to; been.push(to); draw(); };
 function draw() {
-  list.replaceChildren(...(readable ? shows[place] : []).map(name => {
+  list.replaceChildren(...(readable ? shows() : []).map(name => {
     const button = document.createElement("button");
     button.textContent = name;
-    button.onclick = () => { if (name.includes("Constellation")) go("one"); if (name.includes("All")) go("all"); if (name === "Stream") go("stream"); };
+    button.onclick = () => {
+      if (/^\u25ce Atlas/.test(name)) go("atlas");
+      else if (/^\u2726 Constellation/.test(name)) go("orbit");
+      else if (/Floor$/.test(name)) go("floor");
+      else if (/^Next/.test(name)) { been.push(rooms[room++ % 3]); go("floor"); }
+      else if (/FLY TO CLUB/.test(name)) { walked = 0; go("bridge"); }
+      else if (/Fly back/.test(name)) go("floor");
+      else if (name === "X Dance") been.push("dance");
+      else if (place === "orbit") been.push(name);
+    };
     return button;
   }));
 }
 roles.onclick = () => { readable = true; roles.remove(); draw(); };
-addEventListener("keydown", e => { if (e.code === "Escape" && place === "card") go("floor"); });
+addEventListener("keydown", e => {
+  if (e.code === "Escape" && (place === "card" || place === "atlas")) go("floor");
+  if (e.code === "KeyW" && place === "bridge") down = performance.now();
+});
+addEventListener("keyup", e => {
+  if (e.code === "KeyW" && down) { walked += performance.now() - down; down = 0; if (walked > (q.get("bridge") ?? 1500)) go("club"); }
+});
 </script>

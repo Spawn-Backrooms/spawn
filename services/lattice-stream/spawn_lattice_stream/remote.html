@@ -16,6 +16,9 @@
   button.quiet { background: none; color: #a4b5b0; font-weight: 400; }
   button:disabled { opacity: .4; }
   :focus-visible { outline: 3px solid #9adfff; outline-offset: 2px; }
+  #clips { display: grid; gap: .6rem; margin-top: 1.4rem; }
+  #clips button { background: #141b1f; color: inherit; font-weight: 400; text-align: left; margin: 0; }
+  video { width: 100%; border-radius: .6rem; }
   [hidden] { display: none; }
 </style>
 <h1>Lattice stream</h1>
@@ -28,21 +31,27 @@
 <main id="panel" hidden>
   <p id="now" role="status">Checking</p>
   <p id="more"></p>
-  <label id="time">How long
-    <select id="hours"><option value="0.25">15 minutes</option><option value="1">1 hour</option><option value="2" selected>2 hours</option><option value="4">4 hours</option><option value="12">12 hours</option><option value="23.5">23.5 hours</option></select>
+  <button id="check">Film a private check</button>
+  <label id="time">How long live on X
+    <select id="hours"><option value="1">1 hour</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="23.5">23.5 hours, one broadcast</option><option value="47.5">47.5 hours, two broadcasts</option></select>
   </label>
-  <button id="start">Start</button>
+  <button id="live" class="stop">Send it to X</button>
   <button id="stop" class="stop">Stop now</button>
+  <section id="clips" aria-label="Kept moments"></section>
   <button id="lock" class="quiet">Forget the secret on this device</button>
 </main>
 <script>
 const $ = id => document.getElementById(id), KEY = "spawn-lattice-stream";
 const REASONS = {
-  STOPPED: "You stopped it.", TIME_UP: "Its time was up.", CLOUDFLARE_REFUSED: "Cloudflare did not take the picture. Check that the live input is on.",
-  GAME_UNAVAILABLE: "Lattice would not open for 10 minutes.", TOKEN_REFUSED: "Spawn refused the streamer's token.", NO_GRAPHICS: "The machine could not draw Lattice.",
-  NOT_SET_UP: "The stream secret is missing something.", MACHINE_LOST: "The machine went silent.", MACHINE_FAILED: "The machine failed.", NOT_STARTED: "Modal did not start it.",
+  STOPPED: "You stopped it.", TIME_UP: "Its time was up.", BUDGET_USED: "The money for Vast.ai is used up.", RELAY_LOST: "The relay on Modal went silent.",
+  TOKEN_REFUSED: "Spawn refused the streamer's account.", NO_MACHINE_WORKED: "Six machines in a row could not show Lattice.",
+  NO_MACHINE_FITS: "No machine fitted the money that is left.", VAST_KEY_REFUSED: "Vast.ai refused the key.",
+  NOT_SET_UP: "A key is missing. Run setup again.", NOT_STARTED: "Modal did not start it.",
 };
-const ERRORS = { UNAUTHORIZED: "That secret was refused.", SERVICE_OFF: "The service is switched off.", DAILY_LIMIT: "Today's hours are used up." };
+const ERRORS = {
+  UNAUTHORIZED: "That secret was refused.", SERVICE_OFF: "The service is switched off.", BUDGET_USED: "The money for Vast.ai is used up.",
+  X_KEYS_MISSING: "X needs a stream key for each broadcast. Run setup again to add it.",
+};
 let secret = localStorage.getItem(KEY) || "", timer;
 
 async function call(method, path, body = "") {
@@ -53,21 +62,49 @@ async function call(method, path, body = "") {
     method, body: body || undefined,
     headers: { "x-spawn-timestamp": at, "x-spawn-signature": [...mark].map(b => b.toString(16).padStart(2, "0")).join("") },
   });
+  if (answer.headers.get("content-type") === "application/octet-stream") return answer.arrayBuffer();
   const content = await answer.json();
   if (answer.status === 401) lock();
   if (content.error) throw new Error(ERRORS[content.error] || content.error);
   return content;
 }
 
+const time = at => new Date(at * 1000).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+
 function show(s) {
-  const stream = s.stream, on = stream && stream.state !== "ended", m = stream && stream.machine;
-  $("now").textContent = !on ? (s.enabled ? "Off" : "Switched off") : m && m.state === "live" ? "Live" : m ? m.state[0].toUpperCase() + m.state.slice(1) : "Starting";
-  const used = `${s.hours_today} of ${s.hours_per_day} hours used today, about $${s.modal_usd_today.toFixed(2)}.`;
-  $("more").textContent = on ? `Ends by itself at ${new Date(stream.ends_at * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. ${used}`
-    : `${stream && stream.reason ? (REASONS[stream.reason] || stream.reason) + " " : ""}${used}`;
-  $("start").hidden = $("time").hidden = on;
-  $("start").disabled = !s.enabled;
+  const stream = s.stream, on = stream && stream.state !== "ended", air = stream && stream.on_air, film = air && air.film || {};
+  const money = `Vast.ai has cost about $${s.vast_usd_spent.toFixed(2)} of $${s.vast_usd_budget.toFixed(2)}.`;
+  const label = { live: stream && stream.options.send ? "Live" : "Filming", "getting a camera ready": "Getting a camera ready", "changing cameras": "Changing cameras" };
+  $("now").textContent = !on ? (s.enabled ? "Off" : "Switched off") : air ? label[air.state] || air.state : "Starting";
+  $("more").textContent = !on ? `${stream && stream.reason ? (REASONS[stream.reason] || stream.reason) + " " : ""}${money}` : [
+    stream.options.send ? (air && air.outputs.length ? `X: ${air.outputs.join(", ")}.` : "") : "Private: nothing goes to X.",
+    film.place ? `Now at: ${film.place}.` : "", air && air.machine ? `${air.machine.card} in ${air.machine.place}, $${air.machine.usd_per_hour.toFixed(3)} an hour.` : "",
+    air && air.note ? `Last machine: ${air.note}.` : "", `Ends by itself ${time(stream.ends_at)}.`, money].filter(Boolean).join(" ");
+  for (const id of ["check", "live", "time"]) $(id).hidden = on;
+  $("check").disabled = $("live").disabled = !s.enabled;
+  for (const option of $("hours").options) option.disabled = Number(option.value) > s.x_hours;
+  $("live").disabled ||= $("hours").selectedOptions[0].disabled;
   $("stop").hidden = !on;
+  clips(s.moments);
+}
+
+let shown = "";
+function clips(names) {
+  if (names.join() === shown) return;
+  shown = names.join();
+  $("clips").replaceChildren(...names.map(name => {
+    const button = document.createElement("button");
+    button.textContent = `▶ ${name.replace(/^\d+-|-\d{8}-\d{6}\.mp4$/g, "").replaceAll("-", " ")}`;
+    button.onclick = async () => {
+      button.disabled = true;
+      try {
+        const video = Object.assign(document.createElement("video"), { controls: true, autoplay: true, playsInline: true });
+        video.src = URL.createObjectURL(new Blob([await call("GET", `/v1/moments/${name}`)], { type: "video/mp4" }));
+        button.replaceWith(video);
+      } catch (e) { button.disabled = false; $("more").textContent = e.message; }
+    };
+    return button;
+  }));
 }
 
 async function refresh() {
@@ -90,7 +127,11 @@ function press(button, work) {
 }
 
 $("unlock").onsubmit = e => { e.preventDefault(); secret = $("secret").value.trim(); $("secret").value = ""; localStorage.setItem(KEY, secret); open(); };
-press($("start"), () => call("POST", "/v1/start", JSON.stringify({ hours: Number($("hours").value) })));
+press($("check"), () => call("POST", "/v1/start", "{}"));
+press($("live"), async () => {
+  const hours = Number($("hours").value);
+  if (confirm(`This sends Lattice to your X source for ${hours} hours. Go on?`)) await call("POST", "/v1/start", JSON.stringify({ hours, send: true }));
+});
 press($("stop"), () => call("POST", "/v1/stop", "{}"));
 $("lock").onclick = lock;
 function open() { $("unlock").hidden = !!secret; $("panel").hidden = !secret; if (secret) refresh(); }

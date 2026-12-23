@@ -4,7 +4,8 @@
 // A stand-in for the game: a moving WebGL picture and a steady tone. ?frozen, ?black and ?silent break it. ?rail adds a
 // white strip where Spawn has its own buttons.
 const q = new URLSearchParams(location.search), c = document.getElementById("c");
-c.width = innerWidth; c.height = innerHeight;
+const part = q.has("small") ? 8 : 1; // drawn in software, a full-size picture would hold up the keys
+c.width = innerWidth / part; c.height = innerHeight / part;
 const g = c.getContext("webgl2");
 const p = g.createProgram();
 for (const [t, s] of [[g.VERTEX_SHADER, "#version 300 es\nvoid main(){vec2 v=vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.;gl_Position=vec4(v,0,1);}"],

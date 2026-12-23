@@ -1,15 +1,11 @@
 """Set up and run the stream from a terminal, without ever printing a secret.
 
-    python -m spawn_lattice_stream.call account <name>       open a free Spawn agent account for the streamer
-    python -m spawn_lattice_stream.call keys                 paste the Cloudflare stream key, unseen
-    python -m spawn_lattice_stream.call graphics webgl|webgpu|egl   the setting `probe` found to work
-    python -m spawn_lattice_stream.call new-secret           write the control secret file, switched off
-    python -m spawn_lattice_stream.call switch on|off        change the switch in that file
-    python -m spawn_lattice_stream.call hours <per day>      change the daily limit in that file
-    python -m spawn_lattice_stream.call copy                 put the control secret on the clipboard (Mac)
-    python -m spawn_lattice_stream.call status <url>         ask how it is; starts nothing
-    python -m spawn_lattice_stream.call start <url> [hours] [720p|1080p] [scene ...]
-    python -m spawn_lattice_stream.call stop <url>
+    python -m spawn_lattice_stream.call setup              ask for the keys, send them to Modal, deploy, open the page
+    python -m spawn_lattice_stream.call account <name>     open a free Spawn agent account for the streamer
+    python -m spawn_lattice_stream.call budget <dollars>   change what Vast.ai may cost in all, checks included
+    python -m spawn_lattice_stream.call copy               put the control secret on the clipboard (Mac)
+    python -m spawn_lattice_stream.call status|check|stop
+    python -m spawn_lattice_stream.call live <hours>
 
 The control secret is in ~/.spawn-lattice-stream.json and the streamer's keys are in
 ~/.spawn-lattice-stream-keys.json, both readable only by you. SPAWN_LATTICE_STREAM_FILE moves the first.
@@ -30,8 +26,16 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from spawn_lattice_stream.encoder import destination
-from spawn_lattice_stream.policy import DEFAULT_HOURS, DEFAULT_HOURS_PER_DAY, sign_request
+from spawn_lattice_stream.policy import BUDGET_USD, sign_request
+
+KEYS = "SPAWN_LATTICE_STREAM_"
+QUESTIONS = [
+    ("VAST_KEY", "Vast.ai API key", r"[A-Za-z0-9_-]{20,200}"),
+    ("X_URL", "X's RTMPS address, from Live Studio", r"rtmps://[a-z0-9.-]+(:\d+)?(/[A-Za-z0-9_-]+)*/?"),
+    ("X_KEY_1", "X's stream key, source 1", r"[A-Za-z0-9_-]{6,200}"),
+    ("X_KEY_2", "X's stream key, source 2", r"[A-Za-z0-9_-]{6,200}"),
+]
+ADDRESS = "import modal; print(modal.Function.from_name('spawn-lattice-stream', 'control').get_web_url())"
 
 
 def secret_file() -> Path:
@@ -67,36 +71,69 @@ def _strings(value):
             yield from _strings(one)
 
 
-def keep_key(name: str, value: str) -> None:
-    path = keys_file()
-    values = json.loads(path.read_text("utf-8")) if path.exists() else {
-        "SPAWN_LATTICE_STREAM_INGEST_URL": "rtmps://live.cloudflare.com:443/live/",
-    }
-    _write(path, {**values, name: value}, os.O_CREAT | os.O_TRUNC)
+def read(path: Path) -> dict:
+    return json.loads(path.read_text("utf-8")) if path.exists() else {}
 
 
-def _write(path: Path, values: dict, flags: int) -> None:
-    with os.fdopen(os.open(path, os.O_WRONLY | flags, 0o600), "w") as handle:
+def write(path: Path, values: dict) -> None:
+    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as handle:
         handle.write(json.dumps(values, indent=2) + "\n")
+    path.chmod(0o600)
 
 
-def new_secret(path: Path) -> None:
-    """Refuses to replace a file, because the running service may be using its secret."""
-    _write(path, {
-        "SPAWN_LATTICE_STREAM_CONTROL_SECRET": secrets.token_hex(32),
-        "SPAWN_LATTICE_STREAM_ENABLED": "false",
-        "SPAWN_LATTICE_STREAM_HOURS_PER_DAY": f"{DEFAULT_HOURS_PER_DAY:g}",
-    }, os.O_CREAT | os.O_EXCL)
+def keep_key(name: str, value: str) -> None:
+    write(keys_file(), {**read(keys_file()), KEYS + name: value})
 
 
-def change(path: Path, name: str, value: str) -> None:
-    _write(path, {**json.loads(path.read_text("utf-8")), name: value}, os.O_TRUNC)
+def ask_for_keys(ask) -> None:
+    kept = read(keys_file())
+    if KEYS + "SPAWN_TOKEN" not in kept:
+        raise ValueError("the streamer has no Spawn account yet: run `account lattice_cam` first")
+    print("Paste each one and press Enter. Nothing shows while you paste. Enter alone keeps what is there, or skips it.")
+    for name, label, shape in QUESTIONS:
+        have = KEYS + name in kept
+        while value := ask(f"{label}{' (saved)' if have else ''}: ").strip():
+            if re.fullmatch(shape, value):
+                keep_key(name, value)
+                break
+            print("  That does not look right. Copy it again.")
+    if KEYS + "VAST_KEY" not in read(keys_file()):
+        raise ValueError("nothing can be rented without the Vast.ai key. Run this again when you have it")
+
+
+def setup(ask, run) -> None:
+    ask_for_keys(ask)
+    kept, control = read(keys_file()), read(secret_file())
+    budget = control.get(KEYS + "BUDGET_USD") or str(BUDGET_USD)
+    x_keys = sum(KEYS + name in kept for name in ("X_KEY_1", "X_KEY_2")) if KEYS + "X_URL" in kept and KEYS + "X_KEY_1" in kept else 0
+    keep_key("BUDGET_USD", budget)
+    control = {
+        KEYS + "CONTROL_SECRET": control.get(KEYS + "CONTROL_SECRET") or secrets.token_hex(32),
+        KEYS + "ENABLED": "true", KEYS + "BUDGET_USD": budget, KEYS + "X_KEYS": str(x_keys), KEYS + "ADDRESS": control.get(KEYS + "ADDRESS", ""),
+    }
+    write(secret_file(), control)
+    modal = str(Path(sys.executable).with_name("modal"))
+    for name, path in (("spawn-lattice-stream", keys_file()), ("spawn-lattice-stream-control", secret_file())):
+        run([modal, "secret", "create", name, "--from-json", str(path), "--force"], check=True, stdout=subprocess.DEVNULL)
+    run([modal, "deploy", "-m", "spawn_lattice_stream.service"], check=True)
+    # Asked for by name, because the terminal wraps long lines in what deploy prints.
+    said = run([sys.executable, "-c", ADDRESS], check=True, stdout=subprocess.PIPE, text=True).stdout
+    found = re.search(r"https://[a-z0-9-]+\.modal\.run", said)
+    if not found:
+        raise ValueError("Modal deployed it but gave no address. Look for spawn-lattice-stream on modal.com")
+    write(secret_file(), {**control, KEYS + "ADDRESS": found[0]})
+    print(f"✓ Ready, and nothing is running. Your control page: {found[0]}")
+    print({0: "  X has no key yet, so only checks can run.", 1: "  X has one key: up to 23.8 hours live.", 2: "  X has both keys: up to 47.5 hours live."}[x_keys])
+    if sys.platform == "darwin":
+        run(["pbcopy"], input=control[KEYS + "CONTROL_SECRET"].encode(), check=True)
+        run(["open", found[0]], check=False)
+        print("  The page is open and its secret is on your clipboard. Paste it there.")
 
 
 def signed(url: str, method: str, path: str, secret: str, body: bytes = b"") -> urllib.request.Request:
     parts = urlsplit(url)
-    if parts.scheme != "https" or parts.path not in ("", "/") or parts.query or "@" in parts.netloc or not parts.netloc.endswith(".modal.run"):
-        raise ValueError("give the https address that modal deploy printed, with nothing after .modal.run")
+    if parts.scheme != "https" or not parts.netloc.endswith(".modal.run"):
+        raise ValueError("run setup first")
     stamp = str(int(time.time()))
     return urllib.request.Request(
         f"https://{parts.netloc}{path}", data=body or None, method=method,
@@ -109,65 +146,44 @@ def signed(url: str, method: str, path: str, secret: str, body: bytes = b"") -> 
 
 
 def main(argv: list[str], opener=urllib.request.urlopen, run=subprocess.run, ask=getpass.getpass) -> int:
-    path = secret_file()
     try:
         match argv:
+            case ["setup"]:
+                setup(ask, run)
+                return 0
             case ["account", name]:
-                if keys_file().exists() and "SPAWN_LATTICE_STREAM_SPAWN_TOKEN" in keys_file().read_text("utf-8"):
+                if KEYS + "SPAWN_TOKEN" in read(keys_file()):
                     raise ValueError(f"{keys_file()} already holds an account's token")
-                keep_key("SPAWN_LATTICE_STREAM_SPAWN_TOKEN", open_account(name, opener))
+                keep_key("SPAWN_TOKEN", open_account(name, opener))
                 print(f"✓ opened @@{name}. Its token is in {keys_file()} and is not shown.")
                 return 0
-            case ["keys"]:
-                key = ask("Cloudflare stream key (hidden while you paste): ").strip()
-                destination("rtmps://live.cloudflare.com:443/live/", key)
-                keep_key("SPAWN_LATTICE_STREAM_INGEST_KEY", key)
-                print(f"✓ saved in {keys_file()}. Send it to Modal to take effect.")
-                return 0
-            case ["graphics", ("webgl" | "webgpu" | "egl") as graphics]:
-                keep_key("SPAWN_LATTICE_STREAM_GRAPHICS", graphics)
-                print(f"✓ saved in {keys_file()}. Send it to Modal to take effect.")
-                return 0
-            case ["new-secret"]:
-                new_secret(path)
-                print(f"✓ wrote {path}, switched off. The secret is not shown.")
-                return 0
-            case ["switch", ("on" | "off") as state]:
-                change(path, "SPAWN_LATTICE_STREAM_ENABLED", "true" if state == "on" else "false")
-                print(f"✓ {path} now says {state}. Send it to Modal to take effect.")
-                return 0
-            case ["hours", number] if 0 < float(number) <= 24:
-                change(path, "SPAWN_LATTICE_STREAM_HOURS_PER_DAY", number)
-                print(f"✓ {path} now allows {number} hours a day. Send it to Modal to take effect.")
+            case ["budget", dollars] if 0 < float(dollars) <= 100:
+                write(secret_file(), {**read(secret_file()), KEYS + "BUDGET_USD": dollars})
+                print(f"✓ Vast.ai may now cost ${float(dollars):.2f} in all. Run setup again to take effect.")
                 return 0
             case ["copy"]:
-                secret = json.loads(path.read_text("utf-8"))["SPAWN_LATTICE_STREAM_CONTROL_SECRET"]
-                run(["pbcopy"], input=secret.encode(), check=True)
-                print("✓ copied. Paste it into the control page on your phone.")
+                run(["pbcopy"], input=read(secret_file())[KEYS + "CONTROL_SECRET"].encode(), check=True)
+                print("✓ copied. Paste it into the control page.")
                 return 0
-            case ["status", url]:
+            case ["status"]:
                 method, target, body = "GET", "/v1/status", b""
-            case ["start", url, *rest]:
-                hours = float(rest.pop(0)) if rest and rest[0].replace(".", "", 1).isdigit() else DEFAULT_HOURS
-                options: dict = {"hours": hours}
-                if rest and rest[0] in ("720p", "1080p"):
-                    options["size"] = rest.pop(0)
-                if rest:
-                    options["scenes"] = rest
-                method, target, body = "POST", "/v1/start", json.dumps(options).encode()
-            case ["stop", url]:
+            case ["check"]:
+                method, target, body = "POST", "/v1/start", b"{}"
+            case ["live", hours]:
+                method, target, body = "POST", "/v1/start", json.dumps({"hours": float(hours), "send": True}).encode()
+            case ["stop"]:
                 method, target, body = "POST", "/v1/stop", b"{}"
             case _:
                 print(__doc__)
                 return 2
-        secret = json.loads(path.read_text("utf-8"))["SPAWN_LATTICE_STREAM_CONTROL_SECRET"]
-        with opener(signed(url, method, target, secret, body), timeout=60) as response:
+        kept = read(secret_file())
+        with opener(signed(kept.get(KEYS + "ADDRESS", ""), method, target, kept.get(KEYS + "CONTROL_SECRET", ""), body), timeout=60) as response:
             print(json.dumps(json.loads(response.read()), indent=2))
         return 0
     except urllib.error.HTTPError as error:
         print(f"✗ the service answered {error.code}: {error.read(500).decode(errors='replace')}", file=sys.stderr)
-    except FileExistsError:
-        print(f"✗ {path} already exists and was not changed", file=sys.stderr)
+    except subprocess.CalledProcessError:
+        print("✗ Modal refused that step. Its own message is above. Run setup again once it is fixed: your keys are saved.", file=sys.stderr)
     except (OSError, KeyError, ValueError) as error:
         print(f"✗ {error}", file=sys.stderr)
     return 1

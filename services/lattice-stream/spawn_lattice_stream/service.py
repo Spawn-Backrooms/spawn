@@ -1,147 +1,155 @@
-"""The hosted service: a signed start and stop in front of one GPU machine.
+"""The hosted service: the control page, and the relay between a rented machine and X.
 
-    modal run -m spawn_lattice_stream.service::probe    # one short paid check, sends nothing anywhere
-    modal deploy -m spawn_lattice_stream.service
+    python -m spawn_lattice_stream.call setup    # asks for the keys, then deploys this
 
-Deploying starts nothing and leaves the service off. See README.md for the switch.
+Modal runs only small computers here. No Modal GPU could draw Lattice, so the filming is hired from Vast.ai.
+Deploying starts nothing.
 """
 
 import asyncio
+import io
 import os
+import tarfile
 import time
+from pathlib import Path
 
 import modal
 
 from spawn_lattice_stream.api import Api, encode, read_body
-from spawn_lattice_stream.policy import CPU_CORES, FPS, GPU, MAX_REQUEST_BYTES, MEMORY_GIB, SIZES, settings
+from spawn_lattice_stream.policy import MAX_REQUEST_BYTES, OVERLAP_SECONDS, PARTS, part_times, settings
 from spawn_lattice_stream.streams import Streams
 
-# Its own app, secret and store. It never uses the clipper's, the mint's or the 3D service's.
+# Its own app, secrets and stores. It never uses the clipper's, the mint's or the 3D service's.
 APP_NAME = SECRET_NAME = "spawn-lattice-stream"
 CONTROL_SECRET_NAME = "spawn-lattice-stream-control"
-
-# The Chrome this was tested with, from Google's own download address.
-CHROME_VERSION = "161.0.8219.4"
-CHROME_SHA256 = "bab3d35844e4db61a3393fef2347fb6c8f41d2e8a5eaafb2aa87e4696684d859"
-CHROME_URL = f"https://storage.googleapis.com/chrome-for-testing-public/{CHROME_VERSION}/linux64/chrome-linux64.zip"
-CHROME = "/opt/chrome-linux64/chrome"
+PACKAGE = Path(__file__).parent
+CLIPS = Path("/moments")
 
 app = modal.App(APP_NAME)
 records = modal.Dict.from_name("spawn-lattice-streams", create_if_missing=True)
+clips = modal.Volume.from_name("spawn-lattice-moments", create_if_missing=True)
+stream_secret = modal.Secret.from_name(SECRET_NAME)
 
 
 def with_source(image: modal.Image) -> modal.Image:
-    # The two HTML pages travel with the code, which Modal would leave out by default.
+    # The page and the scripts travel with the code, which Modal would leave out by default.
     return image.add_local_python_source("spawn_lattice_stream", ignore=["**/__pycache__/**"])
 
 
 web_image = with_source(modal.Image.debian_slim(python_version="3.12").pip_install("fastapi==0.136.1"))
-chrome_image = (
-    modal.Image.from_registry("ubuntu:24.04", add_python="3.12")
-    .apt_install(
-        "ca-certificates", "curl", "unzip", "ffmpeg", "fonts-liberation", "fonts-noto-color-emoji",
-        # Modal mounts the NVIDIA driver, and that driver needs these loaders beside it.
-        "libvulkan1", "vulkan-tools", "libglvnd0", "libgl1", "libglx0", "libegl1",
-        # What Chrome itself links to.
-        "libasound2t64", "libatk-bridge2.0-0t64", "libatk1.0-0t64", "libatspi2.0-0t64", "libcairo2", "libcups2t64",
-        "libdbus-1-3", "libgbm1", "libglib2.0-0t64", "libnspr4", "libnss3", "libpango-1.0-0", "libx11-6", "libxcb1",
-        "libxcomposite1", "libxdamage1", "libxext6", "libxfixes3", "libxkbcommon0", "libxrandr2",
-    )
-    .run_commands(
-        f"curl -fsSL -o /tmp/chrome.zip {CHROME_URL}",
-        f"echo '{CHROME_SHA256}  /tmp/chrome.zip' | sha256sum --check",
-        "unzip -q /tmp/chrome.zip -d /opt && rm /tmp/chrome.zip",
-        f"{CHROME} --version",
-    )
-    .pip_install("websockets==17.4")
-    # NVIDIA's container tools mount only the computing half of the driver unless the image asks for all of it.
-    .env({"NVIDIA_DRIVER_CAPABILITIES": "all"})
+# The same Ubuntu, and so the same FFmpeg, as the rented machine has. What both make has to fit together.
+relay_image = with_source(
+    modal.Image.from_registry("ubuntu:24.04", add_python="3.12").apt_install("ca-certificates", "ffmpeg", "fonts-liberation").pip_install("websockets==17.4")
 )
-gpu_image = with_source(chrome_image)
-stream_secret = modal.Secret.from_name(SECRET_NAME)
-machine = {"image": gpu_image, "gpu": GPU, "cpu": CPU_CORES, "memory": MEMORY_GIB * 1024, "retries": 0}
+
+# What a new machine runs first. It gets this package from the control page, with the machine's own key.
+START = r"""#!/bin/bash
+exec > >(tee -a /var/log/spawn-lattice.log) 2>&1
+export DEBIAN_FRONTEND=noninteractive
+command -v curl >/dev/null || { apt-get update -qq; apt-get install -y -qq --no-install-recommends ca-certificates curl >/dev/null; }
+# A host that left the graphics half of the driver out is no use. It says so at once, before anything else is fetched.
+if ! find /usr -name 'libGLX_nvidia.so*' -o -name 'libEGL_nvidia.so*' 2>/dev/null | grep -q .; then
+  for i in 1 2 3; do curl -fsS -m 20 -o /dev/null -H "Authorization: Bearer $SPAWN_LATTICE_KEY" -H "x-failed: NO_DRIVER" "$SPAWN_LATTICE_HUB/v1/machine" && exit; done
+fi
+mkdir -p /srv/code && cd /srv/code
+for i in 1 2 3 4 5 6; do
+  curl -fsSL -m 60 -H "Authorization: Bearer $SPAWN_LATTICE_KEY" "$SPAWN_LATTICE_HUB/v1/code" | tar -xz && break
+  sleep 5
+done
+nohup bash spawn_lattice_stream/machine.sh >>/var/log/spawn-lattice.log 2>&1 </dev/null &
+"""
 
 
-@app.function(**machine, secrets=[stream_secret], timeout=24 * 3600, max_containers=1, single_use_containers=True)
-def broadcast(stream_id: str) -> None:
-    """Runs one accepted stream. If Modal takes the machine back, it runs this again until the same deadline."""
-    from spawn_lattice_stream.broadcast import Broadcast
-    from spawn_lattice_stream.chrome import Chrome
-    from spawn_lattice_stream.encoder import destination
-    from spawn_lattice_stream.game import Lattice, side_for
-    from spawn_lattice_stream.graphics import ready
+def package() -> bytes:
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w:gz") as archive:
+        for path in sorted(PACKAGE.glob("*")):
+            if path.suffix in (".py", ".html", ".sh"):
+                archive.add(path, f"spawn_lattice_stream/{path.name}")
+    return data.getvalue()
+
+
+def addresses(env, stream: dict, part: int) -> list[str]:
+    """Where this part of the stream goes. A check goes nowhere."""
+    if not stream["send"]:
+        return []
+    return [f"{env['SPAWN_LATTICE_STREAM_X_URL'].rstrip('/')}/{env[f'SPAWN_LATTICE_STREAM_X_KEY_{part + 1}']}"]
+
+
+# Modal does not take a non-preemptible computer back in the middle of a broadcast. At three times the list price it is still about
+# four cents an hour. It may use more than it asks for, as it does for a minute to draw the card.
+@app.function(
+    image=relay_image, secrets=[stream_secret], volumes={CLIPS: clips}, cpu=0.125, memory=768, nonpreemptible=True, timeout=24 * 3600,
+    retries=modal.Retries(max_retries=8, initial_delay=1.0, backoff_coefficient=1.0), max_containers=PARTS, single_use_containers=True,
+)
+def relay(stream_id: str, part: int = 0, hub: str = "") -> None:
+    """Carries one part of an accepted stream. Started again after a crash, it goes on where the store says it was."""
+    from spawn_lattice_stream.director import Director
+    from spawn_lattice_stream.game import login_link
+    from spawn_lattice_stream.relay import PORT, Relay
+    from spawn_lattice_stream.vast import Vast
 
     streams = Streams(records)
     stream = streams.get(stream_id)
     if stream is None or streams.ended(stream_id):
         return
+    start, end = part_times(stream, part)
     try:
-        target = destination(os.environ["SPAWN_LATTICE_STREAM_INGEST_URL"], os.environ["SPAWN_LATTICE_STREAM_INGEST_KEY"])
-        token = os.environ["SPAWN_LATTICE_STREAM_SPAWN_TOKEN"]
+        where, token = addresses(os.environ, stream, part), os.environ["SPAWN_LATTICE_STREAM_SPAWN_TOKEN"]
+        director = Director(streams, stream_id, Vast(os.environ["SPAWN_LATTICE_STREAM_VAST_KEY"]),
+                            float(os.environ["SPAWN_LATTICE_STREAM_BUDGET_USD"]), START, hub)
     except (KeyError, ValueError) as error:
         print(f"the secret is not complete: {error}")
         streams.end(stream_id, "NOT_SET_UP")
         return
-    size, side = SIZES[stream["size"]], side_for(stream["scenes"])
-    graphics = os.environ.get("SPAWN_LATTICE_STREAM_GRAPHICS") or "webgpu"
-    print(f"graphics driver: {ready()}")
-    job = Broadcast(
-        open_chrome=lambda: Chrome(CHROME, graphics, size[0], size[1], FPS, side),
-        open_game=lambda chrome: Lattice(chrome, token),
-        target=target, size=size, fps=FPS, scenes=stream["scenes"], scene_seconds=stream["scene_seconds"],
-        side=side,
-        seconds_left=lambda: stream["deadline"] - time.time(),
-        # A stop ends the machine. If that call is lost, the machine still finds the end here.
-        stopped=lambda: streams.ended(stream_id),
-        beat=lambda word: streams.beat(stream_id, word),
+    job = Relay(
+        streams=streams, stream_id=stream_id, addresses=where, login=lambda: login_link(token), folder=CLIPS, director=director,
+        # While two parts overlap, the first one still decides about the machine.
+        directs=lambda: part == 0 or time.time() >= start + OVERLAP_SECONDS, until=end, kept=clips.commit,
     )
-    try:
-        reason = asyncio.run(job.run())
-    except Exception as error:
-        print(f"{stream_id} failed: {type(error).__name__}: {str(error)[:500]}")
-        reason = "MACHINE_FAILED"
-    streams.end(stream_id, reason)
+
+    async def carry() -> str:
+        async with job.listen():
+            with modal.forward(PORT) as tunnel:
+                address = tunnel.url.replace("https://", "wss://")
+                streams.open_feed(stream_id, part, address)
+                following = asyncio.create_task(follow())
+                try:
+                    return await job.run()
+                finally:
+                    following.cancel()
+                    streams.close_feed(stream_id, part, address)
+
+    async def follow() -> None:
+        """Starts the next part while this one is still on air."""
+        after = part_times(stream, part + 1)[0]
+        if part + 1 < PARTS and after < stream["deadline"]:
+            await asyncio.sleep(max(0.0, after - time.time()))
+            if streams.first(f"part:{stream_id}:{part + 1}"):
+                await relay.spawn.aio(stream_id, part + 1, hub)
+
+    print(f"part {part + 1} ended: {asyncio.run(carry())}")
 
 
-@app.function(**machine, secrets=[stream_secret], timeout=900, max_containers=1, single_use_containers=True)
-def look(sign_in: bool) -> dict:
-    from spawn_lattice_stream.probe import check
+@app.function(image=web_image, secrets=[stream_secret], timeout=300, schedule=modal.Period(minutes=10), max_containers=1)
+def sweep() -> None:
+    """Deletes every machine of ours while no stream is on, in case the relay could not."""
+    from spawn_lattice_stream import director
+    from spawn_lattice_stream.vast import Vast
 
-    token = os.environ.get("SPAWN_LATTICE_STREAM_SPAWN_TOKEN", "") if sign_in else ""
-    return asyncio.run(check(CHROME, token))
-
-
-@app.local_entrypoint()
-def probe(lattice: bool = True, out: str = "probe"):
-    """What the machine can draw, record and encode. Everything stays in the `out` folder on your computer."""
-    from spawn_lattice_stream.call import keep_key
-    from spawn_lattice_stream.probe import best, save
-
-    # Hosts differ. One without the driver gives up within a minute, and the next one is a new host.
-    for _ in range(3):
-        result = look.remote(lattice)
-        if result["driver"]["vulkan"] or result["driver"]["egl"]:
-            break
-        print("no graphics driver on this machine, trying another")
-    save(result, out)
-    if lattice and (graphics := best(result)):
-        keep_key("SPAWN_LATTICE_STREAM_GRAPHICS", graphics)
-        print(f"✓ Lattice draws. Kept the setting: {graphics}")
-    elif lattice:
-        print("✗ Lattice did not draw. The report above says what this machine had.")
+    if Streams(records).current() is None and (key := os.environ.get("SPAWN_LATTICE_STREAM_VAST_KEY")):
+        director.sweep(Vast(key))
 
 
 def build_web(api: Api):
-    from pathlib import Path
-
     from fastapi import FastAPI, Request, Response
     from fastapi.concurrency import run_in_threadpool
 
     web = FastAPI(title="SPAWN Lattice stream", docs_url=None, redoc_url=None, openapi_url=None)
-    remote = Path(__file__).with_name("remote.html").read_text("utf-8")
+    remote = PACKAGE.joinpath("remote.html").read_text("utf-8")
     page_headers = {
         "cache-control": "no-store", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff",
-        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
+        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; "
                                    "connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
     }
 
@@ -156,18 +164,28 @@ def build_web(api: Api):
             code, content = 413, {"error": "REQUEST_TOO_LARGE"}
         else:
             code, content = await run_in_threadpool(api.handle, request.method, request.url.path, request.headers, body)
-        return Response(encode(content), code, {"cache-control": "no-store"}, "application/json")
+        raw = isinstance(content, bytes)
+        return Response(content if raw else encode(content), code, {"cache-control": "no-store"}, "application/octet-stream" if raw else "application/json")
 
     return web
 
 
+def moments() -> list[str]:
+    clips.reload()
+    return [path.name for path in sorted(CLIPS.glob("*.mp4"), reverse=True)][:24]
+
+
+def moment(name: str) -> bytes | None:
+    path = CLIPS / name
+    return path.read_bytes() if path.is_file() else None
+
+
 # One container that takes one request at a time, so two starts can never both find the stage empty.
-@app.function(image=web_image, secrets=[modal.Secret.from_name(CONTROL_SECRET_NAME)], timeout=60, max_containers=1)
+@app.function(image=web_image, secrets=[modal.Secret.from_name(CONTROL_SECRET_NAME)], volumes={CLIPS: clips.read_only()}, timeout=60, max_containers=1)
 @modal.asgi_app()
 def control():
     return build_web(Api(
-        streams=Streams(records),
-        config=settings(os.environ),
-        spawn=lambda stream_id, _seconds: broadcast.spawn(stream_id).object_id,
-        stop=lambda call_id: modal.FunctionCall.from_id(call_id).cancel(terminate_containers=True),
+        streams=Streams(records), config=settings(os.environ), moments=moments, read=moment, code=package,
+        spawn=lambda stream_id: relay.spawn(stream_id, 0, control.get_web_url()),
+        sweep=lambda: sweep.spawn(),
     ))

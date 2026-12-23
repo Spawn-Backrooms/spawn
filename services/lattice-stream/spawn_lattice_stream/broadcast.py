@@ -15,7 +15,7 @@ from spawn_lattice_stream.game import GameError
 RECORDING_BITRATE = 20_000_000
 # Money stops being spent on a stream nobody can see.
 GIVE_UP_GAME_SECONDS = 600
-GIVE_UP_CLOUDFLARE_SECONDS = 180
+GIVE_UP_SEND_SECONDS = 180
 TROUBLE_SECONDS = 20
 # Nothing can fix these by trying again.
 FINAL = {"TOKEN_REFUSED", "NO_GRAPHICS"}
@@ -44,19 +44,18 @@ class Watch:
 
 class Broadcast:
     def __init__(
-        self, *, open_chrome, open_game, target: str, size: tuple[int, int, int], fps: int, scenes: list[str],
-        scene_seconds: int, seconds_left, beat, stopped=lambda: False, encoder=Encoder,
-        give_up_game: float = GIVE_UP_GAME_SECONDS, give_up_cloudflare: float = GIVE_UP_CLOUDFLARE_SECONDS,
-        trouble_seconds: int = TROUBLE_SECONDS, side: int = 0,
+        self, *, open_chrome, open_game, target: str, size: tuple[int, int, int], fps: int, seconds_left, beat, stopped=lambda: False, encoder=Encoder,
+        give_up_game: float = GIVE_UP_GAME_SECONDS, give_up_send: float = GIVE_UP_SEND_SECONDS,
+        trouble_seconds: int = TROUBLE_SECONDS, side: int = 0, seen=lambda _look: None,
     ):
-        """seconds_left() counts down to the deadline. beat(word) and stopped() are asked about every 10 seconds."""
+        """seconds_left() counts down to the deadline. beat(word) and stopped() are asked about every 10 seconds.
+        seen(look) gets one tiny grey picture of the stream a second."""
         self.open_chrome, self.open_game, self.target = open_chrome, open_game, target
-        self.size, self.fps, self.scenes, self.scene_seconds = size, fps, scenes, scene_seconds
+        self.size, self.fps, self.seen = size, fps, seen
         self.seconds_left, self.beat, self.stopped, self.new_encoder = seconds_left, beat, stopped, encoder
-        self.give_up_game, self.give_up_cloudflare = give_up_game, give_up_cloudflare
+        self.give_up_game, self.give_up_send = give_up_game, give_up_send
         self.trouble_seconds, self.side = trouble_seconds, side
         self.encoder: Encoder | None = None
-        self.turn = 0
         self.counts = {"game_reloads": 0, "reconnects": 0, "chrome_restarts": 0}
         self.last_problem: str | None = None
         self.good_game = time.monotonic()  # when viewers last had a moving picture of the game
@@ -68,7 +67,11 @@ class Broadcast:
         while True:
             try:
                 async with self.open_chrome() as chrome:
-                    return await self._on_air(chrome, self.open_game(chrome))
+                    game = self.open_game(chrome)
+                    try:
+                        return await self._on_air(chrome, game)
+                    finally:
+                        await game.close()
             except ChromeError as error:
                 self._problem("CHROME_ENDED", str(error))
                 self.counts["chrome_restarts"] += 1
@@ -86,8 +89,8 @@ class Broadcast:
             return "TIME_UP"
         if time.monotonic() - self.good_game > self.give_up_game:
             return "GAME_UNAVAILABLE"
-        if self.unsent_since is not None and time.monotonic() - self.unsent_since > self.give_up_cloudflare:
-            return "CLOUDFLARE_REFUSED"
+        if self.unsent_since is not None and time.monotonic() - self.unsent_since > self.give_up_send:
+            return "SEND_FAILED"
         return None
 
     async def _on_air(self, chrome: Chrome, game) -> str:
@@ -97,7 +100,7 @@ class Broadcast:
         # Nothing is sent until the game is up, so viewers never see it sign in.
         if (end := await self._show(chrome, game)) is not None:
             return end
-        shown, watch = time.monotonic(), Watch(self.trouble_seconds)
+        watch = Watch(self.trouble_seconds)
         while True:
             await asyncio.sleep(1)
             now = time.monotonic()
@@ -118,7 +121,9 @@ class Broadcast:
             if self.encoder is None and now >= next_send:
                 await self._start_encoder(chrome)
 
-            problem = watch.add(await chrome.look())
+            look = await chrome.look()
+            self.seen(look)
+            problem = watch.add(look)
             if problem is None and now >= next_look:
                 next_look = now + 5
                 page = await game.look()
@@ -126,26 +131,22 @@ class Broadcast:
             # A fresh page counts as good only after a full look at it, or a black game could reload forever.
             if problem is None and self.encoder and self.encoder.sending and watch.full:
                 self.good_game = now
-            move = len(self.scenes) > 1 and now - shown > self.scene_seconds
-            if problem or move:
-                if problem:
-                    self._problem(problem)
-                    self.counts["game_reloads"] += 1
-                else:
-                    self.turn += 1
+            if problem:
+                self._problem(problem)
+                self.counts["game_reloads"] += 1
                 if (end := await self._show(chrome, game)) is not None:
                     return end
-                shown, watch = time.monotonic(), Watch(self.trouble_seconds)
+                watch = Watch(self.trouble_seconds)
             self._report("live" if self.encoder and self.encoder.sending else "connecting")
 
     async def _show(self, chrome: Chrome, game) -> str | None:
-        """Opens the current scene, trying again until it works. Returns an end reason, or None once it is up."""
+        """Opens the game, trying again until it works. Returns an end reason, or None once it is up."""
         wait = 2.0
         while True:
             self._report("opening the game")
             began = time.monotonic()
             try:
-                await game.show(self.scenes[self.turn % len(self.scenes)])
+                await game.show()
             except GameError as error:
                 self._problem(error.code)
                 if error.code in FINAL:
@@ -154,7 +155,6 @@ class Broadcast:
                 return None
             if (end := self._over()) is not None:
                 return end
-            self.turn += 1  # with more than one scene, a broken room does not hold up the rest
             await asyncio.sleep(max(0.0, wait - (time.monotonic() - began)))
             wait = min(wait * 2, 60)
 
@@ -180,6 +180,5 @@ class Broadcast:
         self._last_beat, self._state_said = time.monotonic(), state
         self._told_to_stop = self.stopped()
         self.beat({
-            "state": state, "scene": self.scenes[self.turn % len(self.scenes)],
-            "last_problem": self.last_problem, **self.counts,
+            "state": state, "last_problem": self.last_problem, **self.counts,
         })

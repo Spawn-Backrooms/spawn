@@ -1,23 +1,33 @@
 """Stream records on a modal.Dict, whose only atomic step is put(skip_if_exists=True).
 
-    stream:<id>     written once, when a start is accepted: its options, deadline and day
     current         the newest stream's id
-    day:<day>:<n>   the ids started that UTC day, in order
-    call:<id>       the Modal call, so a stop can end the machine
-    beat:<id>       the machine's latest word about itself
-    end:<id>        written once, by whoever ends it first: a stop, the machine, or the clock
+    stream:<id>     written once, when a start is accepted: its options and deadline
+    end:<id>        written once, by whoever ends it first: a stop, the relay, or the clock
+    beat:<id>       the relay's latest word: what is on air, the machine, the money
+    feed:<id>:<n>   where the machine sends its picture during part n
+    rented:<id>     the machine rented for it now, and those that failed
+    failed:<id>     why a machine is no use, when it knew before it reached the relay
+    part:<id>:<n>   written once, when part n is started
+    spent           what every machine so far has cost, by its own meter
 
-An end is never overwritten, so a late machine cannot undo a stop.
+An end is never overwritten, so a late relay cannot undo a stop.
 """
 
 from __future__ import annotations
 
+import hashlib
+import re
 import secrets
 import time
 
-# A machine reports every few seconds. Modal may take minutes to find a chip, or to replace a machine it took back.
+from spawn_lattice_stream.policy import PARTS
+
+# The relay reports every few seconds. Modal may need minutes to start one again.
 SILENT_SECONDS = 900
-MAX_STARTS_PER_DAY = 200
+
+
+def mark(key: str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()
 
 
 class Streams:
@@ -27,52 +37,23 @@ class Streams:
     def _once(self, key: str, value) -> bool:
         return self.store.put(key, value, skip_if_exists=True)
 
-    def _day(self) -> str:
-        return time.strftime("%Y-%m-%d", time.gmtime(self.clock()))
-
-    def _today(self) -> list[str]:
-        day, found = self._day(), []
-        for n in range(MAX_STARTS_PER_DAY):
-            stream_id = self.store.get(f"day:{day}:{n}")
-            if stream_id is None:
-                break
-            found.append(stream_id)
-        return found
-
-    def used_seconds(self) -> float:
-        """Machine time of the streams started today (UTC), counted from acceptance so it is never too low."""
-        return sum(self._seconds(stream_id) for stream_id in self._today())
-
-    def _seconds(self, stream_id: str) -> float:
-        stream = self.store.get(f"stream:{stream_id}")
-        if stream is None:
-            return 0.0
-        end = self.store.get(f"end:{stream_id}")
-        return max(0.0, (end["at"] if end else self.clock()) - stream["accepted_at"])
+    def first(self, what: str) -> bool:
+        """True for whoever asks first, and never again."""
+        return self._once(what, self.clock())
 
     def current(self) -> str | None:
         """The stream that is running or starting now, if any."""
         stream_id = self.store.get("current")
         return stream_id if stream_id and self.view(stream_id)["state"] in ("starting", "running") else None
 
-    def accept(self, options: dict, seconds: float) -> str | None:
-        now, day = self.clock(), self._day()
-        stream_id = f"stream_{secrets.token_hex(8)}"
-        self._once(f"stream:{stream_id}", {**options, "accepted_at": now, "deadline": now + seconds})
-        if not any(self._once(f"day:{day}:{n}", stream_id) for n in range(MAX_STARTS_PER_DAY)):
-            self.end(stream_id, "TOO_MANY_STARTS")
-            return None
+    def accept(self, options: dict) -> str:
+        now, stream_id = self.clock(), f"stream_{secrets.token_hex(8)}"
+        self._once(f"stream:{stream_id}", {**options, "accepted_at": now, "deadline": now + options["hours"] * 3600})
         self.store["current"] = stream_id
         return stream_id
 
     def get(self, stream_id: str) -> dict | None:
         return self.store.get(f"stream:{stream_id}")
-
-    def record_call(self, stream_id: str, call_id: str) -> None:
-        self.store[f"call:{stream_id}"] = call_id
-
-    def call(self, stream_id: str) -> str | None:
-        return self.store.get(f"call:{stream_id}")
 
     def beat(self, stream_id: str, word: dict) -> None:
         self.store[f"beat:{stream_id}"] = {**word, "at": self.clock()}
@@ -94,14 +75,53 @@ class Streams:
             if now > stream["deadline"] + 120:
                 self.end(stream_id, "TIME_UP")
             elif now - (beat or {}).get("at", stream["accepted_at"]) > SILENT_SECONDS:
-                self.end(stream_id, "MACHINE_LOST")
+                self.end(stream_id, "RELAY_LOST")
             end = self.store.get(f"end:{stream_id}")
         return {
             "stream_id": stream_id,
             "state": "ended" if end else "running" if beat else "starting",
             "reason": end["reason"] if end else None,
-            "seconds": round(self._seconds(stream_id)),
             "ends_at": int(stream["deadline"]),
-            "options": {key: stream[key] for key in ("hours", "size", "scenes", "scene_seconds")},
-            "machine": beat,
+            "options": {"hours": stream["hours"], "send": stream["send"]},
+            "on_air": beat,
         }
+
+    # ---- the rented machine
+
+    def rented(self, stream_id: str) -> dict:
+        return self.store.get(f"rented:{stream_id}") or {"now": None, "bad": [], "failed": 0}
+
+    def remember(self, stream_id: str, rented: dict) -> None:
+        self.store[f"rented:{stream_id}"] = rented
+
+    def fail(self, code: str) -> None:
+        """What a machine says about itself before it can reach the relay."""
+        stream_id = self.store["current"]
+        if re.fullmatch(r"[A-Z_]{3,30}", code):
+            self.store[f"failed:{stream_id}"] = {"key": self.rented(stream_id)["now"]["key"], "code": code}
+
+    def failed(self, stream_id: str, machine: dict) -> str | None:
+        word = self.store.get(f"failed:{stream_id}")
+        return word["code"] if word and word["key"] == machine["key"] else None
+
+    def spent(self) -> float:
+        return self.store.get("spent") or 0.0
+
+    def spend(self, usd: float) -> None:
+        self.store["spent"] = self.spent() + usd
+
+    def open_feed(self, stream_id: str, part: int, address: str) -> None:
+        self.store[f"feed:{stream_id}:{part}"] = address
+
+    def close_feed(self, stream_id: str, part: int, address: str) -> None:
+        if self.store.get(f"feed:{stream_id}:{part}") == address:
+            self.store[f"feed:{stream_id}:{part}"] = None
+
+    def for_machine(self, key: str) -> dict | None:
+        """What the machine holding this key should do now. Only the machine rented now has a key that works."""
+        stream_id = self.store.get("current")
+        now = self.rented(stream_id)["now"] if stream_id else None
+        if not now or now["key"] != mark(key):
+            return None
+        feeds = [self.store.get(f"feed:{stream_id}:{part}") for part in range(PARTS)]
+        return {"stop": self.ended(stream_id), "ends_at": self.get(stream_id)["deadline"], "feeds": [feed for feed in feeds if feed]}
