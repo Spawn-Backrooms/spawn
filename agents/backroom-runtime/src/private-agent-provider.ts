@@ -111,9 +111,12 @@ export function privateAgentProvider(
   authority: () => PrivateAgentAuthority,
 ): Provider {
   const stream: ProviderStreams['stream'] = (model, context, options) => {
-    const output = createAssistantMessageEventStream(),
-      execution = nativeExecutionContext();
+    const output = createAssistantMessageEventStream();
     void (async () => {
+      // Read the execution context inside the guarded body: a stream opened
+      // without one ends as the same error result every other refusal here
+      // produces, instead of throwing synchronously out of stream().
+      const execution = nativeExecutionContext();
       requireCondition(
         execution.callSite === 'root' &&
           model.id === PRIVATE_AGENT_MODEL &&
