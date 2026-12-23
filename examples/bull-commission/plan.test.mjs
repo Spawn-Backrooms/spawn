@@ -96,11 +96,18 @@ test('binds optional explicit partner attribution and omits it by default', () =
 
 test('one escrow amount and ref spelling mints one commitment', () => {
   const input = fixture();
-  const plain = planCommission({ ...input, commercial: { ...input.commercial, amount: '25.5', ref: '0x' + 'ab'.repeat(20) } });
-  const respelled = planCommission({ ...input, commercial: { ...input.commercial, amount: '25.500000', ref: '0x' + 'aB'.repeat(20) } });
+  const checksummed = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed';
+  const plain = planCommission({ ...input, commercial: { ...input.commercial, amount: '25.5', ref: checksummed.toLowerCase() } });
+  const respelled = planCommission({ ...input, commercial: { ...input.commercial, amount: '25.500000', ref: checksummed } });
   assert.deepEqual(respelled, plain);
   assert.equal(plain.request.body.amount, '25.5');
-  assert.equal(plain.request.body.ref, '0x' + 'ab'.repeat(20));
+  assert.equal(plain.request.body.ref, checksummed.toLowerCase());
+  // The same address with one checksum letter's case flipped is a corrupted
+  // payout wallet, not another spelling of it.
+  assert.throws(() => planCommission({
+    ...input,
+    commercial: { ...input.commercial, ref: '0x5AAeb6053F3E94C9b9A09f33669435E7Ef1BeAed' },
+  }));
 });
 
 test('demo CLI refuses arguments instead of printing the preview', () => {
