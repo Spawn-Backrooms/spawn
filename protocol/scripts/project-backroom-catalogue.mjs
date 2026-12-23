@@ -71,6 +71,12 @@ function knownManifest(m) {
     shape(s.required_inputs_schema.properties.materials_and_permissions, ["type", "minLength", "description"]);
     shape(s.permitted_outputs_and_rights, ["outputs", "rights_scope"]);
     shape(s.verification_predicate, ["type", "acceptance", "required_stage_ids"]);
+    // parseBackroomCatalogue refuses a service unless its predicate requires
+    // every native stage in order, so projection must refuse it first.
+    const required = s.verification_predicate.required_stage_ids;
+    requireValue(Array.isArray(required) && required.length === m.native_stages.length &&
+      required.every((id, index) => id === m.native_stages[index].id),
+    "Source service required_stage_ids must list every native stage in order");
   }
   // Services, skills and stages are keyed by id inside a manifest (a skill
   // binds a service_id, verification names required_stage_ids), and

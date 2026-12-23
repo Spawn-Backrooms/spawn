@@ -143,6 +143,25 @@ test("rejects a skill that does not bind a service the manifest offers", () => {
   }
 });
 
+test("rejects a service whose verification predicate does not require every native stage", () => {
+  const mutations = [
+    (ids) => ids.slice(1),
+    (ids) => [...ids, ids[0]],
+    (ids) => [...ids].reverse(),
+    (ids) => [...ids.slice(0, -1), "no-such-stage"],
+    () => null,
+  ];
+  for (const mutate of mutations) {
+    const source = nativeFixture();
+    const manifest = source.manifests.find((m) => m.services.some((s) => s.native_stages.length > 1));
+    const service = manifest.services.find((s) => s.native_stages.length > 1);
+    service.verification_predicate.required_stage_ids = mutate(service.verification_predicate.required_stage_ids);
+    const { manifest_sha256, ...payload } = manifest;
+    manifest.manifest_sha256 = catalogueDigest(payload);
+    assert.throws(() => projectBackroomCatalogue(source), /required_stage_ids/);
+  }
+});
+
 test("CLI check fails when native source changed and never rewrites the retained public file", () => {
   const directory = mkdtempSync(join(tmpdir(), "spawn-catalogue-projection-"));
   try {
