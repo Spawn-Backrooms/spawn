@@ -36,6 +36,18 @@ function requireReceiptAmounts(receipt:FinalizedFeeReceipt):void{
  // receipt above it is not one the writer produced, however consistent its
  // arithmetic, and counting it would invent lamports no distribution paid.
  requireCondition(received<=MAX_LAMPORTS&&platform<=MAX_LAMPORTS&&distributed<=MAX_LAMPORTS&&dust<=MAX_LAMPORTS&&platform<=received&&received+dust===distributed,'INCONSISTENT_FEE_AMOUNTS');
+ // The platform amount is the balance credit of the policy's 2000bps
+ // platform shareholder in a distribution of `distributed` lamports whose
+ // shareholders verifyEconomyFeeReceipt binds to exactly the policy
+ // recipients, so it can never exceed that shareholder's proportion of the
+ // distribution by more than its own sub-lamport rounding. A receipt
+ // claiming more is not one the verifier produced, and counting it would
+ // fabricate a platform overpayment in the treasury report. The share is
+ // 2000bps under every policy version, so the bound holds for receipts
+ // admitted under an earlier version too; a smaller platform amount (the
+ // platform wallet also paid the network fee or funded account rent, which
+ // the credit does not add back) stays admissible.
+ requireCondition(platform*10000n<=distributed*2000n+9999n,'INCONSISTENT_FEE_AMOUNTS');
 }
 // verifyEconomyFeeReceipt counts a platform credit only for the policy's
 // platform recipient, so under a policy naming no platform recipient the
