@@ -127,6 +127,16 @@ function unwrapJsonValue(v: unknown, key: string): unknown {
 // fail closed before materializing the expansion. The depth cap keeps a
 // deeply nested value from overflowing the stack first.
 const bigintValueOf = BigInt.prototype.valueOf;
+// Realm-independent Map/Set brand checks: `instanceof` fails for a
+// collection created in another realm (e.g. a node:vm context), which
+// then fell through to the plain-object branch and collapsed to {}.
+// The intrinsic methods require the [[MapData]]/[[SetData]] internal
+// slot, so an impostor carrying only Symbol.toStringTag "Map"/"Set"
+// still throws and keeps the old fall-through, while a genuine
+// cross-realm collection returns a fresh iterator over its contents
+// without consuming or mutating it.
+const mapEntries = Map.prototype.entries;
+const setValues = Set.prototype.values;
 const CANONICAL_BUDGET = 2_097_152;
 const CANONICAL_MAX_DEPTH = 512;
 interface CanonicalBudget {
@@ -196,6 +206,28 @@ function canonicalValue(
       seen.add(v);
     }
     try {
+      let mapIterator: Iterable<[unknown, unknown]> | undefined;
+      try {
+        mapIterator = mapEntries.call(v as Map<unknown, unknown>);
+      } catch { /* No [[MapData]] slot: not a Map in any realm. */ }
+      if (mapIterator !== undefined) {
+        chargeCanonical(budget, 5);
+        const entries = [...mapIterator]
+          .map(([k, val]) => `[${canonicalValue(k, "", seen, budget, depth + 1) ?? "undefined"},${canonicalValue(val, "", seen, budget, depth + 1) ?? "undefined"}]`)
+          .sort();
+        return `Map[${entries.join(",")}]`;
+      }
+      let setIterator: Iterable<unknown> | undefined;
+      try {
+        setIterator = setValues.call(v as Set<unknown>);
+      } catch { /* No [[SetData]] slot: not a Set in any realm. */ }
+      if (setIterator !== undefined) {
+        chargeCanonical(budget, 5);
+        const values = [...setIterator]
+          .map(val => canonicalValue(val, "", seen, budget, depth + 1) ?? "undefined")
+          .sort();
+        return `Set[${values.join(",")}]`;
+      }
       if (Array.isArray(v)) {
         const len = v.length;
         const items: string[] = [];
