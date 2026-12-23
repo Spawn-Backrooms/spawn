@@ -337,10 +337,11 @@ export function friendlyRouteName(
 }
 /** Exact decimal display; no floating-point conversion or billing mutation. */
 export function basePrice(value: unknown): string {
-  if (value === "-1") return "Variable";
-  if (typeof value !== "string" || !/^\d+(?:\.\d+)?$/.test(value))
-    return "Unavailable";
-  const [whole, fraction = ""] = value.split(".");
+  if (typeof value !== "string") return "Unavailable";
+  const trimmed = value.trim();
+  if (trimmed === "-1") return "Variable";
+  if (!/^\d+(?:\.\d+)?$/.test(trimmed)) return "Unavailable";
+  const [whole, fraction = ""] = trimmed.split(".");
   let digits = (whole + fraction).replace(/^0+(?=\d)/, "");
   const scale = fraction.length;
   if (scale < 0) digits += "0".repeat(-scale);
