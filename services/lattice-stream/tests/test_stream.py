@@ -1,7 +1,9 @@
 import asyncio
+import contextlib
 import io
 import itertools
 import json
+import re
 import unittest
 import urllib.error
 from unittest import mock
@@ -9,9 +11,9 @@ from unittest import mock
 from spawn_lattice_stream.broadcast import Broadcast, Watch
 from spawn_lattice_stream.chrome import ChromeError
 from spawn_lattice_stream.encoder import command
-from spawn_lattice_stream.game import DISTRICTS, GameError, Lattice, login_link, route
+from spawn_lattice_stream.game import STUCK_SECONDS, GameError, Lattice, login_link, route
 
-LOUD = bytes(range(100, 164)) * 36
+LOUD = bytes((at * 37 + at * at) % 200 for at in range(2304))
 
 
 class Shape(unittest.TestCase):
@@ -44,6 +46,11 @@ class Links(unittest.TestCase):
         for content in ({"url": "https://evil.test/"}, {"url": "http://www.spawn.co/"}, {"url": "https://www.spawn.co@evil.test/"}, {}, [], {"url": 3}):
             with self.subTest(content=content), self.assertRaises(GameError):
                 login_link("sak_x", self.answer(content)[0])
+
+    def test_too_many_links_have_their_own_name(self):
+        with self.assertRaises(GameError) as caught:
+            login_link("sak_x", self.answer(urllib.error.HTTPError("https://www.spawn.co", 429, "no", {}, None))[0])
+        self.assertEqual(caught.exception.code, "LOGIN_LINK_LIMIT")
 
     def test_a_refused_token_is_final_and_never_shown(self):
         opener, _ = self.answer(urllib.error.HTTPError("https://www.spawn.co", 401, "no", {}, None))
@@ -151,7 +158,8 @@ class Loop(unittest.TestCase):
     def test_a_game_that_reloads_into_black_forever_stops_costing_money(self):
         self.assertEqual(self.run_it(look=lambda _n: bytes(2304)), "GAME_UNAVAILABLE")
         self.assertLess(self.took, 700)
-        self.assertGreater(self.job.counts["game_reloads"], 5)
+        self.assertGreater(self.game.shown, 5)
+        self.assertEqual(FakeEncoder.made, [], "none of it was sent")
 
     def test_a_picture_that_cannot_leave_stops_costing_money(self):
         FakeEncoder.works = False
@@ -160,14 +168,32 @@ class Loop(unittest.TestCase):
         self.assertLess(len(FakeEncoder.made), 20, "it backs off")
 
     def test_what_waiting_cannot_fix_ends_at_once(self):
-        for code in ("TOKEN_REFUSED", "NO_GRAPHICS"):
+        for code in ("TOKEN_REFUSED", "NO_GRAPHICS", "NOT_SIGNED_IN", "LOGIN_LINK_LIMIT", "NO_GAME"):
             self.assertEqual(self.run_it(game=FakeGame(code)), code)
             self.assertLess(self.took, 5)
             self.assertEqual(FakeEncoder.made, [], "nothing was sent")
 
     def test_an_unreachable_game_is_tried_for_ten_minutes(self):
-        self.assertEqual(self.run_it(game=FakeGame("NO_GAME")), "GAME_UNAVAILABLE")
+        self.assertEqual(self.run_it(game=FakeGame("NOT_LOADED")), "GAME_UNAVAILABLE")
         self.assertTrue(600 < self.took < 700, self.took)
+
+    def test_nothing_is_sent_before_the_picture_is_the_game(self):
+        for look, code in ((lambda _n: bytes(2304), "BLANK_PICTURE"), (lambda _n: LOUD, "STILL_PICTURE")):
+            told = []
+
+            async def verified(_chrome, problem, told=told):
+                told.append(problem)
+            self.assertEqual(self.run_it(look=look, verified=verified), code)
+            self.assertEqual((told, FakeEncoder.made), ([code], []), "another way of drawing gets its turn")
+
+    def test_a_check_ends_after_enough_of_the_real_picture(self):
+        told = []
+
+        async def verified(_chrome, problem):
+            told.append(problem)
+        self.assertEqual(self.run_it(verified=verified, enough=150), "ENOUGH")
+        self.assertEqual(told, [None])
+        self.assertTrue(150 < self.took < 200, self.took)
 
     def test_chrome_is_replaced(self):
         starts = []
@@ -189,11 +215,11 @@ class Loop(unittest.TestCase):
 
 
 class Page:
-    """Answers the two scripts that `game` runs in the page."""
+    """Answers the scripts that `game` runs in the page. Each word is what the page is for half a second."""
     game = "session"
 
-    def __init__(self, says):
-        self.says, self.opened, self.keys = says, [], []
+    def __init__(self, words):
+        self.words, self.opened, self.keys, self.pressed, self.took = words, [], [], [], None
 
     async def open(self, url):
         self.opened.append(url)
@@ -201,32 +227,70 @@ class Page:
     async def press(self, key, seconds=0):
         self.keys.append(key)
 
-    async def run(self, _session, script):
+    async def cookies(self, _origin):
+        return [{"name": "session", "value": "v"}]
+
+    async def take_cookies(self, cookies):
+        self.took = cookies
+
+    async def run(self, _session, script, gesture=False):
         if "'roles'" in script:
             return {"pressed": False, "names": ["\u25ce Atlas M"]}
-        said = self.says.pop(0) if self.says else "ok"
-        return {"game": said == "ok", "says": "" if said == "ok" else said}
+        if "pressed: found" in script:
+            self.pressed.append(1)
+            return {"pressed": "Sign in", "names": ["Cancel", "Sign in"]}
+        word = self.words.pop(0) if self.words else "world"
+        return {"game": word in ("world", "cover", "guest"), "cover": word == "cover", "shown": False, "says": "",
+                "all": "This game needs a reload. It can\u2019t visit a creator\u2019s world as a guest." if word == "guest" else "Lattice",
+                "path": "/api/agent/v1/login-link/open" if word == "asks" else "/@backroom/lattice"}
 
 
 class SignIn(unittest.TestCase):
-    def test_signs_in_again_when_the_session_is_lost(self):
-        page, links = Page(["ok"] * 5 + ["log in, or open the link in a browser you use yourself"] * 5), []
+    def show(self, words, answers=None, times=1):
+        self.page, self.fresh, self.shared = Page(words), [], []
+        answers = answers or [{"url": "https://www.spawn.co/in/once"}] * 9
 
-        async def link():
-            links.append(1)
-            return "https://www.spawn.co/in/once"
+        async def link(fresh):
+            self.fresh.append(fresh)
+            return answers.pop(0)
 
         async def go():
-            game = Lattice(page, link)
-            await game.show()
-            await game.close()
-            await game.show()
-            await game.close()
+            game = Lattice(self.page, link, signed=self.shared.append)
+            for _ in range(times):
+                await game.show()
+                await game.close()
         real = asyncio.sleep
-        with mock.patch("spawn_lattice_stream.game.asyncio.sleep", lambda _s: real(0)):
+        with mock.patch("spawn_lattice_stream.game.asyncio.sleep", lambda _s: real(0)), contextlib.redirect_stdout(io.StringIO()):
             asyncio.run(go())
-        self.assertEqual(len(links), 2)
-        self.assertEqual(page.opened[1], "https://www.spawn.co/@backroom/lattice")
+
+    def test_says_yes_when_spawn_asks_before_it_signs_in(self):
+        self.show(["asks"] * 4 + ["cover"] * 3)
+        self.assertEqual((len(self.page.pressed), self.fresh), (1, [False]))
+        self.assertEqual(self.shared, [[{"name": "session", "value": "v"}]], "the next machine can use this sign-in")
+
+    def test_an_earlier_sign_in_needs_no_link(self):
+        self.show(["cover"], [{"cookies": [{"name": "session", "value": "old"}]}])
+        self.assertEqual(self.page.took, [{"name": "session", "value": "old"}])
+        self.assertEqual(self.page.opened, ["https://www.spawn.co/@backroom/lattice"])
+
+    def test_one_new_link_when_the_sign_in_no_longer_works(self):
+        self.show(["guest"] * 10 + ["cover"], [{"cookies": [{"name": "session", "value": "old"}]}, {"url": "https://www.spawn.co/in/once"}])
+        self.assertEqual(self.fresh, [False, True])
+
+    def test_a_guest_card_is_never_taken_for_the_game(self):
+        with self.assertRaises(GameError) as caught:
+            self.show(["guest"] * 40)
+        self.assertEqual((caught.exception.code, self.shared), ("NOT_SIGNED_IN", []))
+
+    def test_the_loading_screen_is_never_taken_for_the_game(self):
+        for words, code in ((["cover"] * 999, "STILL_LOADING"), (["world"] * 999, "NO_COVER_SEEN"), (["nothing"] * 999, "NOT_LOADED")):
+            with self.assertRaises(GameError) as caught:
+                self.show(words)
+            self.assertEqual(caught.exception.code, code)
+
+    def test_a_reload_needs_no_new_sign_in(self):
+        self.show(["cover"] + ["world"] * 4 + ["cover"], times=2)
+        self.assertEqual(len(self.fresh), 1)
 
     def test_a_tour_that_gets_nowhere_asks_for_a_reload(self):
         async def go():
@@ -240,13 +304,53 @@ class SignIn(unittest.TestCase):
 
 
 class Route(unittest.TestCase):
-    def test_every_district_many_rooms_and_the_club_early_and_often(self):
-        stops = list(itertools.islice(route(), 200))
-        self.assertEqual({name for kind, name in stops if kind == "orbit"}, set(DISTRICTS))
-        clubs = [at for at, (kind, _) in enumerate(stops) if kind == "club"]
-        self.assertEqual(clubs[0], 4)
-        self.assertLess(max(b - a for a, b in zip(clubs, clubs[1:])), 20)
-        self.assertGreater(sum(kind == "room" for kind, _ in stops), 130)
+    def test_from_room_to_room_with_the_club_soon_and_often(self):
+        self.assertEqual("".join(stop[0] for stop in itertools.islice(route(), 18)), "rrc" + "rrrrc" * 3)
+
+    def club_time(self, share):
+        """The share of two hours spent in the club, with a door that lets the streamer in and clock time that costs nothing."""
+        clock, inside, real = [0.0], [0.0], asyncio.sleep
+
+        async def sleep(seconds):
+            clock[0] += seconds
+            inside[0] += seconds * (page.place == "club")
+            await real(0)
+
+        class Door(Page):
+            place = "floor"
+
+            async def press(self, key, seconds=0):
+                await sleep(seconds)
+                self.place = "club" if self.place == "bridge" and key == "w" else self.place
+
+            async def run(self, _session, script, gesture=False):
+                if "'roles'" not in script:
+                    return True
+                names = {"floor": ["Atlas M"], "atlas": ["Fly to club", "Next: INDEX-09"], "bridge": ["Fly back"], "club": ["X Dance", "Fly back"]}[self.place]
+                wanted = json.loads(script.rsplit("})(", 1)[1][:-1])
+                hit = next((name for name in names if wanted and re.search(wanted, name, re.I)), None)
+                self.place = {"Atlas M": "atlas", "Fly to club": "bridge", "Next: INDEX-09": "floor", "Fly back": "floor"}.get(hit, self.place)
+                return {"pressed": bool(hit), "names": names}
+        page = Door([])
+
+        async def go():
+            game = Lattice(page, None, club_share=share)
+            game.tour = asyncio.create_task(game._tour())
+            stuck = 0.0
+            while clock[0] < 7200 and not game.tour.done():
+                await real(0)
+                stuck = max(stuck, clock[0] - game.moved)
+            self.assertFalse(game.tour.done())
+            await game.close()
+            return stuck
+        with mock.patch("spawn_lattice_stream.game.asyncio.sleep", sleep), mock.patch("spawn_lattice_stream.game.time.monotonic", lambda: clock[0]):
+            self.assertLess(asyncio.run(go()), STUCK_SECONDS, "a long stay is not taken for a tour that got stuck")
+        return inside[0] / clock[0]
+
+    def test_the_club_gets_its_share_of_the_time(self):
+        for share in (0.3, 0.5, 0.7):
+            self.assertAlmostEqual(self.club_time(share), share, delta=0.08)
+        self.assertEqual(self.club_time(0), 0)
 
 
 if __name__ == "__main__":

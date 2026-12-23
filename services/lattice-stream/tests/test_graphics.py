@@ -54,6 +54,13 @@ class Driver(unittest.TestCase):
             self.assertEqual(len(found["tried"]), 3)
             self.assertIn("Found no drivers!", next(iter(found["tried"].values())))
 
+    def test_a_virtual_screen_can_need_the_other_library(self):
+        with self.machine(graphics.DRIVERS) as host:
+            graphics.ready(self.opens("libGLX_nvidia.so.0"), host / "made")
+            found = graphics.with_screen(":7", self.opens("libEGL_nvidia.so.0"), host / "made")
+            self.assertEqual(json.loads(Path(found["VK_DRIVER_FILES"]).read_text())["ICD"]["library_path"], "libEGL_nvidia.so.0")
+            self.assertEqual(graphics.with_screen(":7", self.opens(), host / "made"), {}, "then Chrome keeps what it had")
+
     def test_the_first_real_run_a_machine_with_only_the_computing_half(self):
         with self.machine() as host:
             found = graphics.ready(self.opens(), host / "made")

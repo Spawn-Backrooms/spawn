@@ -149,7 +149,7 @@ def build_web(api: Api):
     remote = PACKAGE.joinpath("remote.html").read_text("utf-8")
     page_headers = {
         "cache-control": "no-store", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff",
-        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; "
+        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; img-src blob:; "
                                    "connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
     }
 
@@ -172,7 +172,8 @@ def build_web(api: Api):
 
 def moments() -> list[str]:
     clips.reload()
-    return [path.name for path in sorted(CLIPS.glob("*.mp4"), reverse=True)][:24]
+    checks = sorted((CLIPS / "checks").glob("*.*"), key=lambda path: path.stat().st_mtime, reverse=True)[:40]
+    return [f"checks/{path.name}" for path in checks] + [path.name for path in sorted(CLIPS.glob("*.mp4"), reverse=True)][:24]
 
 
 def moment(name: str) -> bytes | None:

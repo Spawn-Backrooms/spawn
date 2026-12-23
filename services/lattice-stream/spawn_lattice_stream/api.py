@@ -9,7 +9,7 @@ import time
 from spawn_lattice_stream.policy import PolicyError, longest, parse_start, verify_request
 from spawn_lattice_stream.streams import Streams
 
-MOMENT = re.compile(r"^/v1/moments/([a-z0-9-]{1,80}\.mp4)$")
+KEPT = re.compile(r"^/v1/moments/([a-z0-9-]{1,80}\.mp4|checks/[a-z0-9-]{1,60}\.(?:jpg|txt))$")
 LEAST_USD = 0.25
 
 
@@ -27,7 +27,7 @@ class Api:
                 return 401, {"error": "UNAUTHORIZED"}
             if failed := headers.get("x-failed"):
                 self.streams.fail(failed)
-            return 200, found if path == "/v1/machine" else self.code()
+            return 200, {**found, "club_share": self.config["club_share"]} if path == "/v1/machine" else self.code()
         if not verify_request(
             self.config["secret"], headers.get("x-spawn-timestamp"), headers.get("x-spawn-signature"),
             method, path, body, self.clock(),
@@ -40,7 +40,7 @@ class Api:
                 return self.start(body)
             case "POST", "/v1/stop":
                 return 200, self.end()
-        if method == "GET" and (name := MOMENT.match(path)) and (clip := self.read(name[1])):
+        if method == "GET" and (name := KEPT.match(path)) and (clip := self.read(name[1])):
             return 200, clip
         return 404, {"error": "NOT_FOUND"}
 
@@ -53,6 +53,7 @@ class Api:
             "vast_usd_spent": round(self.streams.spent(), 2),
             "vast_usd_budget": self.config["budget_usd"],
             "stream": self.streams.view(latest) if latest else None,
+            "check": self.streams.check(),
             "moments": self.moments(),
         }
 
@@ -65,6 +66,8 @@ class Api:
             return 403, {"error": "SERVICE_OFF"}
         if options["send"] and options["hours"] * 3600 > longest(self.config["x_keys"]):
             return 409, {"error": "X_KEYS_MISSING"}
+        if options["send"] and not self.streams.check():
+            return 409, {"error": "CHECK_FIRST"}
         # One at a time. A repeated start answers with the running stream and never adds a machine.
         running = self.streams.current()
         if running:

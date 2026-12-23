@@ -1,4 +1,16 @@
 <!doctype html><meta charset="utf-8"><title>Stand-in page | Spawn</title>
+<style>spawn-curtain { position: fixed; inset: 0; background: #06181c; color: #fff; transition: opacity .5s; display: grid; place-content: center }</style>
 <body style="margin:0"><iframe style="width:100vw;height:100vh;border:0"></iframe>
 <div role="dialog" style="position:fixed;right:80px;top:80px;background:#fff">Keep your progress <button>Google</button> <button onclick="this.parentNode.remove(); window.shut = true">Not now</button></div>
-<script>document.querySelector("iframe").src = "lattice_buttons_stand_in.html" + location.search</script>
+<script>
+// A stand-in for Spawn's page around a game, as it was on 23 December 2026: a curtain that fades and is taken away once the
+// world shows. ?stuck never lifts it. ?signin needs the cookie that Spawn's sign-in page sets, and shows a guest a card.
+const q = new URLSearchParams(location.search), guest = q.has("signin") && !document.cookie.includes("who=cam");
+document.querySelector("iframe").src = "/lattice_buttons_stand_in.html" + location.search;
+document.documentElement.insertAdjacentHTML("beforeend", "<spawn-curtain>Lattice</spawn-curtain>");
+const curtain = document.querySelector("spawn-curtain");
+if (guest) {
+  curtain.remove();
+  document.documentElement.insertAdjacentHTML("beforeend", "<section style='position:fixed;inset:0;background:#123;color:#fff'><h1>This game needs a reload</h1><p>This browser was opened by an automated tool, so it can\u2019t visit a creator\u2019s world as a guest.</p></section>");
+} else if (!q.has("stuck")) setTimeout(() => { curtain.style.opacity = 0; setTimeout(() => curtain.remove(), 600); }, 1500);
+</script>

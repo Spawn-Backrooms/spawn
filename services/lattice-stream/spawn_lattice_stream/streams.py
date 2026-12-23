@@ -8,6 +8,8 @@
     rented:<id>     the machine rented for it now, and those that failed
     failed:<id>     why a machine is no use, when it knew before it reached the relay
     part:<id>:<n>   written once, when part n is started
+    aired:<id>      written once, when the first real picture went out
+    check           the last private check that showed the real game
     spent           what every machine so far has cost, by its own meter
 
 An end is never overwritten, so a late relay cannot undo a stop.
@@ -20,7 +22,7 @@ import re
 import secrets
 import time
 
-from spawn_lattice_stream.policy import PARTS
+from spawn_lattice_stream.policy import CHECK_COUNTS_SECONDS, PARTS
 
 # The relay reports every few seconds. Modal may need minutes to start one again.
 SILENT_SECONDS = 900
@@ -48,7 +50,7 @@ class Streams:
 
     def accept(self, options: dict) -> str:
         now, stream_id = self.clock(), f"stream_{secrets.token_hex(8)}"
-        self._once(f"stream:{stream_id}", {**options, "accepted_at": now, "deadline": now + options["hours"] * 3600})
+        self._once(f"stream:{stream_id}", {**options, "accepted_at": now, "deadline": now + options["hours"] * 3600, "spent_before": self.spent()})
         self.store["current"] = stream_id
         return stream_id
 
@@ -85,6 +87,21 @@ class Streams:
             "options": {"hours": stream["hours"], "send": stream["send"]},
             "on_air": beat,
         }
+
+    def air(self, stream_id: str) -> None:
+        self.first(f"aired:{stream_id}")
+
+    def aired(self, stream_id: str) -> bool:
+        return self.store.get(f"aired:{stream_id}") is not None
+
+    def passed(self, word: dict) -> None:
+        """A private check showed the real, moving game."""
+        self.store["check"] = {**word, "at": self.clock()}
+
+    def check(self) -> dict | None:
+        """The last check that passed, while it still counts."""
+        last = self.store.get("check")
+        return last if last and self.clock() - last["at"] < CHECK_COUNTS_SECONDS else None
 
     # ---- the rented machine
 
@@ -124,4 +141,6 @@ class Streams:
         if not now or now["key"] != mark(key):
             return None
         feeds = [self.store.get(f"feed:{stream_id}:{part}") for part in range(PARTS)]
-        return {"stop": self.ended(stream_id), "ends_at": self.get(stream_id)["deadline"], "feeds": [feed for feed in feeds if feed]}
+        stream = self.get(stream_id)
+        return {"stop": self.ended(stream_id), "ends_at": stream["deadline"], "feeds": [feed for feed in feeds if feed],
+                "check": not stream["send"], "way": (self.store.get("check") or {}).get("way")}

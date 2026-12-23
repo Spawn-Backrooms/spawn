@@ -5,7 +5,7 @@
 // Runs in its own window beside the game. It records the game's tab, picture and sound together, and
 // sends the recording to the streamer over a local socket. The tab capture survives page loads in that
 // tab, so a reload of the game never ends the stream.
-let stream, recorder, socket, screen, small, left = 0;
+let stream, recorder, socket, screen, small, left = 0, pictures = 0;
 
 async function begin({ width, height, fps, side }) {
   left = side / width;
@@ -17,6 +17,7 @@ async function begin({ width, height, fps, side }) {
   screen = Object.assign(document.createElement("video"), { muted: true, srcObject: stream });
   small = Object.assign(document.createElement("canvas"), { width: 64, height: 36 }).getContext("2d", { willReadFrequently: true });
   screen.play();
+  screen.requestVideoFrameCallback(function count() { pictures++; screen.requestVideoFrameCallback(count); });
   return { video: video.getSettings(), audioTracks: stream.getAudioTracks().length };
 }
 
@@ -58,4 +59,11 @@ function look() {
   return btoa(String.fromCharCode(...grey));
 }
 
+// The same picture, large enough for a person.
+function frame() {
+  const wide = screen.videoWidth, from = wide * left;
+  const canvas = Object.assign(document.createElement("canvas"), { width: 960, height: 540 });
+  canvas.getContext("2d").drawImage(screen, from, 0, wide - 2 * from, screen.videoHeight, 0, 0, 960, 540);
+  return canvas.toDataURL("image/jpeg", 0.75).split(",")[1];
+}
 </script>

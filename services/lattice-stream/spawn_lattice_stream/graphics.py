@@ -1,6 +1,6 @@
 """Finding the NVIDIA graphics driver on the rented machine, and pointing Chrome at it.
 
-Modal mounts the driver from the host. NVIDIA's tools leave out the graphics half unless the image asks
+The host's driver is mounted into the machine. NVIDIA's tools leave out the graphics half unless the image asks
 with NVIDIA_DRIVER_CAPABILITIES, and some hosts do not mount the small file that tells the Vulkan loader
 where the driver is. So this looks at what is there, writes that file where it is missing, and keeps
 the first one that really opens the chip.
@@ -64,6 +64,19 @@ def ready(ask=said, folder: Path = Path("/tmp/spawn-graphics")) -> dict:
         egl = EGL_MANIFEST if Path(EGL_MANIFEST).exists() else _write(folder, "egl.json", "libEGL_nvidia.so.0", None)
         os.environ["__EGL_VENDOR_LIBRARY_FILENAMES"] = egl
     return {"vulkan": works, "egl": egl, "tried": tried}
+
+
+def with_screen(display: str, ask=said, folder: Path = Path("/tmp/spawn-graphics")) -> dict[str, str]:
+    """The Vulkan driver file that opens the chip while this screen is there. One of NVIDIA's two libraries talks to the
+    screen first and can fail on one that is not NVIDIA's own."""
+    now = os.environ.get("VK_DRIVER_FILES")
+    if now in (None, NOTHING):
+        return {}
+    for path in dict.fromkeys([now, *(_write(folder, f"{name.split('.')[0]}.json", name, "1.3.0") for name in DRIVERS if _find(name))]):
+        env = {"VK_DRIVER_FILES": path, "VK_ICD_FILENAMES": path}
+        if "DRIVER_ID_NVIDIA_PROPRIETARY" in ask("vulkaninfo", "--summary", env={**env, "DISPLAY": display}):
+            return env
+    return {}
 
 
 def inventory(ask=said) -> dict:

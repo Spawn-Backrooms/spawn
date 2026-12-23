@@ -8,6 +8,7 @@ ends the broadcast. X's stream keys stay here.
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextlib
 import json
 import re
@@ -37,6 +38,9 @@ FONT = "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
 MOMENT_PIECES = 6
 MOMENTS = 120
 SAME_PLACE = 4  # how many moments of one place are kept
+# Spawn stops answering when it is asked for too many login links. One sign-in is meant to serve every machine.
+LINKS, LINKS_SECONDS = 3, 1800
+FILE = re.compile(r"[a-z0-9-]{1,40}\.(jpg|txt)")
 
 
 def card_command(target: str) -> list[str]:
@@ -188,6 +192,8 @@ class Relay:
         self.fill: deque[Piece] = deque()
         self.filling = False
         self.gaps = 0
+        self.cookies: list[dict] | None = None  # the sign-in that works now. It is only ever in this memory
+        self.links: deque[float] = deque(maxlen=LINKS)
 
     # ---- the machine's side
 
@@ -212,18 +218,41 @@ class Relay:
                     continue
                 word = json.loads(message)
                 if "login" in word:
-                    await socket.send(json.dumps({"login": word["login"], **await self._login()}))
+                    await socket.send(json.dumps({"login": word["login"], **await self._login(word.get("fresh") is True)}))
+                    continue
+                if isinstance(word.get("signed"), list):
+                    self.cookies = word["signed"]
+                    continue
+                if "file" in word:
+                    await asyncio.to_thread(self._file, word)
                     continue
                 await self._word(word)
 
-    async def _login(self) -> dict:
+    def _file(self, word: dict) -> None:
+        """A picture or a report that explains a machine. It comes from a stranger's computer, so it is only stored and shown."""
+        name, data = str(word["file"]), str(word.get("data", ""))
+        if not FILE.fullmatch(name) or len(data) > 400_000:
+            return
+        folder = self.moments.folder / "checks"
+        folder.mkdir(exist_ok=True)
+        with contextlib.suppress(ValueError, OSError):
+            (folder / f"{self.stream_id[-6:]}-{name}").write_bytes(base64.b64decode(data, validate=True))
+            self.moments.kept()
+
+    async def _login(self, fresh: bool = False) -> dict:
+        if self.cookies and not fresh:
+            return {"cookies": self.cookies}
+        self.cookies, now = None, self.clock()
+        if len(self.links) == LINKS and now - self.links[0] < LINKS_SECONDS:
+            return {"error": "LOGIN_LINK_LIMIT"}
+        self.links.append(now)
         try:
             return {"url": await asyncio.to_thread(self.login)}
         except GameError as error:
             return {"error": error.code}
 
     async def _word(self, word: dict) -> None:
-        self.machine.update({name: word[name] for name in ("state", "place", "card", "chips", "last_problem", "failed") if name in word})
+        self.machine.update({name: word[name] for name in ("state", "place", "card", "tried", "way", "been", "last_problem", "failed") if name in word})
         if isinstance(word.get("motion"), (int, float)):
             self.moments.moved(float(word["motion"]))
         if isinstance(word.get("place"), str):
@@ -251,11 +280,17 @@ class Relay:
     async def run(self) -> str:
         """Returns why this part ended."""
         self.head, self.cards = await asyncio.to_thread(self.card)
-        joiner = Joiner(self.head, FPS)
-        outputs = [Output(address) for address in self.addresses]
+        joiner, outputs = Joiner(self.head, FPS), []
         async with contextlib.AsyncExitStack() as stack:
-            for output in outputs:
-                stack.push_async_callback(output.close)
+            def go_on_air() -> None:
+                for address in self.addresses:
+                    outputs.append(Output(address))
+                    stack.push_async_callback(outputs[-1].close)
+
+            # Nothing goes out before the first real picture of the game. A relay that is started again, or that follows
+            # another, goes on at once, with the card if it has to.
+            if self.streams.aired(self.stream_id):
+                go_on_air()
             looking = asyncio.create_task(self._look(outputs))
             stack.callback(looking.cancel)
             began = time.monotonic()
@@ -267,6 +302,9 @@ class Relay:
                     while len(self.live) > 5:
                         self.live.popleft()
                     piece, self.live_at, self.filling = self.live.popleft(), now, False
+                    if self.addresses and not outputs:
+                        self.streams.air(self.stream_id)
+                        go_on_air()
                 elif (self.live_at is None or now - self.live_at > GAP_SECONDS) and joiner.seconds < now - began + 1:
                     if not self.filling:
                         self.filling, self.gaps = True, self.gaps + (self.live_at is not None)
@@ -276,6 +314,9 @@ class Relay:
                     data = joiner.join(piece)
                     for output in outputs:
                         output.put(data)
+            # The last stop has no next one that would save it. In a check that is the club.
+            if found := self.moments.arrive(""):
+                await asyncio.to_thread(self._save, found)
             return looking.result()
 
     async def _look(self, outputs: list[Output]) -> str:
@@ -294,7 +335,7 @@ class Relay:
                 self.machine = {}
             self.streams.beat(self.stream_id, {
                 "state": "live" if not self.filling and self.live_at else "getting a camera ready" if self.live_at is None else "changing cameras",
-                "outputs": [output.state for output in outputs], "gaps": self.gaps, "film": self.machine, **view,
+                "outputs": [output.state for output in outputs] or ["waiting for a real picture"] * len(self.addresses), "gaps": self.gaps, "film": self.machine, **view,
             })
             await asyncio.sleep(LOOK_SECONDS)
 

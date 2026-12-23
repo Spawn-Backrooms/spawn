@@ -3,6 +3,7 @@
     python -m spawn_lattice_stream.call setup              ask for the keys, send them to Modal, deploy, open the page
     python -m spawn_lattice_stream.call account <name>     open a free Spawn agent account for the streamer
     python -m spawn_lattice_stream.call budget <dollars>   change what Vast.ai may cost in all, checks included
+    python -m spawn_lattice_stream.call club <percent>     change how much of the tour is spent in the club
     python -m spawn_lattice_stream.call copy               put the control secret on the clipboard (Mac)
     python -m spawn_lattice_stream.call status|check|stop
     python -m spawn_lattice_stream.call live <hours>
@@ -26,7 +27,7 @@ import urllib.request
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from spawn_lattice_stream.policy import BUDGET_USD, sign_request
+from spawn_lattice_stream.policy import BUDGET_USD, CLUB_SHARE, sign_request
 
 KEYS = "SPAWN_LATTICE_STREAM_"
 QUESTIONS = [
@@ -110,6 +111,7 @@ def setup(ask, run) -> None:
     control = {
         KEYS + "CONTROL_SECRET": control.get(KEYS + "CONTROL_SECRET") or secrets.token_hex(32),
         KEYS + "ENABLED": "true", KEYS + "BUDGET_USD": budget, KEYS + "X_KEYS": str(x_keys), KEYS + "ADDRESS": control.get(KEYS + "ADDRESS", ""),
+        KEYS + "CLUB_SHARE": control.get(KEYS + "CLUB_SHARE", str(CLUB_SHARE)),
     }
     write(secret_file(), control)
     modal = str(Path(sys.executable).with_name("modal"))
@@ -160,6 +162,10 @@ def main(argv: list[str], opener=urllib.request.urlopen, run=subprocess.run, ask
             case ["budget", dollars] if 0 < float(dollars) <= 100:
                 write(secret_file(), {**read(secret_file()), KEYS + "BUDGET_USD": dollars})
                 print(f"✓ Vast.ai may now cost ${float(dollars):.2f} in all. Run setup again to take effect.")
+                return 0
+            case ["club", percent] if 0 <= float(percent) <= 90:
+                write(secret_file(), {**read(secret_file()), KEYS + "CLUB_SHARE": str(float(percent) / 100)})
+                print(f"✓ the tour will spend {float(percent):g}% of its time in the club. Run setup again to take effect.")
                 return 0
             case ["copy"]:
                 run(["pbcopy"], input=read(secret_file())[KEYS + "CONTROL_SECRET"].encode(), check=True)

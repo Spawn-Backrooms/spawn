@@ -68,7 +68,7 @@ class FakeVast:
         self.alive.pop(machine, None)
 
 
-def service(clock, enabled=True, budget=9.5, x_keys=2, spawn=None, sweep=None, **more):
+def service(clock, enabled=True, budget=9.5, x_keys=2, spawn=None, sweep=None, checked=True, **more):
     calls = {"spawned": [], "swept": 0}
 
     def swept():
@@ -76,9 +76,11 @@ def service(clock, enabled=True, budget=9.5, x_keys=2, spawn=None, sweep=None, *
 
     api = Api(
         streams=Streams(Store(), clock), clock=clock,
-        config={"secret": SECRET, "enabled": enabled, "budget_usd": budget, "x_keys": x_keys},
+        config={"secret": SECRET, "enabled": enabled, "budget_usd": budget, "x_keys": x_keys, "club_share": 0.5},
         spawn=spawn or calls["spawned"].append, sweep=sweep or swept, **more,
     )
+    if checked:
+        api.streams.passed({"way": "screen", "card": "RTX 3060", "place": "Quebec, CA"})
     return api, calls
 
 

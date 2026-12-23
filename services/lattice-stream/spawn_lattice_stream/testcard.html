@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>spawn-stream-testcard</title>
+<style>body { margin: 0; background: #000 } canvas { width: 100vw; height: 100vh; display: block }</style>
+<canvas id="card" width="1280" height="720"></canvas>
+<script>
+// Draws a moving pattern with WebGPU, the way Lattice draws. If the recording of this page is black, this way of
+// running Chrome can never show the game, whatever the graphics chip can do.
+window.card = { state: "starting", chip: "", frames: 0 };
+(async () => {
+  const canvas = document.getElementById("card"), adapter = navigator.gpu && await navigator.gpu.requestAdapter();
+  if (!adapter) { card.state = "no adapter"; return; }
+  const { vendor, architecture, description, isFallbackAdapter } = adapter.info;
+  card.chip = [vendor, architecture, description, isFallbackAdapter ? "software" : ""].filter(Boolean).join(" ");
+  const device = await adapter.requestDevice(), context = canvas.getContext("webgpu"), format = navigator.gpu.getPreferredCanvasFormat();
+  device.lost.then(({ message }) => { card.state = `lost the device: ${message}`; });
+  device.addEventListener("uncapturederror", ({ error }) => { card.state = `error: ${error.message}`; });
+  context.configure({ device, format, alphaMode: "opaque" });
+  const module = device.createShaderModule({ code: `
+    @group(0) @binding(0) var<uniform> time: vec4f;
+    @vertex fn vertex(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+      let at = array(vec2f(-1, -1), vec2f(3, -1), vec2f(-1, 3));
+      return vec4f(at[i], 0, 1);
+    }
+    @fragment fn fragment(@builtin(position) p: vec4f) -> @location(0) vec4f {
+      return vec4f(0.5 + 0.5 * sin(p.y * 0.02 + time.x * 2), 0.5 + 0.5 * sin(p.x * 0.02 + time.x), 0.3, 1);
+    }` });
+  const pipeline = device.createRenderPipeline({ layout: "auto", vertex: { module }, fragment: { module, targets: [{ format }] } });
+  const buffer = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const group = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer } }] });
+  card.state = "drawing";
+  (function draw() {
+    device.queue.writeBuffer(buffer, 0, new Float32Array([performance.now() / 1000, 0, 0, 0]));
+    const encoder = device.createCommandEncoder();
+    const pass = encoder.beginRenderPass({ colorAttachments: [{ view: context.getCurrentTexture().createView(), loadOp: "clear", storeOp: "store" }] });
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(0, group);
+    pass.draw(3);
+    pass.end();
+    device.queue.submit([encoder.finish()]);
+    card.frames++;
+    requestAnimationFrame(draw);
+  })();
+})().catch(error => { card.state = `failed: ${error.message}`; });
+</script>

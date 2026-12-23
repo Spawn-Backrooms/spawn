@@ -9,22 +9,27 @@ from __future__ import annotations
 import secrets
 import time
 
-from spawn_lattice_stream.policy import SENT_KBPS
+from spawn_lattice_stream.policy import CHECK_USD, SENT_KBPS
 from spawn_lattice_stream.streams import Streams, mark
 from spawn_lattice_stream.vast import LABEL, SETUP_GB, VastError, pick
 
 # From hire to the first word: the host fetches Ubuntu, then the machine fetches Chrome.
 FIRST_WORD_SECONDS = 540
-# From the first word to a picture: the driver check, then the game's own loading.
-FIRST_PICTURE_SECONDS = 420
+# From the first word to a picture: the way to draw that the check found, then the game's own loading.
+FIRST_PICTURE_SECONDS = 600
+# A check tries every way to draw first, and may have to load the game in several of them.
+CHECK_PICTURE_SECONDS = 1500
 SILENT_SECONDS = 45
 NO_PICTURE_SECONDS = 240
 # So many machines in a row without a picture means that the trouble is not the machine.
 MAX_FAILURES = 6
 RETRY_SECONDS = 30
 AUDIT_SECONDS = 60
-# Another machine cannot fix these.
-FINAL = {"TOKEN_REFUSED", "LATTICE_CLOSED"}
+# Another machine cannot fix these, unless the stream has shown the game before.
+FINAL = {"TOKEN_REFUSED", "NOT_SIGNED_IN", "LOGIN_LINK_LIMIT", "SIGN_IN_PAGE", "NO_GAME"}
+# The host's own fault. Even a check, which otherwise tells all it can from one machine, goes on to another.
+HOSTS_FAULT = {"NO_DRIVER", "SETUP_FAILED", "NEVER_ANSWERED", "WENT_SILENT", "MACHINE_FAILED", "TOO_SLOW"}
+CHECK_MACHINES = 3
 
 
 class Director:
@@ -32,16 +37,22 @@ class Director:
         """start_script(environment) is what the machine runs first. `hub` is the address it asks what to do."""
         self.streams, self.stream_id, self.vast, self.budget = streams, stream_id, vast, budget
         self.start_script, self.hub, self.clock = start_script, hub, clock
-        self.until = streams.get(stream_id)["deadline"]
+        stream = streams.get(stream_id)
+        self.until, self.check = stream["deadline"], not stream["send"]
+        if self.check:
+            self.budget = min(budget, stream["spent_before"] + CHECK_USD)
         self.began = clock()
         self.heard = {"at": None, "state": None, "live_at": None, "failed": None}
         self.wait_until = self.audited = 0.0
-        self.note = ""
+        self.note, self.done, self.way, self.card = "", False, None, None
 
     def hear(self, word: dict) -> None:
         """The machine's own word, passed on by the relay."""
         now = self.clock()
         state, failed = word.get("state"), word.get("failed")
+        if state == "done":
+            self.done = True
+        self.way, self.card = word.get("way") or self.way, word.get("card") or self.card
         self.heard = {"at": now, "state": state, "failed": failed or self.heard["failed"], "live_at": now if state == "live" else self.heard["live_at"]}
 
     def look(self) -> str | None:
@@ -52,16 +63,21 @@ class Director:
             return "TIME_UP"
         if rented["now"]:
             self._meter(rented, now)
-            if self.budget - self.streams.spent() <= 0.05:
+            if self.done:
+                place = rented["now"]["place"]
                 self.clear()
-                return "BUDGET_USED"
+                self.streams.passed({"way": self.way, "card": self.card, "place": place})
+                return "CHECK_PASSED"
+            if self.budget - self.streams.spent() <= (0.02 if self.check else 0.05):
+                self.clear()
+                return "CHECK_MONEY_USED" if self.check else "BUDGET_USED"
             why = self._wrong(rented["now"], now)
-            if why in FINAL:
+            if why and (why in FINAL and not self.streams.aired(self.stream_id) or self.check and why not in HOSTS_FAULT):
                 self.clear()
                 return why
             if why:
                 self._drop(rented, why)
-        elif rented["failed"] >= MAX_FAILURES:
+        elif rented["failed"] >= (CHECK_MACHINES if self.check else MAX_FAILURES):
             return "NO_MACHINE_WORKED"
         elif now >= self.wait_until:
             return self._hire(rented, now)
@@ -78,7 +94,7 @@ class Director:
         if now - heard["at"] > SILENT_SECONDS:
             return "WENT_SILENT"
         if heard["live_at"] is None:
-            return "NO_PICTURE" if now - hired > FIRST_WORD_SECONDS + FIRST_PICTURE_SECONDS else None
+            return "NO_PICTURE" if now - hired > FIRST_WORD_SECONDS + (CHECK_PICTURE_SECONDS if self.check else FIRST_PICTURE_SECONDS) else None
         return "LOST_PICTURE" if now - heard["live_at"] > NO_PICTURE_SECONDS else None
 
     def _hire(self, rented: dict, now: float) -> str | None:

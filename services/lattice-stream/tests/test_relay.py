@@ -1,6 +1,7 @@
 """The relay with real FFmpeg: pieces from different senders, a lost machine, a lost output. Nothing leaves the computer."""
 
 import asyncio
+import base64
 import functools
 import json
 import shutil
@@ -112,6 +113,44 @@ class OnAir(unittest.TestCase):
             for at in range(0, len(data), size):
                 await asyncio.sleep(max(0, began + at / len(data) * seconds - time.monotonic()))
                 await line.send(data[at:at + size])
+
+    def test_nothing_goes_out_before_the_first_real_picture(self):
+        job = self.relay(9)
+
+        async def go():
+            async with job.listen("127.0.0.1", 0) as server:
+                running = asyncio.create_task(job.run())
+                await asyncio.sleep(3)
+                self.assertEqual(self.streams.view(self.id)["on_air"]["outputs"], ["waiting for a real picture"])
+                self.assertFalse(self.streams.aired(self.id))
+                await self.film(server.sockets[0].getsockname()[1], 440, 4)
+                self.assertTrue(self.streams.aired(self.id))
+                await running
+        card(), made(440, 4)
+        asyncio.run(go())
+
+    def test_one_sign_in_serves_every_machine(self):
+        asked = []
+        job = self.relay(9)
+        job.login = lambda: asked.append(1) or "https://www.spawn.co/in/once"
+
+        async def go():
+            first = await job._login()
+            job.cookies = [{"name": "session", "value": "v"}]  # as the machine hands it back
+            again = await job._login()
+            return first, again, [await job._login(True) for _ in range(4)]
+        first, again, fresh = asyncio.run(go())
+        self.assertEqual((first, again), ({"url": "https://www.spawn.co/in/once"}, {"cookies": [{"name": "session", "value": "v"}]}))
+        self.assertEqual((fresh[1], fresh[-1], len(asked)), ({"url": "https://www.spawn.co/in/once"}, {"error": "LOGIN_LINK_LIMIT"}, 3))
+        self.assertNotIn("value", json.dumps(dict(self.streams.store)), "a sign-in is never stored")
+
+    def test_a_machine_can_leave_pictures_and_reports_and_nothing_else(self):
+        job, data = self.relay(9), base64.b64encode(b"x").decode()
+        for name in ("lattice-screen.jpg", "card-screen.txt", "../a.jpg", "a.html", "a.mp4", "A.jpg"):
+            job._file({"file": name, "data": data})
+        job._file({"file": "big.jpg", "data": "A" * 400_004})
+        kept = sorted(path.name[7:] for path in (self.folder / "moments" / "checks").iterdir())
+        self.assertEqual(kept, ["card-screen.txt", "lattice-screen.jpg"])
 
     def test_viewers_never_see_a_gap_when_a_machine_dies(self):
         card(), made(440, 13), made(880, 13)

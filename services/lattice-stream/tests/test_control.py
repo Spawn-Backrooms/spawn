@@ -16,7 +16,7 @@ from tests.helpers import Clock, ask, service
 
 class Options(unittest.TestCase):
     def test_a_start_that_says_nothing_is_a_private_check(self):
-        self.assertEqual(parse_start(b""), {"hours": 0.5, "send": False})
+        self.assertEqual(parse_start(b""), {"hours": 0.75, "send": False})
 
     def test_refused(self):
         for given, code in [
@@ -67,6 +67,19 @@ class Control(unittest.TestCase):
             api, _ = service(self.clock, x_keys=keys)
             self.assertEqual(ask(api, "POST", "/v1/start", {"hours": hours, "send": True})[0], code, (keys, hours))
         self.assertEqual(ask(service(self.clock, x_keys=0)[0], "POST", "/v1/start", {})[0], 202, "a check needs none")
+
+    def test_nothing_goes_to_x_without_a_fresh_check(self):
+        api, calls = service(self.clock, checked=False)
+        live = ("POST", "/v1/start", {"hours": 1, "send": True})
+        self.assertEqual(ask(api, *live), (409, {"error": "CHECK_FIRST"}))
+        api.streams.passed({"way": "screen"})
+        self.clock.at += 24 * 3600 + 1
+        self.assertEqual((ask(api, *live)[1], calls["spawned"]), ({"error": "CHECK_FIRST"}, []), "an old one no longer counts")
+        api.streams.passed({"way": "card"})
+        self.assertEqual(ask(api, *live)[0], 202)
+        api.streams.remember(calls["spawned"][0], {"now": {"id": 1, "key": mark("k1")}, "bad": [], "failed": 0})
+        told = api.streams.for_machine("k1")
+        self.assertEqual((told["check"], told["way"]), (False, "card"), "the machine starts with the way that worked")
 
     def test_a_second_start_never_adds_a_machine(self):
         api, calls = service(self.clock)
@@ -123,6 +136,8 @@ class Control(unittest.TestCase):
     def test_clips_are_read_by_their_own_names_only(self):
         api, _ = service(self.clock, moments=lambda: ["00012-club-floor.mp4"], read=lambda name: b"clip" if name == "00012-club-floor.mp4" else None)
         self.assertEqual(ask(api, "GET", "/v1/moments/00012-club-floor.mp4"), (200, b"clip"))
+        for path in ("/v1/moments/checks/../a.jpg", "/v1/moments/checks/a.html", "/v1/moments/checks/a.jpg/b.jpg"):
+            self.assertEqual(ask(api, "GET", path)[0], 404)
         for path in ("/v1/moments/x.mp4", "/v1/moments/../secret.mp4", "/v1/moments/a.ts"):
             self.assertEqual(ask(api, "GET", path)[0], 404)
 
@@ -164,15 +179,17 @@ class Terminal(unittest.TestCase):
         keys, control = json.loads(self.path.with_name("secret-keys.json").read_text()), json.loads(self.path.read_text())
         self.assertEqual({path.stat().st_mode & 0o777 for path in self.path.parent.iterdir()}, {0o600})
         self.assertEqual((keys["SPAWN_LATTICE_STREAM_X_KEY_2"], keys["SPAWN_LATTICE_STREAM_BUDGET_USD"]), ("xkey-two-2", "9.5"))
-        self.assertEqual(settings(control), {"secret": control["SPAWN_LATTICE_STREAM_CONTROL_SECRET"], "enabled": True, "budget_usd": 9.5, "x_keys": 2})
+        self.assertEqual(settings(control), {"secret": control["SPAWN_LATTICE_STREAM_CONTROL_SECRET"], "enabled": True, "budget_usd": 9.5, "x_keys": 2, "club_share": 0.5})
         self.assertNotIn("vastkey" * 4, self.path.read_text(), "the control page never gets the keys")
         self.assertEqual([step[:4] for step in self.ran if step[0] == "modal"], [
             ["modal", "secret", "create", "spawn-lattice-stream"], ["modal", "secret", "create", "spawn-lattice-stream-control"],
             ["modal", "deploy", "-m", "spawn_lattice_stream.service"]])
         self.main("budget", "7")
+        self.main("club", "60")
         self.assertEqual(self.main("setup", answers=[""] * 4), 0, "Enter keeps what is there")
         again = json.loads(self.path.read_text())
-        self.assertEqual((again["SPAWN_LATTICE_STREAM_CONTROL_SECRET"], settings(again)["budget_usd"]), (control["SPAWN_LATTICE_STREAM_CONTROL_SECRET"], 7))
+        self.assertEqual((again["SPAWN_LATTICE_STREAM_CONTROL_SECRET"], settings(again)["budget_usd"], settings(again)["club_share"]),
+                         (control["SPAWN_LATTICE_STREAM_CONTROL_SECRET"], 7, 0.6))
 
     def test_x_can_wait(self):
         self.account()

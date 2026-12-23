@@ -18,7 +18,10 @@
   :focus-visible { outline: 3px solid #9adfff; outline-offset: 2px; }
   #clips { display: grid; gap: .6rem; margin-top: 1.4rem; }
   #clips button { background: #141b1f; color: inherit; font-weight: 400; text-align: left; margin: 0; }
-  video { width: 100%; border-radius: .6rem; }
+  video, #clips img { width: 100%; border-radius: .6rem; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow: auto; font-size: .75rem; margin: 0; }
+  #tried { color: #a4b5b0; padding: 0; margin: 0 0 1.2rem; list-style: none; }
+  #tried b { color: #e8f1ee; }
   [hidden] { display: none; }
 </style>
 <h1>Lattice stream</h1>
@@ -31,6 +34,7 @@
 <main id="panel" hidden>
   <p id="now" role="status">Checking</p>
   <p id="more"></p>
+  <ul id="tried" aria-label="Ways to draw that were tried"></ul>
   <button id="check">Film a private check</button>
   <label id="time">How long live on X
     <select id="hours"><option value="1">1 hour</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="23.5">23.5 hours, one broadcast</option><option value="47.5">47.5 hours, two broadcasts</option></select>
@@ -43,6 +47,12 @@
 <script>
 const $ = id => document.getElementById(id), KEY = "spawn-lattice-stream";
 const REASONS = {
+  CHECK_PASSED: "The check passed: it filmed the real, moving game.", CHECK_MONEY_USED: "The check reached its own limit of $0.30.",
+  NO_WAY_TO_DRAW: "The machine's graphics chip never got a picture into the recording.", NOT_SIGNED_IN: "Spawn still treats the streamer as a guest.",
+  LOGIN_LINK_LIMIT: "Too many sign-ins in half an hour. Wait 30 minutes.", SIGN_IN_PAGE: "Spawn's page that confirms the sign-in could not be answered.",
+  STILL_LOADING: "Lattice never left its loading screen.", NO_COVER_SEEN: "Spawn's page has changed, so it could not tell whether the game was showing.",
+  BLANK_PICTURE: "The game ran, but its picture stayed blank.", EMPTY_PICTURE: "The picture was a card or a loading screen, not the game.",
+  STILL_PICTURE: "The picture of the game did not move.", NO_GAME: "Lattice is closed to visitors.", NO_GRAPHICS: "Lattice refused the machine's graphics.",
   STOPPED: "You stopped it.", TIME_UP: "Its time was up.", BUDGET_USED: "The money for Vast.ai is used up.", RELAY_LOST: "The relay on Modal went silent.",
   TOKEN_REFUSED: "Spawn refused the streamer's account.", NO_MACHINE_WORKED: "Six machines in a row could not show Lattice.",
   NO_MACHINE_FITS: "No machine fitted the money that is left.", VAST_KEY_REFUSED: "Vast.ai refused the key.",
@@ -50,6 +60,7 @@ const REASONS = {
 };
 const ERRORS = {
   UNAUTHORIZED: "That secret was refused.", SERVICE_OFF: "The service is switched off.", BUDGET_USED: "The money for Vast.ai is used up.",
+  CHECK_FIRST: "Film a private check first. It has to have passed in the last 24 hours.",
   X_KEYS_MISSING: "X needs a stream key for each broadcast. Run setup again to add it.",
 };
 let secret = localStorage.getItem(KEY) || "", timer;
@@ -85,6 +96,15 @@ function show(s) {
   for (const option of $("hours").options) option.disabled = Number(option.value) > s.x_hours;
   $("live").disabled ||= $("hours").selectedOptions[0].disabled;
   $("stop").hidden = !on;
+  $("live").disabled ||= !s.check;
+  $("live").textContent = s.check ? "Send it to X" : "Send it to X (after a check has passed)";
+  if (film.been && film.been.length) $("more").textContent += ` Been to: ${[...new Set(film.been)].join(", ")}.`;
+  $("tried").replaceChildren(...Object.entries(film.tried || {}).map(([name, t]) => {
+    const row = document.createElement("li"), way = document.createElement("b");
+    way.textContent = name;
+    row.append(way, `: ${t.problem ? t.problem : `draws, ${t.pictures} pictures a second`}${t.lattice ? `. Lattice: ${t.lattice === "SHOWN" ? "showing" : t.lattice}` : ""}`);
+    return row;
+  }));
   clips(s.moments);
 }
 
@@ -94,13 +114,17 @@ function clips(names) {
   shown = names.join();
   $("clips").replaceChildren(...names.map(name => {
     const button = document.createElement("button");
-    button.textContent = `▶ ${name.replace(/^\d+-|-\d{8}-\d{6}\.mp4$/g, "").replaceAll("-", " ")}`;
+    const kind = name.split(".").pop();
+    button.textContent = `${{ mp4: "▶", jpg: "Picture:", txt: "Report:" }[kind]} ${name.replace(/^checks\/|^\d+-|-\d{8}-\d{6}\.mp4$|\.\w+$/g, "").replaceAll("-", " ")}`;
     button.onclick = async () => {
       button.disabled = true;
       try {
-        const video = Object.assign(document.createElement("video"), { controls: true, autoplay: true, playsInline: true });
-        video.src = URL.createObjectURL(new Blob([await call("GET", `/v1/moments/${name}`)], { type: "video/mp4" }));
-        button.replaceWith(video);
+        const data = await call("GET", `/v1/moments/${name}`);
+        if (kind === "txt") return button.replaceWith(Object.assign(document.createElement("pre"), { textContent: new TextDecoder().decode(data) }));
+        const shown = kind === "jpg" ? Object.assign(new Image(), { alt: button.textContent })
+          : Object.assign(document.createElement("video"), { controls: true, autoplay: true, playsInline: true });
+        shown.src = URL.createObjectURL(new Blob([data], { type: kind === "jpg" ? "image/jpeg" : "video/mp4" }));
+        button.replaceWith(shown);
       } catch (e) { button.disabled = false; $("more").textContent = e.message; }
     };
     return button;

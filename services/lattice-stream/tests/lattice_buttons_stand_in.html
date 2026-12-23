@@ -1,11 +1,12 @@
 <!doctype html><meta charset="utf-8">
-<body style="margin:0"><iframe id="drawing" src="lattice_stand_in.html?small" style="position:fixed;inset:0;width:100%;height:100%;border:0"></iframe>
+<body style="margin:0"><iframe id="drawing"  style="position:fixed;inset:0;width:100%;height:100%;border:0"></iframe>
 <div style="position:relative"><button id="roles">Read this game's buttons and words</button><div id="list"></div></div>
 <script>
 // A stand-in for Lattice's buttons as they were on 23 December 2026: a welcome card that Escape closes, rooms reached
 // through the atlas, the view from outside, and a club that has to be walked into. ?nopass keeps the club shut.
 let place = "card", readable = false, room = 0, walked = 0, down = 0;
 window.been = [];
+drawing.src = "/lattice_stand_in.html?small" + (location.search.includes("gpu") ? "&gpu" : "");
 const q = new URLSearchParams(location.search), rooms = ["INDEX-09", "CLIPS-00", "GRAIN-02"];
 const shows = () => ({
   card: ["Chat J", "\u00d7", "01 / GUIDE Guide", "PARTY / SUB 09 Invite 003 / 125"],

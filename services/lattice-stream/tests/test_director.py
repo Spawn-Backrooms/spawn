@@ -77,7 +77,7 @@ class Hiring(unittest.TestCase):
         self.director.look()
         self.go(545)
         self.assertEqual(self.streams.rented(self.id)["bad"], [200], "never answered")
-        self.go(970, {"state": "opening the game"})
+        self.go(1150, {"state": "opening the game"})
         self.assertEqual(self.streams.rented(self.id)["bad"], [200, 201], "no picture")
         self.go(60, {"state": "live"})
         self.go(250, {"state": "opening the game"})
@@ -185,6 +185,48 @@ class Market(unittest.TestCase):
             ("GET", f"{market.API}/v1/instances/?after_token=t")])
         self.assertEqual(sent[1][2]["env"], {"NVIDIA_DRIVER_CAPABILITIES": "all", "A": "b"})
         self.assertEqual(sent[0][2]["geolocation"], {"notin": ["CN", "RU", "IR"]})
+
+
+class Check(unittest.TestCase):
+    """A private check: one machine that tells all it can, and its own small limit."""
+
+    direct, go = Hiring.direct, Hiring.go
+
+    def setUp(self):
+        Hiring.setUp(self)
+        self.streams.spend(2.0)
+        self.id = self.streams.accept({"hours": 0.75, "send": False})
+        self.director = self.direct()
+
+    def test_a_check_that_shows_the_game_is_remembered_and_deletes_its_machine(self):
+        self.go(5, {"state": "live", "way": "screen", "card": "RTX 3060, 595.99.02"})
+        self.assertEqual(self.go(5, {"state": "done"}), "CHECK_PASSED")
+        self.assertEqual((self.vast.alive, self.streams.check()["way"]), ({}, "screen"))
+
+    def test_what_is_wrong_with_the_picture_ends_it_after_one_machine(self):
+        for code in ("BLANK_PICTURE", "STILL_LOADING", "NO_WAY_TO_DRAW", "NOT_SIGNED_IN"):
+            self.id = self.streams.accept({"hours": 0.75, "send": False})
+            self.director, hired = self.direct(), len(self.vast.rents)
+            self.go(5, {"state": "opening the game"})
+            self.assertEqual(self.go(5, {"state": "failed", "failed": code}), code)
+            self.assertEqual((self.vast.alive, len(self.vast.rents) - hired, self.streams.check()), ({}, 1, None))
+
+    def test_a_bad_host_does_not_end_it(self):
+        self.go(5)
+        self.go(5, {"state": "failed", "failed": "NO_DRIVER"})
+        self.go(5)
+        self.assertEqual(len(self.vast.rents), 2)
+
+    def test_it_never_costs_more_than_its_own_limit(self):
+        for machine in self.vast.market:
+            machine["dph_total"], machine["inet_up_cost"] = 0.15, 0.10
+        end = None
+        for _ in range(2000):
+            if end := self.go(5, {"state": "opening the game"}):
+                break
+        self.assertIn(end, ("CHECK_MONEY_USED", "NO_PICTURE", "TIME_UP"))
+        self.assertLess(self.streams.spent() - 2.0, 0.31)
+        self.assertEqual(self.vast.alive, {})
 
 
 if __name__ == "__main__":

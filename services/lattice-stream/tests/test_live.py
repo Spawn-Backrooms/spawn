@@ -4,10 +4,12 @@
 """
 
 import asyncio
+import contextlib
 import functools
 import http.server
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -27,6 +29,7 @@ from spawn_lattice_stream.machine import run as film
 from spawn_lattice_stream.relay import Relay
 from tests.helpers import SECRET, FakeVast, ask, service, wait_for
 
+PACKAGE = Path(__file__).parents[1] / "spawn_lattice_stream"
 CHROME = os.environ.get("SPAWN_LATTICE_STREAM_TEST_CHROME", "")
 HERE = Path(__file__).parent
 SIZE = (1280, 720, 3000)
@@ -35,6 +38,28 @@ SIZE = (1280, 720, 3000)
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *_args):
         pass
+
+
+class Spawn(Quiet):
+    """The stand-in for spawn.co: the world's page, the page that asks before it signs in, and the pieces of the game."""
+
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        if path.startswith("/api/agent/v1/login-link/open"):
+            return self.page(b"""<title>Sign in</title><p>Sign this browser in as @@lattice_cam?</p><button onclick="location = 'about:blank'">Not me</button>
+                <button onclick="document.cookie = 'who=cam; path=/'; location = '/@backroom/lattice?signin&gpu&' + location.search.slice(1)">Yes, sign in</button>""")
+        if path == "/@backroom/lattice":
+            return self.page((HERE / "lattice_page_stand_in.html").read_bytes())
+        if path == "/testcard.html":
+            return self.page((PACKAGE / "testcard.html").read_bytes())
+        return super().do_GET()
+
+    def page(self, body):
+        self.send_response(200)
+        self.send_header("content-type", "text/html; charset=utf-8")
+        self.send_header("content-length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
 
 def serve(test, handler):
@@ -82,7 +107,7 @@ class Live(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
-        self.site = serve(self, functools.partial(Quiet, directory=str(HERE)))
+        self.site = serve(self, functools.partial(Spawn, directory=str(HERE)))
         with socket.socket() as free:
             free.bind(("127.0.0.1", 0))
             self.port = free.getsockname()[1]
@@ -95,6 +120,20 @@ class Live(unittest.TestCase):
 
     def machine_receiver(self, name):
         return self.receiver(name, ["-i", f"tcp://127.0.0.1:{self.port}?listen"])
+
+    def patient_receiver(self, name):
+        """Takes one connection after another, as the machine's own receiver does. A reload of the game starts a new one."""
+        listening = socket.create_server(("127.0.0.1", self.port))
+        self.addCleanup(listening.close)
+
+        def take():
+            with contextlib.suppress(OSError), open(self.folder / name, "wb") as out:
+                while True:
+                    line, _ = listening.accept()
+                    while data := line.recv(65536):
+                        out.write(data)
+                        out.flush()
+        threading.Thread(target=take, daemon=True).start()
 
     def stream(self, seconds, pages, during=None, side=0):
         site = self.site
@@ -119,7 +158,7 @@ class Live(unittest.TestCase):
         began, self.beats = time.monotonic(), []
         job = Broadcast(
             open_chrome=lambda: Chrome(CHROME, "software", *SIZE[:2], 30, side), open_game=Game, target=f"tcp://127.0.0.1:{self.port}", size=SIZE, fps=30,
-            seconds_left=lambda: seconds - (time.monotonic() - began), beat=self.beats.append, trouble_seconds=6, side=side,
+            seconds_left=lambda: seconds - (time.monotonic() - began), beat=self.beats.append, trouble_seconds=6, side=side, sure_seconds=4,
         )
 
         async def go():
@@ -134,12 +173,12 @@ class Live(unittest.TestCase):
         first = self.machine_receiver("first.ts")
 
         async def cut():
-            await asyncio.sleep(13)
+            await asyncio.sleep(20)
             first.kill()
             first.wait()
             self.second = self.machine_receiver("second.ts")
 
-        end, counts = self.stream(32, [""], cut)
+        end, counts = self.stream(40, [""], cut)
         self.assertEqual((end, counts["game_reloads"], counts["chrome_restarts"]), ("TIME_UP", 0, 0))
         self.assertGreaterEqual(counts["reconnects"], 1)
         self.assertTrue(wait_for(lambda: self.second.poll() is not None), "FFmpeg finished")
@@ -156,8 +195,8 @@ class Live(unittest.TestCase):
         self.assertGreater(float(said.split("mean_volume: ")[1].split(" dB")[0]), -30, "the page's own sound is in the stream")
 
     def test_a_frozen_then_a_black_game_is_reloaded(self):
-        self.machine_receiver("out.ts")
-        end, counts = self.stream(28, ["frozen&rail", "black&frozen&rail", "rail"], side=SIDE)
+        self.patient_receiver("out.ts")
+        end, counts = self.stream(48, ["frozen&later=9&rail", "black&frozen&later=9&rail", "rail"], side=SIDE)
         self.assertEqual((end, counts), ("TIME_UP", {"game_reloads": 2, "reconnects": 0, "chrome_restarts": 0}))
         self.assertEqual(self.beats[-1]["state"], "live")
         path = self.folder / "out.ts"
@@ -171,8 +210,8 @@ class Live(unittest.TestCase):
         """The real tour in the stand-in game. Answers where it went, by its own account and by the game's."""
         places = []
 
-        async def link():
-            return f"{self.site}/lattice_page_stand_in.html?{query}"
+        async def link(_fresh):
+            return {"url": f"{self.site}/lattice_page_stand_in.html?{query}"}
 
         async def go():
             async with Chrome(CHROME, "software", 1280, 720, 30) as chrome:
@@ -186,20 +225,19 @@ class Live(unittest.TestCase):
                 return look, been, shut
         return places, *asyncio.run(go())
 
-    def test_the_tour_goes_outside_into_rooms_and_dances_in_the_club(self):
+    def test_the_tour_goes_through_rooms_and_dances_in_the_club(self):
         places, look, been, shut = self.tour("", 45)
-        self.assertEqual(look, {"game": True, "refused": None})
+        self.assertEqual((look["game"], look["refused"]), (True, None))
         self.assertTrue(shut, "Spawn's own card over the game was closed")
-        self.assertEqual(places[:6], ["orbit all", "room INDEX-09", "room CLIPS-00", "room GRAIN-02", "club door", "club floor"])
-        self.assertIn("orbit hub", places)
+        self.assertEqual(places[:5], ["room INDEX-09", "room CLIPS-00", "club door", "club floor", "room GRAIN-02"])
         self.assertEqual([stop for stop in been if stop in ("dance", "bridge", "club")][:3], ["bridge", "club", "dance"])
-        self.assertIn("Hub \u00b7 6", been)
 
     def test_a_shut_club_does_not_stop_the_tour(self):
         places, look, been, _ = self.tour("nopass", 35)
         self.assertEqual(look["refused"], None)
         self.assertNotIn("bridge", been)
-        self.assertIn("orbit hub", places)
+        self.assertIn("the club was closed to us", places)
+        self.assertEqual(places[3:5], ["room GRAIN-02", "room INDEX-09"], "it goes on to the next rooms")
 
     def test_a_whole_stream_from_hire_to_x_with_a_machine_that_dies(self):
         """Control page, director, two machines one after the other, the relay and X, all real but the renting and the game."""
@@ -208,24 +246,22 @@ class Live(unittest.TestCase):
         api, _ = service(time.time)
         stream_id = ask(api, "POST", "/v1/start", {"hours": 1, "send": True})[1]["stream_id"]
         hub, streams = serve(self, control(api)), api.streams
-        places = []
+        places, links = [], []
+
+        def login():
+            links.append(1)
+            return f"{site}/lattice_page_stand_in.html?signed"
 
         class Game(Lattice):
-            def __init__(self, chrome, link, arrived):
-                super().__init__(chrome, link, lambda place: (places.append(place), arrived(place)), pace=0.25)
-
-            async def _show(self):
-                await self.link()  # the relay's answer, then the stand-in instead of Spawn
-                await self.chrome.open(f"{site}/lattice_page_stand_in.html")
-                await asyncio.sleep(2)
-                await self._key("Escape")
+            def __init__(self, chrome, link, arrived, **more):
+                super().__init__(chrome, link, lambda place: (places.append(place), arrived(place)), pace=0.25, **more)
 
         async def machine(env):
             async with Line(env["SPAWN_LATTICE_HUB"], env["SPAWN_LATTICE_KEY"]) as line:
-                return await film(line, CHROME, float(env["SPAWN_LATTICE_UNTIL"]), ["software"], Game)
+                return await film(line, CHROME, float(env["SPAWN_LATTICE_UNTIL"]), ["software-screen"], Game, card={"chip": re.compile("")})
 
         async def go():
-            relay = Relay(streams=streams, stream_id=stream_id, addresses=[f"rtmp://127.0.0.1:{self.port}/x/key"], login=lambda: "https://www.spawn.co/in/once",
+            relay = Relay(streams=streams, stream_id=stream_id, addresses=[f"rtmp://127.0.0.1:{self.port}/x/key"], login=login,
                           folder=self.folder / "moments", director=Director(streams, stream_id, vast, 9.5, "start", hub), until=time.time() + 600)
             async with relay.listen("127.0.0.1", 0) as server:
                 streams.open_feed(stream_id, 0, f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}")
@@ -258,8 +294,11 @@ class Live(unittest.TestCase):
                 ask(api, "POST", "/v1/stop", {})
                 return await asyncio.wait_for(running, 30), await asyncio.wait_for(second, 40)
         with mock.patch("spawn_lattice_stream.relay.MOMENT_PIECES", 1):  # this tour is too fast for a clip's usual 18 seconds
-            self.assertEqual(asyncio.run(go()), ("TIME_UP", "STOPPED"))
+            with mock.patch("spawn_lattice_stream.game.ORIGIN", site), mock.patch("spawn_lattice_stream.machine.is_spawn", lambda _url: True), \
+                    mock.patch("spawn_lattice_stream.machine.SIZE", SIZE), mock.patch("spawn_lattice_stream.relay.SIZE", SIZE):
+                self.assertEqual(asyncio.run(go()), ("TIME_UP", "STOPPED"))
         self.assertEqual((streams.view(stream_id)["reason"], vast.alive), ("STOPPED", {}))
+        self.assertEqual(len(links), 1, "the second machine used the first one's sign-in")
         receiver.wait(10)
         packets = probe(self.folder / "x.flv", "-select_streams", "v", "-show_entries", "packet=dts_time")["packets"]
         at = [float(packet["dts_time"]) for packet in packets]
@@ -269,6 +308,51 @@ class Live(unittest.TestCase):
         self.assertIn("room INDEX-09", places)
         if keep := os.environ.get("SPAWN_LATTICE_STREAM_TEST_SHOTS"):
             shutil.copytree(self.folder, keep, dirs_exist_ok=True)
+
+    def test_a_private_check_that_shows_the_game_passes(self):
+        """One machine that tries two ways to draw. Spawn asks before it signs in, the game draws with WebGPU, and only one way shows it."""
+        self.check("", "CHECK_PASSED")
+
+    def test_a_private_check_that_stays_on_the_loading_screen_fails(self):
+        self.check("stuck", "STILL_LOADING")
+
+    def check(self, query, verdict):
+        vast, links = FakeVast(), []
+        api, _ = service(time.time, checked=False)
+        stream_id = ask(api, "POST", "/v1/start", {})[1]["stream_id"]
+        hub, streams, folder = serve(self, control(api)), api.streams, self.folder / (query or "passes")
+
+        def login():
+            links.append(1)
+            return f"{self.site}/api/agent/v1/login-link/open?{query}"
+
+        async def go():
+            relay = Relay(streams=streams, stream_id=stream_id, addresses=[], login=login, folder=folder, director=Director(streams, stream_id, vast, 9.5, "start", hub),
+                          until=time.time() + 300)
+            async with relay.listen("127.0.0.1", 0) as server:
+                streams.open_feed(stream_id, 0, f"ws://127.0.0.1:{server.sockets[0].getsockname()[1]}")
+                running = asyncio.create_task(relay.run())
+                while not vast.rents:
+                    await asyncio.sleep(0.1)
+                env = vast.rents[0]["env"]
+                async with Line(env["SPAWN_LATTICE_HUB"], env["SPAWN_LATTICE_KEY"]) as line:
+                    reason = await film(line, CHROME, float(env["SPAWN_LATTICE_UNTIL"]), ["software-no-screen", "software-screen"],
+                                        functools.partial(Lattice, pace=0.25, load_seconds=12), film_seconds=16, card={"chip": re.compile("swiftshader")})
+                    line.say({"state": "done"} if reason == "ENOUGH" else {"state": "failed", "failed": reason})
+                    await asyncio.wait_for(running, 30)
+        with mock.patch("spawn_lattice_stream.game.ORIGIN", self.site), mock.patch("spawn_lattice_stream.machine.is_spawn", lambda _url: True), \
+                mock.patch("spawn_lattice_stream.machine.SIZE", SIZE), mock.patch("spawn_lattice_stream.game.is_spawn", lambda _url: True), \
+                mock.patch("spawn_lattice_stream.relay.MOMENT_PIECES", 1):
+            asyncio.run(go())
+        self.assertEqual((streams.view(stream_id)["reason"], vast.alive, len(vast.rents), len(links)), (verdict, {}, 1, 1))
+        if not query:
+            self.assertTrue(list(folder.glob("*-club-*.mp4")), "the last stop is kept too")
+        kept = {path.name[7:] for path in (folder / "checks").iterdir()}
+        self.assertLessEqual({"card-software-no-screen.jpg", "card-software-screen.jpg", "card-software-screen.txt", "lattice-software-screen.jpg"}, kept)
+        self.assertEqual("lattice-software-screen.txt" in kept, bool(query), "a failure comes with Chrome's own report")
+        self.assertEqual((streams.check() or {}).get("way"), None if query else "software-screen")
+        if keep := os.environ.get("SPAWN_LATTICE_STREAM_TEST_SHOTS"):
+            shutil.copytree(folder / "checks", Path(keep, verdict), dirs_exist_ok=True)
 
     def test_the_phone_page_starts_and_stops(self):
         api, calls = service(time.time, x_keys=1, moments=lambda: ["00120-club-floor-20261223-120000.mp4"], read=lambda _name: b"clip")

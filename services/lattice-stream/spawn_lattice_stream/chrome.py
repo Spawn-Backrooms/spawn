@@ -1,7 +1,7 @@
-"""One headless Chrome, driven over its DevTools socket, that shows a tab and records it.
+"""One Chrome, driven over its DevTools socket, that shows a tab and records it.
 
-Headless Chrome has no screen to grab, and the NVIDIA driver cannot present to a virtual one, so the
-picture and the sound both come from Chrome's own tab capture.
+The picture and the sound both come from Chrome's own tab capture. Lattice draws with WebGPU, and Chrome without a
+screen leaves a WebGPU canvas out of that picture, although it does draw it. See `screen`.
 """
 
 from __future__ import annotations
@@ -16,18 +16,23 @@ import re
 import shutil
 import signal
 import tempfile
+from collections import deque
 from http import HTTPStatus
 from pathlib import Path
+from typing import NamedTuple
 
 import websockets
 from websockets.asyncio.server import serve
 
+from spawn_lattice_stream.graphics import with_screen
+from spawn_lattice_stream.screen import ScreenError, screen
+
 RECORDER = Path(__file__).with_name("capture.html")
+TESTCARD = Path(__file__).with_name("testcard.html")
 SOURCE_TITLE = "spawn-stream-source"
 SOURCE_PAGE = f"<!doctype html><title>{SOURCE_TITLE}</title><body style='background:#05070a'>"
 
 BASE_FLAGS = [
-    "--headless=new",
     "--no-sandbox",  # the container is the sandbox, and Chrome's own needs privileges it lacks
     "--no-first-run",
     "--no-default-browser-check",
@@ -44,19 +49,37 @@ BASE_FLAGS = [
     "--remote-debugging-port=0",
 ]
 
-_GPU = ["--use-angle=vulkan", "--ignore-gpu-blocklist", "--disable-gpu-sandbox", "--enable-unsafe-webgpu"]
-_DAWN = "--enable-dawn-features=allow_unsafe_apis,disable_adapter_blocklist"
-# How Chrome may reach the graphics chip. `probe` finds the one Lattice draws with.
-GRAPHICS = {
-    # WebGL and page compositing on the chip; WebGPU only in compatibility mode.
-    "webgl": [*_GPU, _DAWN, "--use-webgpu-adapter=opengles"],
-    # WebGL and full WebGPU on the chip; the page around the game is composited in software.
-    "webgpu": [*_GPU, _DAWN, "--enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan", "--disable-vulkan-surface"],
-    # WebGL through OpenGL instead of Vulkan, for a host whose Vulkan driver does not open.
-    "egl": ["--use-gl=angle", "--use-angle=gl-egl", "--ignore-gpu-blocklist", "--disable-gpu-sandbox", "--enable-unsafe-webgpu",
-            _DAWN, "--use-webgpu-adapter=opengles"],
-    # No chip. Only for this package's own tests; spawn.co refuses to draw this way.
-    "software": ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+_GPU = ["--use-angle=vulkan", "--ignore-gpu-blocklist", "--disable-gpu-sandbox", "--enable-unsafe-webgpu",
+        "--enable-dawn-features=allow_unsafe_apis,disable_adapter_blocklist"]
+_VULKAN = "--enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan"
+_SOFT = ["--enable-features=Vulkan", "--use-angle=vulkan", "--use-vulkan=swiftshader", "--use-webgpu-adapter=swiftshader",
+         "--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--disable-vulkan-surface"]
+
+
+class Way(NamedTuple):
+    screen: str | None  # None, "virtual" or "card"
+    flags: list[str]
+
+
+# The ways to run Chrome so that it draws on the graphics chip and the drawing ends up in the picture.
+WAYS = {
+    # A virtual screen. Chrome puts the page together on the chip and copies the result to the screen, because NVIDIA's
+    # driver cannot show anything on a virtual screen itself.
+    "screen": Way("virtual", [*_GPU, _VULKAN, "--disable-vulkan-surface"]),
+    "screen-plain": Way("virtual", [*_GPU, "--enable-features=Vulkan", "--disable-vulkan-surface"]),
+    # A real X server on the card, with no monitor. The driver shows everything itself, as on a desktop.
+    "card": Way("card", [*_GPU, _VULKAN]),
+    # WebGPU by way of OpenGL, on a virtual screen and without one.
+    "screen-opengl": Way("virtual", [*_GPU, "--use-webgpu-adapter=opengles"]),
+    "opengl": Way(None, [*_GPU, "--use-webgpu-adapter=opengles"]),
+    # What ran on 23 December 2026: no screen. The chip draws and the picture stays black. Kept to prove that on a real card.
+    "no-screen": Way(None, [*_GPU, _VULKAN, "--disable-vulkan-surface"]),
+}
+# No chip. Only for this package's own tests, because spawn.co refuses to draw this way.
+TEST_WAYS = {
+    "software": Way(None, ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]),
+    "software-screen": Way("virtual", _SOFT),
+    "software-no-screen": Way(None, _SOFT),
 }
 
 
@@ -64,17 +87,25 @@ class ChromeError(RuntimeError):
     pass
 
 
+def tidy(words: str) -> str:
+    """Without what follows a web address, which can hold a sign-in, and without anything that looks like a token."""
+    return re.sub(r"\b(sak_\w+|eyJ[\w.-]+)", "(hidden)", re.sub(r"([a-z]+://[^\s?#\"')]+)[?#][^\s\"')]*", r"\1", words))
+
+
 class Chrome:
-    def __init__(self, binary: str, graphics: str, width: int, height: int, fps: int, side: int = 0, log: bool = False):
-        """`side` is how much of the page to leave out of the picture on the left and on the right. `log` keeps what Chrome says."""
-        self.binary, self.flags = binary, GRAPHICS[graphics]
+    def __init__(self, binary: str, way: str, width: int, height: int, fps: int, side: int = 0, profile: Path | None = None):
+        """`side` is how much of the page to leave out of the picture on the left and on the right. A `profile` folder is
+        kept, so that the next Chrome does not have to fetch the whole game again."""
+        self.binary, self.way, self.kept = binary, {**WAYS, **TEST_WAYS}[way], profile
         self.width, self.height, self.fps, self.side = width + 2 * side, height, fps, side
-        self.port, self.log = 0, log
+        self.port = 0
+        self.notes: deque[str] = deque(maxlen=80)  # what the pages complained about
         self.media: asyncio.Queue[bytes] | None = None
         self._ids = itertools.count(1)
         self._waiting: dict[int, asyncio.Future] = {}
         self._process = self._socket = self._server = self._reader = self._log = None
         self._profile = ""
+        self._stack = contextlib.AsyncExitStack()
 
     async def __aenter__(self) -> "Chrome":
         try:
@@ -92,14 +123,22 @@ class Chrome:
     async def _open(self) -> None:
         self._server = await serve(self._receive, "127.0.0.1", 0, process_request=self._page, max_size=None)
         self.port = self._server.sockets[0].getsockname()[1]
-        self._profile = tempfile.mkdtemp(prefix="spawn-stream-")
-        self._log = open(Path(self._profile, "said.log") if self.log else os.devnull, "wb")
-        self._process = await asyncio.create_subprocess_exec(
-            self.binary, *BASE_FLAGS, *self.flags, f"--user-data-dir={self._profile}",
-            f"--window-size={self.width},{self.height}", "about:blank",
-            stdout=asyncio.subprocess.DEVNULL, stderr=self._log, start_new_session=True,
-        )
+        try:
+            shown = await self._stack.enter_async_context(screen(self.way.screen, self.width, self.height))
+            if shown:
+                shown |= await asyncio.to_thread(with_screen, shown["DISPLAY"])
+        except (ScreenError, OSError) as error:
+            raise ChromeError(f"no screen: {error}") from error
+        self._profile = str(self.kept) if self.kept else tempfile.mkdtemp(prefix="spawn-stream-")
         address = Path(self._profile, "DevToolsActivePort")
+        for left in (address, *Path(self._profile).glob("Singleton*")):  # by a Chrome that was killed
+            left.unlink(missing_ok=True)
+        self._log = open(Path(self._profile, "said.log"), "wb")
+        self._process = await asyncio.create_subprocess_exec(
+            self.binary, *BASE_FLAGS, *(["--ozone-platform=x11", "--window-position=0,0"] if self.way.screen else ["--headless=new"]), *self.way.flags,
+            f"--user-data-dir={self._profile}", f"--window-size={self.width},{self.height}", "about:blank",
+            stdout=asyncio.subprocess.DEVNULL, stderr=self._log, start_new_session=True, env={**os.environ, **shown},
+        )
         for _ in range(300):
             if self._process.returncode is not None:
                 raise ChromeError("Chrome ended while starting")
@@ -112,6 +151,7 @@ class Chrome:
         self._socket = await websockets.connect(f"ws://127.0.0.1:{lines[0]}{lines[1]}", max_size=None)
         self._reader = asyncio.create_task(self._read())
         self.game = await self._window(f"http://127.0.0.1:{self.port}/source")
+        await self._listen(self.game)
         self.recorder = await self._window(f"http://127.0.0.1:{self.port}/recorder")
         # The capture starts on our own page, by its title. The game opens in the same tab later.
         self.captured = await self.run(self.recorder, f"begin({json.dumps(self._shape())})", gesture=True)
@@ -130,8 +170,9 @@ class Chrome:
             self._server.close()
         if self._log:
             self._log.close()
-        if self._profile:
+        if self._profile and not self.kept:
             shutil.rmtree(self._profile, ignore_errors=True)
+        await self._stack.aclose()
 
     def _shape(self) -> dict:
         return {"width": self.width, "height": self.height, "fps": self.fps, "side": self.side}
@@ -143,7 +184,7 @@ class Chrome:
     # ---- the local server: two pages, and the recording coming back
 
     def _page(self, connection, request):
-        pages = {"/source": SOURCE_PAGE, "/recorder": RECORDER.read_text("utf-8")}
+        pages = {"/source": SOURCE_PAGE, "/recorder": RECORDER.read_text("utf-8"), "/testcard": TESTCARD.read_text("utf-8")}
         if request.path == "/media":
             return None
         body = pages.get(request.path)
@@ -172,12 +213,37 @@ class Chrome:
     async def _answers(self) -> None:
         async for raw in self._socket:
             message = json.loads(raw)
+            if "method" in message:
+                self._note(message)
+                continue
             waiting = self._waiting.pop(message.get("id"), None)
             if waiting and not waiting.done():
                 if "error" in message:
                     waiting.set_exception(ChromeError(message["error"].get("message", "DevTools error")))
                 else:
                     waiting.set_result(message.get("result", {}))
+
+    def _note(self, message: dict) -> None:
+        """Keeps errors of the pages, the frames inside them included. A frame of another site is a session of its own."""
+        told, method = message.get("params", {}), message["method"]
+        if method == "Target.attachedToTarget":
+            asyncio.ensure_future(self._listen(told["sessionId"]))
+        elif method == "Runtime.exceptionThrown":
+            detail = told["exceptionDetails"]
+            self._say(detail.get("exception", {}).get("description") or detail.get("text"))
+        elif method == "Runtime.consoleAPICalled" and told["type"] in ("error", "warning"):
+            self._say(" ".join(str(one.get("value") or one.get("description") or "") for one in told["args"]))
+        elif method == "Log.entryAdded" and told["entry"]["level"] in ("error", "warning"):
+            self._say(f"{told['entry']['text']} {told['entry'].get('url', '')}")
+
+    def _say(self, words) -> None:
+        self.notes.append(tidy(str(words))[:300])
+
+    async def _listen(self, session: str) -> None:
+        with contextlib.suppress(ChromeError):
+            for method in ("Runtime.enable", "Log.enable"):
+                await self.send(method, session=session, timeout=10)
+            await self.send("Target.setAutoAttach", {"autoAttach": True, "waitForDebuggerOnStart": False, "flatten": True}, session, timeout=10)
 
     async def send(self, method: str, params: dict | None = None, session: str | None = None, timeout: float = 30) -> dict:
         number = next(self._ids)
@@ -241,7 +307,7 @@ class Chrome:
         """Why Chrome does or does not draw on the chip: what it logged, then its own chrome://gpu page. Leaves the game."""
         log = Path(self._profile, "said.log")
         logged = log.read_text(errors="replace").splitlines() if log.exists() else []
-        about = [re.sub(r"[a-z]+://\S+", "(address)", line)[:300] for line in logged if re.search(r"gpu|vulkan|angle|egl|dawn|viz", line, re.I)]
+        about = [tidy(line)[:300] for line in logged if re.search(r"gpu|vulkan|angle|egl|dawn|viz", line, re.I)]
         await self.open("chrome://gpu")
         page = ""
         for _ in range(20):
@@ -249,7 +315,17 @@ class Chrome:
             page = await self.run(self.game, "document.querySelector('info-view')?.shadowRoot?.textContent || ''")
             if "Graphics Feature Status" in page and "GL_RENDERER" in page:
                 break
-        return "\n".join(about[-60:]) + "\n\n" + re.sub(r"\n\s*\n+", "\n", page)[:60000]
+        page = page[max(0, page.find("Graphics Feature Status")):]
+        return "\n".join(["# What the pages complained about", *self.notes, "", "# What Chrome said", *about[-60:], "", "# chrome://gpu", re.sub(r"\n\s*\n+", "\n", page)[:60000]])
+
+    async def cookies(self, origin: str) -> list[dict]:
+        """The sign-in that this Chrome holds at that site."""
+        found = (await self.send("Network.getCookies", {"urls": [f"{origin}/"]}, self.game))["cookies"]
+        keep = ("name", "value", "domain", "path", "expires", "httpOnly", "secure", "sameSite")
+        return [{name: one[name] for name in keep if name in one and not (name == "expires" and one[name] < 0)} for one in found]
+
+    async def take_cookies(self, cookies: list[dict]) -> None:
+        await self.send("Network.setCookies", {"cookies": cookies}, self.game)
 
     async def record(self, bitrate: int) -> asyncio.Queue:
         """A new recording from its first byte. The one before it ends."""
@@ -260,6 +336,16 @@ class Chrome:
     async def look(self) -> bytes:
         """What is being recorded right now, as 64 by 36 grey dots."""
         return base64.b64decode(await self.run(self.recorder, "look()"))
+
+    async def frame(self) -> bytes:
+        """The same, as a small JPEG."""
+        return base64.b64decode(await self.run(self.recorder, "frame()"))
+
+    async def pace(self, seconds: float = 4) -> float:
+        """How many new pictures a second the recording gets."""
+        before = await self.run(self.recorder, "pictures")
+        await asyncio.sleep(seconds)
+        return (await self.run(self.recorder, "pictures") - before) / seconds
 
     async def picture(self) -> bytes:
         return base64.b64decode((await self.send("Page.captureScreenshot", {"format": "png"}, self.game))["data"])

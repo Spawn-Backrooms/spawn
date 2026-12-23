@@ -21,7 +21,13 @@ OVERLAP_SECONDS = 10 * 60
 PARTS = 2
 MAX_HOURS = 47.5
 DEFAULT_HOURS = 1.0
-CHECK_HOURS = 0.5
+CHECK_HOURS = 0.75
+CHECK_USD = 0.30  # the most one private check may cost, whatever happens to its machines
+CHECK_FILM_SECONDS = 270  # a check films the tour that long once the picture is right: a few rooms and the club
+CHECK_COUNTS_SECONDS = 24 * 3600  # a stream to X needs a check that passed within this time
+
+# How much of its time the tour spends in the club. The rest goes to travelling from room to room. `call club <percent>` changes it.
+CLUB_SHARE = 0.5
 
 MAX_REQUEST_BYTES = 4096
 MIN_SECRET_LENGTH = 32
@@ -75,7 +81,12 @@ def settings(env) -> dict:
         budget = float(env.get("SPAWN_LATTICE_STREAM_BUDGET_USD") or BUDGET_USD)
     except ValueError:
         budget = BUDGET_USD
+    try:
+        club = float(env.get("SPAWN_LATTICE_STREAM_CLUB_SHARE") or CLUB_SHARE)
+    except ValueError:
+        club = CLUB_SHARE
     return {
+        "club_share": min(max(club, 0.0), 0.9),
         "secret": env.get("SPAWN_LATTICE_STREAM_CONTROL_SECRET", ""),
         "enabled": env.get("SPAWN_LATTICE_STREAM_ENABLED") == "true",
         "budget_usd": budget if budget > 0 else 0.0,

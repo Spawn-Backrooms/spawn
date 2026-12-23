@@ -24,12 +24,14 @@ X ends every broadcast after 24 hours. For two days you need two broadcasts, and
 In the folder you cloned before, `spawn-stream/services/lattice-stream`:
 
 ```bash
-git pull && .venv/bin/python -m spawn_lattice_stream.call setup
+git stash push -m "my edits" && git branch "my-edits-$(date +%m%d-%H%M)" && git fetch origin claude/lattice-stream && git reset --keep FETCH_HEAD && .venv/bin/python -m spawn_lattice_stream.call setup
 ```
 
-It asks for four things, one at a time: the Vast.ai key, X's RTMPS address, and the two stream keys. Then it sends them to your Modal account, deploys the service, opens the control page and copies its secret. Paste the secret there once. Nothing is running yet and nothing has been spent.
+The first half puts any edits of yours aside before it updates. `git stash list` shows them, and `git stash show -p` prints the newest. Edits that you committed are in the `my-edits-…` branch.
 
-Press Enter to skip the X questions for now. A private check needs only the Vast.ai key. Run the same command again to add or change a key.
+Then it asks for four things, one at a time: the Vast.ai key, X's RTMPS address, and the two stream keys. It sends them to your Modal account, deploys the service, opens the control page and copies its secret. Paste the secret there once. Nothing is running yet and nothing has been spent.
+
+Press Enter to keep a key that is already saved, or to skip the X questions for now. A private check needs only the Vast.ai key. Run the same command again to add or change a key.
 
 If you never cloned it, or the streamer has no Spawn account yet:
 
@@ -45,24 +47,30 @@ python3 -m uv venv --python 3.12 --seed .venv &&
 
 ## 4. A private check
 
-On the control page, press **Film a private check**. It hires a machine, films Lattice for up to half an hour and sends nothing anywhere. It costs about 5 to 20 cents.
+On the control page, press **Film a private check**. It hires one machine and sends nothing anywhere. It should cost about 8 to 15 cents and take about 15 to 25 minutes. It stops by itself, at the latest at $0.30.
 
-The page says where the camera is. Clips of each stop appear below. Look for three things:
+It tries six ways to draw on that machine, signs in, and films Lattice for four and a half minutes with the first way that really shows the game. That is two rooms and then the club. The page lists each way and what came of it. Below that are a picture of each and, where something failed, Chrome's own report.
+
+**The check passed** means that Spawn's loading screen went away and that a detailed, moving picture was recorded. Still, watch the clips. Look for three things:
 
 - the picture moves smoothly
-- the rooms and the club both show up
+- the rooms and the club both show up, not a card or a message. The page lists where the camera has been
 - the sound is the game's own
 
-Press **Stop now** when you have seen enough.
+If it did not pass, the page says why. Send that line and the pictures along. Pressing the button again right away costs money and is unlikely to change the answer.
 
 ## 5. Go live
 
+**Send it to X** works only when a check has passed in the last 24 hours.
+
 1. In Live Studio, make the first broadcast on source 1. Say in the title that an automated camera is touring.
-2. On the control page, choose how long and press **Send it to X**. X's preview shows a card within a minute, and Lattice about five minutes later.
-3. In Live Studio, press go live.
+2. On the control page, choose how long and press **Send it to X**. X gets nothing until the real game is in the picture. That takes about 8 to 12 minutes.
+3. When X's preview shows Lattice, press go live in Live Studio.
 4. For two days, also make the second broadcast on source 2. Schedule it for 23 hours and 45 minutes after you pressed **Send it to X**, with auto-start on.
 
 The second broadcast starts about five minutes before the first one ends. Viewers have to move over to it, so post its link.
+
+The camera travels from room to room and spends half its time in the club. To change that, run `.venv/bin/python -m spawn_lattice_stream.call club 60` for 60%, then setup again.
 
 ## 6. Afterwards
 
