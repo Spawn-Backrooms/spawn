@@ -15,8 +15,8 @@ const policy = z
   .strictObject({
     expires_at_ms: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
     coordinator: seatSchema.required(),
-    executor: seatSchema,
-    reviewer: seatSchema,
+    executor: seatSchema.required(),
+    reviewer: seatSchema.required(),
     grant_id: z
       .string()
       .regex(/^sha256:[a-f0-9]{64}$/)
