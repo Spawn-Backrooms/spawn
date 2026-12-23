@@ -749,7 +749,9 @@ export const publicAgent = publicAgentBase.superRefine((value, ctx) => {
 export const publicRoom = z
   .object({
     room_id: visibleText("publicRoom.room_id"),
-    name: str,
+    // A published room whose name renders as nothing names no room,
+    // like its description below.
+    name: visibleText("publicRoom.name"),
     // A published room whose description renders as nothing describes
     // the room with nothing (same rule public output/backstory follow).
     description: requiredRunIdentifier(
