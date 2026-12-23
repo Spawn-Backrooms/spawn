@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {start,step,active,powered,maps,spikes,MOVE_SECONDS,PLAYING,DEAD,WON} from './game.mjs';
+import {start,step,active,powered,maps,spikes,plate,keyAt,exit,names,MOVE_SECONDS,PLAYING,DEAD,WON} from './game.mjs';
 const dt=MOVE_SECONDS+.001,repeat=(a,n)=>Array(n).fill(a);
 let actions=0;
 const walk=(s,route)=>route.reduce((v,a)=>{actions++;return step(v,a,dt);},s);
@@ -55,4 +55,11 @@ for(const badDt of [-0.1,Number.NaN,Number.POSITIVE_INFINITY,Number.NEGATIVE_INF
 }
 assert.equal(active(-0.5),false,'negative timestamps normalize modulo 4 instead of keeping spikes permanently raised');
 assert.equal(active(Number.NaN),false,'non-finite timestamps are rejected cleanly');
-console.log(JSON.stringify({status:'pass',checks:['wall collision','movement cadence','unavoidable spikes','death/retry','locked exit','two-axis block puzzle','key collection','key persists after plate release','complete retry reset','complete walking route','action and clock bounds'],optimal_replay_seconds:Number(s.time.toFixed(3)),notice:'Deterministic elapsed-time replay, not a rendered browser playthrough or first-time-player duration.'}));
+assert.throws(()=>{maps[0][6][2]='#';},TypeError,'the exported layout cannot be walled off');
+assert.throws(()=>{spikes[0][0]=0;},TypeError,'the exported spikes cannot be moved');
+assert.throws(()=>{plate[0]=0;},TypeError,'the exported plate cannot be relocated');
+assert.throws(()=>{keyAt[0]=0;},TypeError,'the exported key cannot be relocated');
+assert.throws(()=>{exit[0]=0;},TypeError,'the exported exit cannot be relocated');
+assert.throws(()=>{names[0]='x';},TypeError,'the exported room names cannot be rewritten');
+assert.equal(maps[0][6][2],'.');assert.deepEqual(spikes[0],[8,2]);
+console.log(JSON.stringify({status:'pass',checks:['wall collision','movement cadence','unavoidable spikes','death/retry','locked exit','two-axis block puzzle','key collection','key persists after plate release','complete retry reset','complete walking route','action and clock bounds','immutable layout and anchors'],optimal_replay_seconds:Number(s.time.toFixed(3)),notice:'Deterministic elapsed-time replay, not a rendered browser playthrough or first-time-player duration.'}));
