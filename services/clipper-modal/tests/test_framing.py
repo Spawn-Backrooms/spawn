@@ -208,6 +208,52 @@ class FramingContractTest(unittest.TestCase):
             self.assertEqual(os.environ["AUTO_LAYOUT"], "1")
             self.assertNotIn("REFRAME_ENGINE", os.environ)
 
+    def test_auto_imports_the_asserted_core_even_when_it_is_later_on_sys_path(self):
+        # The engine modules are imported by bare name. When the asserted
+        # checkout was already on sys.path but behind another directory,
+        # that directory's main.py won the import and the render ran an
+        # unasserted engine instead of the checked core.
+        from spawn_clipper.framing import reframe_clip
+        names = ("main", "reframe_v2", "screencast_layout", "split_layout",
+                 "active_speaker", "layout_picker")
+        saved = {name: sys.modules.get(name) for name in names}
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            core, decoy = root / "core", root / "decoy"
+            core.mkdir(); decoy.mkdir()
+            (core / "main.py").write_text("class SmoothedCameraman:\n    pass\n")
+            (core / "reframe_v2.py").write_text(
+                "SPARSE_TRAJECTORY = True\n"
+                "GENERAL_CONTENT_HEIGHT_RATIO = .42\n"
+                "def _analyze_trajectory(*args):\n    return []\n"
+                "def dedupe_sendcmd_lines(*args):\n    return []\n"
+                "def render(source, output, aspect, watermark=False):\n"
+                "    with open(output, 'wb') as handle:\n"
+                "        handle.write(b'core')\n")
+            for name in ("screencast_layout", "split_layout", "active_speaker"):
+                (core / f"{name}.py").write_text("ENABLED = True\n")
+            (core / "layout_picker.py").write_text("ENABLED = True\nSHADOW = True\n")
+            (decoy / "main.py").write_text("raise RuntimeError('decoy engine imported')\n")
+            for name in names:
+                sys.modules.pop(name, None)
+            original_path = list(sys.path)
+            sys.path[:] = [str(decoy), str(core), *original_path]
+            try:
+                with patch("spawn_clipper.framing.assert_core_checkout"), \
+                        patch("spawn_clipper.framing._whole_frame",
+                              side_effect=lambda source, output: Path(output).write_bytes(b"fallback")):
+                    used = reframe_clip(root / "input", root / "output", str(core))
+                self.assertEqual(used, "scene_aware_auto")
+                self.assertEqual((root / "output").read_bytes(), b"core")
+                # The exact prior order comes back: decoy still ahead of core.
+                self.assertEqual(sys.path, [str(decoy), str(core), *original_path])
+            finally:
+                sys.path[:] = original_path
+                for name in names:
+                    sys.modules.pop(name, None)
+                    if saved[name] is not None:
+                        sys.modules[name] = saved[name]
+
     def test_auto_falls_back_when_another_core_is_already_loaded(self):
         import types
         from spawn_clipper.framing import reframe_clip

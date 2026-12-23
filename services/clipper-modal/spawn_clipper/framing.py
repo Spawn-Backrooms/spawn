@@ -224,9 +224,14 @@ def reframe_clip(source: Path, output: Path, core_root: str, mode: str = "auto")
         print("SPAWN framing fallback: core already loaded from another checkout; preserving whole frame", flush=True)
         _whole_frame(source, output)
         return "whole_frame_fallback"
-    inserted = core_root not in sys.path
-    if inserted:
-        sys.path.insert(0, core_root)
+    # The engine modules are imported by bare name, so the asserted
+    # checkout must be first on sys.path, not merely present on it: a
+    # core_root already listed behind another directory let that
+    # directory's main.py (an unasserted engine) win the import. Move it
+    # to the front for this call and restore the exact prior order after,
+    # so a later job in this process sees the path it started with.
+    previous_path = list(sys.path)
+    sys.path[:] = [core_root, *(entry for entry in previous_path if entry != core_root)]
     # Set BEFORE imports and override cached module flags too. A rendering job
     # must never acquire a direct-provider path from deployment environment.
     # The overrides are scoped to this call: leaving them (and the core
@@ -311,5 +316,4 @@ def reframe_clip(source: Path, output: Path, core_root: str, mode: str = "auto")
                 os.environ.pop(key, None)
             else:
                 os.environ[key] = value
-        if inserted and core_root in sys.path:
-            sys.path.remove(core_root)
+        sys.path[:] = previous_path
