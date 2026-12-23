@@ -439,6 +439,41 @@ async function retainedReceiptValid(
   }
 }
 
+/**
+ * A retained journal attempt is recovered authority, like a retained receipt:
+ * it must still name this request, runtime room and lease generation before
+ * the provider executes or reconciles under its idempotency key. The branch
+ * below only distinguishes completed/wait/submit/reconcile, so an attempt
+ * minted for another request (or an unknown work kind, which falls through
+ * to a fresh issue) would otherwise run and commit under the wrong binding.
+ */
+function validateJournalAttempt(
+  work: DutyStageWork | undefined,
+  requestId: string,
+  runtimeRoomId: string,
+  leaseGeneration: number,
+): void {
+  if (!work) return;
+  const kind = (work as { kind?: unknown }).kind;
+  if (kind !== 'completed' && kind !== 'wait' && kind !== 'submit' &&
+    kind !== 'issue' && kind !== 'reconcile') {
+    throw new DutyRuntimeError('DUTY_STAGE_BINDING_CHANGED');
+  }
+  if (kind !== 'issue' && kind !== 'reconcile') return;
+  const attempt = (work as { attempt?: unknown }).attempt as
+    Partial<DutyStageAttempt> | undefined;
+  if (
+    !attempt || typeof attempt !== 'object' || Array.isArray(attempt) ||
+    typeof attempt.attempt_id !== 'string' || !attempt.attempt_id.trim() ||
+    typeof attempt.idempotency_key !== 'string' || !attempt.idempotency_key.trim() ||
+    attempt.request_id !== requestId ||
+    attempt.runtime_room_id !== runtimeRoomId ||
+    attempt.lease_generation !== leaseGeneration
+  ) {
+    throw new DutyRuntimeError('DUTY_STAGE_BINDING_CHANGED');
+  }
+}
+
 export async function executeBackroomDuty(
   rawManifest: BackroomManifest,
   request: DutyExecutionRequest,
@@ -487,6 +522,7 @@ export async function executeBackroomDuty(
     const inputStageIds = visiblePrior.map((item) => item.stage_id);
     const manual = requiresHumanEvidence(stage);
     const work = options.journal?.acquire(stage);
+    validateJournalAttempt(work, requestId, runtimeRoomId, activeLease);
     let receipt: DutyStageReceipt;
 
     if (work?.kind === 'completed') {
