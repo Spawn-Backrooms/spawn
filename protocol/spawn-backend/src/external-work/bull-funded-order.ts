@@ -470,6 +470,20 @@ export class BullFundedOrderStore {
         "BULL_ORDER_EXPIRED",
         409,
       );
+      // One signed transaction is the original funding for exactly one
+      // order. Refuse a second order pinning it with the typed conflict
+      // instead of surfacing the storage UNIQUE(chain, funding_tx) error.
+      assert(
+        !rows(
+          this.sql,
+          "SELECT 1 FROM bull_funded_orders WHERE chain=? AND funding_tx=? AND order_id<>? LIMIT 1",
+          order.terms.chain,
+          txHash,
+          orderId,
+        ).length,
+        "BULL_ORIGINAL_FUNDING_REQUIRED",
+        409,
+      );
       order.funding_tx = txHash;
       order.status = "funding_submitted";
     });
