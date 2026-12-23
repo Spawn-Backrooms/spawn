@@ -1,20 +1,26 @@
 # Set up the Lattice stream
 
-You need Python 3.12 and git on your Mac for steps 1 to 4, once. After that a phone is enough.
+You need git and any Python 3 on your Mac for steps 1 to 4, once. After that a phone is enough.
 
 Never paste a stream key or a secret into a chat.
 
 ## 1. Get the code
 
 ```bash
-git clone --branch claude/lattice-stream https://github.com/Spawn-Backrooms/spawn spawn-stream
-cd spawn-stream/services/lattice-stream
-python3.12 -m venv .venv && source .venv/bin/activate
-python -m pip install modal==1.7.1 websockets==17.4
+git clone --depth 1 --branch claude/lattice-stream https://github.com/Spawn-Backrooms/spawn spawn-stream &&
+cd spawn-stream/services/lattice-stream &&
+python3 -m pip install --user uv &&
+python3 -m uv venv --python 3.12 --seed .venv &&
+source .venv/bin/activate &&
+python -m pip install modal==1.7.1 websockets==17.4 &&
 modal token info
 ```
 
-The last line should name your workspace. If it gives an error, run `modal setup`.
+`uv` finds Python 3.12 on your Mac, or downloads its own copy that only it uses. If one line fails, the rest do not run.
+
+The last line should name your workspace. If only that one gives an error, run `modal setup`.
+
+In a new terminal window, go back to that folder and run `source .venv/bin/activate` before any later step.
 
 ## 2. Give the streamer its own Spawn account
 
