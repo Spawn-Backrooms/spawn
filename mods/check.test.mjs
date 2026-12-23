@@ -1454,6 +1454,14 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
       ["hIST after IDAT", Buffer.concat([validPng.subarray(0, 33), plteChunk(1), validPng.subarray(33, validPng.length - 12), pngChunk("hIST", Buffer.alloc(2)), validPng.subarray(validPng.length - 12)])],
       ["PLTE after IDAT", afterIdat(plteChunk(1))],
       ["PLTE after IDAT on truecolor type 2", plteAfterIdatTruecolor],
+      // The bKGD/tRNS grey/RGB samples are 2 bytes per component but
+      // range over the image bit depth only: 256 in an 8-bit image (or
+      // 2 at bit depth 1) names no sample a pixel can hold.
+      ["bKGD red sample 256 at bit depth 8", pltePng({ chunks: [pngChunk("bKGD", Buffer.from([1, 0, 0, 0, 0, 0]))] })],
+      ["bKGD grey sample 256 at bit depth 8", pltePng({ colorType: 0, chunks: [pngChunk("bKGD", Buffer.from([1, 0]))] })],
+      ["bKGD grey sample 2 at bit depth 1", pltePng({ bitDepth: 1, colorType: 0, chunks: [pngChunk("bKGD", Buffer.from([0, 2]))] })],
+      ["tRNS grey sample 256 at bit depth 8", pltePng({ colorType: 0, chunks: [pngChunk("tRNS", Buffer.from([1, 0]))] })],
+      ["tRNS red sample 256 at bit depth 8", pltePng({ colorType: 2, chunks: [pngChunk("tRNS", Buffer.from([1, 0, 0, 0, 0, 0]))] })],
     ]) {
       writeFileSync(join(modDir, "preview.png"), png);
       const result = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], { encoding: "utf8" });
@@ -1465,6 +1473,9 @@ test("CLI rejects a preview image whose bytes are not the named format", () => {
       ["grayscale bKGD", pltePng({ colorType: 0, chunks: [pngChunk("bKGD", Buffer.alloc(2))] })],
       ["suggested PLTE with hIST and bKGD", pltePng({ colorType: 2, chunks: [plteChunk(1), pngChunk("hIST", Buffer.alloc(2)), pngChunk("bKGD", Buffer.alloc(6))] })],
       ["truecolor+alpha bKGD without PLTE", pltePng({ chunks: [pngChunk("bKGD", Buffer.alloc(6))] })],
+      ["bKGD sample at the bit-depth maximum", pltePng({ chunks: [pngChunk("bKGD", Buffer.from([0, 255, 0, 255, 0, 255]))] })],
+      ["tRNS sample at the bit-depth maximum", pltePng({ colorType: 2, chunks: [pngChunk("tRNS", Buffer.from([0, 255, 0, 255, 0, 255]))] })],
+      ["16-bit bKGD sample above 255", pltePng({ bitDepth: 16, colorType: 2, chunks: [pngChunk("bKGD", Buffer.from([1, 0, 0, 0, 0, 0]))] })],
     ]) {
       writeFileSync(join(modDir, "preview.png"), png);
       const result = spawnSync(process.execPath, [join(here, "check.mjs"), join(modDir, "mod.json")], { encoding: "utf8" });

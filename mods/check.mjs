@@ -705,6 +705,7 @@ async function main() {
       let pngBkgdLength = 0;
       let pngBkgdIndex = 0;
       let pngBkgdMisplaced = false;
+      let pngSampleRangeOk = true;
       let pngHistCount = 0;
       let pngHistLength = 0;
       let pngHistMisplaced = false;
@@ -861,6 +862,16 @@ async function main() {
                 pngTrnsCount += 1;
                 pngTrnsLength = chunkLength;
                 if (sawPngIdat) pngTrnsMisplaced = true;
+                // The grayscale/truecolor transparent sample is stored in
+                // 2 bytes per component, but its range is the image bit
+                // depth (0..2^bitDepth-1), like sBIT: a value of 256 in
+                // an 8-bit image names no sample a pixel can hold.
+                if ((header[25] === 0 && chunkLength === 2) ||
+                    (header[25] === 2 && chunkLength === 6)) {
+                  const data = await readAt(offset + 8, chunkLength);
+                  for (let at = 0; at + 1 < data.length; at += 2)
+                    if (data.readUInt16BE(at) >= 2 ** header[24]) pngSampleRangeOk = false;
+                }
               }
               // bKGD and hIST describe the palette, so either after IDAT is
               // misplaced (a PLTE after either is marked misplaced above);
@@ -871,6 +882,15 @@ async function main() {
                 pngBkgdLength = chunkLength;
                 pngBkgdIndex = chunkLength > 0 ? (await readAt(offset + 8, 1))[0] ?? 0 : 0;
                 if (hasPngIdat || sawPngIdat) pngBkgdMisplaced = true;
+                // The grey/RGB background sample has the same bit-depth
+                // range as tRNS above (indexed colour names a palette
+                // index instead, checked against the palette below).
+                if (((header[25] === 0 || header[25] === 4) && chunkLength === 2) ||
+                    ((header[25] === 2 || header[25] === 6) && chunkLength === 6)) {
+                  const data = await readAt(offset + 8, chunkLength);
+                  for (let at = 0; at + 1 < data.length; at += 2)
+                    if (data.readUInt16BE(at) >= 2 ** header[24]) pngSampleRangeOk = false;
+                }
               }
               if (chunkType === "hIST") {
                 pngHistCount += 1;
@@ -1293,7 +1313,7 @@ async function main() {
         header.readUInt32BE(8) === 13 && header.toString("ascii", 12, 16) === "IHDR" &&
         pngCrc32Final(pngCrc32(header.subarray(12, 29))) === header.readUInt32BE(29) &&
         hasPngIdat && pngChunkWalkEnd === size - 12 && !hasPngDuplicateIhdr && !hasPngSplitIdat && !hasPngBadChunkType && !hasPngBadProfileChunk && !hasPngBadTextChunk && !hasPngBadHdrExifChunk && !hasPngBadCriticalCrc && !hasPngEarlyIend &&
-        pngPixelsValid && pngColorValid && pngCalibrationValid &&
+        pngPixelsValid && pngColorValid && pngCalibrationValid && pngSampleRangeOk &&
         pngPhysCount <= 1 &&
         pngPhysOk &&
         pngTimeCount <= 1 &&
