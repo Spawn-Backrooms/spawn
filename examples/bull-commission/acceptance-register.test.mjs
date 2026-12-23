@@ -140,6 +140,19 @@ assert.match(result.stderr,/duplicate filter/);
   const o2=structuredClone(observation);
   assert.throws(()=>build(o2,repin(o2,dupNativeRoom)),/native target room/);
  });
+ test('refuses an atlas peer direction naming the room itself',async ()=>{
+  const {createHash}=await import('node:crypto');
+  // Repinned so only the self-target can refuse it: a room exchanging with
+  // itself is not a peer direction, but known.has(target) passed because
+  // the room's own id is in the known set, so it counted as one.
+  const repin=(o,a)=>{const b=bytes(a);
+   o.atlas.blob=createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');return b;};
+  const self=structuredClone(atlas);
+  const room=self.rooms.find(r=>r.exchanges.length>0);
+  room.exchanges[0].target=room.id;
+  const o=structuredClone(observation);
+  assert.throws(()=>build(o,repin(o,self)),/peer direction/);
+ });
  test('refuses an atlas peer direction whose request renders blank',async ()=>{
   const {createHash}=await import('node:crypto');
   const repin=(o,a)=>{const b=bytes(a);

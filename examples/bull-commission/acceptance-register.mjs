@@ -142,8 +142,10 @@ function contextsFromAtlas(o,atlas){
   for(const [i,exchange] of room.exchanges.entries()){
    // One peer named twice is one direction, not two: the coverage schema
    // requires exchange targets unique per room, and counting the repeat
-   // would inflate this room's peer-direction contexts.
-   check(known.has(exchange.target)&&!exchangeTargets.has(exchange.target)&&visibleLabel(exchange.request),'peer direction '+room.id);
+   // would inflate this room's peer-direction contexts. A room naming
+   // itself is not a peer direction either (the atlas projection refuses
+   // it for the same reason), so a self-exchange must not count here.
+   check(known.has(exchange.target)&&exchange.target!==room.id&&!exchangeTargets.has(exchange.target)&&visibleLabel(exchange.request),'peer direction '+room.id);
    exchangeTargets.add(exchange.target);
    directions++;contexts.push({key:'direction:'+room.id+':'+i+':'+exchange.target,kind:'peer_direction',room:room.id,
     definition_hash:room.definition_hash,target:exchange.target,target_kind:targets.includes(exchange.target)?'native_target':'blueprint',direction_index:i});
