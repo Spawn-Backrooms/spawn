@@ -54,8 +54,8 @@ gpu_image = with_source(
         f"{CHROME} --version",
     )
     .pip_install("websockets==17.4")
-    # Only the NVIDIA driver: Mesa's software one must never be picked without anyone noticing.
-    .env({"VK_DRIVER_FILES": "/etc/vulkan/icd.d/nvidia_icd.json"})
+    # NVIDIA's container tools mount only the computing half of the driver unless the image asks for all of it.
+    .env({"NVIDIA_DRIVER_CAPABILITIES": "all"})
 )
 stream_secret = modal.Secret.from_name(SECRET_NAME)
 machine = {"image": gpu_image, "gpu": GPU, "cpu": CPU_CORES, "memory": MEMORY_GIB * 1024, "retries": 0}
@@ -68,6 +68,7 @@ def broadcast(stream_id: str) -> None:
     from spawn_lattice_stream.chrome import Chrome
     from spawn_lattice_stream.encoder import destination
     from spawn_lattice_stream.game import Lattice, side_for
+    from spawn_lattice_stream.graphics import ready
 
     streams = Streams(records)
     stream = streams.get(stream_id)
@@ -82,6 +83,7 @@ def broadcast(stream_id: str) -> None:
         return
     size, side = SIZES[stream["size"]], side_for(stream["scenes"])
     graphics = os.environ.get("SPAWN_LATTICE_STREAM_GRAPHICS") or "webgpu"
+    print(f"graphics driver: {ready()}")
     job = Broadcast(
         open_chrome=lambda: Chrome(CHROME, graphics, size[0], size[1], FPS, side),
         open_game=lambda chrome: Lattice(chrome, token),
@@ -100,7 +102,7 @@ def broadcast(stream_id: str) -> None:
     streams.end(stream_id, reason)
 
 
-@app.function(**machine, secrets=[stream_secret], timeout=600, max_containers=1, single_use_containers=True)
+@app.function(**machine, secrets=[stream_secret], timeout=900, max_containers=1, single_use_containers=True)
 def look(sign_in: bool) -> dict:
     from spawn_lattice_stream.probe import check
 
@@ -111,9 +113,21 @@ def look(sign_in: bool) -> dict:
 @app.local_entrypoint()
 def probe(lattice: bool = True, out: str = "probe"):
     """What the machine can draw, record and encode. Everything stays in the `out` folder on your computer."""
-    from spawn_lattice_stream.probe import save
+    from spawn_lattice_stream.call import keep_key
+    from spawn_lattice_stream.probe import best, save
 
-    save(look.remote(lattice), out)
+    # Hosts differ. One without the driver gives up within a minute, and the next one is a new host.
+    for _ in range(3):
+        result = look.remote(lattice)
+        if result["driver"]["vulkan"] or result["driver"]["egl"]:
+            break
+        print("no graphics driver on this machine, trying another")
+    save(result, out)
+    if lattice and (graphics := best(result)):
+        keep_key("SPAWN_LATTICE_STREAM_GRAPHICS", graphics)
+        print(f"✓ Lattice draws. Kept the setting: {graphics}")
+    elif lattice:
+        print("✗ Lattice did not draw. The report above says what this machine had.")
 
 
 def build_web(api: Api):

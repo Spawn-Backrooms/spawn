@@ -162,6 +162,14 @@ class Live(unittest.TestCase):
                 self.assertEqual([(await game.look())["refused"] for _ in range(3)], [None, None, "VIEW_LOST"])
         asyncio.run(go())
 
+    def test_chrome_explains_its_graphics(self):
+        async def go():
+            async with Chrome(CHROME, "software", 1280, 720, 30, log=True) as chrome:
+                return await chrome.graphics()
+        said = asyncio.run(go())
+        self.assertIn("Graphics Feature Status", said)
+        self.assertIn("SwiftShader", said)
+
     def test_the_phone_page_starts_and_stops(self):
         api, calls = service(time.time)
         page = Path(HERE.parent, "spawn_lattice_stream", "remote.html").read_bytes()

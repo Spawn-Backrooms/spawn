@@ -12,6 +12,7 @@ import contextlib
 import itertools
 import json
 import os
+import re
 import shutil
 import signal
 import tempfile
@@ -51,6 +52,9 @@ GRAPHICS = {
     "webgl": [*_GPU, _DAWN, "--use-webgpu-adapter=opengles"],
     # WebGL and full WebGPU on the chip; the page around the game is composited in software.
     "webgpu": [*_GPU, _DAWN, "--enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan", "--disable-vulkan-surface"],
+    # WebGL through OpenGL instead of Vulkan, for a host whose Vulkan driver does not open.
+    "egl": ["--use-gl=angle", "--use-angle=gl-egl", "--ignore-gpu-blocklist", "--disable-gpu-sandbox", "--enable-unsafe-webgpu",
+            _DAWN, "--use-webgpu-adapter=opengles"],
     # No chip. Only for this package's own tests; spawn.co refuses to draw this way.
     "software": ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
 }
@@ -61,15 +65,15 @@ class ChromeError(RuntimeError):
 
 
 class Chrome:
-    def __init__(self, binary: str, graphics: str, width: int, height: int, fps: int, side: int = 0):
-        """`side` is how much of the page to leave out of the picture on the left and on the right."""
+    def __init__(self, binary: str, graphics: str, width: int, height: int, fps: int, side: int = 0, log: bool = False):
+        """`side` is how much of the page to leave out of the picture on the left and on the right. `log` keeps what Chrome says."""
         self.binary, self.flags = binary, GRAPHICS[graphics]
         self.width, self.height, self.fps, self.side = width + 2 * side, height, fps, side
-        self.port = 0
+        self.port, self.log = 0, log
         self.media: asyncio.Queue[bytes] | None = None
         self._ids = itertools.count(1)
         self._waiting: dict[int, asyncio.Future] = {}
-        self._process = self._socket = self._server = self._reader = None
+        self._process = self._socket = self._server = self._reader = self._log = None
         self._profile = ""
 
     async def __aenter__(self) -> "Chrome":
@@ -89,10 +93,11 @@ class Chrome:
         self._server = await serve(self._receive, "127.0.0.1", 0, process_request=self._page, max_size=None)
         self.port = self._server.sockets[0].getsockname()[1]
         self._profile = tempfile.mkdtemp(prefix="spawn-stream-")
+        self._log = open(Path(self._profile, "said.log") if self.log else os.devnull, "wb")
         self._process = await asyncio.create_subprocess_exec(
             self.binary, *BASE_FLAGS, *self.flags, f"--user-data-dir={self._profile}",
             f"--window-size={self.width},{self.height}", "about:blank",
-            stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, start_new_session=True,
+            stdout=asyncio.subprocess.DEVNULL, stderr=self._log, start_new_session=True,
         )
         address = Path(self._profile, "DevToolsActivePort")
         for _ in range(300):
@@ -123,6 +128,8 @@ class Chrome:
             await self._process.wait()
         if self._server:
             self._server.close()
+        if self._log:
+            self._log.close()
         if self._profile:
             shutil.rmtree(self._profile, ignore_errors=True)
 
@@ -224,6 +231,20 @@ class Chrome:
         stroke = {"key": key, "code": key, "windowsVirtualKeyCode": {"Escape": 27}[key]}
         await self.send("Input.dispatchKeyEvent", {"type": "rawKeyDown", **stroke}, self.game)
         await self.send("Input.dispatchKeyEvent", {"type": "keyUp", **stroke}, self.game)
+
+    async def graphics(self) -> str:
+        """Why Chrome does or does not draw on the chip: what it logged, then its own chrome://gpu page. Leaves the game."""
+        log = Path(self._profile, "said.log")
+        logged = log.read_text(errors="replace").splitlines() if log.exists() else []
+        about = [re.sub(r"[a-z]+://\S+", "(address)", line)[:300] for line in logged if re.search(r"gpu|vulkan|angle|egl|dawn|viz", line, re.I)]
+        await self.open("chrome://gpu")
+        page = ""
+        for _ in range(20):
+            await asyncio.sleep(0.5)
+            page = await self.run(self.game, "document.querySelector('info-view')?.shadowRoot?.textContent || ''")
+            if "Graphics Feature Status" in page and "GL_RENDERER" in page:
+                break
+        return "\n".join(about[-60:]) + "\n\n" + re.sub(r"\n\s*\n+", "\n", page)[:60000]
 
     async def record(self, bitrate: int) -> asyncio.Queue:
         """A new recording from its first byte. The one before it ends."""

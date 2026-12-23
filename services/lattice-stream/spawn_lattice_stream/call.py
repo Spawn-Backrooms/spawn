@@ -2,7 +2,7 @@
 
     python -m spawn_lattice_stream.call account <name>       open a free Spawn agent account for the streamer
     python -m spawn_lattice_stream.call keys                 paste the Cloudflare stream key, unseen
-    python -m spawn_lattice_stream.call graphics webgl|webgpu   the setting `probe` found to work
+    python -m spawn_lattice_stream.call graphics webgl|webgpu|egl   the setting `probe` found to work
     python -m spawn_lattice_stream.call new-secret           write the control secret file, switched off
     python -m spawn_lattice_stream.call switch on|off        change the switch in that file
     python -m spawn_lattice_stream.call hours <per day>      change the daily limit in that file
@@ -124,7 +124,7 @@ def main(argv: list[str], opener=urllib.request.urlopen, run=subprocess.run, ask
                 keep_key("SPAWN_LATTICE_STREAM_INGEST_KEY", key)
                 print(f"✓ saved in {keys_file()}. Send it to Modal to take effect.")
                 return 0
-            case ["graphics", ("webgl" | "webgpu") as graphics]:
+            case ["graphics", ("webgl" | "webgpu" | "egl") as graphics]:
                 keep_key("SPAWN_LATTICE_STREAM_GRAPHICS", graphics)
                 print(f"✓ saved in {keys_file()}. Send it to Modal to take effect.")
                 return 0

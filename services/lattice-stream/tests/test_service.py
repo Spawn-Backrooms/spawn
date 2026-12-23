@@ -50,12 +50,30 @@ class Machine(unittest.TestCase):
         self.assertEqual((hosted.machine["retries"], hosted.machine["gpu"]), (0, "T4"))
         self.assertEqual(sorted(hosted.app.registered_functions), ["broadcast", "control", "look"])
 
+    def check(self, *results):
+        kept, answers = [], iter(results)
+        with (tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()),
+              mock.patch.object(hosted.look, "remote", lambda _sign_in: next(answers)),
+              mock.patch.object(call, "keep_key", lambda *pair: kept.append(pair))):
+            hosted.probe.info.raw_f(True, out)
+            files = sorted(path.name for path in Path(out).iterdir())
+        return kept, files, len(list(answers))
+
+    def test_a_check_moves_on_from_a_host_without_a_driver_and_keeps_the_best_setting(self):
+        bare = {"driver": {"vulkan": None, "egl": None}, "tries": {}}
+        good = {"driver": {"vulkan": "/x.json", "egl": None}, "tries": {
+            "webgl": {"lattice": "NO_GRAPHICS", "files": {"gpu.txt": b"why"}},
+            "webgpu": {"lattice": "UP", "frames_a_second": 29.5, "files": {"clip.mp4": b"x"}}}}
+        self.assertEqual(self.check(bare, good), ([("SPAWN_LATTICE_STREAM_GRAPHICS", "webgpu")], ["probe.json", "webgl-gpu.txt", "webgpu-clip.mp4"], 0))
+        self.assertEqual(self.check(bare, bare, bare, good), ([], ["probe.json"], 1))
+
 
 class Guide(unittest.TestCase):
     def test_every_step_of_run_md_finds_what_it_needs(self):
         """Follows RUN.md line by line against a pretend Modal, which looks for every secret before it runs anything."""
         text = Path(hosted.__file__).parents[1].joinpath("RUN.md").read_text("utf-8").split("## Remove it")[0]
-        lines = [line.removesuffix(" &&") for block in re.findall(r"```bash\n(.*?)```", text, re.S) for line in block.splitlines()]
+        blocks = re.findall(r"```bash\n(.*?)```", text, re.S)
+        lines = [line.strip() for block in blocks for line in re.split(r"&&|\n", block) if line.strip()]
         needed, made, ran, said = {hosted.SECRET_NAME, hosted.CONTROL_SECRET_NAME}, {}, [], io.StringIO()
 
         def spawn(_request, timeout):

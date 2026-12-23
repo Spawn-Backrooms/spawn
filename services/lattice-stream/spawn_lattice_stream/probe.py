@@ -5,14 +5,14 @@ from __future__ import annotations
 import asyncio
 import json
 import re
-import subprocess
 import tempfile
 import time
 from pathlib import Path
 
-from spawn_lattice_stream.chrome import GRAPHICS, Chrome, ChromeError
+from spawn_lattice_stream.chrome import Chrome, ChromeError
 from spawn_lattice_stream.encoder import frame
 from spawn_lattice_stream.game import CONSTELLATION, RAIL, GameError, Lattice
+from spawn_lattice_stream.graphics import inventory, ready, said
 from spawn_lattice_stream.policy import FPS, SIZES
 
 RECORD_SECONDS = 20
@@ -27,18 +27,10 @@ _CHIP = """(async () => {
 })()"""
 
 
-def _said(*args: str) -> str:
-    try:
-        done = subprocess.run(args, capture_output=True, text=True, timeout=30)
-        return (done.stdout + done.stderr).strip()[-4000:]
-    except (OSError, subprocess.TimeoutExpired) as error:
-        return f"{type(error).__name__}"
-
-
 def _hardware_encoder() -> str:
-    said = _said("ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=1",
-                 "-c:v", "h264_nvenc", "-f", "null", "-")
-    return said or "works"
+    answer = said("ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=1",
+                  "-c:v", "h264_nvenc", "-f", "null", "-")
+    return "works" if not answer else answer.splitlines()[0][-200:]
 
 
 async def _try(chrome_path: str, graphics: str, token: str) -> dict:
@@ -46,7 +38,7 @@ async def _try(chrome_path: str, graphics: str, token: str) -> dict:
     found: dict = {}
     files: dict[str, bytes] = {}
     try:
-        async with Chrome(chrome_path, graphics, width, height, FPS, RAIL) as chrome:
+        async with Chrome(chrome_path, graphics, width, height, FPS, RAIL, log=True) as chrome:
             found["chip"] = await chrome.run(chrome.game, _CHIP)
             if not token:
                 return {**found, "files": files}
@@ -59,6 +51,7 @@ async def _try(chrome_path: str, graphics: str, token: str) -> dict:
                 found["lattice"] = error.code
                 if error.code != "NO_CONSTELLATION":  # then the game is up all the same, and worth measuring
                     files["page.png"] = await chrome.picture()
+                    files["gpu.txt"] = (await chrome.graphics()).encode()
                     return {**found, "files": files}
             found["load_seconds"] = round(time.monotonic() - began, 1)
             await asyncio.sleep(5)
@@ -77,11 +70,11 @@ async def _try(chrome_path: str, graphics: str, token: str) -> dict:
         source.write_bytes(clip)
         found["frames_a_second"] = _frame_rate(source)
         began = time.monotonic()
-        _said("ffmpeg", "-loglevel", "error", "-i", str(source), "-vf", f"fps={FPS},{frame(width, height, RAIL)}", "-c:v", "libx264", "-preset", "veryfast",
-              "-b:v", f"{kbps}k", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", str(out))
+        said("ffmpeg", "-loglevel", "error", "-i", str(source), "-vf", f"fps={FPS},{frame(width, height, RAIL)}", "-c:v", "libx264", "-preset", "veryfast",
+             "-b:v", f"{kbps}k", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", str(out))
         # Above 1 the machine keeps up while live.
         found["encode_speed"] = round(RECORD_SECONDS / (time.monotonic() - began), 2)
-        found["sound"] = next((line.split("]")[-1].strip() for line in _said(
+        found["sound"] = next((line.split("]")[-1].strip() for line in said(
             "ffmpeg", "-hide_banner", "-i", str(source), "-vn", "-af", "volumedetect", "-f", "null", "-",
         ).splitlines() if "mean_volume" in line), "none")
         if out.exists():
@@ -91,29 +84,37 @@ async def _try(chrome_path: str, graphics: str, token: str) -> dict:
 
 def _frame_rate(path: Path) -> float:
     """Distinct pictures a second. A repeated picture does not count, so a slow game cannot hide."""
-    said = _said("ffmpeg", "-loglevel", "quiet", "-nostats", "-progress", "pipe:1", "-i", str(path), "-an",
-                 "-vf", "mpdecimate=hi=64:lo=32:frac=0.01", "-fps_mode", "passthrough", "-f", "null", "-")
-    frames = re.findall(r"^frame=(\d+)$", said, re.M)
+    answer = said("ffmpeg", "-loglevel", "quiet", "-nostats", "-progress", "pipe:1", "-i", str(path), "-an",
+                  "-vf", "mpdecimate=hi=64:lo=32:frac=0.01", "-fps_mode", "passthrough", "-f", "null", "-")
+    frames = re.findall(r"^frame=(\d+)$", answer, re.M)
     return round(int(frames[-1]) / RECORD_SECONDS, 1) if frames else 0.0
 
 
 async def check(chrome_path: str, token: str) -> dict:
+    driver = ready()
     result = {
-        "machine": _said("nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"),
-        "vulkan": [line.strip() for line in _said("vulkaninfo", "--summary").splitlines() if "deviceName" in line],
-        "hardware_encoder": _hardware_encoder(),
-        "tries": {},
+        "machine": said("nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"),
+        "driver": driver, "host": inventory(), "hardware_encoder": _hardware_encoder(), "tries": {},
     }
-    for graphics in [name for name in GRAPHICS if name != "software"]:
+    ways = ["webgl", "webgpu"] if driver["vulkan"] else []
+    for graphics in ways:
         result["tries"][graphics] = await _try(chrome_path, graphics, token)
+    if driver["egl"] and not best(result):
+        result["tries"]["egl"] = await _try(chrome_path, "egl", token)
     return result
+
+
+def best(result: dict) -> str | None:
+    """The setting that drew Lattice with the most distinct pictures a second."""
+    drew = {name: found.get("frames_a_second", 0) for name, found in result["tries"].items() if found.get("lattice") == "UP"}
+    return max(drew, key=drew.get) if drew else None
 
 
 def save(result: dict, out: str) -> None:
     folder = Path(out)
     folder.mkdir(parents=True, exist_ok=True)
     for graphics, found in result["tries"].items():
-        for name, data in found.pop("files").items():
+        for name, data in found.pop("files", {}).items():
             Path(folder, f"{graphics}-{name}").write_bytes(data)
     text = json.dumps(result, indent=2)
     Path(folder, "probe.json").write_text(text + "\n")

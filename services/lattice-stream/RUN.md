@@ -36,19 +36,13 @@ The last two lines make the secret for the control page, switched off. Modal loo
 
 ## 3. Check that the machine can draw Lattice
 
-This is the first paid step: a T4 for about 4 minutes, roughly $0.05, and it stops itself after 10 minutes (about $0.13). It enters Lattice, records 20 seconds and sends nothing anywhere.
+This is the first paid step: a T4 for about 5 minutes, roughly $0.07, and it stops itself after 15 minutes (about $0.20). It enters Lattice, records 20 seconds and sends nothing anywhere.
 
 ```bash
-.venv/bin/modal run -m spawn_lattice_stream.service::probe
+git pull && .venv/bin/modal run -m spawn_lattice_stream.service::probe
 ```
 
-Open `probe/webgl-clip.mp4` and `probe/webgpu-clip.mp4`. Each should show every room at once, slowly turning. In `probe/probe.json`, keep the setting whose `lattice` says `UP` with the higher `frames_a_second`, then save it:
-
-```bash
-.venv/bin/python -m spawn_lattice_stream.call graphics webgpu
-```
-
-If neither says `UP`, stop here: the word it says instead and the picture `probe/*-page.png` show what got in the way.
+The last line says whether Lattice drew. If it did, the best setting is kept for the next steps, and the clips in `probe/` should show every room at once, slowly turning. If it did not, stop here: the report above that line, `probe/*-page.png` and `probe/*-gpu.txt` show what got in the way.
 
 ## 4. Connect Cloudflare and deploy, switched off
 
