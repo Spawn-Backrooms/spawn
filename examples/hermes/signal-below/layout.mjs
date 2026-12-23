@@ -12,4 +12,9 @@ const maps=[
   room([[0,6],[3,6]],[[3,2,14,10],[15,6,17,6]])
 ];
 maps[2][5][9]='#';maps[2][5][10]='#';
+// The rooms are shared simulation constants, not caller-owned state: a
+// consumer that rewrites a cell would change collision and rendering for
+// every later run in the process, so freeze the maps deeply.
+for(const room of maps){for(const row of room)Object.freeze(row);Object.freeze(room);}
+Object.freeze(maps);
 export {maps,W,H};

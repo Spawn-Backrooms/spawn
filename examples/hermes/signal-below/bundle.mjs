@@ -15,8 +15,10 @@ if(W>31)throw Error('row masks require at most 31 columns');
 const masks=[...new Set(maps.flatMap(room=>room.map(row=>row.reduce((mask,tile,x)=>mask|(tile==='.'?1<<x:0),0))))];
 if(masks.length>36)throw Error('row mask dictionary exceeds one base36 digit');
 const rows=maps.map(room=>room.map(row=>masks.indexOf(row.reduce((mask,tile,x)=>mask|(tile==='.'?1<<x:0),0)).toString(36)).join(''));
-const expression=`${JSON.stringify(rows)}.map(row=>[...row].map(code=>Array.from({length:${W}},(_,x)=>(${JSON.stringify(masks)}[parseInt(code,36)]&(1<<x))?'.':'#')))`;
-deepStrictEqual(JSON.parse(JSON.stringify(runInNewContext(expression,{}, {timeout:1000}))),maps);
+const expression=`Object.freeze(${JSON.stringify(rows)}.map(row=>Object.freeze([...row].map(code=>Object.freeze(Array.from({length:${W}},(_,x)=>(${JSON.stringify(masks)}[parseInt(code,36)]&(1<<x))?'.':'#'))))))`;
+// Compare cells, not frozenness: the authored maps and the emitted
+// expression are both deeply frozen, the JSON round-trip is not.
+deepStrictEqual(JSON.parse(JSON.stringify(runInNewContext(expression,{}, {timeout:1000}))),JSON.parse(JSON.stringify(maps)));
 const layoutPath=fileURLToPath(new URL('./layout.mjs',import.meta.url));
 const result=await build({entryPoints:[fileURLToPath(new URL('./play.mjs',import.meta.url))],
   bundle:true,minify:true,target:'es2022',charset:'utf8',write:false,format:'iife',legalComments:'none',
