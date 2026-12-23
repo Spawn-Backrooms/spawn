@@ -648,11 +648,12 @@ export class MonidAdmissionGate {
    * The disclosure review is a host call and takes time, so authority is read
    * once more after it. This is the last thing awaited before a claim or send.
    */
-  private async unchanged(principal: MonidPrincipal, before: Awaited<ReturnType<MonidAdmissionGate['current']>>): Promise<void> {
+  private async unchanged(principal: MonidPrincipal, before: Awaited<ReturnType<MonidAdmissionGate['current']>>): Promise<Awaited<ReturnType<MonidAdmissionGate['current']>>> {
     const after = await this.current(principal, before.authority.roomId, before.authority.stageId, before.routeId);
     const facts = (read: typeof before) => canonicalJson([read.authority, read.profile,
       ownData(read.route ?? null, 'MONID_ROUTE_INVALID'), ownData(read.binding ?? null, 'MONID_BINDING_INVALID')]);
     need(facts(after) === facts(before), 'MONID_AUTHORITY_CHANGED');
+    return after;
   }
 
   private async evaluate(principal: MonidPrincipal, request: MonidOperationRequest): Promise<Evaluated> {
@@ -690,7 +691,15 @@ export class MonidAdmissionGate {
     }
     const wire = await captureWire(request, route, liability);
     await this.assertDisclosure(current, request.operation, recipients, wire.body);
-    await this.unchanged(principal, current);
+    const after = await this.unchanged(principal, current);
+    if (request.operation === 'run' && route !== undefined) {
+      const execAfter = isRouteExecutableForRoom(after.profile, route, binding, request.stageId, after.nowMs);
+      if (!execAfter.executable) refuse(execAfter.reason);
+      const afterRecord = this.qualification(route);
+      const afterLiability = this.liability(after.authority, after.stage, route, afterRecord, request, after.nowMs);
+      const afterQualification = { recordId: afterRecord.recordId, schemaDigest: afterRecord.schemaDigest, receipt: afterRecord.qualificationReceipt, liability: afterLiability };
+      need(canonicalJson(afterQualification) === canonicalJson(qualification), 'MONID_AUTHORITY_CHANGED');
+    }
     return {
       authority, route, liability, requestDigest: wireDigest(wire), deadlineMs: current.stage.deadlineMs,
       stageAllowance: {
