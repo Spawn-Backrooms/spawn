@@ -59,7 +59,13 @@ export function nativeExecutionInstrumentation(): FlueInstrumentation {
       requireCondition(typeof next === 'function', 'NATIVE_CALL_SITE_INVALID');
       const current = context.getStore();
       if (opType === 'task') {
-        requireCondition(current && /\/tool:task:[^/]+$/.test(current.callSite), 'NATIVE_TASK_CALL_SITE_REQUIRED');
+        // A named segment inside the task tool (withNativeCallSite) is
+        // still inside that tool frame; only a later, different tool
+        // frame displaces it. Named segments cannot spoof a tool frame:
+        // withNativeCallSite rejects the reserved 'tool:' prefix.
+        const toolSegments = current?.callSite.split('/').filter(segment => segment.startsWith('tool:')) ?? [];
+        const innermostTool = toolSegments[toolSegments.length - 1];
+        requireCondition(innermostTool !== undefined && /^tool:task:[^/]+$/.test(innermostTool), 'NATIVE_TASK_CALL_SITE_REQUIRED');
       }
       let callSite = current?.callSite ?? 'root';
       if (opType === 'tool') {
