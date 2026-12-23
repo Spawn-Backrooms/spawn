@@ -103,3 +103,23 @@ describe("API runDiagnostics call_id uniqueness", () => {
     ).toBe(false);
   });
 });
+
+describe("API run clarification question", () => {
+  it("refuses a question of only private-use/noncharacter code points", () => {
+    const base = { run_id: "run-clarify", revision: 1, state: "running" as const };
+    for (const question of ["", "\uE000", "\uFDD0", "\uFFFE"]) {
+      expect(
+        run.safeParse({
+          ...base,
+          clarification: { clarification_id: "clarify-1", question },
+        }).success,
+      ).toBe(false);
+    }
+    expect(
+      run.safeParse({
+        ...base,
+        clarification: { clarification_id: "clarify-1", question: "Which room?" },
+      }).success,
+    ).toBe(true);
+  });
+});
