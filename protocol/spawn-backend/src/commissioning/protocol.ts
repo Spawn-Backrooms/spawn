@@ -328,9 +328,14 @@ export function validateCandidateManifest(
       422,
     );
   }
+  // Required deliverables are always owed. Optional ones may be omitted
+  // only when the terms allow partial delivery; with
+  // partial_delivery_allowed false the delivery is complete or it is not
+  // a candidate at all, so an omitted optional deliverable is missing
+  // exactly like an omitted required one.
   assert(
     checkedTerms.deliverables
-      .filter((v) => v.required)
+      .filter((v) => v.required || !checkedTerms.partial_delivery_allowed)
       .every((v) => manifest.items.some((i) => i.deliverable_name === v.name)),
     "DELIVERABLE_MISSING",
     422,
