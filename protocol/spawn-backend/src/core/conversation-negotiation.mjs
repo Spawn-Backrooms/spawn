@@ -187,6 +187,7 @@ export class ConversationNegotiation {
       this.sql.exec('CREATE TABLE IF NOT EXISTS conversation_requests_v1(id TEXT PRIMARY KEY,conversation_id TEXT NOT NULL,body TEXT NOT NULL)');
       this.sql.exec('CREATE TABLE IF NOT EXISTS conversation_drafts_v1(id TEXT PRIMARY KEY,conversation_id TEXT NOT NULL,body TEXT NOT NULL)');
       this.sql.exec('CREATE TABLE IF NOT EXISTS conversation_originals_v1(id TEXT PRIMARY KEY,request_sha256 TEXT NOT NULL,response TEXT NOT NULL)');
+      this.sql.exec("CREATE INDEX IF NOT EXISTS conversation_originals_conversation_v1 ON conversation_originals_v1((CASE WHEN json_valid(response) THEN json_extract(response,'$.conversation_id') END))");
     });
   }
 
@@ -249,13 +250,27 @@ export class ConversationNegotiation {
     const id = hash([NEGOTIATION_VERSION, 'original', op, who.project_ref, who.installation_ref, key]);
     const digest = hash([NEGOTIATION_VERSION, op, request]);
     const row = one(this.sql, 'SELECT request_sha256,response FROM conversation_originals_v1 WHERE id=?', id);
-    if (!row) return {id, digest, prior: null};
+    if (!row) return {id, digest, prior: null, op};
     check(row.request_sha256 === digest, 'CONVERSATION_ORIGINAL_CONFLICT');
     const prior = parseRow(row.response);
     check(validOriginalResponse(op, prior, request), 'CONVERSATION_CORRUPT');
-    return {id, digest, prior};
+    return {id, digest, prior, op};
   }
-  remember(o, response) { this.sql.exec('INSERT INTO conversation_originals_v1 VALUES(?,?,?)', o.id, o.digest, canonicalJson(response)); return response; }
+  remember(o, response) {
+    // Send, request and draft originals are bounded by their own caps.
+    // Reopening an existing pair is not: every fresh idempotency key
+    // retains another open original for the same conversation, forever.
+    // Bound that retention per conversation and refuse fresh keys at the
+    // bound; never evict a retained original and reopen its key. An exact
+    // replay returns through original() and never reaches this insert.
+    if (o.op === 'open' || o.op === 'spawn_open_conversation') {
+      const bound = Math.max(8, this.limits.requestsPerConversation);
+      const retained = one(this.sql, "SELECT count(*) n FROM conversation_originals_v1 WHERE (CASE WHEN json_valid(response) THEN json_extract(response,'$.conversation_id') END)=? AND (CASE WHEN json_valid(response) THEN json_extract(response,'$.terms_sha256') END) IS NOT NULL", response.conversation_id).n;
+      check(retained < bound, 'CONVERSATION_CAPACITY');
+    }
+    this.sql.exec('INSERT INTO conversation_originals_v1 VALUES(?,?,?)', o.id, o.digest, canonicalJson(response));
+    return response;
+  }
   summary(t, who) {
     const m = this.member(t.id, who), counterpart = t.parties.find(p => principalKey(p) !== principalKey(who));
     check(m && t.parties.some(p => principalKey(p) === principalKey(who)) && counterpart, 'CONVERSATION_CORRUPT');
