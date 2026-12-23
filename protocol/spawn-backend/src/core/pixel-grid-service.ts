@@ -28,5 +28,6 @@ export function pixelGridServiceInstructions(original:string) {
 }
 export function validatePixelGridService(raw:unknown):PixelGridService {
   const value=pixelGridServiceSchema.parse(raw),{service_hash,available:_available,blockers:_blockers,...body}=value;
-  assert(service_hash===hash(body)&&value.result_contract_hash===hash(pixelGridResultContract),"PIXEL_GRID_SERVICE_CHANGED",409);return value;
+  assert(service_hash===hash(body)&&value.result_contract_hash===hash(pixelGridResultContract),"PIXEL_GRID_SERVICE_CHANGED",409);
+  assert(value.available===(value.blockers.length===0),"PIXEL_GRID_SERVICE_AVAILABILITY_MISMATCH",409);return value;
 }
