@@ -341,6 +341,17 @@ export const run = z
         message: "run.error must be null when run.state is succeeded",
       });
     }
+    // clarification is the only field naming what the user is being
+    // asked while a run waits: an awaiting_input run without one waits
+    // on a question nobody can see or answer, so it can never resume.
+    if (value.state === "awaiting_input" && !value.clarification) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["clarification"],
+        message:
+          "run.clarification must be present when run.state is awaiting_input",
+      });
+    }
     return {
       ...value,
       attempt_id: value.attempt_id ?? attempt?.attempt_id,
