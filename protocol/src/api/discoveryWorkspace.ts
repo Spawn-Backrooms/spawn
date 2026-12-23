@@ -68,7 +68,10 @@ export const discoveryWorkspace = z
     method: identity,
     requestedCapabilities: z.array(identity).refine((caps) => new Set(caps).size === caps.length),
     capability: identity,
-    requiredTools: z.string(),
+    // The requirements statement names the tools and controls the plan
+    // needs; every catalogue definition supplies it as prose. A blank
+    // statement names nothing, like the other prose fields here.
+    requiredTools: z.string().refine(hasVisibleText, { message: "Required tools must contain visible text" }),
     output: identity,
     acceptance: identity,
     exchanges: z.array(
