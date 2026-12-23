@@ -806,6 +806,20 @@ export class BullFundedOrderStore {
       } else {
         assert(kind === "refund" && expired, "BULL_REFUND_NOT_AVAILABLE", 409);
       }
+      // One signed transaction is the original settlement for exactly one
+      // order. Refuse a second order pinning it with the typed conflict
+      // instead of surfacing the storage UNIQUE(chain, terminal_tx) error.
+      assert(
+        !rows(
+          this.sql,
+          "SELECT 1 FROM bull_funded_orders WHERE chain=? AND terminal_tx=? AND order_id<>? LIMIT 1",
+          order.terms.chain,
+          txHash,
+          orderId,
+        ).length,
+        "BULL_ORIGINAL_SETTLEMENT_REQUIRED",
+        409,
+      );
       order.settlement_intent = {
         kind,
         transaction_hash: txHash,
