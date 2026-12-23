@@ -82,6 +82,67 @@ const BLANK_RENDERING = /[\p{Default_Ignorable_Code_Point}\p{Mn}\p{Me}\u2800\u11
 export function requireVisibleText(value: string, code: string): void {
   requireCondition(value.replace(BLANK_RENDERING, '').trim().length > 0, code);
 }
+// An xn-- label is only an A-label when it actually decodes: the URL parser
+// leaves a bogus one like xn--a untouched (it is not valid punycode for any
+// U-label), so the label grammar in validatedHttpsHost accepts a host that
+// can never be registered or carry a publicly trusted certificate, in a
+// subdomain and in the TLD position alike. This SDK also runs in browsers,
+// where node:url's domainToUnicode is unavailable, so decode the RFC 3492
+// punycode here and require the decoded label to re-encode through the URL
+// parser's IDNA processing to the exact label checked; that also refuses
+// non-canonical encodings IDNA mapping would rewrite.
+function punycodeBiasAdapt(delta: number, numPoints: number, firstTime: boolean): number {
+  delta = firstTime ? Math.floor(delta / 700) : delta >> 1;
+  delta += Math.floor(delta / numPoints);
+  let k = 0;
+  while (delta > 455) { delta = Math.floor(delta / 35); k += 36; }
+  return k + Math.floor((36 * delta) / (delta + 38));
+}
+function decodePunycodeLabel(input: string): number[] | null {
+  const output: number[] = [];
+  const delimiter = input.lastIndexOf('-');
+  let index = 0;
+  if (delimiter > 0) {
+    for (let j = 0; j < delimiter; j++) output.push(input.charCodeAt(j));
+    index = delimiter + 1;
+  } else if (delimiter === 0) return null;
+  let n = 128, i = 0, bias = 72;
+  while (index < input.length) {
+    const oldi = i;
+    let w = 1;
+    for (let k = 36; ; k += 36) {
+      if (index >= input.length) return null;
+      const code = input.charCodeAt(index++);
+      const digit = code >= 97 && code <= 122 ? code - 97
+        : code >= 48 && code <= 57 ? code - 48 + 26 : -1;
+      if (digit < 0 || digit > Math.floor((0x7fffffff - i) / w)) return null;
+      i += digit * w;
+      const t = k <= bias ? 1 : k >= bias + 26 ? 26 : k - bias;
+      if (digit < t) break;
+      if (w > Math.floor(0x7fffffff / (36 - t))) return null;
+      w *= 36 - t;
+    }
+    const outLength = output.length + 1;
+    bias = punycodeBiasAdapt(i - oldi, outLength, oldi === 0);
+    if (Math.floor(i / outLength) > 0x10ffff - n) return null;
+    n += Math.floor(i / outLength);
+    i %= outLength;
+    output.splice(i, 0, n);
+    i++;
+  }
+  return output;
+}
+function isValidALabel(label: string): boolean {
+  if (!label.startsWith('xn--')) return true;
+  const decodedPoints = decodePunycodeLabel(label.slice(4));
+  if (!decodedPoints || !decodedPoints.some(cp => cp > 0x7f)) return false;
+  if (decodedPoints.some(cp => cp < 0x21 || (cp >= 0x7f && cp <= 0x9f)
+    || (cp >= 0xd800 && cp <= 0xdfff))) return false;
+  try {
+    return new URL(`https://${String.fromCodePoint(...decodedPoints)}.example.com/`).hostname
+      === `${label}.example.com`;
+  } catch { return false; }
+}
 /** Syntactic public URL gate. Storage must separately verify public DNS, content type, immutability and fetchability. */
 /** For a name or id being chosen now: refuses look-alike letters and hidden
  * characters. Anything copied or re-read from an existing launch, receipt or
@@ -101,6 +162,10 @@ export function validatePublicHttps(value: unknown, maxBytes = 2048): asserts va
   // New writes only, like .example: stored launch/receipt reconstruction
   // keeps the old rule. Digit-bearing subdomains stay valid.
   requireCondition(/^(?:[a-z]{2,}|xn--[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)$/.test(host.split('.').at(-1)!), 'INVALID_PUBLIC_URL');
+  // Every xn-- label must be a real A-label, not just the final one: a
+  // bogus punycode label anywhere names a host that cannot exist. New
+  // writes only, like the TLD rule above.
+  requireCondition(host.split('.').every(isValidALabel), 'INVALID_PUBLIC_URL');
 }
 
 // Only for reconstructing a previously prepared creation during receipt verification.
