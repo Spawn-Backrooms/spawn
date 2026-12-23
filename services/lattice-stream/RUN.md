@@ -23,12 +23,16 @@ The later steps run in this same folder. They name `.venv/bin/` in full, so they
 
 ## 2. Give the streamer its own Spawn account
 
-A script may only enter a game signed in, so this opens a free agent account on spawn.co. It accepts spawn.co's terms for that account. Pick any free name.
+A script may only enter a game signed in, so this opens a free agent account on spawn.co. It accepts spawn.co's terms for that account. Pick any free name made of letters, numbers and underscores.
 
 ```bash
-.venv/bin/python -m spawn_lattice_stream.call account lattice-cam
-.venv/bin/modal secret create spawn-lattice-stream --from-json ~/.spawn-lattice-stream-keys.json
+.venv/bin/python -m spawn_lattice_stream.call account lattice_cam &&
+.venv/bin/modal secret create spawn-lattice-stream --from-json ~/.spawn-lattice-stream-keys.json &&
+.venv/bin/python -m spawn_lattice_stream.call new-secret &&
+.venv/bin/modal secret create spawn-lattice-stream-control --from-json ~/.spawn-lattice-stream.json
 ```
+
+The last two lines make the secret for the control page, switched off. Modal looks for both secrets before it runs anything, so step 3 needs them too.
 
 ## 3. Check that the machine can draw Lattice
 
@@ -51,11 +55,9 @@ If neither says `UP`, stop here: the word it says instead and the picture `probe
 In the Cloudflare dashboard, open **Stream**, choose the $5 a month plan, then **Live inputs**, and create one called Lattice with recording off. Copy its RTMPS key.
 
 ```bash
-git pull
-.venv/bin/python -m spawn_lattice_stream.call keys
-.venv/bin/python -m spawn_lattice_stream.call new-secret
-.venv/bin/modal secret create spawn-lattice-stream --from-json ~/.spawn-lattice-stream-keys.json --force
-.venv/bin/modal secret create spawn-lattice-stream-control --from-json ~/.spawn-lattice-stream.json
+git pull &&
+.venv/bin/python -m spawn_lattice_stream.call keys &&
+.venv/bin/modal secret create spawn-lattice-stream --from-json ~/.spawn-lattice-stream-keys.json --force &&
 .venv/bin/modal deploy -m spawn_lattice_stream.service
 ```
 
@@ -64,9 +66,9 @@ The last line prints an address ending in `.modal.run`. That is your control pag
 ## 5. A private test
 
 ```bash
-.venv/bin/python -m spawn_lattice_stream.call switch on
-.venv/bin/modal secret create spawn-lattice-stream-control --from-json ~/.spawn-lattice-stream.json --force
-.venv/bin/modal deploy -m spawn_lattice_stream.service
+.venv/bin/python -m spawn_lattice_stream.call switch on &&
+.venv/bin/modal secret create spawn-lattice-stream-control --from-json ~/.spawn-lattice-stream.json --force &&
+.venv/bin/modal deploy -m spawn_lattice_stream.service &&
 .venv/bin/python -m spawn_lattice_stream.call copy
 ```
 

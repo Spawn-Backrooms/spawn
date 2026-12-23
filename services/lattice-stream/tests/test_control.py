@@ -150,8 +150,9 @@ class Terminal(unittest.TestCase):
             self.assertEqual(request.full_url, "https://www.spawn.co/api/agent/v1/signup")
             return io.BytesIO(json.dumps({"account": {"token": "sak_hidden"}}).encode())
         with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
-            self.assertEqual(call.main(["account", "lattice-cam"], opener), 0)
-            self.assertEqual(call.main(["account", "lattice-cam"], opener), 1, "a second account is refused")
+            self.assertEqual(call.main(["account", "lattice-cam"], lambda *_a, **_k: self.fail("Spawn was asked")), 1)
+            self.assertEqual(call.main(["account", "lattice_cam"], opener), 0)
+            self.assertEqual(call.main(["account", "lattice_cam"], opener), 1, "a second account is refused")
             self.assertEqual(call.main(["keys"], ask=lambda _p: "k" * 40), 0)
             self.assertEqual(call.main(["keys"], ask=lambda _p: "bad key"), 1)
             self.assertEqual(call.main(["graphics", "webgl"]), 0)

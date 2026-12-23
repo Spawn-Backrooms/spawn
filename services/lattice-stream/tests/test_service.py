@@ -1,9 +1,18 @@
+import contextlib
+import io
 import json
+import os
+import re
+import shlex
+import tempfile
 import time
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from fastapi.testclient import TestClient
 
+from spawn_lattice_stream import call
 from spawn_lattice_stream import service as hosted
 from spawn_lattice_stream.policy import sign_request
 from tests.helpers import SECRET, service
@@ -40,6 +49,32 @@ class Machine(unittest.TestCase):
     def test_nothing_runs_by_itself_or_twice(self):
         self.assertEqual((hosted.machine["retries"], hosted.machine["gpu"]), (0, "T4"))
         self.assertEqual(sorted(hosted.app.registered_functions), ["broadcast", "control", "look"])
+
+
+class Guide(unittest.TestCase):
+    def test_every_step_of_run_md_finds_what_it_needs(self):
+        """Follows RUN.md line by line against a pretend Modal, which looks for every secret before it runs anything."""
+        text = Path(hosted.__file__).parents[1].joinpath("RUN.md").read_text("utf-8").split("## Remove it")[0]
+        lines = [line.removesuffix(" &&") for block in re.findall(r"```bash\n(.*?)```", text, re.S) for line in block.splitlines()]
+        needed, made, ran, said = {hosted.SECRET_NAME, hosted.CONTROL_SECRET_NAME}, {}, [], io.StringIO()
+
+        def spawn(_request, timeout):
+            return io.BytesIO(b'{"token": "sak_x"}')
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"HOME": home}), contextlib.redirect_stdout(said):
+            os.environ.pop("SPAWN_LATTICE_STREAM_FILE", None)
+            for line in lines:
+                with self.subTest(line=line):
+                    match shlex.split(line):
+                        case [".venv/bin/python", "-m", "spawn_lattice_stream.call", *args]:
+                            self.assertEqual(call.main(args, spawn, run=lambda *_a, **_k: None, ask=lambda _p: "k" * 40), 0)
+                        case [".venv/bin/modal", "secret", "create", name, "--from-json", path, *force]:
+                            self.assertEqual(name in made, force == ["--force"])
+                            made[name] = json.loads(Path(path).expanduser().read_text())
+                        case [".venv/bin/modal", ("run" | "deploy") as verb, "-m", _target]:
+                            self.assertLessEqual(needed, set(made))
+                            ran.append((verb, made[hosted.CONTROL_SECRET_NAME]["SPAWN_LATTICE_STREAM_ENABLED"],
+                                        "SPAWN_LATTICE_STREAM_INGEST_KEY" in made[hosted.SECRET_NAME]))
+        self.assertEqual(ran, [("run", "false", False), ("deploy", "false", True), ("deploy", "true", True)])
 
 
 if __name__ == "__main__":

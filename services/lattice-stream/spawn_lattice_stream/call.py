@@ -20,6 +20,7 @@ from __future__ import annotations
 import getpass
 import json
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -44,6 +45,8 @@ def keys_file() -> Path:
 
 def open_account(name: str, opener) -> str:
     """Spawn answers the token once. It goes straight into the keys file."""
+    if not re.fullmatch(r"[A-Za-z0-9_]+", name):
+        raise ValueError("Spawn takes only letters, numbers and underscores in a name, such as lattice_cam")
     request = urllib.request.Request(
         "https://www.spawn.co/api/agent/v1/signup", data=json.dumps({"username": name, "name": name}).encode(),
         method="POST", headers={"content-type": "application/json", "user-agent": "spawn-lattice-stream"},
