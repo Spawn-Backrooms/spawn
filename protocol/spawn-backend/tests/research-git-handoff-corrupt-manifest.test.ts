@@ -107,4 +107,14 @@ describe("research-git-handoff retained manifest", () => {
       await expect(readRetained(stored)).rejects.toThrow("RESEARCH_GIT_RETAINED");
     }
   });
+
+  it("refuses a retained manifest carrying two values for one field", async () => {
+    const canonical = wire.canonicalJson(manifest);
+    const damaged = canonical.replace(
+      `"retain_until_ms":${manifest.retain_until_ms}`,
+      `"retain_until_ms":1,"retain_until_ms":${manifest.retain_until_ms}`,
+    );
+    expect(damaged).not.toBe(canonical);
+    await expect(readRetained(damaged)).rejects.toThrow("RESEARCH_GIT_RETAINED");
+  });
 });

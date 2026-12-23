@@ -296,6 +296,45 @@ export function researchGitConsent({sql,canonicalJson,hash,now,principal,root},c
     policy_sha256:root.acceptance_sha256,expires_at_ms:spec.expires_at_ms,retain_until_ms:spec.expires_at_ms};
 }
 
+// The text already parsed as JSON, so this only walks its shape: object
+// member names (decoded, so escaped spellings count) must not repeat.
+function duplicateMember(text) {
+  let i = 0;
+  const ws = () => { while (i < text.length && ' \t\n\r'.includes(text[i])) i++; };
+  const string = () => {
+    const start = i++;
+    while (text[i] !== '"') i += text[i] === '\\' ? 2 : 1;
+    return JSON.parse(text.slice(start, ++i));
+  };
+  const value = depth => {
+    if (depth > 64) return true;
+    ws();
+    if (text[i] === '{') {
+      i++; const seen = new Set(); ws();
+      if (text[i] === '}') { i++; return false; }
+      for (;;) {
+        ws(); const key = string();
+        if (seen.has(key)) return true;
+        seen.add(key); ws(); i++; // ':'
+        if (value(depth + 1)) return true;
+        ws(); if (text[i++] === '}') return false;
+      }
+    }
+    if (text[i] === '[') {
+      i++; ws();
+      if (text[i] === ']') { i++; return false; }
+      for (;;) {
+        if (value(depth + 1)) return true;
+        ws(); if (text[i++] === ']') return false;
+      }
+    }
+    if (text[i] === '"') { string(); return false; }
+    while (i < text.length && !',}] \t\n\r'.includes(text[i])) i++;
+    return false;
+  };
+  return value(0);
+}
+
 /** Read an immutable revocation from AuthVault. The cleanup receiver re-reads this
  * fact itself before applying a tombstone. A subject cannot invent a purge packet. */
 export function researchGitRevocation(sql,params,invalidate=false) {
@@ -312,6 +351,11 @@ export function researchGitRevocation(sql,params,invalidate=false) {
   // itself is damaged, exactly like the corrupt-row sites in the sibling
   // cross-workspace module.
   let recipient; try { recipient=JSON.parse(row.recipient); } catch { throw Error('RESEARCH_GIT_CORRUPT'); }
+  // Two values for one recipient field collapse last-wins, so the tenant
+  // whose copy purgeResearchGitSnapshots tombstones would be named only by
+  // the second value. Refuse duplicate members (escaped spellings count);
+  // parsable non-object recipients keep passing through as before.
+  if (duplicateMember(row.recipient)) throw Error('RESEARCH_GIT_CORRUPT');
   return {ref:row.ref,state:'revoked',recipient,expires_at_ms:row.expires};
 }
 
@@ -399,6 +443,10 @@ export async function nativeResearchGitHandoff(host,binding,cmd) {
         need(row.snapshot===key && row.manifest,'RESEARCH_GIT_RETAINED');
         let manifest;
         try {manifest=JSON.parse(row.manifest);} catch {throw Error('RESEARCH_GIT_RETAINED');}
+        // The snapshot hash binds only the collapsed manifest, so a field
+        // spelled twice (e.g. retain_until_ms) would silently keep the last
+        // value. Refuse duplicate members at any depth.
+        if (duplicateMember(row.manifest)) throw Error('RESEARCH_GIT_RETAINED');
         need(manifest!==null&&typeof manifest==='object'&&!Array.isArray(manifest),'RESEARCH_GIT_RETAINED');
         const files=retainedSource(manifest.source).files.map(file=>{
           const bytes=new Uint8Array(file.size_bytes);
