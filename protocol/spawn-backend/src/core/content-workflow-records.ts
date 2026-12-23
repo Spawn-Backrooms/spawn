@@ -9,7 +9,14 @@ import {
   type ContentWorkflowEvaluation,
 } from "../../../src/api/contentWorkflowSchemas";
 import type { CreatorDefinition } from "../../../src/api/creatorPipelineSchemas";
-import { assert, bytes, hash, rows, type SqlLike } from "../common";
+import {
+  assert,
+  bytes,
+  hash,
+  parseCommissioningJson,
+  rows,
+  type SqlLike,
+} from "../common";
 
 type Scope = { owner_id: string; project_id: string };
 type RecordRow = {
@@ -64,7 +71,16 @@ export class ContentWorkflowRecords {
     );
     let value: unknown;
     try {
-      value = JSON.parse(row.body);
+      // JSON.parse alone discards duplicate members (last value wins) and
+      // body_hash hashes the collapsed value, so a stored body naming
+      // another workflow first would still pass the hash and identity
+      // checks below as the second value. Read the raw body with the
+      // strict parser the other stored-row boundaries use, at this
+      // store's own record cap.
+      value = parseCommissioningJson(
+        row.body,
+        CONTENT_WORKFLOW_LIMITS.recordBytes,
+      );
     } catch {
       assert(false, code, status);
     }
@@ -234,6 +250,7 @@ export class ContentWorkflowRecords {
     room: string,
     workflow: string,
     bodyHash: string,
+    definition?: CreatorDefinition,
   ): boolean {
     const stored = rows<RecordRow>(
       this.sql,
@@ -245,6 +262,14 @@ export class ContentWorkflowRecords {
       id,
     )[0];
     if (!stored) return false;
+    // A replay is only the stored record if the row still reads as that
+    // record under the full reader checks: strict parse (a duplicate-member
+    // body collapses to the claimed hash under JSON.parse), hash, schema,
+    // and identity. Checking the hash alone would also answer success for
+    // a body replaced by a JSON string of the record's canonical form,
+    // which hashes raw to the same body_hash while get/list refuse it.
+    if (kind === "workflow") this.entry(stored);
+    else this.evaluation(stored, definition!);
     assert(
       stored.workflow === workflow && stored.body_hash === bodyHash,
       "CONTENT_WORKFLOW_RECORD_CONFLICT",
@@ -338,6 +363,7 @@ export class ContentWorkflowRecords {
         room,
         workflowId,
         snap.bodyHash,
+        workflow.definition,
       )
     )
       return;
