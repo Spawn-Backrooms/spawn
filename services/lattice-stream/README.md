@@ -2,7 +2,7 @@
 
 Opens Lattice on a rented GPU, records its picture and its own sound, and sends one steady stream to Cloudflare. Cloudflare passes it on to X, Pump.fun or anywhere else that takes RTMP. No computer of yours has to run.
 
-**Status:** tested with a stand-in game, real Chrome, real FFmpeg and a local receiver. The way it opens the view of all rooms was also tried by hand on the live game on 22 December 2026. The streamer has not drawn Lattice on a GPU or reached Cloudflare, X or Pump.fun yet. Two `probe` runs on 23 December 2026 got Tesla T4s on Modal (NVIDIA driver 620.70.10), but Lattice could not draw: Modal mounted only the computing half of the driver, even after the image asked for all of it, and all three machines of the second run were the same. Treat Modal as not working for this until a `probe` says otherwise, and do not pay for another one as it stands. It is not deployed from this repository. Do not create a Modal account, token or secret from CI.
+**Status:** tested with a stand-in game, real Chrome, real FFmpeg and a local receiver. The way it opens the view of all rooms was also tried by hand on the live game on 22 December 2026. The streamer has not drawn Lattice on a GPU or reached Cloudflare, X or Pump.fun yet. Two `probe` runs on 23 December 2026 got Tesla T4s on Modal (NVIDIA driver 620.70.10), but Lattice could not draw: Modal mounted only the computing half of the driver, even after the image asked for all of it, and all three machines of the second run were the same. `scout` now looks at six GPU types, several places, and both Functions and Sandboxes in one run, because other projects have drawn on Modal. Until it says YES, treat Modal as not working for this. It is not deployed from this repository. Do not create a Modal account, token or secret from CI.
 
 [RUN.md](RUN.md) has the steps to set it up.
 
@@ -21,6 +21,8 @@ Lattice refuses to draw without a graphics chip. Cloudflare's Browser Run and Co
 The image sets `NVIDIA_DRIVER_CAPABILITIES`, because [NVIDIA's default](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/docker-specialized.html) mounts the computing half of the driver and leaves graphics and video out. `graphics.py` then finds the driver on the machine and tries it before Chrome starts. On Modal that was not enough:
 
 - Modal's docs do not mention graphics or video encoding. Other projects have drawn on Modal, on machines where Modal had mounted the graphics libraries.
+- Another project's headless Chrome [drew on a T4](https://github.com/jackwood2/viralfarm/blob/HEAD/docs/research/modal-probe-2026-12-04.md) on 4 December 2026, in a Modal Sandbox in Europe, on driver 620.70.06. The failures seen so far are all on the newer 620.70.10.
+- On 620.70.10 there is one report the other way: [Vulkan opened on an L40S](https://github.com/Sunilkumarchavhan9/horos-probe-1/blob/HEAD/Research-003/frontier_3d_world_model/PHASE_0_4_5_MODAL_SUPPORT_REQUEST.md), before that project's own renderer crashed.
 - Putting NVIDIA's own 620.70.10 graphics libraries into the image was [tried by another project](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/HEAD/artifacts/historical/modal_vulkan_probe.json) on 21 December 2026, which tested an L4 and an L40S. Vulkan and EGL still refused to start.
 
 ### Why an agent account
@@ -49,6 +51,12 @@ Spawn's own buttons on the right stay out of the picture: the page is opened 64 
 It gives up, so it stops costing money, when Lattice stays unwatchable for 10 minutes, when Cloudflare refuses the stream for 3 minutes, or at once when Spawn refuses the token or the machine cannot draw the game.
 
 Viewers are likely to see it 10 to 30 seconds late. Most of that delay is on X's and Pump.fun's side and has not been measured.
+
+## Looking for a machine
+
+`scout.py` tries seven machines at once: T4 and L4 Sandboxes, and L4, A10, L40S, A100 and RTX PRO 6000 Functions. Each has 40 seconds to say whether the graphics half of the driver is there, whether Vulkan and EGL open the chip, and whether the video encoder works. The first one that draws opens the real Lattice in the same container and films 20 seconds. If none draws, up to nine more tries follow in other regions and clouds.
+
+It starts a try only if every running one could take as long as it may and the bill would still be under $0.95 at list prices, with a Sandbox's higher CPU price used throughout. Nothing keeps running afterwards, and nothing is sent anywhere.
 
 ## Stopping it
 

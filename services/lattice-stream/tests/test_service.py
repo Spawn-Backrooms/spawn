@@ -88,7 +88,7 @@ class Guide(unittest.TestCase):
                         case [".venv/bin/modal", "secret", "create", name, "--from-json", path, *force]:
                             self.assertEqual(name in made, force == ["--force"])
                             made[name] = json.loads(Path(path).expanduser().read_text())
-                        case [".venv/bin/modal", ("run" | "deploy") as verb, "-m", _target]:
+                        case [".venv/bin/modal", ("run" | "deploy") as verb, *_flags, "-m", _target]:
                             self.assertLessEqual(needed, set(made))
                             ran.append((verb, made[hosted.CONTROL_SECRET_NAME]["SPAWN_LATTICE_STREAM_ENABLED"],
                                         "SPAWN_LATTICE_STREAM_INGEST_KEY" in made[hosted.SECRET_NAME]))

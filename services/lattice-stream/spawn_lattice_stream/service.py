@@ -36,7 +36,7 @@ def with_source(image: modal.Image) -> modal.Image:
 
 
 web_image = with_source(modal.Image.debian_slim(python_version="3.12").pip_install("fastapi==0.136.1"))
-gpu_image = with_source(
+chrome_image = (
     modal.Image.from_registry("ubuntu:24.04", add_python="3.12")
     .apt_install(
         "ca-certificates", "curl", "unzip", "ffmpeg", "fonts-liberation", "fonts-noto-color-emoji",
@@ -57,6 +57,7 @@ gpu_image = with_source(
     # NVIDIA's container tools mount only the computing half of the driver unless the image asks for all of it.
     .env({"NVIDIA_DRIVER_CAPABILITIES": "all"})
 )
+gpu_image = with_source(chrome_image)
 stream_secret = modal.Secret.from_name(SECRET_NAME)
 machine = {"image": gpu_image, "gpu": GPU, "cpu": CPU_CORES, "memory": MEMORY_GIB * 1024, "retries": 0}
 

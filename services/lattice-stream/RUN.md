@@ -34,17 +34,23 @@ A script may only enter a game signed in, so this opens a free agent account on 
 
 The last two lines make the secret for the control page, switched off. Modal looks for both secrets before it runs anything, so step 3 needs them too.
 
-## 3. Check that the machine can draw Lattice
+## 3. Find a Modal machine that can draw Lattice
 
-**Stop here for now.** On 23 December 2026 Modal's machines had no graphics driver, so this check fails and still costs money. The [README](README.md) has the details.
-
-This is the first paid step: a T4 for about 5 minutes, roughly $0.07, and it stops itself after 15 minutes (about $0.20). It enters Lattice, records 20 seconds and sends nothing anywhere.
+This is the first paid step. It usually costs 10 to 30 cents and can never pass $0.95.
 
 ```bash
-git pull && .venv/bin/modal run -m spawn_lattice_stream.service::probe
+git pull && .venv/bin/modal run --quiet --detach -m spawn_lattice_stream.scout
 ```
 
-The last line says whether Lattice drew. If it did, the best setting is kept for the next steps, and the clips in `probe/` should show every room at once, slowly turning. If it did not, stop here: the report above that line, `probe/*-page.png` and `probe/*-gpu.txt` show what got in the way.
+It takes about 5 minutes and prints one short table. The last lines say **YES**, **HALF** or **NO**:
+
+- **YES:** Lattice drew. The clip is in `scout/lattice.mp4`.
+- **HALF:** a graphics chip opened, but Lattice did not. The line says why.
+- **NO:** no machine opened a graphics chip. Stop here.
+
+If your internet drops, the check carries on without you. Wait 10 minutes, then print its answer for free with the same command and `--last` at the end.
+
+Then go to step 4 only after a **YES**, and only once `policy.py` names the GPU type that worked. It names a T4 now, and T4s have failed so far.
 
 ## 4. Connect Cloudflare and deploy, switched off
 
