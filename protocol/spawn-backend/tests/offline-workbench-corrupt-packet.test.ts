@@ -198,3 +198,49 @@ describe("offline-workbench corrupt stored research packet handling", () => {
     }
   });
 });
+
+describe("offline-workbench stored rows carrying two values for one field", () => {
+  it("refuses a thread row whose state is spelled twice in assertLease", () => {
+    const dir = mkdtempSync(join(tmpdir(), "offline-wb-dup-thread-"));
+    const store = new SqliteWorkbenchStore(join(dir, "q.sqlite"), A, () => 1000);
+    try {
+      const q = new ResearchWorkbenchQueue(store, () => true, () => true);
+      q.transport.append(makeEnvelope("m1"), "user");
+      const lease = q.claim("svc")!;
+      expect(lease).not.toBeNull();
+      q.assertLease(lease, "svc");
+      // SQL json_extract readers see the first (terminal) state while
+      // JSON.parse keeps the last (non-terminal) one.
+      store.sql.exec(
+        "UPDATE research_thread_v1 SET body=?",
+        '{"state":"cancel","st\\u0061te":"requested"}',
+      );
+      expect(() => q.assertLease(lease, "svc")).toThrow(/^OFFLINE_LEASE_STALE$/);
+    } finally {
+      store.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses an outbox packet whose delivery_id is spelled twice in assertLease", () => {
+    const dir = mkdtempSync(join(tmpdir(), "offline-wb-dup-packet-"));
+    const store = new SqliteWorkbenchStore(join(dir, "q.sqlite"), A, () => 1000);
+    try {
+      const q = new ResearchWorkbenchQueue(store, () => true, () => true);
+      const d = q.transport.append(makeEnvelope("m1"), "user") as { delivery_id: string };
+      const lease = q.claim("svc")!;
+      expect(lease).not.toBeNull();
+      const row = (
+        store.sql.exec("SELECT packet FROM research_outbox_v1 WHERE id=?", d.delivery_id) as {
+          packet: string;
+        }[]
+      )[0];
+      const dup = '{"delivery_id":"sha256:' + "0".repeat(64) + '",' + row.packet.slice(1);
+      store.sql.exec("UPDATE research_outbox_v1 SET packet=? WHERE id=?", dup, d.delivery_id);
+      expect(() => q.assertLease(lease, "svc")).toThrow(/^OFFLINE_LEASE_STALE$/);
+    } finally {
+      store.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
