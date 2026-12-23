@@ -178,6 +178,32 @@ class TranscriptEvidenceTest(unittest.TestCase):
         changed["segments"][0]["words"][1]["start"] = 10 ** 500
         self.assertNotIn("words", normalized(changed)["segments"][0])
 
+    def test_word_timings_that_do_not_spell_the_segment_are_dropped(self):
+        # Rows spelling different speech, or only part of it, are not this
+        # segment's word timing: retaining them highlights words the
+        # segment never said. The sentence stays, on both paths.
+        for words in (
+            [{"start": .1, "end": .4, "word": "Goodbye"},
+             {"start": .6, "end": 1.3, "word": "moon"}],
+            [{"start": .1, "end": .4, "word": "Hello"}],
+        ):
+            raw = {"segments": [{"start": 0, "end": 2, "text": "Hello world",
+                                 "words": words}]}
+            with self.subTest(words=words):
+                value = normalized(raw)
+                self.assertEqual(value["segments"][0]["text"], "Hello world")
+                self.assertNotIn("words", value["segments"][0])
+                self.assertEqual(value["evidence"]["word_timed_segments"], 0)
+                self.assertNotIn("words", _transcript(raw, 2000)["segments"][0])
+        # Punctuation as its own token and caseless spelling still spell it.
+        raw = {"segments": [{"start": 0, "end": 2, "text": "Hello, STRASSE", "words": [
+            {"start": .1, "end": .4, "word": "Hello"},
+            {"start": .4, "end": .5, "word": ","},
+            {"start": .6, "end": 1.3, "word": "straße"},
+        ]}]}
+        self.assertIn("words", normalized(raw)["segments"][0])
+        self.assertIn("words", _transcript(raw, 2000)["segments"][0])
+
     def test_word_timing_at_exact_half_millisecond_matches_segment_rounding(self):
         # 0.0625s is exactly 62.5ms in binary. Segment boundaries round
         # half-up to 63ms (transcript._milliseconds); word boundaries must

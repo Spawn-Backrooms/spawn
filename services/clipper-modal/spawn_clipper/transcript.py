@@ -17,6 +17,21 @@ MAX_SEGMENT_CHARACTERS = 4_000
 MAX_TEXT_BYTES = 256 * 1024
 
 
+def _comparable_text(text: str) -> str:
+    # Whitespace-insensitive caseless form: punctuation may arrive as its
+    # own word token ("Hello" "," "world") and word-break/joiner hints may
+    # sit inside the segment text without being spoken words.
+    folded = unicodedata.normalize("NFKC", text).casefold()
+    return "".join(char for char in folded
+                   if not char.isspace()
+                   and char not in "\u200b\u200c\u200d\u2060\ufeff")
+
+
+def _words_spell_segment(text: str, words: list[dict]) -> bool:
+    return _comparable_text(text) == _comparable_text(
+        " ".join(word["text"] for word in words))
+
+
 def _forbidden_text_characters(text: str) -> bool:
     # TAG characters (U+E0000-U+E007F) are in the set for the same reason
     # policy._caption_text_invalid refuses them: invisible payload in text
@@ -85,9 +100,15 @@ def normalize_transcript(raw: object, duration_ms: int, normalize_words) -> dict
             )
         )
         words = normalize_words(raw_words, start, end) if word_times_valid else []
-        if words and all(_text_units(word["text"]) <= MAX_CAPTION_WORD_TEXT
-                         and has_visible_text(word["text"])
-                         and not _forbidden_text_characters(word["text"]) for word in words):
+        # Word timings are evidence for this segment's text: rows spelling
+        # different (or only part of the) speech would highlight words the
+        # segment never said, and _captions_between would burn their text
+        # for a straddling segment. Drop the timings, keep the sentence,
+        # like the other unusable word rows above.
+        if words and _words_spell_segment(text, words) and all(
+                _text_units(word["text"]) <= MAX_CAPTION_WORD_TEXT
+                and has_visible_text(word["text"])
+                and not _forbidden_text_characters(word["text"]) for word in words):
             normalized["words"] = words
         # An exact repeat of a retained segment (same timing, text and word
         # timings) is the same speech reported twice, not a second voice:

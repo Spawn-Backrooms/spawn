@@ -41,7 +41,7 @@ from spawn_clipper.policy import (
     validate_caption_words,
     windows_from_transcript,
 )
-from spawn_clipper.transcript import has_visible_text, normalize_transcript
+from spawn_clipper.transcript import _words_spell_segment, has_visible_text, normalize_transcript
 
 CORE_ROOT = os.environ.get("OPENSHORTS_ROOT", "/opt/openshorts")
 MAX_SHORTS_SCAN = 64
@@ -430,7 +430,9 @@ def _transcript(raw: object, duration_ms: int) -> dict:
         if text and has_visible_text(text) and not _refused_transcript_text(text) and 0 <= start < end <= duration_ms:
             normalized = {"start_ms": start, "end_ms": end, "text": text}
             words = _transcript_words(segment.get("words"), start, end)
-            if words:
+            # Same rule as the evidence path: timings that do not spell the
+            # retained segment text are not this segment's word timing.
+            if words and _words_spell_segment(text, words):
                 normalized["words"] = words
             # Match normalize_transcript: an exact repeat of a retained
             # segment is the same speech reported twice, not a second
