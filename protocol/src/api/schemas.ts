@@ -708,7 +708,8 @@ const visiblePublicAgentName = str.refine(
 );
 export const publicTask = z.object({
   task_id: visibleText("publicTask.task_id"),
-  title: str,
+  // A published task whose title renders as nothing titles nothing.
+  title: visibleText("publicTask.title"),
   output: str,
   agent_id: visibleText("publicTask.agent_id"),
 });
