@@ -85,7 +85,17 @@ export const researchPayloadSchema = z.discriminatedUnion("kind", [
     supported: z.boolean() }).strict(),
   z.object({ kind: z.literal("issuer"), asset_id: researchId, applicability: z.enum(["applicable", "ordinary_inapplicable"]),
     issuer_id: researchId.nullable(), instrument_id: researchId.nullable(), terms_version: researchId.nullable(),
-    active: z.boolean(), backing_transfers_to_pair: z.literal(false) }).strict(),
+    active: z.boolean(), backing_transfers_to_pair: z.literal(false) }).strict().refine(v => {
+    // Bind applicability to the issuer fields as researchAssetSchema binds
+    // classification: an "applicable" record naming no issuer, or an
+    // ordinary-inapplicable one carrying issuer identity, is a serialized
+    // record the resolver can never accept.
+    const identified = [v.issuer_id, v.instrument_id, v.terms_version]
+      .every(field => field !== null);
+    const unidentified = [v.issuer_id, v.instrument_id, v.terms_version]
+      .every(field => field === null);
+    return v.applicability === "applicable" ? identified : unidentified;
+  }, "Issuer identity must match applicability"),
   z.object({ kind: z.literal("venue"), asset_id: researchId, venue_id: researchId }).strict(),
   z.object({ kind: z.literal("eligibility"), asset_id: researchId, principal_id: researchId,
     action: z.literal("secondary_trading"), decision: z.enum(["allowed", "denied", "unavailable"]) }).strict(),
