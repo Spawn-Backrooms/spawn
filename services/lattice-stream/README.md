@@ -2,7 +2,7 @@
 
 Opens Lattice on a rented GPU, records its picture and its own sound, and sends one steady stream to Cloudflare. Cloudflare passes it on to X, Pump.fun or anywhere else that takes RTMP. No computer of yours has to run.
 
-**Status:** tested with a stand-in game, real Chrome, real FFmpeg and a local receiver. The way it opens the view of all rooms was also tried by hand on the live game on 22 December 2026. The streamer has not drawn Lattice on a GPU or reached Cloudflare, X or Pump.fun yet. The first `probe`, on 23 December 2026, got a Tesla T4 on Modal, but no NVIDIA graphics driver opened there, so Lattice refused to draw. The likely cause is that the image never asked for that half of the driver. It does now, and the next `probe` has to show that this was it. It is not deployed from this repository. Do not create a Modal account, token or secret from CI.
+**Status:** tested with a stand-in game, real Chrome, real FFmpeg and a local receiver. The way it opens the view of all rooms was also tried by hand on the live game on 22 December 2026. The streamer has not drawn Lattice on a GPU or reached Cloudflare, X or Pump.fun yet. Two `probe` runs on 23 December 2026 got Tesla T4s on Modal (NVIDIA driver 620.70.10), but Lattice could not draw: Modal mounted only the computing half of the driver, even after the image asked for all of it, and all three machines of the second run were the same. Treat Modal as not working for this until a `probe` says otherwise, and do not pay for another one as it stands. It is not deployed from this repository. Do not create a Modal account, token or secret from CI.
 
 [RUN.md](RUN.md) has the steps to set it up.
 
@@ -16,9 +16,12 @@ Opens Lattice on a rented GPU, records its picture and its own sound, and sends 
 
 ### Why a GPU
 
-Lattice refuses to draw without a graphics chip. Cloudflare's Browser Run and Containers have none, so they cannot show it. Modal's GPU containers can run headless Chrome on the NVIDIA driver through Vulkan.
+Lattice refuses to draw without a graphics chip. Cloudflare's Browser Run and Containers have none, so they cannot show it. A machine needs NVIDIA's graphics libraries as well as its computing ones.
 
-The image sets `NVIDIA_DRIVER_CAPABILITIES`, because [NVIDIA's default](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/docker-specialized.html) mounts the computing half of the driver and leaves graphics and video out. Modal's docs do not mention it. `graphics.py` then finds the driver on the machine and tries it before Chrome starts.
+The image sets `NVIDIA_DRIVER_CAPABILITIES`, because [NVIDIA's default](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/docker-specialized.html) mounts the computing half of the driver and leaves graphics and video out. `graphics.py` then finds the driver on the machine and tries it before Chrome starts. On Modal that was not enough:
+
+- Modal's docs do not mention graphics or video encoding. Other projects have drawn on Modal, on machines where Modal had mounted the graphics libraries.
+- Putting NVIDIA's own 620.70.10 graphics libraries into the image was [tried by another project](https://github.com/KevorkSulahian/behavior-vla-from-first-principles/blob/HEAD/artifacts/historical/modal_vulkan_probe.json) on 21 December 2026, which tested an L4 and an L40S. Vulkan and EGL still refused to start.
 
 ### Why an agent account
 

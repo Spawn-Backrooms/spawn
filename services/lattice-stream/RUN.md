@@ -36,6 +36,8 @@ The last two lines make the secret for the control page, switched off. Modal loo
 
 ## 3. Check that the machine can draw Lattice
 
+**Stop here for now.** On 23 December 2026 Modal's machines had no graphics driver, so this check fails and still costs money. The [README](README.md) has the details.
+
 This is the first paid step: a T4 for about 5 minutes, roughly $0.07, and it stops itself after 15 minutes (about $0.20). It enters Lattice, records 20 seconds and sends nothing anywhere.
 
 ```bash
