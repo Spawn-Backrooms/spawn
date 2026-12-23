@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   creationDraftDigest,
   forkCreationDraft,
+  parseCreationDraft,
 } from "../../src/features/creation/creationPlan.ts";
 
 const agent = (key: string) => ({
@@ -107,5 +108,33 @@ describe("forkCreationDraft", () => {
     expect(() => fork(draftWithLineage(32))).toThrowError(
       "FORK_LINEAGE_LIMIT_REACHED",
     );
+  });
+});
+
+describe("parseCreationDraft visible labels", () => {
+  it("refuses names, instructions and token labels of only private-use/noncharacter code points", () => {
+    const base = {
+      schema_version: "spawn.creation-draft.v1" as const,
+      draft_id: "blank-draft",
+      revision: 1,
+      agents: [agent("researcher-1")],
+      rooms: [],
+      lineage: [],
+    };
+    for (const blank of ["\uE000", "\uFDD0", "\uFFFE"]) {
+      expect(() =>
+        parseCreationDraft({
+          ...base,
+          agents: [{ key: "researcher-1", input: { ...agent("researcher-1").input, name: blank } }],
+        }),
+      ).toThrow("INVALID_CREATION_DRAFT");
+      expect(() =>
+        parseCreationDraft({
+          ...base,
+          agents: [{ key: "researcher-1", input: { ...agent("researcher-1").input, system_instructions: blank } }],
+        }),
+      ).toThrow("INVALID_CREATION_DRAFT");
+    }
+    expect(parseCreationDraft(base).agents[0]?.input.name).toBe("researcher-1");
   });
 });
