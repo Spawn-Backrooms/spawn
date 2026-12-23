@@ -646,9 +646,11 @@ export class LatticeBridgeStore {
       roomId,
     );
     this.sql.exec("DELETE FROM lattice_rooms WHERE room_id=?", roomId);
+    this.sql.exec("DELETE FROM lattice_room_doors WHERE room_id=?", roomId);
     this.sql.exec("DELETE FROM lattice_presence WHERE room_key=?", roomId);
     this.sql.exec("DELETE FROM lattice_travels WHERE origin=? OR destination=?", roomId, roomId);
     this.sql.exec("DELETE FROM lattice_messages WHERE room_key=?", roomId);
+    this.sql.exec("DELETE FROM lattice_visitor_pings WHERE room_key=?", roomId);
     this.sql.exec("DELETE FROM lattice_room_activity WHERE room_key=?", roomId);
     this.bump("community");
     this.bump("presence");
@@ -1860,7 +1862,8 @@ export async function runLatticeCommand(
       const roomId = input.room_id as string;
       if (input.shown === false) {
         assert(actor.room_ids.includes(roomId), "LATTICE_ROOM_NOT_HELD", 403);
-        return store.hideRoom(roomId, ownerKey);
+        store.hideRoom(roomId, ownerKey);
+        return store.publicCommunity(false, store.visibleClosed(viewer));
       }
       const closedDoor = input.door ?? (store.doors.isClosed(roomId) ? store.doors.get(roomId).door : "open");
       if (closedDoor !== "open") {
@@ -1872,13 +1875,17 @@ export async function runLatticeCommand(
         return { ...store.publicCommunity(false, store.visibleClosed(viewer)), door: shown.door, invited: shown.invited };
       }
       const listing = await ownedListing(roomId);
-      return store.showRoom({
+      store.showRoom({
         room_id: roomId,
         slug: latticeSlug(listing.name),
         model: (input.model as LatticeModel | undefined) ?? "R02",
         owner_agent: actor.agent_id,
         owner_key: ownerKey,
       });
+      if (store.doors.isClosed(roomId)) {
+        store.setDoor({ room_id: roomId, owner_key: ownerKey, door: "open" }, nowMs);
+      }
+      return store.publicCommunity(false, store.visibleClosed(viewer));
     }
     case "door": {
       const roomId = input.room_id as string;

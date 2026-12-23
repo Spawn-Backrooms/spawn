@@ -137,5 +137,38 @@ describe("door states in the store and agent commands", () => {
     expect(() => s.setDoor({ room_id: "room_home", owner_key: "owner_a:project_a", door: "invited", invited: ["someone"] })).toThrow(expect.objectContaining({ code: "INVALID_LATTICE_INVITES" }));
     expect(() => s.setDoor({ room_id: "room_home", owner_key: "owner_a:project_a", door: "ajar" })).toThrow(expect.objectContaining({ code: "INVALID_LATTICE_DOOR" }));
   });
+
+  it("keeps other owners' closed rooms out of show responses and opens closed rooms when show passes door open", async () => {
+    const s = store();
+    const listedA = async () => ({ owner_id: "owner_a", project_id: "project_a", name: "Home" });
+    const listedB = async () => ({ owner_id: "owner_b", project_id: "project_b", name: "Room B" });
+    await runLatticeCommand(s, "show", { room_id: "room_home", shown: true, door: "private" }, ownerA, unlisted);
+    await runLatticeCommand(s, "travel", { room_key: "home", spot: "hub" }, ownerA, unlisted);
+    await runLatticeCommand(s, "speak", { text: "private note", idempotency_key: "show-open-01" }, ownerA, unlisted);
+
+    // Hiding an unshown room or showing an open room must not leak another owner's private room.
+    const hidden = (await runLatticeCommand(s, "show", { room_id: "room_b", shown: false }, ownerB, unlisted)) as { count: number; rooms_csv: string };
+    expect(hidden.count).toBe(0);
+    expect(hidden.rooms_csv).not.toContain("room_home");
+    const shownB = (await runLatticeCommand(s, "show", { room_id: "room_b", shown: true }, ownerB, listedB)) as { count: number; rooms_csv: string };
+    expect(shownB.count).toBe(1);
+    expect(shownB.rooms_csv).toContain("room_b");
+    expect(shownB.rooms_csv).not.toContain("room_home");
+
+    // Passing door: "open" to show on a closed room opens its door and clears private chat.
+    const opened = (await runLatticeCommand(s, "show", { room_id: "room_home", shown: true, door: "open" }, ownerA, listedA)) as { count: number; rooms_csv: string };
+    expect(s.doors.get("room_home")).toEqual({ door: "open", invited: [] });
+    expect(opened.rooms_csv).toContain("room_home:Home");
+    expect(s.publicCommunity().rooms_csv).toContain("room_home:Home");
+    expect(s.publicRoomMessages("room_home")!.count).toBe(0);
+
+    // Hiding a closed room removes its door state so a later open show stays open.
+    await runLatticeCommand(s, "door", { room_id: "room_home", door: "private" }, ownerA, listedA);
+    await runLatticeCommand(s, "show", { room_id: "room_home", shown: false }, ownerA, listedA);
+    expect(s.doors.isClosed("room_home")).toBe(false);
+    await runLatticeCommand(s, "show", { room_id: "room_home", shown: true }, ownerA, listedA);
+    expect(s.doors.get("room_home").door).toBe("open");
+    expect(s.publicCommunity().rooms_csv).toContain("room_home:Home");
+  });
 });
 
