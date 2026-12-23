@@ -97,6 +97,16 @@ export interface BullPeerSelectedInputSource {
 /** Read exactly the authoritative storage length, never the whole unchecked
  * object. One deadline covers the consumer; stream cancellation cannot hold
  * a completed/rejected request open. The host must also bound storage opening. */
+const positiveMicroUsdc = /^[1-9][0-9]{0,18}$/;
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  try {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+  } catch {
+    return false;
+  }
+}
+
 async function boundedPeerArtifact(
   source: BullPeerSelectedInputSource,
   mediaType: string,
@@ -106,21 +116,40 @@ async function boundedPeerArtifact(
   preflight?: () => Promise<void>,
 ) {
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  let body: ReadableStream<Uint8Array> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let complete = false;
   try {
     if (preflight) await preflight();
+    let sourceMediaType: unknown;
+    let byteLength: unknown;
+    let rawBody: unknown;
+    try {
+      assert(isPlainRecord(source), "BULL_PEER_ARTIFACT_MISMATCH", 409);
+      sourceMediaType = source.media_type;
+      byteLength = source.byte_length;
+      rawBody = source.body;
+    } catch (error) {
+      if (error instanceof DomainError) throw error;
+      throw new DomainError("BULL_PEER_ARTIFACT_MISMATCH", 409);
+    }
+    if (isPlainRecord(rawBody)) {
+      body = rawBody as unknown as ReadableStream<Uint8Array>;
+    }
     assert(
-      source.media_type === mediaType &&
-        Number.isSafeInteger(source.byte_length) &&
-        source.byte_length > 0 &&
-        source.byte_length <= maxBytes &&
-        (expectedSize === undefined || source.byte_length === expectedSize),
+      sourceMediaType === mediaType &&
+        typeof byteLength === "number" &&
+        Number.isSafeInteger(byteLength) &&
+        byteLength > 0 &&
+        byteLength <= maxBytes &&
+        (expectedSize === undefined || byteLength === expectedSize) &&
+        body !== undefined &&
+        typeof body.getReader === "function",
       "BULL_PEER_ARTIFACT_MISMATCH", 409,
     );
     check();
-    reader = source.body.getReader();
-    const bytes = new Uint8Array(source.byte_length);
+    reader = body.getReader();
+    const bytes = new Uint8Array(byteLength);
     const deadline = Date.now() + 30_000;
     const timeout = () => new DomainError("BULL_PEER_READ_TIMEOUT", 408);
     const expired = new Promise<never>((_, reject) => {
@@ -148,8 +177,8 @@ async function boundedPeerArtifact(
       if (reader) {
         if (!complete) void reader.cancel().catch(() => undefined);
         reader.releaseLock();
-      } else {
-        void source.body.cancel().catch(() => undefined);
+      } else if (body && typeof body.cancel === "function") {
+        void body.cancel().catch(() => undefined);
       }
     } catch {
       // A rejected storage stream must not mask the original error.
@@ -294,22 +323,49 @@ export class BullPeerCommissions {
     const parsed = peerCommissionRequest.safeParse(rawRequest);
     assert(parsed.success, "BULL_PEER_COMMISSION_INVALID", 422);
     const request = parsed.data;
+    assert(isPlainRecord(terms), "BULL_PEER_TERMS_MISMATCH", 409);
+    let orderId: unknown;
+    let buyerInstallation: unknown;
+    let sellerInstallation: unknown;
+    let serviceRevision: unknown;
+    let peerRequestDigest: unknown;
+    let chain: unknown;
+    let currency: unknown;
+    let amountMicro: unknown;
+    let orderDigest: string;
+    try {
+      orderId = terms.order_id;
+      buyerInstallation = terms.buyer_installation;
+      sellerInstallation = terms.seller_installation;
+      serviceRevision = terms.service_revision;
+      peerRequestDigest = terms.peer_request_digest;
+      chain = terms.chain;
+      currency = terms.currency;
+      amountMicro = terms.amount_micro;
+      orderDigest = hash(terms);
+    } catch {
+      throw new DomainError("BULL_PEER_TERMS_MISMATCH", 409);
+    }
     assert(
       (request.buyer.project_id !== request.provider.project_id ||
         request.buyer.room_id !== request.provider.room_id) &&
         request.buyer.installation_id !== request.provider.installation_id &&
-        request.buyer.installation_id === terms.buyer_installation &&
-        request.provider.installation_id === terms.seller_installation &&
-        request.parent_order_id !== terms.order_id &&
-        request.service_revision === terms.service_revision &&
-        terms.peer_request_digest === hash(request) &&
-        terms.chain === "base" &&
-        terms.currency === "usdc" &&
-        BigInt(terms.amount_micro) > 0n &&
-        BigInt(terms.amount_micro) <= BigInt(request.max_micro_usdc),
+        idSchema.safeParse(orderId).success &&
+        request.buyer.installation_id === buyerInstallation &&
+        request.provider.installation_id === sellerInstallation &&
+        request.parent_order_id !== orderId &&
+        request.service_revision === serviceRevision &&
+        peerRequestDigest === hash(request) &&
+        chain === "base" &&
+        currency === "usdc" &&
+        typeof amountMicro === "string" &&
+        positiveMicroUsdc.test(amountMicro) &&
+        BigInt(amountMicro) > 0n &&
+        BigInt(amountMicro) <= BigInt(request.max_micro_usdc),
       "BULL_PEER_TERMS_MISMATCH",
       409,
     );
+    const childOrderId = orderId as string;
     const slot = [
       request.buyer.project_id,
       request.buyer.room_id,
@@ -317,7 +373,6 @@ export class BullPeerCommissions {
       request.stage_id,
       request.stage_revision,
     ] as const;
-    const orderDigest = hash(terms);
     return this.transaction(() => {
       assert(
         this.parent.canCommission(request, terms) === true,
@@ -328,13 +383,13 @@ export class BullPeerCommissions {
         this.sql,
         `SELECT child,digest,request,receipt FROM bull_peer_commissions
         WHERE child=? OR (source_project=? AND source_room=? AND parent_order=? AND stage=? AND revision=?)`,
-        terms.order_id,
+        childOrderId,
         ...slot,
       );
       if (prior.length) {
         assert(
           prior.length === 1 &&
-            prior[0].child === terms.order_id &&
+            prior[0].child === childOrderId &&
             prior[0].digest === orderDigest,
           "BULL_PEER_ORIGINAL_REQUIRED",
           409,
@@ -349,12 +404,12 @@ export class BullPeerCommissions {
           `INSERT INTO bull_peer_commissions(source_project,source_room,parent_order,stage,revision,child,digest,request)
           VALUES(?,?,?,?,?,?,?,?)`,
           ...slot,
-          terms.order_id,
+          childOrderId,
           orderDigest,
           JSON.stringify(request),
         );
       }
-      return terms.order_id;
+      return childOrderId;
     });
   }
 
@@ -405,6 +460,13 @@ export class BullPeerCommissions {
   }
 
   private original(childOrderId: string) {
+    let validId = false;
+    try {
+      validId = idSchema.safeParse(childOrderId).success;
+    } catch {
+      validId = false;
+    }
+    assert(validId, "BULL_PEER_ORDER_UNKNOWN", 404);
     const link = rows<Link>(
       this.sql,
       "SELECT child,digest,request,receipt FROM bull_peer_commissions WHERE child=?",
