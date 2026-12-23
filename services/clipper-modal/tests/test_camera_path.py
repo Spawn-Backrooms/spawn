@@ -81,6 +81,23 @@ class CameraPathTest(unittest.TestCase):
         out=_smooth_analysis(original)('v',[(0,4),(4,6),(6,10)],['TRACK','GENERAL','TRACK'],30,1280,720,c,None)
         self.assertEqual(out,[0]*4+[None]*2+[900]*4)
 
+    def test_tracked_run_beside_static_frames_still_smooths(self):
+        # One boundary mixing tracked and static (None) frames: the tracked
+        # run keeps its smoothing, the static frames stay static, and the
+        # tracked run after them is not blended with the first.
+        class Camera:
+            crop_width=320
+        c=Camera()
+        faces=[(400+(i//4)*12,50,180,180) for i in range(8)]
+        xs=[f[0]-77 for f in faces]+[None]*2+[900]*2
+        def original(*args):
+            c._spawn_faces=faces+[(1100,50,100,100)]*2
+            return xs
+        out=_smooth_analysis(original)('v',[(0,12)],['TRACK'],30,1280,720,c,None)
+        self.assertEqual(out[8:], [None, None, 900, 900])
+        self.assertLess(max(abs(b-a) for a,b in zip(out[:8],out[1:8])), 12)
+        self.assertNotEqual(out[:8], xs[:8])
+
     def test_mapping_mismatch_is_not_silently_rendered(self):
         class Camera:
             crop_width=320

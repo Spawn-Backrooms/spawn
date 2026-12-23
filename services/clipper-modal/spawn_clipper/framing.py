@@ -183,10 +183,21 @@ def _smooth_analysis(analyze):
         result = list(xs)
         for start, end in boundaries:
             start, end = max(0, start), min(len(xs), end)
-            if start >= end or any(x is None for x in xs[start:end]):
-                continue
-            result[start:end] = smooth_scene_camera(
-                xs[start:end], aligned[start:end], fps, camera.crop_width, width)
+            # A boundary can mix tracked frames with static (None) frames.
+            # Smooth each tracked run on its own instead of leaving the
+            # whole scene's staircase unsmoothed because one frame is
+            # static; runs never blend across a static frame or a boundary.
+            run = start
+            while run < end:
+                if xs[run] is None:
+                    run += 1
+                    continue
+                run_end = run + 1
+                while run_end < end and xs[run_end] is not None:
+                    run_end += 1
+                result[run:run_end] = smooth_scene_camera(
+                    xs[run:run_end], aligned[run:run_end], fps, camera.crop_width, width)
+                run = run_end
         return result
     return analysis
 
