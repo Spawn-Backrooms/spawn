@@ -1173,7 +1173,17 @@ export class MonidHttpAdapter {
     const providerHttpStatus =
       providerResponse !== undefined && typeof providerResponse['httpStatus'] === 'number' ? providerResponse['httpStatus'] : undefined;
     const providerError = providerResponse !== undefined ? providerResponse['error'] : undefined;
-    const cost = isPlainObject(json['cost']) && typeof json['cost']['value'] === 'number' ? json['cost'] : undefined;
+    // A present-but-malformed cost is unknown billing, not a free run:
+    // normalizing it to no costMinor would report a completed run the
+    // provider charged for as costing nothing. Only an absent (or null)
+    // cost keeps the no-cost reading, like the inspect deprecation above;
+    // a non-object cost, or one whose value is not a number, is refused
+    // by the checks below instead of being silently dropped here.
+    const rawCost = json['cost'];
+    if (rawCost !== undefined && rawCost !== null && !isPlainObject(rawCost)) {
+      throw new MonidAdapterError('MONID_MALFORMED_RESPONSE', `Monid run cost value is not a number (${source}).`);
+    }
+    const cost = isPlainObject(rawCost) ? rawCost : undefined;
     let costMinor: string | undefined;
     if (cost !== undefined) {
       if (cost['currency'] !== 'USD') {
