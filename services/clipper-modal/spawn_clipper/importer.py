@@ -758,11 +758,15 @@ def _fit(source: Path, root: Path, max_bytes: int, max_duration_ms: int) -> Path
     # anything else takes the re-encode below, which pins yuv420p. The
     # profile must be checked too: a lossless encode keeps yuv420p while
     # switching to High 4:4:4 Predictive, which is just as undecodable.
+    # The audio profile is the same trap: HE-AAC, Main and LD streams are
+    # still "aac", but only AAC-LC is the profile browsers and phones
+    # reliably decode in an MP4, so a non-LC track must take the re-encode
+    # below too, which pins the native AAC-LC encoder.
     if (
         video.get("codec_name") == "h264"
         and video.get("profile") in ("Constrained Baseline", "Baseline", "Main", "High")
         and video.get("pix_fmt") in ("yuv420p", "yuvj420p")
-        and (not audio or audio.get("codec_name") == "aac")
+        and (not audio or (audio.get("codec_name") == "aac" and audio.get("profile") == "LC"))
         and source.stat().st_size <= max_bytes
     ):
         _ffmpeg(["-i", str(source), "-t", limit, *maps, "-c", "copy", *common, str(copied)])
