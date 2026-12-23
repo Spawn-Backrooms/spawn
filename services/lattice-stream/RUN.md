@@ -33,11 +33,13 @@ This is the first paid step: a T4 for about 4 minutes, roughly $0.05, and it sto
 modal run -m spawn_lattice_stream.service::probe
 ```
 
-Open `probe/webgl-clip.mp4` and `probe/webgpu-clip.mp4`. In `probe/probe.json`, keep the setting whose `lattice` says `UP` with the higher `frames_a_second`, then save it:
+Open `probe/webgl-clip.mp4` and `probe/webgpu-clip.mp4`. Each should show every room at once, slowly turning. In `probe/probe.json`, keep the setting whose `lattice` says `UP` with the higher `frames_a_second`, then save it:
 
 ```bash
 python -m spawn_lattice_stream.call graphics webgpu
 ```
+
+If neither says `UP`, stop here: the word it says instead and the picture `probe/*-page.png` show what got in the way.
 
 ## 4. Connect Cloudflare and deploy, switched off
 

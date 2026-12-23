@@ -17,8 +17,10 @@ ORIGIN = "https://www.spawn.co"
 WORLD = "/@backroom/lattice"
 CONSTELLATION = "constellation"  # the game's own slowly turning view of every room
 LOAD_SECONDS = 90
+VIEW_SECONDS = 40
+LOST_LOOKS = 3  # one missing look is only the game redrawing its buttons
 
-# Read from the page around the game. The game itself runs in a frame this cannot see into.
+# Read from the page around the game.
 _READ = """(() => {
   const frame = [...document.querySelectorAll('iframe')].find(f => f.clientWidth > innerWidth / 2);
   const box = document.querySelector('[role=alertdialog],[role=dialog]');
@@ -33,6 +35,23 @@ _FOCUS = """(() => {
   if (frame) frame.focus();
   return !!frame;
 })()"""
+# The game is one drawing, but Spawn can also write its buttons into the game's page, for screen readers.
+# This asks for them once, presses the wanted one if it is there, and says what the game shows.
+_BUTTONS = """((wanted) => {
+  const frame = [...document.querySelectorAll('iframe')].find(f => f.clientWidth > innerWidth / 2);
+  let inside = null;
+  try { inside = frame && frame.contentDocument; } catch {}
+  if (!inside) return { all: false, every: false, map: false, any: false };
+  const read = inside.getElementById('roles');
+  if (read) read.click();
+  const name = b => (b.getAttribute('aria-label') || b.textContent).trim();
+  const buttons = [...inside.querySelectorAll('button')].filter(b => b !== read);
+  const every = buttons.find(b => /^\\W*all\\b/i.test(name(b)));
+  const map = buttons.find(b => /constellation/i.test(name(b)));
+  const all = !!every && name(every).startsWith('\u25cf');
+  if (wanted && !all) (every || map || { click() {} }).click();
+  return { all, every: !!every, map: !!map, any: buttons.length > 0 };
+})(%s)"""
 
 _REASONS = [
     ("NO_GRAPHICS", re.compile(r"graphics chip|graphics acceleration|cannot draw|WebGPU", re.I)),
@@ -74,6 +93,7 @@ class Lattice:
     def __init__(self, chrome, token: str, link=login_link, load_seconds: float = LOAD_SECONDS):
         self.chrome, self.token, self.link, self.load_seconds = chrome, token, link, load_seconds
         self.signed_in = False
+        self.scene, self.lost = "", 0
 
     async def show(self, scene: str) -> None:
         """Opens a scene and returns once the game is up. Raises GameError with the reason if it is not."""
@@ -90,6 +110,7 @@ class Lattice:
             url = ORIGIN + path_for(scene)
         else:
             url = await asyncio.to_thread(self.link, self.token, scene)
+        self.scene = ""
         await self.chrome.open(url)
         self.signed_in = True
         steady = 0
@@ -104,12 +125,30 @@ class Lattice:
             raise GameError("NOT_LOADED")
         if page["refused"]:
             raise GameError(page["refused"])
+        await self._arrange(scene)
+        self.scene, self.lost = scene, 0
+
+    async def _arrange(self, scene: str) -> None:
+        """Closes the welcome card a new player gets, then opens the view of all rooms, the only one that turns."""
+        for second in range(VIEW_SECONDS):
+            view = await self._buttons(press=scene == CONSTELLATION)
+            if view["all"] or (scene != CONSTELLATION and view["map"]):
+                return
+            # The card hides the game's own buttons and lets no other key through.
+            if view["any"] and not view["every"] and second % 4 == 3:
+                await self.chrome.run(self.chrome.game, _FOCUS)
+                await self.chrome.press("Escape")
+            await asyncio.sleep(1)
         if scene == CONSTELLATION:
-            await asyncio.sleep(5)
-            await self.chrome.run(self.chrome.game, _FOCUS)
-            await self.chrome.press("v")
+            raise GameError("NO_CONSTELLATION")
+
+    async def _buttons(self, press: bool = False) -> dict:
+        return await self.chrome.run(self.chrome.game, _BUTTONS % json.dumps(press))
 
     async def look(self) -> dict:
         page = await self.chrome.run(self.chrome.game, _READ)
         reason = next((code for code, words in _REASONS if words.search(page["says"])), None)
+        if self.scene == CONSTELLATION and page["game"] and not reason:
+            self.lost = 0 if (await self._buttons())["all"] else self.lost + 1
+            reason = "VIEW_LOST" if self.lost >= LOST_LOOKS else None
         return {"game": page["game"], "refused": reason}

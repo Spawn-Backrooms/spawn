@@ -215,8 +215,8 @@ class SignIn(unittest.TestCase):
                 self.pressed.append(key)
 
             async def run(self, _session, script):
-                if "says" not in script:
-                    return True
+                if "wanted" in script:
+                    return {"all": True, "every": True, "map": False, "any": True}
                 said = self.says.pop(0)
                 return {"game": said == "ok", "host": "www.spawn.co", "says": "" if said == "ok" else said}
         from unittest import mock
@@ -236,7 +236,7 @@ class SignIn(unittest.TestCase):
             asyncio.run(go())
         self.assertEqual(links, ["constellation", "constellation"])
         self.assertEqual(page.opened[1], "https://www.spawn.co/@backroom/lattice")
-        self.assertEqual(page.pressed, ["v", "v"])
+        self.assertEqual(page.pressed, [])
 
 
 class Secrets(unittest.TestCase):

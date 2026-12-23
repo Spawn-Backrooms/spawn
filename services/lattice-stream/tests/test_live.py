@@ -19,6 +19,7 @@ from pathlib import Path
 
 from spawn_lattice_stream.broadcast import Broadcast
 from spawn_lattice_stream.chrome import Chrome
+from spawn_lattice_stream.game import CONSTELLATION, Lattice
 from tests.helpers import SECRET, service, wait_for
 
 CHROME = os.environ.get("SPAWN_LATTICE_STREAM_TEST_CHROME", "")
@@ -126,6 +127,19 @@ class Live(unittest.TestCase):
         end, counts = self.stream(28, ["frozen", "black&frozen", ""])
         self.assertEqual((end, counts), ("TIME_UP", {"game_reloads": 2, "reconnects": 0, "chrome_restarts": 0}))
         self.assertEqual(self.beats[-1]["state"], "live")
+
+    def test_the_welcome_card_is_closed_and_all_rooms_shown(self):
+        inside = "document.querySelector('iframe').contentWindow"
+
+        async def go():
+            async with Chrome(CHROME, "software", 1280, 720, 30) as chrome:
+                game = Lattice(chrome, "sak_x", lambda _token, _scene: f"{self.site}/lattice_page_stand_in.html")
+                await game.show(CONSTELLATION)
+                self.assertEqual(await chrome.run(chrome.game, f"{inside}.eval('place')"), "all")
+                self.assertEqual(await game.look(), {"game": True, "refused": None})
+                await chrome.run(chrome.game, f"{inside}.eval('go(\\'floor\\')')")
+                self.assertEqual([(await game.look())["refused"] for _ in range(3)], [None, None, "VIEW_LOST"])
+        asyncio.run(go())
 
     def test_the_phone_page_starts_and_stops(self):
         api, calls = service(time.time)

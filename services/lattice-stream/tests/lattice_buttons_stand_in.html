@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8">
+<body><button id="roles">Read this game's buttons and words</button><div id="list"></div>
+<script>
+// A stand-in for how Lattice behaved on 22 December 2026: a welcome card that only Escape closes, a first
+// view of one building, and buttons that are readable only once asked for.
+let place = "card", readable = false;
+const shows = {
+  card: ["Guide", "Explore", "Build a room"], floor: ["\u25ce Atlas M", "\u2726 Constellation V"],
+  one: ["All \u00b7 111", "\u25cf Media"], all: ["\u25cf All \u00b7 111", "Media"],
+};
+const go = to => { place = to; draw(); };
+function draw() {
+  list.replaceChildren(...(readable ? shows[place] : []).map(name => {
+    const button = document.createElement("button");
+    button.textContent = name;
+    button.onclick = () => { if (name.includes("Constellation")) go("one"); if (name.includes("All")) go("all"); };
+    return button;
+  }));
+}
+roles.onclick = () => { readable = true; roles.remove(); draw(); };
+addEventListener("keydown", e => { if (e.code === "Escape" && place === "card") go("floor"); });
+</script>

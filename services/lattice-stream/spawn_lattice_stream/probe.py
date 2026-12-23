@@ -52,11 +52,13 @@ async def _try(chrome_path: str, graphics: str, token: str) -> dict:
             began = time.monotonic()
             try:
                 await Lattice(chrome, token).show(CONSTELLATION)
+                found["lattice"] = "UP"
             except GameError as error:
                 found["lattice"] = error.code
-                files["page.png"] = await chrome.picture()
-                return {**found, "files": files}
-            found["lattice"], found["load_seconds"] = "UP", round(time.monotonic() - began, 1)
+                if error.code != "NO_CONSTELLATION":  # then the game is up all the same, and worth measuring
+                    files["page.png"] = await chrome.picture()
+                    return {**found, "files": files}
+            found["load_seconds"] = round(time.monotonic() - began, 1)
             await asyncio.sleep(5)
             media, clip = await chrome.record(20_000_000), bytearray()
             until = time.monotonic() + RECORD_SECONDS

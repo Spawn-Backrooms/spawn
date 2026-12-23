@@ -219,10 +219,9 @@ class Chrome:
             raise ChromeError(f"the page did not open: {answer['errorText']}")
 
     async def press(self, key: str) -> None:
-        """One letter key, sent to whichever frame has the focus."""
-        upper = key.upper()
-        stroke = {"key": key, "code": f"Key{upper}", "windowsVirtualKeyCode": ord(upper)}
-        await self.send("Input.dispatchKeyEvent", {"type": "keyDown", "text": key, **stroke}, self.game)
+        """One named key, such as Escape, sent to whichever frame has the focus."""
+        stroke = {"key": key, "code": key, "windowsVirtualKeyCode": {"Escape": 27}[key]}
+        await self.send("Input.dispatchKeyEvent", {"type": "rawKeyDown", **stroke}, self.game)
         await self.send("Input.dispatchKeyEvent", {"type": "keyUp", **stroke}, self.game)
 
     async def record(self, bitrate: int) -> asyncio.Queue:

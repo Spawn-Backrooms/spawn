@@ -2,7 +2,7 @@
 
 Opens Lattice on a rented GPU, records its picture and its own sound, and sends one steady stream to Cloudflare. Cloudflare passes it on to X, Pump.fun or anywhere else that takes RTMP. No computer of yours has to run.
 
-**Status:** tested with a stand-in game, real Chrome, real FFmpeg and a local receiver. It has not run on a GPU, opened Lattice, or reached Cloudflare, X or Pump.fun yet. `probe` is the first real check. It is not deployed from this repository. Do not create a Modal account, token or secret from CI.
+**Status:** tested with a stand-in game, real Chrome, real FFmpeg and a local receiver. The way it opens the view of all rooms was also tried by hand on the live game on 22 December 2026. The streamer has not run on a GPU, opened Lattice by itself, or reached Cloudflare, X or Pump.fun yet. `probe` is the first real check. It is not deployed from this repository. Do not create a Modal account, token or secret from CI.
 
 [RUN.md](RUN.md) has the steps to set it up.
 
@@ -24,7 +24,7 @@ spawn.co turns away a browser driven by a script unless it is signed in, and off
 
 ## What viewers see
 
-The default scene is `constellation`, the game's own slowly turning view of all rooms, which needs nobody at the controls. Any room id can be a scene. With more than one scene the stream moves on every 5 minutes, or every `scene_seconds` (120 at least).
+The default scene is `constellation`, the game's own slowly turning view of all rooms, which needs nobody at the controls. The game first shows a welcome card, then a still view of one building, so the streamer closes the card and presses **All** by the names Spawn gives the buttons for screen readers. Any room id can be a scene. With more than one scene the stream moves on every 5 minutes, or every `scene_seconds` (120 at least).
 
 The game's buttons and room chat are part of the picture, because the game has no clean view yet. Chat in a room scene is other people's words on your channel, so prefer `constellation` until the game can hide it.
 
@@ -33,6 +33,7 @@ The game's buttons and room chat are part of the picture, because the game has n
 | What happens | What it does |
 | --- | --- |
 | The picture is still or black for 20 seconds, or the game shows an error | Opens the scene again. The stream stays up meanwhile. |
+| The view of all rooms is gone for about 15 seconds | Opens it again. |
 | Spawn signed the browser out | Asks for a new login link. |
 | The connection to Cloudflare drops or stalls | Connects again, waiting 1 to 20 seconds between tries. |
 | Chrome ends | Starts a new one. |
