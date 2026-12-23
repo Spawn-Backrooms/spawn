@@ -334,6 +334,19 @@ export class BullFundedOrderStore {
       throw new DomainError("BULL_ORDER_CORRUPT", 500);
     }
     order.deferred_credit ??= null;
+    // The body must be this row's order on every read, not only when the
+    // x402 journal shares the database (the cross-rail index check below
+    // is gated on that table): a body swapped in from another order
+    // would otherwise be returned, resumed, and settled under this
+    // row's id, and change() would write it back under the same row.
+    if (
+      order.terms.order_id !== row.order_id ||
+      order.terms.chain !== row.chain ||
+      (order.funding_tx ?? null) !== row.funding_tx ||
+      (order.lock?.agreement_id ?? null) !== row.agreement_id
+    ) {
+      throw new DomainError("BULL_ORDER_CORRUPT", 500);
+    }
     requireBaseBullOrderLockIndex(this.sql,row,order);
     return order;
   }
