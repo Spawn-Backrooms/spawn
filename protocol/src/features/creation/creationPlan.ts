@@ -345,7 +345,7 @@ export function forkCreationDraft(
   check(validatedGrant.success, "EXPORT_GRANT_REQUIRED");
   const authority = validatedGrant.data;
   check(
-    authority.destination_scope === destination.scope,
+    authority.destination_scope.trim() === destination.scope.trim(),
     "EXPORT_DESTINATION_MISMATCH",
   );
   check(
@@ -535,7 +535,14 @@ export function freshCreationStepInputValid(step: CreationStep): boolean {
 
 export function buildCreationPlan(value: unknown, scope: string): CreationPlan {
   const draft = parseCreationDraft(value);
-  check(ref.safeParse(scope).success, "INVALID_CREATION_SCOPE");
+  // A scope is an identifier, not prose: padding around it names the
+  // same scope. Keeping the padding stored it in the plan, so the
+  // same draft under "owner-project" and " owner-project " built two
+  // plans with different digests, and progress recorded under one
+  // spelling mismatched the other. Trim before the bounds so a blank
+  // scope is still refused; unpadded scopes build byte-identically.
+  const trimmedScope = typeof scope === "string" ? scope.trim() : scope;
+  check(ref.safeParse(trimmedScope).success, "INVALID_CREATION_SCOPE");
   const steps: CreationStep[] = [];
   for (const agent of draft.agents)
     steps.push({
@@ -576,7 +583,7 @@ export function buildCreationPlan(value: unknown, scope: string): CreationPlan {
   }
   const plan: Omit<CreationPlan, "digest"> = {
     schema_version: "spawn.creation-plan.v1",
-    scope,
+    scope: trimmedScope,
     draft_id: draft.draft_id,
     revision: draft.revision,
     steps,
