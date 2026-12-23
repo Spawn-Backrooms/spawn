@@ -17,6 +17,42 @@ import { workerOutboundInit } from "../worker-fetch";
 
 type Register = ReturnType<typeof createExternalMcpToolRegistry>["registerTool"];
 const responseSchema = z.strictObject({ data: outsourceStatus, request_id: idSchema });
+// The Workspace result is one small status object. Read it under a bound
+// instead of response.json(), which buffers the whole body before the
+// strict schema runs, so a broken or hostile Workspace object cannot make
+// this tool hold an unbounded body in memory. Anything over the bound is
+// simply not a confirmed result.
+const MAX_RESULT_BYTES = 256 * 1024;
+async function boundedResultJson(response: Response): Promise<unknown> {
+  if (!response.body) return null;
+  const reader = response.body.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const item = await reader.read();
+      if (item.done) break;
+      size += item.value.byteLength;
+      if (size > MAX_RESULT_BYTES || parts.length >= 65_536) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      parts.push(item.value);
+    }
+  } catch {
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const part of parts) { bytes.set(part, offset); offset += part.byteLength; }
+  try {
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    return null;
+  }
+}
 const [proposal, status, cancellation] = outsourceAgentCommand.options;
 
 // Only the Worker that mounts the corresponding Workspace handler passes this.
@@ -96,7 +132,7 @@ export function registerOutsourceTools(
       }),
     )).catch(() => null);
     const result = response?.status === 200
-      ? responseSchema.safeParse(await response.json().catch(() => null))
+      ? responseSchema.safeParse(await boundedResultJson(response))
       : undefined;
     await recheck();
     if (response?.status === 401)

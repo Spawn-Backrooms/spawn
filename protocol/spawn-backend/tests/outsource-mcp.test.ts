@@ -163,6 +163,7 @@ describe("MCP outsourcing over the stateless SDK transport", () => {
   it("does not infer success or replay on unavailable or unconfirmed responses", async () => {
     for (const options of [
       { responseStatus: 503 }, { responseStatus: 302 }, { data: null }, { data: { ...pending, revision: 0 } },
+      { data: { ...pending, padding: "x".repeat(300_000) } },
     ]) {
       const { result, fetch } = await rpc("spawn_propose_outsource", { room_id, request }, options);
       expect(result.isError).toBe(true);
