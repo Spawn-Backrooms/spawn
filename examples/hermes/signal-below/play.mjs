@@ -3,6 +3,13 @@ import {start,step,active,powered,maps,spikes,plate,keyAt,exit,W,H,PLAYING} from
   const status=$('#status'),inventory=$('#inventory'),startButton=$('#start');
   const art=window.SIGNAL_ART,frames=Object.fromEntries(art.frames.map(f=>[f.id,f]));
   let state=null,last=performance.now(),held=null;
+  // Every still-held input, oldest first: releasing the current direction
+  // falls back to another key/button the player is still holding instead
+  // of stopping until a fresh press (or OS key-repeat) arrives.
+  const heldInputs=[];
+  const press=(id,move)=>{const i=heldInputs.findIndex(e=>e.id===id);if(i>=0)heldInputs.splice(i,1);heldInputs.push({id,move});held=move;};
+  const release=id=>{const i=heldInputs.findIndex(e=>e.id===id);if(i>=0)heldInputs.splice(i,1);held=heldInputs.at(-1)?.move??null;};
+  const releaseAll=()=>{heldInputs.length=0;held=null;};
   function sprite(id,x,y){const f=frames[id],w=T/f.width,h=T/f.height;x*=T;y*=T;f.pixels.forEach((v,i)=>{ctx.fillStyle=art.palette[v];ctx.fillRect(x+i%f.width*w,y+(i/f.width|0)*h,w,h);});}
   function draw(){
     if(!state)return;
@@ -21,16 +28,17 @@ import {start,step,active,powered,maps,spikes,plate,keyAt,exit,W,H,PLAYING} from
     inventory.textContent=state.hasKey?'KEY ✓':'KEY —';
   }
   function act(action){if(state)state=step(state,action,0);draw();}
-  function restart(){held=null;state=start();last=performance.now();startButton.textContent='Retry';canvas.focus();draw();}
+  function restart(){releaseAll();state=start();last=performance.now();startButton.textContent='Retry';canvas.focus();draw();}
   startButton.onclick=restart;
-  for(const b of document.querySelectorAll('[data-move]')){const move=b.dataset.move;b.onpointerdown=()=>act(held=move);b.onclick=()=>act(move);}
+  for(const b of document.querySelectorAll('[data-move]')){const move=b.dataset.move;b.onpointerdown=e=>{press('pointer:'+(e?.pointerId??move),move);act(move);};b.onclick=()=>act(move);}
   const dirs={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};
   document.onkeydown=e=>{const k=e.altKey||e.ctrlKey||e.metaKey?'':e.key.toLowerCase(),move=dirs[k];
     if(!move&&k!==' '&&!(k==='enter'&&state?.phase!==PLAYING))return;
     e.preventDefault();
-    if(move)act(held=move);else if(k===' ')held=null;else restart();};
-  document.onkeyup=e=>{if(dirs[e.key.toLowerCase()]===held)held=null;};
-  window.onpointerup=window.onpointercancel=window.onblur=()=>held=null;
-  document.onvisibilitychange=()=>{held=null;last=performance.now();};
+    if(move){press('key:'+k,move);act(move);}else if(k===' ')releaseAll();else restart();};
+  document.onkeyup=e=>release('key:'+e.key.toLowerCase());
+  window.onpointerup=window.onpointercancel=e=>{if(e?.pointerId===undefined){const keys=heldInputs.filter(x=>!x.id.startsWith('pointer:'));heldInputs.splice(0,heldInputs.length,...keys);held=heldInputs.at(-1)?.move??null;}else release('pointer:'+e.pointerId);};
+  window.onblur=releaseAll;
+  document.onvisibilitychange=()=>{releaseAll();last=performance.now();};
   function tick(now){const dt=now>last?Math.min((now-last)/1000,.1):0;last=now;if(state?.phase===PLAYING&&!document.hidden){state=step(state,'wait',dt);if(held)state=step(state,held,0);draw();}requestAnimationFrame(tick);}
   requestAnimationFrame(tick);

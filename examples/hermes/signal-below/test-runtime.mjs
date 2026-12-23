@@ -56,6 +56,16 @@ pointer('left',2);pointer('down');assert.equal(context2d.strokeStyle,'#b18c55','
 assert.equal(inventory.textContent,'KEY ✓','pointer play retains the collected key after releasing the plate');
 pointer('right',3);pointer('down',2);pointer('right',3);assert.match(status.textContent,/Signal restored!/,'pointer-only play reaches victory');
 start.onclick();assert.match(status.textContent,/Room 1\/3/);assert.equal(inventory.textContent,'KEY —','the Retry button clears the won pointer game');
+// Releasing the newest held key falls back to a direction still held:
+// Up is pressed, Right is pressed over it and released, so the hero must
+// keep moving Up on the next ticks and still complete the first room.
+document.onkeydown({key:'ArrowUp',preventDefault(){}});
+document.onkeydown({key:'ArrowRight',preventDefault(){}});
+document.onkeyup({key:'ArrowRight'});
+advance(.2);
+document.onkeyup({key:'ArrowUp'});
+for(const [direction,count] of [['up',2],['right',4],['down',8],['right',4],['up',8],['right',4],['down',8],['right',3],['up',4],['right',1]])pointer(direction,count);
+assert.match(status.textContent,/Room 2\/3/,'releasing the newest key resumes the still-held direction');
 assert(paintCalls>0,'compiled renderer used the canvas test port');
 
 // A valid transparent floor must not retain the previous hero pixel. This small
