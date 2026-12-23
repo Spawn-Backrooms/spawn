@@ -1149,6 +1149,23 @@ export const launch = z.object({
         "launch.signing.required_signer_public_keys must include launch.verified_mint_address",
     });
   }
+  if (value.history) {
+    let prevCreatedAt: number | undefined;
+    for (let i = 0; i < value.history.length; i++) {
+      const raw = value.history[i]?.created_at;
+      if (raw === undefined) continue;
+      const ts = Date.parse(raw);
+      if (!Number.isFinite(ts)) continue;
+      if (prevCreatedAt !== undefined && ts < prevCreatedAt) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["history", i, "created_at"],
+          message: "launch.history.created_at must not precede the previous entry",
+        });
+      }
+      prevCreatedAt = ts;
+    }
+  }
   // The verified receipt is the finalized on-chain proof: it cannot
   // ride beside a launch that has not finalized. A submitted,
   // confirming, finalized or linked launch names the transaction
