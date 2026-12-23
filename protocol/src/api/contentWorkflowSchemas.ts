@@ -255,13 +255,16 @@ const storedWorkflowName = z
     const trimmed = value.trim().length;
     return trimmed >= 1 && trimmed <= 100;
   }, { message: "Stored name must trim to 1-100 characters" });
-const workflowEntry = (tags: typeof workflowTags | typeof storedWorkflowTags, name: z.ZodType<string>, timestamp: z.ZodType<string>, source: z.ZodType<ContentWorkflowSource>) => z
+// The summary rule as a check only: a stored summary is returned as it was
+// stored, so the returned entry keeps its hash and replays.
+const storedWorkflowSummary = z.string().refine((value) => value.trim().length <= 2_000);
+const workflowEntry = (tags: typeof workflowTags | typeof storedWorkflowTags, name: z.ZodType<string>, timestamp: z.ZodType<string>, source: z.ZodType<ContentWorkflowSource>, summary: z.ZodType<string> = z.string().trim().max(2_000)) => z
   .object({
     record_version: z.literal(1),
     workflow_id: id,
     room_id: id,
     name,
-    summary: z.string().trim().max(2_000),
+    summary,
     tags,
     definition: creatorDefinition,
     definition_hash: digest,
@@ -310,9 +313,9 @@ export const contentWorkflowEntry = workflowEntry(workflowTags, visibleText(100)
 );
 /** Reads an entry that is already stored. Entries saved before the
  * repeated-tag and visible-text rules may repeat a tag or have a
- * blank-rendering name; a new entry must not. Stored tags and names are
- * returned byte for byte. */
-export const storedContentWorkflowEntry = workflowEntry(storedWorkflowTags, storedWorkflowName, z.string(), storedContentWorkflowSource);
+ * blank-rendering name; a new entry must not. Stored tags, names and
+ * summaries are returned byte for byte. */
+export const storedContentWorkflowEntry = workflowEntry(storedWorkflowTags, storedWorkflowName, z.string(), storedContentWorkflowSource, storedWorkflowSummary);
 export type ContentWorkflowEntry = z.infer<typeof contentWorkflowEntry>;
 export const contentWorkflowSaveCommand = z
   .object({
@@ -411,12 +414,18 @@ export const contentWorkflowEvaluation =
         message: "manual_pass requires every dimension to score at least 3",
       });
   });
+// The reviewer owner rule as a check only: a stored owner_id is returned as
+// it was stored, so the returned evaluation keeps its hash and replays.
+const storedEvaluationOwnerId = z.string().refine((value) => {
+  const length = value.trim().length;
+  return length >= 1 && length <= 200;
+});
 /** Reads an evaluation that is already stored. Evaluations saved before the
  * manual_pass rubric rule may carry a failing dimension; a new evaluation
  * must not. Stored evaluations are returned byte for byte. */
 export const storedContentWorkflowEvaluation = contentWorkflowEvaluationBase(
   storedEvaluationNotes,
-  z.string().trim().min(1).max(200),
+  storedEvaluationOwnerId,
   z.string(),
   storedContentWorkflowSource,
 );
