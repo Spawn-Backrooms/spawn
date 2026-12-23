@@ -230,7 +230,7 @@ function requestKey(x: unknown): string {
       !x.selection.every(i => record(i,["selectionId","bindingDigest"]) && id(i.selectionId) && digest(i.bindingDigest)) ||
       new Set(x.selection.map(i => (i as { selectionId: string }).selectionId)).size !== x.selection.length) return fail();
   const req = x as ReleasePreviewRequest;
-  return JSON.stringify([releaseSourceKey(req.source),req.catalogId,req.offerId,req.recipient.ownerId,req.recipient.projectId,req.mode,req.purpose,req.selection.map(i => [i.selectionId,i.bindingDigest])]);
+  return JSON.stringify([releaseSourceKey(req.source),req.catalogId,req.offerId,req.recipient.ownerId,req.recipient.projectId,req.mode,req.purpose,[...req.selection].sort((a,b) => a.selectionId < b.selectionId ? -1 : a.selectionId > b.selectionId ? 1 : 0).map(i => [i.selectionId,i.bindingDigest])]);
 }
 export function readReleasePreview(raw: unknown, request: ReleasePreviewRequest, now: number, catalogExpiry: number): ReleasePreview {
   if (!instant(now) || !instant(catalogExpiry)) return fail();
