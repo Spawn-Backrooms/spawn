@@ -137,5 +137,23 @@ describe("door states in the store and agent commands", () => {
     expect(() => s.setDoor({ room_id: "room_home", owner_key: "owner_a:project_a", door: "invited", invited: ["someone"] })).toThrow(expect.objectContaining({ code: "INVALID_LATTICE_INVITES" }));
     expect(() => s.setDoor({ room_id: "room_home", owner_key: "owner_a:project_a", door: "ajar" })).toThrow(expect.objectContaining({ code: "INVALID_LATTICE_DOOR" }));
   });
+
+  it("clears visitor pings and presence emotes when a closed door opens wider", async () => {
+    const s = store();
+    const listed = async () => ({ owner_id: "owner_a", project_id: "project_a", name: "Home" });
+    await runLatticeCommand(s, "show", { room_id: "room_home", shown: true, door: "private" }, ownerA, listed);
+    await runLatticeCommand(s, "travel", { room_key: "home", spot: "hub" }, ownerA, listed);
+    await runLatticeCommand(s, "emote", { emote: "wave", target_agent_id: ownerA.agent_id, idempotency_key: "door-emote-01" }, ownerA, listed);
+    s.recordVisitorPing({ room_key: "room_home", target_agent_id: ownerA.agent_id, visitor_name: "Owner", text: "private visitor note" });
+
+    // Private -> invited must clear prior room visitor pings and emotes before the guest can observe.
+    await runLatticeCommand(s, "door", { room_id: "room_home", door: "invited", invited: [ownerB.agent_id] }, ownerA, listed);
+    const seen = (await runLatticeCommand(s, "observe", { room_key: "room_home" }, ownerB, listed)) as {
+      visitor_pings: { text: string }[];
+      agents: string[];
+    };
+    expect(seen.visitor_pings).toEqual([]);
+    expect(seen.agents.join("\n")).not.toContain(":wave:");
+  });
 });
 
