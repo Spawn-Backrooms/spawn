@@ -2661,6 +2661,28 @@ class Mp4Inspection {
         entry.end - entry.data >= 8 &&
           this.view.getUint16(entry.data + 6) === 1,
       );
+      if (kind === "soun") {
+        // The audio sample entry record (ISO/IEC 14496-12): six
+        // reserved bytes, the data reference above, two reserved
+        // words, the channel count, the sample size in bits,
+        // pre_defined and a reserved halfword (both 0), and the
+        // sample rate as 16.16 fixed point. The rate is the entry's
+        // own, so it is only read for shape here: a whole number of
+        // hertz, never zero and never a fraction.
+        requireValue(
+          entry.end - entry.data >= 28 &&
+            this.u32(entry.data) === 0 &&
+            this.view.getUint16(entry.data + 4) === 0 &&
+            this.u32(entry.data + 8) === 0 &&
+            this.u32(entry.data + 12) === 0 &&
+            this.view.getUint16(entry.data + 16) > 0 &&
+            this.view.getUint16(entry.data + 18) > 0 &&
+            this.view.getUint16(entry.data + 20) === 0 &&
+            this.view.getUint16(entry.data + 22) === 0 &&
+            this.view.getUint16(entry.data + 24) > 0 &&
+            this.view.getUint16(entry.data + 26) === 0,
+        );
+      }
       let edit: Box | undefined;
       let editStart = 0;
       if (edits.length) {
