@@ -90,3 +90,32 @@ describe("SocialJournal.create replays after an uncertain result", () => {
     expect(journal.get(SCOPE, "rev-a")?.request_hash).toBe(`sha256:${SHA64}`);
   });
 });
+
+describe("SocialJournal.create replay stored identity", () => {
+  it("refuses a stored body naming a different review than its row", () => {
+    const { sql, tx } = makeSqlite();
+    const journal = new SocialJournal(sql, tx, () => 500);
+    const stored = makeReview("rev-b");
+    stored.idempotency_key = "idem-rev-a";
+    sql.exec(
+      "INSERT INTO social_publish_reviews(id,owner_id,project_id,body) VALUES(?,?,?,?)",
+      "rev-a", SCOPE.owner_id, SCOPE.project_id, JSON.stringify(stored),
+    );
+    expect(() => journal.create(makeReview("rev-a"))).toThrowError(
+      expect.objectContaining({ code: "SOCIAL_REVIEW_INTEGRITY_FAILED", status: 503 }),
+    );
+  });
+
+  it("refuses a row owned by a different scope than the incoming review", () => {
+    const { sql, tx } = makeSqlite();
+    const journal = new SocialJournal(sql, tx, () => 500);
+    sql.exec(
+      "INSERT INTO social_publish_reviews(id,owner_id,project_id,body) VALUES(?,?,?,?)",
+      "rev-a", OTHER.owner_id, OTHER.project_id, JSON.stringify(makeReview("rev-a")),
+    );
+    expect(() => journal.create(makeReview("rev-a"))).toThrowError(
+      expect.objectContaining({ code: "SOCIAL_REVIEW_INTEGRITY_FAILED", status: 503 }),
+    );
+    expect(journal.get(SCOPE, "rev-a")).toBeNull();
+  });
+});

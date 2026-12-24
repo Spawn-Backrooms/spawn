@@ -302,13 +302,32 @@ export class SocialJournal implements SocialJournalPort {
       // identically, as approve/link replays already allow: the stored
       // review (including later approval/post link) stays authoritative,
       // and only the same id carrying a different request conflicts.
-      const existing = rows<{ body: string }>(
+      const existing = rows<{
+        id: string;
+        owner_id: string;
+        project_id: string;
+        post_id: string | null;
+        body: string;
+      }>(
         this.sql,
-        "SELECT body FROM social_publish_reviews WHERE id=?",
+        "SELECT id,owner_id,project_id,post_id,body FROM social_publish_reviews WHERE id=?",
         review.id,
       );
       if (existing.length) {
-        const stored = storedReview(existing[0].body);
+        // The replay path must apply the same stored-identity check as
+        // get()/post(): a row whose columns disagree with its body (or
+        // with the incoming scope) is corrupt, and attaching it would
+        // bind the export receipt to a review id get() can never return.
+        const row = existing[0];
+        if (
+          row.owner_id !== review.scope.owner_id ||
+          row.project_id !== review.scope.project_id
+        )
+          throw new SocialJournalError("SOCIAL_REVIEW_INTEGRITY_FAILED", 503);
+        const stored = storedReviewFor(row.body, review.scope, {
+          id: row.id,
+          post_id: row.post_id ?? undefined,
+        });
         if (
           stored.scope?.owner_id !== review.scope.owner_id ||
           stored.scope?.project_id !== review.scope.project_id ||
