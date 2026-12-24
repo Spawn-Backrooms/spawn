@@ -351,16 +351,31 @@ export function recordCreatorContinuationFailure(
   );
   stored.run.revision++;
   stored.run.updated_at = new Date(now).toISOString();
+  const updatedHash = hash(stored);
   sql.exec(
     "UPDATE creator_records SET body=?,body_hash=? WHERE kind='run' AND id=? AND owner=? AND project=? AND room=? AND body_hash=?",
     JSON.stringify(stored),
-    hash(stored),
+    updatedHash,
     original.run_id,
     scope.owner_id,
     scope.project_id,
     original.room_id,
     row.body_hash,
   );
+  // The body_hash guard makes the update a compare-and-swap: a concurrent
+  // save between the read above and this write leaves the stored body
+  // untouched. The schedule change below must follow the body that actually
+  // landed, not the stale copy, or the row would reschedule (or delete) the
+  // continuation for a run state that was never recorded.
+  const landed = rows<{ body_hash: string }>(
+    sql,
+    "SELECT body_hash FROM creator_records WHERE kind='run' AND id=? AND owner=? AND project=? AND room=?",
+    original.run_id,
+    scope.owner_id,
+    scope.project_id,
+    original.room_id,
+  )[0];
+  if (landed?.body_hash !== updatedHash) return;
   if (next === null)
     sql.exec(
       "DELETE FROM creator_run_continuations WHERE run_id=? AND owner=? AND project=?",
