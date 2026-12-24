@@ -58,7 +58,7 @@ git stash push -m "my edits" && git fetch origin claude/lattice-stream && git re
 - **Cost:** about 5 to 10 cents when the first machine works. It stops by itself, at the latest at $0.30.
 - **Time:** about 15 to 25 minutes when the first machine works, and an hour at the most.
 
-It asks the graphics driver first, then tries up to six ways to draw, signs in, and films Lattice for four and a half minutes with the first way that really shows the game. That is two rooms and then the club. If a machine cannot draw, it goes on to another one with a different driver, up to three.
+It asks the graphics driver first, then tries up to five ways to draw, signs in, and films Lattice for four and a half minutes with the first way that really shows the game. That is two rooms and then the club. If a machine cannot draw, it goes on to another one with a different driver, up to three.
 
 **The check passed** means that Spawn's loading screen went away and that a detailed, moving picture was recorded. Still, watch the clips. Look for three things:
 

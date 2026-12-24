@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import ctypes
 import os
 import re
 import shutil
@@ -84,6 +85,26 @@ def driver_modules(ask=said) -> list[str]:
     return [str(MADE), str(MODULES)]
 
 
+def furnish(display: str) -> None:
+    """Makes the one name that Chrome expects from a desktop.
+
+    When a recording of a tab starts, Chrome looks through all windows for WM_STATE. A window manager normally creates that
+    name. Without one Chrome asks for a property with no name, X answers BadAtom, and Xlib then ends the whole Chrome.
+    With `-noreset` X keeps the name when this connection closes.
+    """
+    x = ctypes.CDLL("libX11.so.6")
+    x.XOpenDisplay.restype, x.XOpenDisplay.argtypes = ctypes.c_void_p, [ctypes.c_char_p]
+    x.XInternAtom.restype, x.XInternAtom.argtypes = ctypes.c_ulong, [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+    x.XCloseDisplay.argtypes = [ctypes.c_void_p]
+    opened = x.XOpenDisplay(display.encode())
+    if not opened:
+        raise ScreenError(f"{display} does not answer")
+    made = x.XInternAtom(opened, b"WM_STATE", 0)
+    x.XCloseDisplay(opened)
+    if not made:
+        raise ScreenError("WM_STATE could not be made")
+
+
 @contextlib.asynccontextmanager
 async def screen(kind: str | None, width: int, height: int):
     """Yields what Chrome needs in its environment. `kind` is None, "virtual" or "card"."""
@@ -94,7 +115,7 @@ async def screen(kind: str | None, width: int, height: int):
     folder = tempfile.mkdtemp(prefix="spawn-screen-")
     said_log = open(Path(folder, "x.log"), "wb")
     if kind == "virtual":
-        command = ["Xvfb", "-screen", "0", f"{width}x{height}x24"]
+        command = ["Xvfb", "-noreset", "-screen", "0", f"{width}x{height}x24"]
     else:
         modules = await asyncio.to_thread(driver_modules)
         bus = bus_id(said("nvidia-smi", "--query-gpu=pci.bus_id", "--format=csv,noheader").splitlines()[0])
@@ -112,7 +133,9 @@ async def screen(kind: str | None, width: int, height: int):
         number = await asyncio.wait_for(asyncio.to_thread(os.read, reading, 16), 25)
         if not number.strip():
             raise ScreenError(_why(folder))
-        yield {"DISPLAY": f":{number.decode().strip()}"}
+        display = f":{number.decode().strip()}"
+        await asyncio.to_thread(furnish, display)
+        yield {"DISPLAY": display}
     except TimeoutError:
         raise ScreenError(f"X did not start. {_why(folder)}") from None
     finally:

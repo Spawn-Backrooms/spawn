@@ -17,6 +17,7 @@ import contextlib
 import functools
 import json
 import os
+import re
 import sys
 import time
 import traceback
@@ -284,6 +285,11 @@ async def run(line: Line, chrome_path: str, until: float, names: list[str] | Non
         if reason not in DRAWING | {"NO_GRAPHICS", "CHROME_ENDED"}:
             break
         line.say({"state": "trying ways to draw"})
+    if names is None and not any(found.get("chip") and not found["problem"] for found in tried.values()):
+        # The same Chrome on the same screen without the card. If that fails too, another card would change nothing.
+        told("software-screen", found := await ways.try_way(chrome_path, "software-screen", (*SIZE[:2], FPS), keep, chip=re.compile("swiftshader")))
+        if (found["problem"] or "").startswith("DID_NOT_RUN"):
+            return "SETUP_BROKEN"
     return "TOO_SLOW" if reason == "STOPPED" and not line.stop else reason
 
 

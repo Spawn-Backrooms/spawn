@@ -215,7 +215,7 @@ class Check(unittest.TestCase):
         self.assertEqual((self.vast.alive, self.streams.check()["way"]), ({}, "screen"))
 
     def test_what_is_wrong_with_the_picture_ends_it_after_one_machine(self):
-        for code in ("BLANK_PICTURE", "STILL_LOADING", "NOT_SIGNED_IN"):
+        for code in ("BLANK_PICTURE", "STILL_LOADING", "NOT_SIGNED_IN", "SETUP_BROKEN"):
             self.id = self.streams.accept({"hours": 0.75, "send": False})
             self.director, hired = self.direct(), len(self.vast.rents)
             self.go(5, {"state": "opening the game"})

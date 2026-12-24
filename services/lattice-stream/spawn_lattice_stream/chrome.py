@@ -59,6 +59,7 @@ _SOFT = ["--enable-features=Vulkan", "--use-angle=vulkan", "--use-vulkan=swiftsh
 class Way(NamedTuple):
     screen: str | None  # None, "virtual" or "card"
     flags: list[str]
+    software: bool = False  # draws with the software chip that comes with Chrome, whatever driver the machine has
 
 
 # The ways to run Chrome so that it draws on the graphics chip and the drawing ends up in the picture.
@@ -66,20 +67,21 @@ WAYS = {
     # A virtual screen. Chrome puts the page together on the chip and copies the result to the screen, because NVIDIA's
     # driver cannot show anything on a virtual screen itself.
     "screen": Way("virtual", [*_GPU, _VULKAN, "--disable-vulkan-surface"]),
+    # No X at all, in case the trouble is there. Without a screen Chrome puts the page together on the chip only while it may use Vulkan's own surface.
+    # With `--disable-vulkan-surface` it does that in software and leaves the WebGPU canvas out, as on 23 December 2026.
+    "headless": Way(None, [*_GPU, "--enable-features=Vulkan"]),
+    # The driver shows the picture on the virtual screen itself. NVIDIA's did that for vkcube on three cards.
+    "screen-surface": Way("virtual", [*_GPU, _VULKAN]),
     "screen-plain": Way("virtual", [*_GPU, "--enable-features=Vulkan", "--disable-vulkan-surface"]),
     # A real X server on the card, with no monitor. The driver shows everything itself, as on a desktop.
     "card": Way("card", [*_GPU, _VULKAN]),
-    # WebGPU by way of OpenGL, on a virtual screen and without one.
-    "screen-opengl": Way("virtual", [*_GPU, "--use-webgpu-adapter=opengles"]),
-    "opengl": Way(None, [*_GPU, "--use-webgpu-adapter=opengles"]),
-    # What ran on 23 December 2026: no screen. The chip draws and the picture stays black. Kept to prove that on a real card.
-    "no-screen": Way(None, [*_GPU, _VULKAN, "--disable-vulkan-surface"]),
 }
-# No chip. Only for this package's own tests, because spawn.co refuses to draw this way.
+# No chip. For this package's own tests, and to tell a bad card from a bad setup. spawn.co refuses to draw this way.
 TEST_WAYS = {
     "software": Way(None, ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]),
-    "software-screen": Way("virtual", _SOFT),
-    "software-no-screen": Way(None, _SOFT),
+    "software-screen": Way("virtual", _SOFT, True),
+    "software-no-screen": Way(None, _SOFT, True),
+    "software-headless": Way(None, [flag for flag in _SOFT if flag != "--disable-vulkan-surface"], True),
 }
 
 
@@ -139,7 +141,10 @@ class Chrome:
         self.port = self._server.sockets[0].getsockname()[1]
         try:
             shown = await self._stack.enter_async_context(screen(self.way.screen, self.width, self.height))
-            if shown:
+            if self.way.software:
+                chip = str(Path(self.binary).with_name("vk_swiftshader_icd.json"))
+                shown = {**shown, "VK_DRIVER_FILES": chip, "VK_ICD_FILENAMES": chip}
+            elif shown:
                 self.step = "asking the driver about the screen"
                 shown |= await asyncio.to_thread(with_screen, shown["DISPLAY"])
         except (ScreenError, OSError) as error:

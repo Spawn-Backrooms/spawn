@@ -19,8 +19,8 @@ MAX_USD_PER_HOUR = 0.16
 # Chrome records and FFmpeg encodes on the processor.
 MIN_CORES, MIN_MEMORY_MB, MIN_UP_MBPS, MIN_DOWN_MBPS = 8, 12_000, 50, 100
 MIN_RELIABILITY = 0.99
-# On 23 December 2026 Chrome drew Lattice's WebGPU on 580.173.02 and 595.99.02, and never answered on 555.58.02. Other
-# people's reports of WebGPU in Chrome on rented NVIDIA cards start at 570.
+# On 23 and 24 December 2026 Chrome drew WebGPU on 580.173.02, 595.99.02, 610.57.04, 620.70.06 and 620.70.10. Other people's
+# reports of WebGPU in Chrome on rented NVIDIA cards start at 570. Older ones are not known to be bad, only not known.
 KNOWN_DRIVER, LEAST_DRIVER = 580, 570
 # Chrome's download and spawn.co have to be reachable.
 NOT_FROM = ["CN", "RU", "IR"]

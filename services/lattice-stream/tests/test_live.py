@@ -319,7 +319,7 @@ class Live(unittest.TestCase):
 
     @unittest.skipUnless(REAL_DRIVER and shutil.which("gcc") and shutil.which("eu-stack"), "needs a compiler and Mesa's Vulkan driver")
     def test_a_private_check_survives_a_driver_that_hangs(self):
-        """What ended the check of 23 December 2026. The first way hangs for longer than a silent machine is kept, and the next one still films."""
+        """The first way hangs for longer than a silent machine is kept, and the next one still films."""
         with broken_driver("vkCreateDevice", who="disable-gpu-sandbox"), mock.patch("spawn_lattice_stream.director.SILENT_SECONDS", 15):
             graphics.ready()
             self.check("", "CHECK_PASSED", "screen")

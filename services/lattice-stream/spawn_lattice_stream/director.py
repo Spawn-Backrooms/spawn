@@ -26,7 +26,7 @@ MAX_FAILURES = 6
 RETRY_SECONDS = 30
 AUDIT_SECONDS = 60
 # Another machine cannot fix these, unless the stream has shown the game before.
-FINAL = {"TOKEN_REFUSED", "NOT_SIGNED_IN", "LOGIN_LINK_LIMIT", "SIGN_IN_PAGE", "NO_GAME"}
+FINAL = {"TOKEN_REFUSED", "NOT_SIGNED_IN", "LOGIN_LINK_LIMIT", "SIGN_IN_PAGE", "NO_GAME", "SETUP_BROKEN"}
 # The machine's own fault. Even a check, which otherwise tells all it can from one machine, goes on to another.
 HOSTS_FAULT = {"NO_DRIVER", "SETUP_FAILED", "NEVER_ANSWERED", "WENT_SILENT", "MACHINE_FAILED", "TOO_SLOW", "NO_WAY_TO_DRAW", "CHROME_ENDED"}
 # The driver's part in that. The next machine gets another version of it.

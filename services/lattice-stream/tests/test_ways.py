@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+import ctypes
 import os
 import re
 import shutil
@@ -16,7 +17,7 @@ from spawn_lattice_stream.chrome import WAYS, tidy
 from spawn_lattice_stream.machine import Line, run
 from spawn_lattice_stream.picture import Judge, detail
 from spawn_lattice_stream.report import LONGEST, Report
-from spawn_lattice_stream.screen import ScreenError, bus_id, card_config
+from spawn_lattice_stream.screen import ScreenError, bus_id, card_config, screen
 from tests.helpers import REAL_DRIVER, broken_driver
 from tests.test_live import CHROME
 
@@ -56,8 +57,24 @@ class Screens(unittest.TestCase):
         for line in ('BusID "PCI:10@0:0:0"', "Virtual 2176 1280", 'ModulePath "/opt/a"', '"AllowEmptyInitialConfiguration" "true"'):
             self.assertIn(line, config)
 
-    def test_what_ran_before_is_still_tried_last_as_evidence(self):
-        self.assertEqual((list(WAYS)[0], list(WAYS)[-1], WAYS["no-screen"].screen), ("screen", "no-screen", None))
+    def test_there_is_a_way_without_x(self):
+        self.assertEqual(list(WAYS)[:2], ["screen", "headless"])
+        self.assertIsNone(WAYS["headless"].screen)
+        self.assertNotIn("--disable-vulkan-surface", WAYS["headless"].flags, "that is what kept the picture black")
+
+    @unittest.skipUnless(shutil.which("Xvfb"), "needs Xvfb")
+    def test_a_screen_has_the_name_that_chrome_dies_without(self):
+        """WM_STATE, on a screen with no window manager. The check of 24 December 2026 failed on it on three machines."""
+        async def go():
+            async with screen("virtual", 640, 360) as shown:
+                x = ctypes.CDLL("libX11.so.6")
+                x.XOpenDisplay.restype, x.XInternAtom.argtypes = ctypes.c_void_p, [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+                for _ in range(2):  # it is still there after everyone has left
+                    opened = x.XOpenDisplay(shown["DISPLAY"].encode())
+                    self.assertGreater(x.XInternAtom(opened, b"WM_STATE", 1), 0)
+                    self.assertEqual(x.XInternAtom(opened, b"NOBODY_MADE_THIS", 1), 0)
+                    x.XCloseDisplay(ctypes.c_void_p(opened))
+        asyncio.run(go())
 
     def test_reports_hold_no_sign_in(self):
         self.assertEqual(tidy("GET https://www.spawn.co/a/b?t=abc123#x failed for sak_12345"), "GET https://www.spawn.co/a/b failed for (hidden)")
@@ -122,16 +139,16 @@ class RealChrome(unittest.TestCase):
     def test_the_same_chrome_shows_webgpu_only_with_a_screen(self):
         """What kept Lattice black on 23 December 2026."""
         kept, told = {}, {}
-        works = found((1280, 720, 30), kept.__setitem__, told.__setitem__, chip=re.compile("swiftshader"), names=["software-no-screen", "software-screen"])
-        self.assertEqual(works, ["software-screen"], told)
+        works = found((1280, 720, 30), kept.__setitem__, told.__setitem__, chip=re.compile("swiftshader"), names=["software-no-screen", "software-screen", "software-headless"])
+        self.assertEqual(works, ["software-screen", "software-headless"], told)
         self.assertGreater(told["software-no-screen"]["drawn"], 60, "it did draw")
         self.assertIn("BLANK_PICTURE", told["software-no-screen"]["problem"])
         self.assertGreater(len(kept["card-software-screen.jpg"]), 3 * len(kept["card-software-no-screen.jpg"]))
         self.assertIn(b"chrome://gpu", kept["card-software-screen.txt"])
 
     @unittest.skipUnless(REAL_DRIVER and shutil.which("gcc") and shutil.which("eu-stack"), "needs a compiler and Mesa's Vulkan driver")
-    def test_the_message_of_23_december_comes_from_a_driver_that_hangs(self):
-        """The same words at the same step. A driver that crashes gives others."""
+    def test_a_driver_that_hangs_in_chrome_is_named(self):
+        """Chrome waits for it when the recording starts, and the report says which call it is stuck in."""
         kept, told = {}, {}
         with broken_driver("vkCreateDevice"):
             graphics.ready()
@@ -162,7 +179,8 @@ class RealChrome(unittest.TestCase):
         words = files["m2-report.txt"].decode()
         for sign in ("== Machine and driver (", "drawing parts left out: libnvidia-glcore", "could not add libnvidia-glcore", "libGLX_nvidia.so.0, virtual screen: opens NVIDIA GeForce RTX 3060",
                      "draws, 5 different pictures", "== OpenGL without Chrome (", "== Showing something on the virtual screen (", '"vulkan": "/tmp/spawn-graphics/libGLX_nvidia.json"',
-                     "screen: {", "no answer in 30 s at begin()", "card: {", "DID_NOT_RUN: no line here", "== Chrome, screen (", "nvidia_driver_goes_wrong"):
+                     "screen: {", "no answer in 30 s at begin()", "card: {", "DID_NOT_RUN: no line here", "== Chrome, screen (", "nvidia_driver_goes_wrong",
+                     'software-screen: {"chip": "google swiftshader'):
             self.assertIn(sign, words)
         self.assertLess(len(words), 30_000, "short enough to paste")
         if shots := os.environ.get("SPAWN_LATTICE_STREAM_TEST_SHOTS"):
