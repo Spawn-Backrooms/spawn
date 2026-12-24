@@ -35,6 +35,7 @@
   <p id="now" role="status">Checking</p>
   <p id="more"></p>
   <ul id="tried" aria-label="Ways to draw that were tried"></ul>
+  <button id="copy" hidden>Copy the full report</button>
   <button id="check">Film a private check</button>
   <label id="time">How long live on X
     <select id="hours"><option value="1">1 hour</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="23.5">23.5 hours, one broadcast</option><option value="47.5">47.5 hours, two broadcasts</option></select>
@@ -54,7 +55,8 @@ const REASONS = {
   BLANK_PICTURE: "The game ran, but its picture stayed blank.", EMPTY_PICTURE: "The picture was a card or a loading screen, not the game.",
   STILL_PICTURE: "The picture of the game did not move.", NO_GAME: "Lattice is closed to visitors.", NO_GRAPHICS: "Lattice refused the machine's graphics.",
   STOPPED: "You stopped it.", TIME_UP: "Its time was up.", BUDGET_USED: "The money for Vast.ai is used up.", RELAY_LOST: "The relay on Modal went silent.",
-  TOKEN_REFUSED: "Spawn refused the streamer's account.", NO_MACHINE_WORKED: "Six machines in a row could not show Lattice.",
+  TOKEN_REFUSED: "Spawn refused the streamer's account.", NO_MACHINE_WORKED: "None of the machines it tried could show Lattice.",
+  CHROME_ENDED: "Chrome kept ending on that machine.",
   NO_MACHINE_FITS: "No machine fitted the money that is left.", VAST_KEY_REFUSED: "Vast.ai refused the key.",
   NOT_SET_UP: "A key is missing. Run setup again.", NOT_STARTED: "Modal did not start it.",
 };
@@ -105,7 +107,23 @@ function show(s) {
     row.append(way, `: ${t.problem ? t.problem : `draws, ${t.pictures} pictures a second`}${t.lattice ? `. Lattice: ${t.lattice === "SHOWN" ? "showing" : t.lattice}` : ""}`);
     return row;
   }));
+  last = s;
+  $("copy").hidden = !reports(s).length;
   clips(s.moments);
+}
+
+let last;
+const reports = s => s.stream ? s.moments.filter(name => name.startsWith(`checks/${s.stream.stream_id.slice(-6)}-`) && name.endsWith("-report.txt")).sort() : [];
+
+// The clipboard is asked for at once, with the text still on its way, because Safari allows it only within the press.
+function copy() {
+  const words = (async () => {
+    const parts = [`LATTICE CHECK ${last.stream.stream_id}: ${last.stream.state}, ${last.stream.reason}. Vast.ai so far: $${last.vast_usd_spent} of $${last.vast_usd_budget}`,
+      ...(last.stream.machines || []).map((m, i) => `machine ${i + 1}: ${m.card}, driver ${m.driver || "?"}, ${m.place}, ${m.minutes} minutes, last seen ${m.last_state}, ended ${m.end}`)];
+    for (const name of reports(last)) parts.push(`\n######## ${name.split("-")[1]} ########`, new TextDecoder().decode(await call("GET", `/v1/moments/${name}`)));
+    return new Blob([parts.join("\n")], { type: "text/plain" });
+  })();
+  return navigator.clipboard.write([new ClipboardItem({ "text/plain": words })]);
 }
 
 let shown = "";
@@ -156,6 +174,7 @@ press($("live"), async () => {
   const hours = Number($("hours").value);
   if (confirm(`This sends Lattice to your X source for ${hours} hours. Go on?`)) await call("POST", "/v1/start", JSON.stringify({ hours, send: true }));
 });
+press($("copy"), async () => { await copy(); $("copy").textContent = "Copied. Paste it to Claude"; });
 press($("stop"), () => call("POST", "/v1/stop", "{}"));
 $("lock").onclick = lock;
 function open() { $("unlock").hidden = !!secret; $("panel").hidden = !secret; if (secret) refresh(); }

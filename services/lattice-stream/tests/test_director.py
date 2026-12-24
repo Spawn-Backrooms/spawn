@@ -151,6 +151,17 @@ class Market(unittest.TestCase):
         self.assertEqual(pick([dear_line, fair, best], 48 * 3600, 4900, 9, {4})["id"], 2)
         self.assertIsNone(pick([dear_line, fair, best], 48 * 3600, 4900, 3, set()))
 
+    def test_a_driver_that_draws_comes_before_a_lower_price(self):
+        def offer(number, driver, usd):
+            return {"id": number, "machine_id": number, "dph_total": usd, "driver_version": driver, "reliability": 0.999}
+        old, some, good, dear, unnamed = offer(1, "555.58.02", 0.04), offer(2, "570.133.07", 0.05), offer(3, "580.173.02", 0.08), offer(4, "595.99.02", 0.09), offer(5, None, 0.03)
+        everything = [old, some, good, dear, unnamed]
+        self.assertEqual(pick(everything, 3600, 4900, 9, set())["id"], 3)
+        self.assertEqual(pick(everything, 3600, 4900, 9, set(), {"580.173.02"})["id"], 4)
+        self.assertEqual(pick([old, some, unnamed], 3600, 4900, 9, set())["id"], 2)
+        self.assertEqual(pick([old, unnamed], 3600, 4900, 9, set())["id"], 5)
+        self.assertIsNone(pick([old], 3600, 4900, 9, set()), "555 is what never answered")
+
     def test_what_is_sent_to_vast(self):
         sent = []
 
@@ -204,7 +215,7 @@ class Check(unittest.TestCase):
         self.assertEqual((self.vast.alive, self.streams.check()["way"]), ({}, "screen"))
 
     def test_what_is_wrong_with_the_picture_ends_it_after_one_machine(self):
-        for code in ("BLANK_PICTURE", "STILL_LOADING", "NO_WAY_TO_DRAW", "NOT_SIGNED_IN"):
+        for code in ("BLANK_PICTURE", "STILL_LOADING", "NOT_SIGNED_IN"):
             self.id = self.streams.accept({"hours": 0.75, "send": False})
             self.director, hired = self.direct(), len(self.vast.rents)
             self.go(5, {"state": "opening the game"})
@@ -216,6 +227,33 @@ class Check(unittest.TestCase):
         self.go(5, {"state": "failed", "failed": "NO_DRIVER"})
         self.go(5)
         self.assertEqual(len(self.vast.rents), 2)
+
+    def test_a_long_silent_step_is_no_reason_to_drop_a_machine_that_says_it_is_alive(self):
+        """The check of 23 December 2026 lost machines this way, in the middle of its own test."""
+        self.director.look()
+        self.go(5, {"state": "trying ways to draw"})
+        self.assertIsNone(self.go(400, {"alive": True}, 10))
+        self.assertEqual((len(self.vast.rents), self.director.heard["state"]), (1, "trying ways to draw"))
+        self.go(60)
+        self.assertEqual(self.streams.rented(self.id)["history"][0]["end"], "WENT_SILENT", "real silence still counts")
+
+    def test_being_alive_does_not_pass_for_a_picture(self):
+        self.go(60, {"state": "live"})
+        self.go(260, {"alive": True}, 10)
+        self.assertEqual(self.streams.rented(self.id)["history"][0]["end"], "LOST_PICTURE")
+
+    def test_a_driver_that_cannot_draw_is_followed_by_another_version_and_then_it_ends(self):
+        for machine, version in zip(self.vast.market, ("555.58.02", "580.95.05", "580.95.05", "570.1", "595.99.02", "595.99.02", "610.1", None)):
+            machine["driver_version"] = version
+        end = None
+        for _ in range(200):
+            if end := self.go(5, {"state": "failed", "failed": "NO_WAY_TO_DRAW"}):
+                break
+        self.assertEqual((end, self.vast.alive), ("NO_MACHINE_WORKED", {}))
+        machines = self.streams.view(self.id)["machines"]
+        self.assertEqual([one["driver"] for one in machines], ["580.95.05", "595.99.02", "610.1"])
+        self.assertEqual({one["end"] for one in machines}, {"NO_WAY_TO_DRAW"})
+        self.assertLess(self.streams.spent() - 2.0, 0.31)
 
     def test_it_never_costs_more_than_its_own_limit(self):
         for machine in self.vast.market:

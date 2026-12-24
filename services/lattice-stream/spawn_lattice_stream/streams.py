@@ -86,6 +86,7 @@ class Streams:
             "ends_at": int(stream["deadline"]),
             "options": {"hours": stream["hours"], "send": stream["send"]},
             "on_air": beat,
+            "machines": self.rented(stream_id).get("history", []),
         }
 
     def air(self, stream_id: str) -> None:
@@ -143,4 +144,5 @@ class Streams:
         feeds = [self.store.get(f"feed:{stream_id}:{part}") for part in range(PARTS)]
         stream = self.get(stream_id)
         return {"stop": self.ended(stream_id), "ends_at": stream["deadline"], "feeds": [feed for feed in feeds if feed],
-                "check": not stream["send"], "way": (self.store.get("check") or {}).get("way")}
+                "check": not stream["send"], "way": (self.store.get("check") or {}).get("way"),
+                "machine": len(self.rented(stream_id).get("history", [])) + 1}

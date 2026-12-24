@@ -83,6 +83,8 @@ class Broadcast:
             except ChromeError as error:
                 self._problem("CHROME_ENDED", str(error))
                 self.counts["chrome_restarts"] += 1
+                if self.verified and self.counts["chrome_restarts"] == 2:
+                    return "CHROME_ENDED"  # it never got as far as the game in this way of drawing
             finally:
                 await self._stop_encoder()
             self._report("repairing")

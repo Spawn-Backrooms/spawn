@@ -2,7 +2,7 @@
 
 An automated camera tours Lattice on a rented GPU, and a relay sends the picture and the game's own sound to X. No computer of yours has to run.
 
-**Status:** ran on Vast.ai on 23 December 2026, where three machines never got past Lattice's loading screen in the picture. The likely cause is fixed below and tested with a stand-in game, real Chrome, real FFmpeg, a pretend Vast.ai and a local receiver. The fix has not yet run on a rented machine, and nothing has reached X. It is not deployed from this repository. Do not create a Modal or Vast.ai account, token or secret from CI.
+**Status:** not working on a rented machine yet. On 23 December 2026 three machines never got past Lattice's loading screen in the picture. A later check, with the fix below, lost three machines before it could say whether the fix works: [what happened](#the-check-that-ended-early). This version is tested with a stand-in game, a stand-in graphics driver that hangs or crashes, real Chrome, real FFmpeg, a pretend Vast.ai and a local receiver. It has not run on a rented machine, and nothing has reached X. It is not deployed from this repository. Do not create a Modal or Vast.ai account, token or secret from CI.
 
 [RUN.md](RUN.md) has the steps.
 
@@ -36,7 +36,23 @@ Lattice draws with WebGPU. **Chrome without a screen draws WebGPU on the chip bu
 - **Reported by others:** on an [RTX 4080](https://github.com/OpenAgentsInc/openagents/issues/12678) with nearly the same settings, WebGPU ran on the chip and was missing from the screenshots. [agent-browser](https://agent-browser.dev/webgpu) says that such capture is not supported on Linux without a screen.
 - **Not proven:** that a virtual screen is enough with NVIDIA's own driver, and that this is also why Spawn's loading screen never lifted.
 
-So `ways.find` tries six ways on the machine itself, with our own test card, before the game is opened: Chrome on a virtual screen in two variants, on a real X server on the card, by way of OpenGL with and without a screen, and the old way as evidence. For the X server, `screen` takes two files from NVIDIA's own installer of the same version. A way counts only if an NVIDIA chip drew the card and the recording shows it.
+So `ways.find` tries up to six ways on the machine itself, with our own test card. As soon as one works, it opens the game, and goes on to the next way only if the game is not in the picture: Chrome on a virtual screen in two variants, on a real X server on the card, by way of OpenGL with and without a screen, and the old way as evidence. For the X server, `screen` takes two files from NVIDIA's own installer of the same version. A way counts only if an NVIDIA chip drew the card and the recording shows it.
+
+### The check that ended early
+
+On the last of three machines, an RTX 3060 with driver 555.58.02, the first two ways ended with `Runtime.evaluate got no answer`. Then the relay gave the machine up as `WENT_SILENT`.
+
+- **The silence was this package's own mistake.** A machine that said nothing for 45 seconds counted as dead, and a machine said nothing while it tried a way. Now it says every ten seconds that it is alive.
+- **The missing answer is what a driver that hangs looks like.** With a stand-in for NVIDIA's driver that hangs in `vkCreateDevice`, the same Chrome fails with the same words, at the moment when the recording starts. One that crashes gives other words. `tests/test_ways.py` repeats both.
+- **Not known:** where NVIDIA's 555 driver hangs, if it does, and what the first two machines would have shown.
+
+So a check now settles more:
+
+- **Each way has 80 seconds and a Chrome of its own.** What hangs is killed, and the next way starts.
+- **The driver is asked without Chrome first** (`probe`): its versions and missing parts, whether each of NVIDIA's two Vulkan libraries opens the chip with and without a screen, whether it really draws, and OpenGL. Parts of the driver that the host left out are added from NVIDIA's own installer of the same version.
+- **A program that hangs is asked where.** The report names the call that Chrome's graphics process is stuck in, how Chrome ended, and what it wrote.
+- **One report for each machine,** sent again after every step, so a machine that dies still explains itself. `call report` and a button on the control page give all of them as one text.
+- **The next machine has another driver.** `vast.pick` takes 580 or newer first, because Chrome drew on 580.173.02 and 595.99.02 here on 23 December, then 570 to 579. Older ones are left out. A version that failed is not hired again in the same check.
 
 ### When the picture counts
 
@@ -55,7 +71,7 @@ Spawn signs a browser in directly only on the network that asked for the link. T
 
 | What happens | What viewers see | What it does |
 | --- | --- | --- |
-| The host has no graphics driver | The card | Deletes the machine and hires another, usually within a minute or two |
+| The host's graphics driver is missing or cannot draw | The card | Deletes the machine and hires another, usually within a minute or two |
 | The host dies or its line drops | The card, then earlier moments of this stream | Notices after 45 seconds and hires another. Lattice is back about 4 to 8 minutes later. Not measured on Vast.ai |
 | The game freezes, goes black or the tour gets stuck | The still picture for 20 seconds, then the card and earlier moments | Opens the game again |
 | The line to X drops | X decides. A dropped broadcast cannot be continued there | Connects again after 1 to 15 seconds |
@@ -74,9 +90,9 @@ Read on 23 December 2026. Not measured.
 | **Vast.ai in all** | **about $4.20 to $5.50** |
 | The relay on Modal, out of its $30 of free use a month | about $2 |
 
-- **A private check:** about 8 to 15 cents, most of it for the 4 GB that a new machine fetches, and $0.30 at the most.
+- **A private check:** about 5 to 10 cents when the first machine works, and $0.30 at the most, for three machines at the most. The three machines of the last check cost 7 cents together.
 - **The most it can cost:** the relay stops and deletes the machine once its own count reaches $9.50, all checks included. `call budget` changes that. The count takes each host's own prices and assumes that the picture is sent all the time.
-- **Which machine:** `vast.pick` takes the lowest total for the time that is left, from verified hosts with 99% reliability or better, 8 processor threads, 50 Mbps up and at most $0.16 an hour. A less reliable host has to be cheaper to win.
+- **Which machine:** `vast.pick` takes the lowest total for the time that is left, from verified hosts with a new enough driver, 99% reliability or better, 8 processor threads, 50 Mbps up and at most $0.16 an hour. A less reliable host has to be cheaper to win.
 - **Three ways to an end:** the relay deletes the machine, a sweep every ten minutes deletes any that is left while no stream is on, and the machine deletes itself five minutes after its end time.
 
 ## Limits on X

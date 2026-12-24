@@ -47,9 +47,18 @@ python3 -m uv venv --python 3.12 --seed .venv &&
 
 ## 4. A private check
 
-On the control page, press **Film a private check**. It hires one machine and sends nothing anywhere. It should cost about 8 to 15 cents and take about 15 to 25 minutes. It stops by itself, at the latest at $0.30.
+One command updates to the newest version, films a private check, follows it and prints its full report:
 
-It tries six ways to draw on that machine, signs in, and films Lattice for four and a half minutes with the first way that really shows the game. That is two rooms and then the club. The page lists each way and what came of it. Below that are a picture of each and, where something failed, Chrome's own report.
+```bash
+git stash push -m "my edits" && git fetch origin claude/lattice-stream && git reset --keep FETCH_HEAD && .venv/bin/python -m spawn_lattice_stream.call update && .venv/bin/python -m spawn_lattice_stream.call check
+```
+
+`update` uses the keys that are saved and asks nothing. The button **Film a private check** on the control page does the same as `check`. It sends nothing anywhere.
+
+- **Cost:** about 5 to 10 cents when the first machine works. It stops by itself, at the latest at $0.30.
+- **Time:** about 15 to 25 minutes when the first machine works, and an hour at the most.
+
+It asks the graphics driver first, then tries up to six ways to draw, signs in, and films Lattice for four and a half minutes with the first way that really shows the game. That is two rooms and then the club. If a machine cannot draw, it goes on to another one with a different driver, up to three.
 
 **The check passed** means that Spawn's loading screen went away and that a detailed, moving picture was recorded. Still, watch the clips. Look for three things:
 
@@ -57,7 +66,7 @@ It tries six ways to draw on that machine, signs in, and films Lattice for four 
 - the rooms and the club both show up, not a card or a message. The page lists where the camera has been
 - the sound is the game's own
 
-If it did not pass, the page says why. Send that line and the pictures along. Pressing the button again right away costs money and is unlikely to change the answer.
+If it did not pass, send the whole report along. It is printed at the end, copied to your clipboard on a Mac, and saved as `spawn-lattice-report.txt` in your home folder. **Copy the full report** on the control page and `call report` give it again. Another check right away costs money and is unlikely to change the answer.
 
 ## 5. Go live
 

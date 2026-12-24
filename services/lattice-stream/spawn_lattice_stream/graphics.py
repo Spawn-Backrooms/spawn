@@ -8,12 +8,16 @@ the first one that really opens the chip.
 
 from __future__ import annotations
 
+import contextlib
+import functools
 import glob
 import json
 import os
 import platform
 import re
+import signal
 import subprocess
+import tempfile
 from pathlib import Path
 
 LIBRARIES = ("/usr/lib/x86_64-linux-gnu", "/usr/lib64", "/usr/lib", "/usr/local/lib")
@@ -22,14 +26,75 @@ EGL_MANIFEST = "/usr/share/glvnd/egl_vendor.d/10_nvidia.json"
 # Either library holds the Vulkan driver. On some hosts only the second one opens without a screen.
 DRIVERS = ("libGLX_nvidia.so.0", "libEGL_nvidia.so.0")
 NOTHING = "/nonexistent/nvidia_icd.json"
+OPENED = Path("/opt/nvidia-driver")
+INSTALLER = "https://us.download.nvidia.com/{shelf}/{version}/NVIDIA-Linux-x86_64-{version}.run"
 
 
-def said(*args: str, env: dict | None = None) -> str:
+def said(*args: str, env: dict | None = None, limit: float = 20) -> str:
+    """What a program answers. One that hangs is asked where, killed, and left behind if even that does not end it."""
+    with tempfile.TemporaryFile() as out:
+        try:
+            process = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=out, stderr=out, env={**os.environ, **(env or {})}, start_new_session=True)
+        except OSError as error:
+            return type(error).__name__
+        hung = ""
+        try:
+            process.wait(limit)
+        except subprocess.TimeoutExpired:
+            hung = f"\nTimeoutExpired: no answer in {limit:g} s\n{stuck(process.pid)}"
+            with contextlib.suppress(OSError):
+                os.killpg(process.pid, signal.SIGKILL)
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                process.wait(3)
+        out.seek(0)
+        return (out.read().decode(errors="replace").strip()[-20000:] + hung).strip()
+
+
+def stuck(process: int) -> str:
+    """Where a program is right now: its state, and the calls that each busy or waiting thread is in."""
+    folder, lines = Path(f"/proc/{process}"), []
     try:
-        done = subprocess.run(args, capture_output=True, text=True, timeout=30, env={**os.environ, **(env or {})})
-        return (done.stdout + done.stderr).strip()[-20000:]
-    except (OSError, subprocess.TimeoutExpired) as error:
-        return type(error).__name__
+        lines.append(" ".join(re.findall(r"^(?:State|Threads|Seccomp):.*", (folder / "status").read_text(), re.M)).replace("\t", " "))
+        lines.append(f"main thread waits in: {(folder / 'wchan').read_text() or '?'}")
+    except OSError as error:
+        lines.append(f"not readable: {type(error).__name__}")
+    try:
+        with tempfile.TemporaryFile("w+", errors="replace") as out:
+            asking = subprocess.Popen(["eu-stack", "-p", str(process), "-n", "24"], stdin=subprocess.DEVNULL, stdout=out, stderr=out, start_new_session=True)
+            try:
+                asking.wait(12)
+            except subprocess.TimeoutExpired:
+                asking.kill()
+                lines.append("asking where it hangs hung too")
+            out.seek(0)
+            threads = re.split(r"^(?=TID )", out.read(), flags=re.M)
+    except OSError:
+        return "\n".join([*lines, "eu-stack is not installed"])
+    # The main thread, and every other one that is inside the driver.
+    telling = [one for one in threads if re.match(rf"TID {process}:", one) or re.search(r"nvidia|vulkan|vk[A-Z]|EGL|GLX|drm|xcb", one)]
+    return "\n".join([*lines, *(re.sub(r"0x0{4,}", "0x", one).strip()[:1600] for one in (telling or threads)[:4])])
+
+
+def installer(version: str) -> Path:
+    """NVIDIA's own installer of this version, opened. Hosts leave parts of the driver out, and these are the same ones."""
+    opened = OPENED / version
+    if not re.fullmatch(r"\d+(\.\d+){1,2}", version):
+        raise OSError("the driver's version is not known")
+    if opened.exists():
+        return opened
+    OPENED.mkdir(parents=True, exist_ok=True)
+    file = OPENED / "driver.run"
+    for shelf in ("XFree86/Linux-x86_64", "tesla"):
+        said("curl", "-fsSL", "-m", "180", "-o", str(file), INSTALLER.format(shelf=shelf, version=version), limit=190)
+        if file.exists():
+            break
+    else:
+        raise OSError(f"NVIDIA gave no installer for {version}")
+    answer = said("sh", str(file), "--extract-only", "--target", str(opened), limit=120)
+    file.unlink(missing_ok=True)
+    if not opened.exists():
+        raise OSError(f"the installer for {version} did not open: {answer[-200:]}")
+    return opened
 
 
 def _find(pattern: str) -> list[str]:
@@ -66,7 +131,7 @@ def ready(ask=said, folder: Path = Path("/tmp/spawn-graphics")) -> dict:
     return {"vulkan": works, "egl": egl, "tried": tried}
 
 
-def with_screen(display: str, ask=said, folder: Path = Path("/tmp/spawn-graphics")) -> dict[str, str]:
+def with_screen(display: str, ask=functools.partial(said, limit=10), folder: Path = Path("/tmp/spawn-graphics")) -> dict[str, str]:
     """The Vulkan driver file that opens the chip while this screen is there. One of NVIDIA's two libraries talks to the
     screen first and can fail on one that is not NVIDIA's own."""
     now = os.environ.get("VK_DRIVER_FILES")

@@ -91,7 +91,7 @@ class Guide(unittest.TestCase):
     def test_the_one_command_of_run_md(self):
         """Follows RUN.md against a pretend Modal: a new clone first, then the one command."""
         text = Path(hosted.__file__).parents[1].joinpath("RUN.md").read_text("utf-8").split("## Remove it")[0]
-        setup, first = ([line.strip() for line in re.split(r"&&|\n", block) if line.strip()] for block in re.findall(r"```bash\n(.*?)```", text, re.S))
+        setup, first, check = ([line.strip() for line in re.split(r"&&|\n", block) if line.strip()] for block in re.findall(r"```bash\n(.*?)```", text, re.S))
         ran, answers = [], iter(["k" * 40, "rtmps://or.example:443/x", "a" * 20, "b" * 20])
 
         def run(args, **_options):
@@ -99,7 +99,8 @@ class Guide(unittest.TestCase):
             return subprocess.CompletedProcess(args, 0, "https://me--spawn-lattice-stream-control.modal.run")
         with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"HOME": home}), contextlib.redirect_stdout(io.StringIO()):
             os.environ.pop("SPAWN_LATTICE_STREAM_FILE", None)
-            for line in first + setup:
+            self.assertTrue(check[-1].endswith("spawn_lattice_stream.call check"))
+            for line in first + setup + check[:-1]:
                 match shlex.split(line):
                     case [".venv/bin/python", "-m", "spawn_lattice_stream.call", *args]:
                         self.assertEqual(call.main(args, lambda *_a, **_k: io.BytesIO(b'{"token": "sak_x"}'), run=run, ask=lambda _p: next(answers)), 0, line)

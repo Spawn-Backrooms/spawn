@@ -19,7 +19,7 @@ FIRST_WORD_SECONDS = 540
 FIRST_PICTURE_SECONDS = 600
 # A check tries every way to draw first, and may have to load the game in several of them.
 CHECK_PICTURE_SECONDS = 1500
-SILENT_SECONDS = 45
+SILENT_SECONDS = 45  # the machine says every ten seconds that it is alive, whatever it is doing
 NO_PICTURE_SECONDS = 240
 # So many machines in a row without a picture means that the trouble is not the machine.
 MAX_FAILURES = 6
@@ -27,8 +27,10 @@ RETRY_SECONDS = 30
 AUDIT_SECONDS = 60
 # Another machine cannot fix these, unless the stream has shown the game before.
 FINAL = {"TOKEN_REFUSED", "NOT_SIGNED_IN", "LOGIN_LINK_LIMIT", "SIGN_IN_PAGE", "NO_GAME"}
-# The host's own fault. Even a check, which otherwise tells all it can from one machine, goes on to another.
-HOSTS_FAULT = {"NO_DRIVER", "SETUP_FAILED", "NEVER_ANSWERED", "WENT_SILENT", "MACHINE_FAILED", "TOO_SLOW"}
+# The machine's own fault. Even a check, which otherwise tells all it can from one machine, goes on to another.
+HOSTS_FAULT = {"NO_DRIVER", "SETUP_FAILED", "NEVER_ANSWERED", "WENT_SILENT", "MACHINE_FAILED", "TOO_SLOW", "NO_WAY_TO_DRAW", "CHROME_ENDED"}
+# The driver's part in that. The next machine gets another version of it.
+DRIVERS_FAULT = {"NO_DRIVER", "WENT_SILENT", "NO_WAY_TO_DRAW", "CHROME_ENDED"}
 CHECK_MACHINES = 3
 
 
@@ -49,6 +51,9 @@ class Director:
     def hear(self, word: dict) -> None:
         """The machine's own word, passed on by the relay."""
         now = self.clock()
+        if word.get("alive"):
+            self.heard["at"] = now
+            return
         state, failed = word.get("state"), word.get("failed")
         if state == "done":
             self.done = True
@@ -65,15 +70,15 @@ class Director:
             self._meter(rented, now)
             if self.done:
                 place = rented["now"]["place"]
-                self.clear()
+                self.clear("CHECK_PASSED")
                 self.streams.passed({"way": self.way, "card": self.card, "place": place})
                 return "CHECK_PASSED"
             if self.budget - self.streams.spent() <= (0.02 if self.check else 0.05):
-                self.clear()
+                self.clear("MONEY_USED")
                 return "CHECK_MONEY_USED" if self.check else "BUDGET_USED"
             why = self._wrong(rented["now"], now)
             if why and (why in FINAL and not self.streams.aired(self.stream_id) or self.check and why not in HOSTS_FAULT):
-                self.clear()
+                self.clear(why)
                 return why
             if why:
                 self._drop(rented, why)
@@ -103,7 +108,7 @@ class Director:
             return None
         self.wait_until = now + RETRY_SECONDS
         try:
-            offer = pick(self.vast.offers(left), left, SENT_KBPS, money, set(rented["bad"]))
+            offer = pick(self.vast.offers(left), left, SENT_KBPS, money, set(rented["bad"]), set(rented.get("drivers", [])))
             if not offer:
                 self.note = "no machine fits the money and the time left"
                 return None if now - self.began < 1200 or self.heard["live_at"] else "NO_MACHINE_FITS"
@@ -111,6 +116,7 @@ class Director:
             env = {"SPAWN_LATTICE_HUB": self.hub, "SPAWN_LATTICE_KEY": key, "SPAWN_LATTICE_UNTIL": str(int(self.until))}
             # Written down before the hire, so a hire whose answer got lost is still found and deleted by the audit.
             rented["now"] = {"id": None, "machine_id": offer.get("machine_id"), "card": offer.get("gpu_name"), "place": offer.get("geolocation"),
+                             "driver": str(offer.get("driver_version") or ""),
                              "usd_per_hour": offer["dph_total"], "up_usd_per_gb": offer.get("inet_up_cost") or 0,
                              "down_usd_per_gb": offer.get("inet_down_cost") or 0, "key": mark(key), "at": now, "metered": now}
             self.streams.remember(self.stream_id, rented)
@@ -149,7 +155,10 @@ class Director:
                 self.vast.destroy(machine["id"])
         except VastError:
             self.audited = 0.0  # the audit tries again
+        self._told(rented, why)
         rented["bad"].append(machine["machine_id"])
+        if why in DRIVERS_FAULT and not self.heard["live_at"] and machine.get("driver"):
+            rented["drivers"] = [*rented.get("drivers", []), machine["driver"]]
         # A machine that did show the game says nothing about the next one.
         rented["failed"] = 0 if self.heard["live_at"] else rented["failed"] + 1
         rented["now"], self.note, self.wait_until = None, why, 0.0
@@ -166,11 +175,19 @@ class Director:
         except VastError as error:
             print(f"looking for stray machines failed: {error.code}", flush=True)
 
-    def clear(self) -> None:
+    def _told(self, rented: dict, why: str) -> None:
+        """What became of a machine, for the report. The last twelve are enough."""
+        machine = rented["now"]
+        rented["history"] = [*rented.get("history", []), {
+            **{name: machine.get(name) for name in ("card", "place", "driver", "usd_per_hour")}, "minutes": round((self.clock() - machine["at"]) / 60, 1),
+            "last_state": self.heard["state"], "end": why}][-12:]
+
+    def clear(self, why: str = "STOPPED") -> None:
         """Deletes the machine at the end. The sweep and the machine itself do the same, so one failure costs little."""
         rented = self.streams.rented(self.stream_id)
         if rented["now"]:
             self._meter(rented, self.clock())
+            self._told(rented, why)
         sweep(self.vast)
         rented["now"] = None
         self.streams.remember(self.stream_id, rented)

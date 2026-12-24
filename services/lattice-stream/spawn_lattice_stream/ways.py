@@ -4,21 +4,31 @@ from __future__ import annotations
 
 import asyncio
 import re
+from collections.abc import AsyncIterator
 from pathlib import Path
 
 from spawn_lattice_stream.chrome import WAYS, Chrome, ChromeError
 from spawn_lattice_stream.picture import Judge
+from spawn_lattice_stream.screen import ScreenError, driver_modules
 
 CHIP = re.compile(r"nvidia|geforce|rtx", re.I)
 LEAST_PICTURES = 12  # a second
+WAY_SECONDS = 80  # for one way, whatever Chrome or the driver does. What hangs is killed, and the next way starts afresh
 
 
-async def try_way(chrome_path: str, name: str, size: tuple[int, int, int], keep, chip: re.Pattern = CHIP, seconds: int = 6) -> dict:
-    """Shows our own WebGPU test card. Says which chip drew it, and whether the recording has it."""
+async def try_way(chrome_path: str, name: str, size: tuple[int, int, int], keep, chip: re.Pattern = CHIP, seconds: int = 6,
+                  limit: float = WAY_SECONDS) -> dict:
+    """Shows our own WebGPU test card. Says which chip drew it, and whether the recording has it. Always answers in time."""
     width, height, fps = size
     found = {"chip": "", "drawn": 0, "pictures": 0.0, "problem": None}
+
+    def explain(words: str) -> None:
+        keep(f"trouble-{name}.txt", words.encode())
+
     try:
-        async with Chrome(chrome_path, name, width, height, fps) as chrome:
+        if WAYS.get(name, (None,))[0] == "card":
+            await asyncio.to_thread(driver_modules)  # a long download the first time, so it has its own limits
+        async with asyncio.timeout(limit), Chrome(chrome_path, name, width, height, fps, explain=explain) as chrome:
             await chrome.open(f"http://127.0.0.1:{chrome.port}/testcard")
             judge = Judge(seconds)
             for _ in range(seconds * 3):
@@ -37,24 +47,23 @@ async def try_way(chrome_path: str, name: str, size: tuple[int, int, int], keep,
                 found["problem"] = "TOO_SLOW"
             keep(f"card-{name}.jpg", await chrome.frame())
             keep(f"card-{name}.txt", (await chrome.graphics()).encode())
-    except (ChromeError, asyncio.TimeoutError) as error:
-        found["problem"] = f"DID_NOT_RUN: {error}"[:200]
+    except (ChromeError, ScreenError) as error:
+        found["problem"] = f"DID_NOT_RUN: {error}"[:300]
+    except TimeoutError:
+        found["problem"] = f"DID_NOT_RUN: not finished in {limit:g} s"
     return found
 
 
-async def find(chrome_path: str, size: tuple[int, int, int], keep, told, first: str | None = None, all_of_them: bool = True, names=None, **options) -> list[str]:
-    """The ways that work here, best first. A stream whose check already found one starts with that one and stops there."""
-    names, works = list(names or WAYS), []
+async def find(chrome_path: str, size: tuple[int, int, int], keep, told, first: str | None = None, names=None, **options) -> AsyncIterator[str]:
+    """The ways that work here, best first, each as soon as it is found. A stream starts with the one its check found."""
+    names = list(names or WAYS)
     if first in names:
         names.sort(key=lambda name: name != first)
     for name in names:
         found = await try_way(chrome_path, name, size, keep, **options)
         told(name, found)
         if not found["problem"]:
-            works.append(name)
-            if not all_of_them:
-                break
-    return works
+            yield name
 
 
 def fresh_profile(folder: Path = Path("/tmp/spawn-profile")) -> Path:

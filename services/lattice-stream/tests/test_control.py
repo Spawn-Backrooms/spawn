@@ -16,7 +16,7 @@ from tests.helpers import Clock, ask, service
 
 class Options(unittest.TestCase):
     def test_a_start_that_says_nothing_is_a_private_check(self):
-        self.assertEqual(parse_start(b""), {"hours": 0.75, "send": False})
+        self.assertEqual(parse_start(b""), {"hours": 1.0, "send": False})
 
     def test_refused(self):
         for given, code in [
@@ -197,6 +197,42 @@ class Terminal(unittest.TestCase):
         self.assertEqual(settings(json.loads(self.path.read_text()))["x_keys"], 0)
         self.assertEqual(self.main("setup", answers=[""] * 4, fail="deploy"), 1)
         self.assertIn("your keys are saved", self.said)
+
+    def test_update_asks_nothing(self):
+        self.assertEqual(self.main("update"), 1, "nothing is saved yet")
+        self.account()
+        self.main("setup", answers=["vastkey" * 4, "", "", ""])
+        self.ran.clear()
+        self.assertEqual(self.main("update"), 0)
+        self.assertEqual([step[1] for step in self.ran if step[0] == "modal"], ["secret", "secret", "deploy"])
+
+    def test_one_command_runs_a_check_follows_it_and_prints_everything(self):
+        self.account()
+        self.main("setup", answers=["vastkey" * 4, "", "", ""])
+        stream = {"stream_id": "stream_00000000abc123", "state": "running", "reason": None, "machines": [],
+                  "on_air": {"machine": {"card": "RTX 3060", "place": "Quebec, CA"}, "film": {"state": "trying ways to draw", "tried": {"screen": {"problem": "DID_NOT_RUN: x"}}}}}
+        over = {**stream, "state": "ended", "reason": "NO_MACHINE_WORKED", "machines": [
+            {"card": "RTX 3060", "driver": "580.95.05", "place": "Quebec, CA", "usd_per_hour": 0.058, "minutes": 9.5, "last_state": "failed", "end": "NO_WAY_TO_DRAW"}]}
+        status = {"vast_usd_spent": 0.5, "vast_usd_budget": 9.5, "moments": ["checks/abc123-m1-report.txt", "checks/abc123-m1-card-screen.jpg", "checks/ffffff-m1-report.txt"]}
+        answers, asked = iter([stream, stream, OSError(), over, over]), []
+
+        def opener(request, timeout):
+            asked.append((request.get_method(), request.full_url.split(".run")[1]))
+            if asked[-1][0] == "POST":
+                return io.BytesIO(json.dumps(stream).encode())
+            if asked[-1][1].startswith("/v1/moments/"):
+                return io.BytesIO(b"== Machine and driver ==\n580.95.05")
+            answer = next(answers)
+            if isinstance(answer, OSError):
+                raise answer
+            return io.BytesIO(json.dumps({**status, "stream": answer}).encode())
+        with mock.patch.object(call.follow, "__defaults__", (lambda _s: None,)):
+            self.assertEqual(self.main("check", opener=opener), 0)
+        self.assertEqual(self.said.count("trying ways to draw on RTX 3060 in Quebec, CA"), 1, "only changes are printed")
+        for words in ("$0.30 at most", "ended, NO_MACHINE_WORKED", "machine 1: RTX 3060, driver 580.95.05, Quebec, CA, $0.058 an hour, 9.5 minutes", "######## m1 ########", "== Machine and driver =="):
+            self.assertIn(words, self.said)
+        self.assertEqual([one for one in asked if "moments" in one[1]], [("GET", "/v1/moments/checks/abc123-m1-report.txt")])
+        self.assertIn("######## m1", self.path.with_name("spawn-lattice-report.txt").read_text())
 
     def test_a_request_goes_only_to_modal(self):
         self.assertEqual(self.main("status"), 1)

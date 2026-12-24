@@ -1,11 +1,14 @@
 """Set up and run the stream from a terminal, without ever printing a secret.
 
     python -m spawn_lattice_stream.call setup              ask for the keys, send them to Modal, deploy, open the page
+    python -m spawn_lattice_stream.call update             deploy this version with the keys that are saved, and ask nothing
+    python -m spawn_lattice_stream.call check              film a private check, follow it, and print its full report
+    python -m spawn_lattice_stream.call report             print the last report again
     python -m spawn_lattice_stream.call account <name>     open a free Spawn agent account for the streamer
     python -m spawn_lattice_stream.call budget <dollars>   change what Vast.ai may cost in all, checks included
     python -m spawn_lattice_stream.call club <percent>     change how much of the tour is spent in the club
     python -m spawn_lattice_stream.call copy               put the control secret on the clipboard (Mac)
-    python -m spawn_lattice_stream.call status|check|stop
+    python -m spawn_lattice_stream.call status|stop
     python -m spawn_lattice_stream.call live <hours>
 
 The control secret is in ~/.spawn-lattice-stream.json and the streamer's keys are in
@@ -103,7 +106,11 @@ def ask_for_keys(ask) -> None:
 
 
 def setup(ask, run) -> None:
-    ask_for_keys(ask)
+    """Without `ask` the saved keys are used as they are."""
+    if ask:
+        ask_for_keys(ask)
+    elif KEYS + "VAST_KEY" not in read(keys_file()):
+        raise ValueError("no Vast.ai key is saved. Run setup first")
     kept, control = read(keys_file()), read(secret_file())
     budget = control.get(KEYS + "BUDGET_USD") or str(BUDGET_USD)
     x_keys = sum(KEYS + name in kept for name in ("X_KEY_1", "X_KEY_2")) if KEYS + "X_URL" in kept and KEYS + "X_KEY_1" in kept else 0
@@ -126,10 +133,73 @@ def setup(ask, run) -> None:
     write(secret_file(), {**control, KEYS + "ADDRESS": found[0]})
     print(f"✓ Ready, and nothing is running. Your control page: {found[0]}")
     print({0: "  X has no key yet, so only checks can run.", 1: "  X has one key: up to 23.8 hours live.", 2: "  X has both keys: up to 47.5 hours live."}[x_keys])
-    if sys.platform == "darwin":
+    if ask and sys.platform == "darwin":
         run(["pbcopy"], input=control[KEYS + "CONTROL_SECRET"].encode(), check=True)
         run(["open", found[0]], check=False)
         print("  The page is open and its secret is on your clipboard. Paste it there.")
+
+
+def follow(ask_service, stream_id: str, wait=time.sleep) -> None:
+    """Prints what a check is doing, a line for each change, until it is over. The check goes on without it."""
+    said, missed = "", 0
+    while True:
+        try:
+            status, missed = ask_service("GET", "/v1/status"), 0
+        except OSError:
+            missed += 1
+            if missed > 20:
+                raise
+            wait(15)
+            continue
+        stream = status.get("stream") or {}
+        if stream.get("stream_id") != stream_id or stream.get("state") == "ended":
+            return
+        now = _now(stream.get("on_air") or {})
+        if now != said:
+            print(f"{time.strftime('%H:%M:%S')}  {now}", flush=True)
+            said = now
+        wait(10)
+
+
+def _now(air: dict) -> str:
+    film, machine = air.get("film") or {}, air.get("machine") or {}
+    words = [film.get("state") or air.get("state") or "starting"]
+    if machine:
+        words.append(f"on {film.get('card') or machine.get('card')} in {machine.get('place')}")
+    if film.get("place"):
+        words.append(f"at {film['place']}")
+    for name, way in (film.get("tried") or {}).items():
+        words.append(f"\n    {name}: {way.get('problem') or 'draws'}" + (f", Lattice: {way['lattice']}" if way.get("lattice") else ""))
+    return " ".join(words)
+
+
+def full_report(status: dict, read_file) -> str:
+    """Everything about the last stream as one text to paste: how it ended, each machine, and what each one reported."""
+    stream = status.get("stream") or {}
+    lines = [f"LATTICE CHECK {stream.get('stream_id')}: {stream.get('state')}, {stream.get('reason')}",
+             f"Vast.ai so far: ${status.get('vast_usd_spent')} of ${status.get('vast_usd_budget')}"]
+    if note := (stream.get("on_air") or {}).get("note"):
+        lines.append(f"last note: {note}")
+    for number, one in enumerate(stream.get("machines") or [], 1):
+        lines.append(f"machine {number}: {one.get('card')}, driver {one.get('driver') or '?'}, {one.get('place')}, ${one.get('usd_per_hour') or 0:.3f} an hour, "
+                     f"{one.get('minutes')} minutes, last seen {one.get('last_state')}, ended {one.get('end')}")
+    mine = [name for name in status.get("moments") or [] if name.startswith(f"checks/{str(stream.get('stream_id'))[-6:]}-")]
+    lines.append(f"pictures and reports on the control page: {', '.join(sorted(name.split('-', 1)[1] for name in mine)) or 'none'}")
+    for name in sorted(name for name in mine if name.endswith("-report.txt")):
+        lines += ["", f"######## {name.split('-')[1]} ########", read_file(name).decode(errors="replace").strip()]
+    return "\n".join(lines) + "\n"
+
+
+def show_report(ask_service, run) -> None:
+    words = full_report(ask_service("GET", "/v1/status"), lambda name: ask_service("GET", f"/v1/moments/{name}"))
+    path = secret_file().with_name("spawn-lattice-report.txt")
+    path.write_text(words, "utf-8")
+    print(words)
+    where = f"This report is also in {path}"
+    if sys.platform == "darwin":
+        run(["pbcopy"], input=words.encode(), check=False)
+        where += " and on your clipboard"
+    print(f"{where}.")
 
 
 def signed(url: str, method: str, path: str, secret: str, body: bytes = b"") -> urllib.request.Request:
@@ -148,10 +218,28 @@ def signed(url: str, method: str, path: str, secret: str, body: bytes = b"") -> 
 
 
 def main(argv: list[str], opener=urllib.request.urlopen, run=subprocess.run, ask=getpass.getpass) -> int:
+    def ask_service(method: str, target: str, body: bytes = b""):
+        kept = read(secret_file())
+        with opener(signed(kept.get(KEYS + "ADDRESS", ""), method, target, kept.get(KEYS + "CONTROL_SECRET", ""), body), timeout=60) as response:
+            data = response.read()
+        return data if target.startswith("/v1/moments/") else json.loads(data)
+
     try:
         match argv:
             case ["setup"]:
                 setup(ask, run)
+                return 0
+            case ["update"]:
+                setup(None, run)
+                return 0
+            case ["check"]:
+                begun = ask_service("POST", "/v1/start", b"{}")
+                print("The check has started. It ends by itself, and may cost $0.30 at most. Closing this does not stop it.", flush=True)
+                follow(ask_service, begun["stream_id"])
+                show_report(ask_service, run)
+                return 0
+            case ["report"]:
+                show_report(ask_service, run)
                 return 0
             case ["account", name]:
                 if KEYS + "SPAWN_TOKEN" in read(keys_file()):
@@ -173,8 +261,6 @@ def main(argv: list[str], opener=urllib.request.urlopen, run=subprocess.run, ask
                 return 0
             case ["status"]:
                 method, target, body = "GET", "/v1/status", b""
-            case ["check"]:
-                method, target, body = "POST", "/v1/start", b"{}"
             case ["live", hours]:
                 method, target, body = "POST", "/v1/start", json.dumps({"hours": float(hours), "send": True}).encode()
             case ["stop"]:
@@ -182,9 +268,7 @@ def main(argv: list[str], opener=urllib.request.urlopen, run=subprocess.run, ask
             case _:
                 print(__doc__)
                 return 2
-        kept = read(secret_file())
-        with opener(signed(kept.get(KEYS + "ADDRESS", ""), method, target, kept.get(KEYS + "CONTROL_SECRET", ""), body), timeout=60) as response:
-            print(json.dumps(json.loads(response.read()), indent=2))
+        print(json.dumps(ask_service(method, target, body), indent=2))
         return 0
     except urllib.error.HTTPError as error:
         print(f"✗ the service answered {error.code}: {error.read(500).decode(errors='replace')}", file=sys.stderr)

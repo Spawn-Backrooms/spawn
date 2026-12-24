@@ -20,6 +20,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from spawn_lattice_stream import graphics
 from spawn_lattice_stream.broadcast import Broadcast
 from spawn_lattice_stream.chrome import Chrome
 from spawn_lattice_stream.director import Director
@@ -27,7 +28,7 @@ from spawn_lattice_stream.game import SIDE, Lattice
 from spawn_lattice_stream.machine import Line
 from spawn_lattice_stream.machine import run as film
 from spawn_lattice_stream.relay import Relay
-from tests.helpers import SECRET, FakeVast, ask, service, wait_for
+from tests.helpers import REAL_DRIVER, SECRET, FakeVast, ask, broken_driver, service, wait_for
 
 PACKAGE = Path(__file__).parents[1] / "spawn_lattice_stream"
 CHROME = os.environ.get("SPAWN_LATTICE_STREAM_TEST_CHROME", "")
@@ -316,7 +317,17 @@ class Live(unittest.TestCase):
     def test_a_private_check_that_stays_on_the_loading_screen_fails(self):
         self.check("stuck", "STILL_LOADING")
 
-    def check(self, query, verdict):
+    @unittest.skipUnless(REAL_DRIVER and shutil.which("gcc") and shutil.which("eu-stack"), "needs a compiler and Mesa's Vulkan driver")
+    def test_a_private_check_survives_a_driver_that_hangs(self):
+        """What ended the check of 23 December 2026. The first way hangs for longer than a silent machine is kept, and the next one still films."""
+        with broken_driver("vkCreateDevice", who="disable-gpu-sandbox"), mock.patch("spawn_lattice_stream.director.SILENT_SECONDS", 15):
+            graphics.ready()
+            self.check("", "CHECK_PASSED", "screen")
+        words = next(self.folder.glob("*/checks/*-m1-report.txt")).read_text()
+        for sign in ("no answer in 30 s at begin()", "nvidia_driver_goes_wrong", 'software-screen: {"chip": "google swiftshader', '"lattice": "SHOWN"', "== End ("):
+            self.assertIn(sign, words)
+
+    def check(self, query, verdict, first="software-no-screen"):
         vast, links = FakeVast(), []
         api, _ = service(time.time, checked=False)
         stream_id = ask(api, "POST", "/v1/start", {})[1]["stream_id"]
@@ -336,8 +347,9 @@ class Live(unittest.TestCase):
                     await asyncio.sleep(0.1)
                 env = vast.rents[0]["env"]
                 async with Line(env["SPAWN_LATTICE_HUB"], env["SPAWN_LATTICE_KEY"]) as line:
-                    reason = await film(line, CHROME, float(env["SPAWN_LATTICE_UNTIL"]), ["software-no-screen", "software-screen"],
+                    reason = await film(line, CHROME, float(env["SPAWN_LATTICE_UNTIL"]), [first, "software-screen"],
                                         functools.partial(Lattice, pace=0.25, load_seconds=12), film_seconds=16, card={"chip": re.compile("swiftshader")})
+                    line.report.add("End", reason)
                     line.say({"state": "done"} if reason == "ENOUGH" else {"state": "failed", "failed": reason})
                     await asyncio.wait_for(running, 30)
         with mock.patch("spawn_lattice_stream.game.ORIGIN", self.site), mock.patch("spawn_lattice_stream.machine.is_spawn", lambda _url: True), \
@@ -348,14 +360,16 @@ class Live(unittest.TestCase):
         if not query:
             self.assertTrue(list(folder.glob("*-club-*.mp4")), "the last stop is kept too")
         kept = {path.name[7:] for path in (folder / "checks").iterdir()}
-        self.assertLessEqual({"card-software-no-screen.jpg", "card-software-screen.jpg", "card-software-screen.txt", "lattice-software-screen.jpg"}, kept)
-        self.assertEqual("lattice-software-screen.txt" in kept, bool(query), "a failure comes with Chrome's own report")
+        self.assertLessEqual({f"m1-trouble-{first}.txt" if first == "screen" else f"m1-card-{first}.jpg", "m1-card-software-screen.jpg", "m1-card-software-screen.txt",
+                              "m1-lattice-software-screen.jpg", "m1-report.txt"}, kept)
+        self.assertEqual("m1-lattice-software-screen.txt" in kept, bool(query), "a failure comes with Chrome's own report")
         self.assertEqual((streams.check() or {}).get("way"), None if query else "software-screen")
         if keep := os.environ.get("SPAWN_LATTICE_STREAM_TEST_SHOTS"):
             shutil.copytree(folder / "checks", Path(keep, verdict), dirs_exist_ok=True)
 
     def test_the_phone_page_starts_and_stops(self):
-        api, calls = service(time.time, x_keys=1, moments=lambda: ["00120-club-floor-20261223-120000.mp4"], read=lambda _name: b"clip")
+        kept = ["00120-club-floor-20261223-120000.mp4"]
+        api, calls = service(time.time, x_keys=1, moments=lambda: kept, read=lambda name: b"what machine 1 said" if name.endswith("txt") else b"clip")
         site, shots = serve(self, control(api)), os.environ.get("SPAWN_LATTICE_STREAM_TEST_SHOTS")
 
         async def go():
@@ -389,6 +403,14 @@ class Live(unittest.TestCase):
                 await shot("live.png")
                 await chrome.run(chrome.game, "document.querySelector('#clips button').click()")
                 await until("!!document.querySelector('#clips video')")
+                await until("copy.hidden || document.getElementById('copy').hidden")
+                kept.append(f"checks/{calls['spawned'][0][-6:]}-m1-report.txt")
+                await chrome.run(chrome.game, "navigator.clipboard.write = async ([item]) => { window.pasted = await (await item.getType('text/plain')).text(); }; refresh()")
+                await until("!document.getElementById('copy').hidden")
+                await chrome.run(chrome.game, "document.getElementById('copy').click()", gesture=True)
+                await until("(window.pasted || '').includes('######## m1 ########\\nwhat machine 1 said') && pasted.startsWith('LATTICE CHECK stream_')")
+                await until("document.getElementById('copy').textContent.startsWith('Copied')")
+                await shot("report.png")
                 await chrome.run(chrome.game, "document.getElementById('stop').click()")
                 await until("now.textContent === 'Off' && more.textContent.startsWith('You stopped it.')")
         asyncio.run(go())

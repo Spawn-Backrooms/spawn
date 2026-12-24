@@ -146,11 +146,11 @@ class OnAir(unittest.TestCase):
 
     def test_a_machine_can_leave_pictures_and_reports_and_nothing_else(self):
         job, data = self.relay(9), base64.b64encode(b"x").decode()
-        for name in ("lattice-screen.jpg", "card-screen.txt", "../a.jpg", "a.html", "a.mp4", "A.jpg"):
+        for name in ("m1-lattice-screen.jpg", "m2-report.txt", "../a.jpg", "a.html", "a.mp4", "A.jpg"):
             job._file({"file": name, "data": data})
         job._file({"file": "big.jpg", "data": "A" * 400_004})
         kept = sorted(path.name[7:] for path in (self.folder / "moments" / "checks").iterdir())
-        self.assertEqual(kept, ["card-screen.txt", "lattice-screen.jpg"])
+        self.assertEqual(kept, ["m1-lattice-screen.jpg", "m2-report.txt"])
 
     def test_viewers_never_see_a_gap_when_a_machine_dies(self):
         card(), made(440, 13), made(880, 13)

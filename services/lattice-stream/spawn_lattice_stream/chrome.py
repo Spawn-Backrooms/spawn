@@ -14,7 +14,6 @@ import json
 import os
 import re
 import shutil
-import signal
 import tempfile
 from collections import deque
 from http import HTTPStatus
@@ -24,8 +23,9 @@ from typing import NamedTuple
 import websockets
 from websockets.asyncio.server import serve
 
+from spawn_lattice_stream import probe
 from spawn_lattice_stream.graphics import with_screen
-from spawn_lattice_stream.screen import ScreenError, screen
+from spawn_lattice_stream.screen import ScreenError, end, screen
 
 RECORDER = Path(__file__).with_name("capture.html")
 TESTCARD = Path(__file__).with_name("testcard.html")
@@ -83,6 +83,10 @@ TEST_WAYS = {
 }
 
 
+# Lines in Chrome's log that every container gets and that say nothing.
+_NOISE = re.compile(r"dbus|StackChildLayer|google_apis|gcm|PulseAudio|alsa|icc profile|idle_linux|DevTools listening", re.I)
+
+
 class ChromeError(RuntimeError):
     pass
 
@@ -93,9 +97,11 @@ def tidy(words: str) -> str:
 
 
 class Chrome:
-    def __init__(self, binary: str, way: str, width: int, height: int, fps: int, side: int = 0, profile: Path | None = None):
+    def __init__(self, binary: str, way: str, width: int, height: int, fps: int, side: int = 0, profile: Path | None = None, explain=None):
         """`side` is how much of the page to leave out of the picture on the left and on the right. A `profile` folder is
-        kept, so that the next Chrome does not have to fetch the whole game again."""
+        kept, so that the next Chrome does not have to fetch the whole game again. When Chrome fails, `explain` is given
+        a text that says where it hangs or how it ended, before it is closed."""
+        self.explain, self.step = explain, "starting"
         self.binary, self.way, self.kept = binary, {**WAYS, **TEST_WAYS}[way], profile
         self.width, self.height, self.fps, self.side = width + 2 * side, height, fps, side
         self.port = 0
@@ -110,13 +116,21 @@ class Chrome:
     async def __aenter__(self) -> "Chrome":
         try:
             await self._open()
-        except BaseException:
-            await self._close()
+        except BaseException as error:
+            await self._leave(error)
             raise
         return self
 
-    async def __aexit__(self, *_exc) -> None:
-        await self._close()
+    async def __aexit__(self, _kind, error, _trace) -> None:
+        await self._leave(error)
+
+    async def _leave(self, error: BaseException | None) -> None:
+        try:
+            if self.explain and isinstance(error, (ChromeError, TimeoutError, asyncio.CancelledError)):
+                with contextlib.suppress(TimeoutError, OSError):
+                    self.explain(await asyncio.wait_for(self.trouble(error), 45))
+        finally:
+            await self._close()
 
     # ---- start and stop
 
@@ -126,6 +140,7 @@ class Chrome:
         try:
             shown = await self._stack.enter_async_context(screen(self.way.screen, self.width, self.height))
             if shown:
+                self.step = "asking the driver about the screen"
                 shown |= await asyncio.to_thread(with_screen, shown["DISPLAY"])
         except (ScreenError, OSError) as error:
             raise ChromeError(f"no screen: {error}") from error
@@ -136,12 +151,14 @@ class Chrome:
         self._log = open(Path(self._profile, "said.log"), "wb")
         self._process = await asyncio.create_subprocess_exec(
             self.binary, *BASE_FLAGS, *(["--ozone-platform=x11", "--window-position=0,0"] if self.way.screen else ["--headless=new"]), *self.way.flags,
+            *(["--enable-logging=stderr"] if self.explain else []),
             f"--user-data-dir={self._profile}", f"--window-size={self.width},{self.height}", "about:blank",
             stdout=asyncio.subprocess.DEVNULL, stderr=self._log, start_new_session=True, env={**os.environ, **shown},
         )
+        self.step = "starting Chrome"
         for _ in range(300):
             if self._process.returncode is not None:
-                raise ChromeError("Chrome ended while starting")
+                raise ChromeError(f"Chrome ended while starting, code {self._process.returncode}")
             lines = address.read_text().split() if address.exists() else []
             if len(lines) == 2:
                 break
@@ -161,11 +178,9 @@ class Chrome:
             self._reader.cancel()
         if self._socket:
             with contextlib.suppress(Exception):
-                await self._socket.close()
+                await asyncio.wait_for(self._socket.close(), 3)
         if self._process and self._process.returncode is None:
-            with contextlib.suppress(ProcessLookupError):
-                os.killpg(self._process.pid, signal.SIGKILL)
-            await self._process.wait()
+            await end(self._process)
         if self._server:
             self._server.close()
         if self._log:
@@ -207,8 +222,13 @@ class Chrome:
     # ---- DevTools
 
     async def _read(self) -> None:
-        with contextlib.suppress(websockets.ConnectionClosed):
-            await self._answers()
+        try:
+            with contextlib.suppress(websockets.ConnectionClosed):
+                await self._answers()
+        finally:  # nobody will answer any more, so nobody waits for the rest of their time
+            for waiting in self._waiting.values():
+                if not waiting.done():
+                    waiting.set_exception(ConnectionError())
 
     async def _answers(self) -> None:
         async for raw in self._socket:
@@ -249,13 +269,21 @@ class Chrome:
         number = next(self._ids)
         self._waiting[number] = future = asyncio.get_running_loop().create_future()
         message = {"id": number, "method": method, "params": params or {}}
+        called = re.match(r"\w+(?=\()", str((params or {}).get("expression", "")))
+        self.step = f"{called[0]}() in the page" if called else method
+        step = self.step
         if session:
             message["sessionId"] = session
         try:
             await self._socket.send(json.dumps(message))
             return await asyncio.wait_for(future, timeout)
-        except (TimeoutError, websockets.ConnectionClosed) as error:
-            raise ChromeError(f"{method} got no answer") from error
+        except TimeoutError as error:
+            raise ChromeError(f"no answer in {timeout:g} s at {step}") from error
+        except (ConnectionError, websockets.ConnectionClosed) as error:
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(self._process.wait(), 3)
+            code = self._process.returncode
+            raise ChromeError(f"Chrome {'cut the line' if code is None else f'ended, code {code},'} at {step}") from error
         finally:
             self._waiting.pop(number, None)
 
@@ -303,11 +331,33 @@ class Chrome:
         finally:
             await self.send("Input.dispatchKeyEvent", {"type": "keyUp", **stroke}, self.game)
 
+    def logged(self, most: int = 45) -> str:
+        """What Chrome wrote, without the lines that every container gets."""
+        log = Path(self._profile, "said.log")
+        if not self._profile or not log.exists():
+            return "nothing"
+        lines = [tidy(re.sub(r"^\[\d+:\d+:\d+/", "[", line))[:260] for line in log.read_text(errors="replace").splitlines() if line.strip() and not _NOISE.search(line)]
+        lines = [line for at, line in enumerate(lines) if not at or line[16:] != lines[at - 1][16:]]
+        return "\n".join([*lines[:most // 2], "[...]", *lines[-most // 2:]] if len(lines) > most else lines) or "nothing"
+
+    async def trouble(self, error: BaseException) -> str:
+        """Why this Chrome failed, asked while it is still there: where it stopped, whether it runs, where its graphics
+        process hangs, and what it wrote."""
+        code = self._process and self._process.returncode
+        lines = [f"stopped at: {self.step}", f"error: {type(error).__name__} {tidy(str(error))[:200]}",
+                 f"Chrome: {'was not started' if not self._process else 'still runs' if code is None else f'ended with code {code}'}"]
+        if self._process and code is None:
+            lines.append(await asyncio.to_thread(probe.graphics_process, self._process.pid))
+            try:
+                about = (await self.send("SystemInfo.getInfo", timeout=6))["gpu"]
+                lines.append(tidy(json.dumps({"devices": about.get("devices"), "status": about.get("featureStatus"), "problems": about.get("driverBugWorkarounds")}))[:2500])
+            except (ChromeError, KeyError) as again:
+                lines.append(f"Chrome's own report about the chip: {again}")
+        return "\n".join([*lines, "Chrome's log:", self.logged()])
+
     async def graphics(self) -> str:
         """Why Chrome does or does not draw on the chip: what it logged, then its own chrome://gpu page. Leaves the game."""
-        log = Path(self._profile, "said.log")
-        logged = log.read_text(errors="replace").splitlines() if log.exists() else []
-        about = [tidy(line)[:300] for line in logged if re.search(r"gpu|vulkan|angle|egl|dawn|viz", line, re.I)]
+        logged = self.logged(60)
         await self.open("chrome://gpu")
         page = ""
         for _ in range(20):
@@ -316,7 +366,7 @@ class Chrome:
             if "Graphics Feature Status" in page and "GL_RENDERER" in page:
                 break
         page = page[max(0, page.find("Graphics Feature Status")):]
-        return "\n".join(["# What the pages complained about", *self.notes, "", "# What Chrome said", *about[-60:], "", "# chrome://gpu", re.sub(r"\n\s*\n+", "\n", page)[:60000]])
+        return "\n".join(["# What the pages complained about", *self.notes, "", "# What Chrome said", logged, "", "# chrome://gpu", re.sub(r"\n\s*\n+", "\n", page)[:60000]])
 
     async def cookies(self, origin: str) -> list[dict]:
         """The sign-in that this Chrome holds at that site."""

@@ -1,12 +1,20 @@
+import contextlib
 import json
+import os
+import subprocess
+import tempfile
 import time
+from pathlib import Path
+from unittest import mock
 
+from spawn_lattice_stream import graphics
 from spawn_lattice_stream.api import Api
 from spawn_lattice_stream.policy import sign_request
 from spawn_lattice_stream.streams import Streams
 from spawn_lattice_stream.vast import LABEL, VastError
 
 SECRET = "s" * 64
+REAL_DRIVER = next(iter(Path("/usr/lib/x86_64-linux-gnu").glob("libvulkan_lvp.so")), None)
 
 
 class Store(dict):
@@ -98,3 +106,14 @@ def wait_for(check, seconds=10):
             return True
         time.sleep(0.05)
     return False
+
+
+@contextlib.contextmanager
+def broken_driver(at="", how="hang", who="gpu-process"):
+    """A driver that says it is NVIDIA's and goes wrong in one call. See stand_in_driver.c."""
+    with tempfile.TemporaryDirectory() as folder:
+        for name in graphics.DRIVERS:
+            subprocess.run(["gcc", "-shared", "-fPIC", "-o", str(Path(folder, name)), str(Path(__file__).with_name("stand_in_driver.c")), "-ldl"], check=True)
+        more = {"LD_LIBRARY_PATH": folder, "STAND_IN_REAL": str(REAL_DRIVER), "STAND_IN_AT": at, "STAND_IN_HOW": how}
+        with mock.patch.dict(os.environ, {**more, **({"STAND_IN_WHO": who} if who else {})}), mock.patch.object(graphics, "LIBRARIES", (folder,)):
+            yield Path(folder)

@@ -252,6 +252,10 @@ class Relay:
             return {"error": error.code}
 
     async def _word(self, word: dict) -> None:
+        if word.get("alive"):  # it says nothing about the picture
+            if self.director:
+                self.director.hear({"alive": True})
+            return
         self.machine.update({name: word[name] for name in ("state", "place", "card", "tried", "way", "been", "last_problem", "failed") if name in word})
         if isinstance(word.get("motion"), (int, float)):
             self.moments.moved(float(word["motion"]))

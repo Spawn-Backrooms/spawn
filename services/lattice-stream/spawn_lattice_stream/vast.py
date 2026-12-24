@@ -19,6 +19,9 @@ MAX_USD_PER_HOUR = 0.16
 # Chrome records and FFmpeg encodes on the processor.
 MIN_CORES, MIN_MEMORY_MB, MIN_UP_MBPS, MIN_DOWN_MBPS = 8, 12_000, 50, 100
 MIN_RELIABILITY = 0.99
+# On 23 December 2026 Chrome drew Lattice's WebGPU on 580.173.02 and 595.99.02, and never answered on 555.58.02. Other
+# people's reports of WebGPU in Chrome on rented NVIDIA cards start at 570.
+KNOWN_DRIVER, LEAST_DRIVER = 580, 570
 # Chrome's download and spawn.co have to be reachable.
 NOT_FROM = ["CN", "RU", "IR"]
 SETUP_GB = 4  # Chrome, Ubuntu's packages and the game's own files
@@ -93,7 +96,17 @@ def cost(offer: dict, seconds: float, kbps: int) -> float:
     return offer["dph_total"] * seconds / 3600 + (offer.get("inet_up_cost") or 0) * sent_gb + (offer.get("inet_down_cost") or 0) * SETUP_GB
 
 
-def pick(offers: list[dict], seconds: float, kbps: int, budget: float, bad: set[int]) -> dict | None:
-    """The cheapest over the whole time, where a less reliable machine has to be cheaper to win."""
-    fits = [offer for offer in offers if offer.get("machine_id") not in bad and cost(offer, seconds, kbps) <= budget]
-    return min(fits, default=None, key=lambda offer: cost(offer, seconds, kbps) + 40 * (1 - (offer.get("reliability") or offer.get("reliability2") or 0)))
+def driver(offer: dict) -> int:
+    """The main number of the host's NVIDIA driver, or 0 when Vast.ai does not say."""
+    first = str(offer.get("driver_version") or "").split(".")[0]
+    return int(first) if first.isdigit() else 0
+
+
+def pick(offers: list[dict], seconds: float, kbps: int, budget: float, bad: set[int], drivers: set[str] = frozenset()) -> dict | None:
+    """The cheapest over the whole time, where a less reliable machine has to be cheaper to win. A driver that is known to
+    draw comes first, then one that probably does, then one that Vast.ai does not name. `drivers` have failed already."""
+    fits = [offer for offer in offers if offer.get("machine_id") not in bad and offer.get("driver_version") not in drivers and cost(offer, seconds, kbps) <= budget]
+    for good in (lambda major: major >= KNOWN_DRIVER, lambda major: LEAST_DRIVER <= major < KNOWN_DRIVER, lambda major: major == 0):
+        if found := [offer for offer in fits if good(driver(offer))]:
+            return min(found, key=lambda offer: cost(offer, seconds, kbps) + 40 * (1 - (offer.get("reliability") or offer.get("reliability2") or 0)))
+    return None
