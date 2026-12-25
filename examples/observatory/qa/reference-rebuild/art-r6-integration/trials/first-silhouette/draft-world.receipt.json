@@ -1,0 +1,993 @@
+{
+  "format": "spawn-reference-render-receipt/v1",
+  "view": "world",
+  "inputs": {
+    "scene": "b3edf20d41367880e1bcd41f319fa177c8cb2aba98e548cc8dbdf30359554f34",
+    "renderer": "66cd0a1229e4ca780021291408fccd51b20c31b5076b8a340a404bffb58f5e8c",
+    "masters": "7aff5cb86ca6068c19b40b0ed1730af1539fea26850c3087f484588955ec5a85",
+    "grain": "87bbf888b2941d68b430241cb62f532546d42780caa937aa5b9cb35ef473061e",
+    "kit": "9ce89a9be4370d4c62f0300eb5b03233765442b70b109c311ed26813d58f0203",
+    "artComposer": "ff59e5d9fac34e95078e501c3e2933c18f6bcaebd1243386a64529e3acecc95b",
+    "artSilhouettes": "50f29ec16d480cb31411a6cc4d47d77350b6239ca66da03fe383a809dad07921"
+  },
+  "camera": {
+    "position": [
+      10,
+      30,
+      84
+    ],
+    "target": [
+      0,
+      9,
+      -35
+    ],
+    "fov": 51,
+    "near": 0.2,
+    "far": 500,
+    "aspect": 1.7777777777777777
+  },
+  "blender": "4.3.2",
+  "engine": "Cycles CPU",
+  "samples": 8,
+  "resolution": [
+    960,
+    540
+  ],
+  "denoising": false,
+  "artComposition": {
+    "roofGroups": 4,
+    "roofBoxes": 36,
+    "fittings": 54,
+    "fittingSegments": 108,
+    "diffusers": 148,
+    "fixtureMaterials": [
+      {
+        "instanceId": "grain-restoration-primary",
+        "assetId": "grain",
+        "object": "grain-restoration-primary::GRAIN_R3_restoration_room__Practical",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "grain-restoration-primary",
+        "assetId": "grain",
+        "object": "grain-restoration-primary::GRAIN_R3_restoration_room__SPAWN_gre",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "near-left-shoulder",
+        "assetId": "kit",
+        "object": "near-left-shoulder::CLUSTER_R3_service_spine__Practical_warm_am",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "near-left-shoulder",
+        "assetId": "kit",
+        "object": "near-left-shoulder::CLUSTER_R3_service_spine__SPAWN_green_4CFFA",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "near-left-under",
+        "assetId": "kit",
+        "object": "near-left-under::CLUSTER_R3_solid_utility_stack__Practical_warm",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "near-left-under",
+        "assetId": "kit",
+        "object": "near-left-under::CLUSTER_R3_solid_utility_stack__SPAWN_green_4C",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "near-left-back",
+        "assetId": "kit",
+        "object": "near-left-back::CLUSTER_R3_split_transfer_hall__SPAWN_green_4CF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "near-left-step",
+        "assetId": "kit",
+        "object": "near-left-step::CLUSTER_R3_solid_utility_stack__Practical_warm_",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "near-left-step",
+        "assetId": "kit",
+        "object": "near-left-step::CLUSTER_R3_solid_utility_stack__SPAWN_green_4CF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "near-left-service",
+        "assetId": "kit",
+        "object": "near-left-service::CLUSTER_R3_service_spine__Practical_warm_amb",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "near-left-service",
+        "assetId": "kit",
+        "object": "near-left-service::CLUSTER_R3_service_spine__SPAWN_green_4CFFA9",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "near-left-edge",
+        "assetId": "kit",
+        "object": "near-left-edge::CLUSTER_R3_review_lantern__Practical_warm_amber",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "near-left-edge",
+        "assetId": "kit",
+        "object": "near-left-edge::CLUSTER_R3_review_lantern__SPAWN_green_4CFFA9_p",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "near-left-archive",
+        "assetId": "kit",
+        "object": "near-left-archive::CLUSTER_R3_cantilever_archive__Practical_war",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "near-left-archive",
+        "assetId": "kit",
+        "object": "near-left-archive::CLUSTER_R3_cantilever_archive__SPAWN_green_4",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "near-left-crown",
+        "assetId": "kit",
+        "object": "near-left-crown::CLUSTER_R3_solid_utility_stack__Practical_warm",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "near-left-crown",
+        "assetId": "kit",
+        "object": "near-left-crown::CLUSTER_R3_solid_utility_stack__SPAWN_green_4C",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "near-left-high",
+        "assetId": "kit",
+        "object": "near-left-high::CLUSTER_R3_cantilever_archive__Practical_warm_a",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "near-left-high",
+        "assetId": "kit",
+        "object": "near-left-high::CLUSTER_R3_cantilever_archive__SPAWN_green_4CFF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "near-left-high-service",
+        "assetId": "kit",
+        "object": "near-left-high-service::CLUSTER_R3_solid_utility_stack__Practic",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "near-left-high-service",
+        "assetId": "kit",
+        "object": "near-left-high-service::CLUSTER_R3_solid_utility_stack__SPAWN_g",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "near-right-high",
+        "assetId": "kit",
+        "object": "near-right-high::CLUSTER_R3_cantilever_archive__Practical_warm_",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "near-right-high",
+        "assetId": "kit",
+        "object": "near-right-high::CLUSTER_R3_cantilever_archive__SPAWN_green_4CF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "near-right-low",
+        "assetId": "kit",
+        "object": "near-right-low::CLUSTER_R3_review_lantern__Practical_warm_amber",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "near-right-low",
+        "assetId": "kit",
+        "object": "near-right-low::CLUSTER_R3_review_lantern__SPAWN_green_4CFFA9_p",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "near-right-service",
+        "assetId": "kit",
+        "object": "near-right-service::CLUSTER_R3_service_spine__Practical_warm_am",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "near-right-service",
+        "assetId": "kit",
+        "object": "near-right-service::CLUSTER_R3_service_spine__SPAWN_green_4CFFA",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-utility-01",
+        "assetId": "kit",
+        "object": "upper-left-utility-01::CLUSTER_R3_solid_utility_stack__Practica",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-left-utility-01",
+        "assetId": "kit",
+        "object": "upper-left-utility-01::CLUSTER_R3_solid_utility_stack__SPAWN_gr",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-spine-02",
+        "assetId": "kit",
+        "object": "upper-left-spine-02::CLUSTER_R3_service_spine__Practical_warm_a",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-left-spine-02",
+        "assetId": "kit",
+        "object": "upper-left-spine-02::CLUSTER_R3_service_spine__SPAWN_green_4CFF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-hall-03",
+        "assetId": "kit",
+        "object": "upper-left-hall-03::CLUSTER_R3_split_transfer_hall__SPAWN_green",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-lantern-04",
+        "assetId": "kit",
+        "object": "upper-left-lantern-04::CLUSTER_R3_review_lantern__Practical_war",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-left-lantern-04",
+        "assetId": "kit",
+        "object": "upper-left-lantern-04::CLUSTER_R3_review_lantern__SPAWN_green_4",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-utility-05",
+        "assetId": "kit",
+        "object": "upper-left-utility-05::CLUSTER_R3_solid_utility_stack__Practica",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-left-utility-05",
+        "assetId": "kit",
+        "object": "upper-left-utility-05::CLUSTER_R3_solid_utility_stack__SPAWN_gr",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-hall-06",
+        "assetId": "kit",
+        "object": "upper-left-hall-06::CLUSTER_R3_split_transfer_hall__SPAWN_green",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-spine-07",
+        "assetId": "kit",
+        "object": "upper-left-spine-07::CLUSTER_R3_service_spine__Practical_warm_a",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-left-spine-07",
+        "assetId": "kit",
+        "object": "upper-left-spine-07::CLUSTER_R3_service_spine__SPAWN_green_4CFF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-utility-08",
+        "assetId": "kit",
+        "object": "upper-left-utility-08::CLUSTER_R3_solid_utility_stack__Practica",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-left-utility-08",
+        "assetId": "kit",
+        "object": "upper-left-utility-08::CLUSTER_R3_solid_utility_stack__SPAWN_gr",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-duplex-09",
+        "assetId": "kit",
+        "object": "upper-left-duplex-09::CLUSTER_R3_offset_duplex__Practical_warm_",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-left-duplex-09",
+        "assetId": "kit",
+        "object": "upper-left-duplex-09::CLUSTER_R3_offset_duplex__SPAWN_green_4CF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-archive-10",
+        "assetId": "kit",
+        "object": "upper-left-archive-10::CLUSTER_R3_cantilever_archive__Practical",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-left-archive-10",
+        "assetId": "kit",
+        "object": "upper-left-archive-10::CLUSTER_R3_cantilever_archive__SPAWN_gre",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-utility-11",
+        "assetId": "kit",
+        "object": "upper-left-utility-11::CLUSTER_R3_solid_utility_stack__Practica",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-left-utility-11",
+        "assetId": "kit",
+        "object": "upper-left-utility-11::CLUSTER_R3_solid_utility_stack__SPAWN_gr",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-hall-12",
+        "assetId": "kit",
+        "object": "upper-left-hall-12::CLUSTER_R3_split_transfer_hall__SPAWN_green",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-utility-13",
+        "assetId": "kit",
+        "object": "upper-left-utility-13::CLUSTER_R3_solid_utility_stack__Practica",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-left-utility-13",
+        "assetId": "kit",
+        "object": "upper-left-utility-13::CLUSTER_R3_solid_utility_stack__SPAWN_gr",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-spine-14",
+        "assetId": "kit",
+        "object": "upper-left-spine-14::CLUSTER_R3_service_spine__Practical_warm_a",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-left-spine-14",
+        "assetId": "kit",
+        "object": "upper-left-spine-14::CLUSTER_R3_service_spine__SPAWN_green_4CFF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-hall-15",
+        "assetId": "kit",
+        "object": "upper-left-hall-15::CLUSTER_R3_split_transfer_hall__SPAWN_green",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-utility-16",
+        "assetId": "kit",
+        "object": "upper-left-utility-16::CLUSTER_R3_solid_utility_stack__Practica",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-left-utility-16",
+        "assetId": "kit",
+        "object": "upper-left-utility-16::CLUSTER_R3_solid_utility_stack__SPAWN_gr",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-left-spine-17",
+        "assetId": "kit",
+        "object": "upper-left-spine-17::CLUSTER_R3_service_spine__Practical_warm_a",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-left-spine-17",
+        "assetId": "kit",
+        "object": "upper-left-spine-17::CLUSTER_R3_service_spine__SPAWN_green_4CFF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-utility-01",
+        "assetId": "kit",
+        "object": "upper-right-utility-01::CLUSTER_R3_solid_utility_stack__Practic",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-right-utility-01",
+        "assetId": "kit",
+        "object": "upper-right-utility-01::CLUSTER_R3_solid_utility_stack__SPAWN_g",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-hall-02",
+        "assetId": "kit",
+        "object": "upper-right-hall-02::CLUSTER_R3_split_transfer_hall__SPAWN_gree",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-lantern-03",
+        "assetId": "kit",
+        "object": "upper-right-lantern-03::CLUSTER_R3_review_lantern__Practical_wa",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-right-lantern-03",
+        "assetId": "kit",
+        "object": "upper-right-lantern-03::CLUSTER_R3_review_lantern__SPAWN_green_",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-spine-04",
+        "assetId": "kit",
+        "object": "upper-right-spine-04::CLUSTER_R3_service_spine__Practical_warm_",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-right-spine-04",
+        "assetId": "kit",
+        "object": "upper-right-spine-04::CLUSTER_R3_service_spine__SPAWN_green_4CF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-archive-05",
+        "assetId": "kit",
+        "object": "upper-right-archive-05::CLUSTER_R3_cantilever_archive__Practica",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-right-archive-05",
+        "assetId": "kit",
+        "object": "upper-right-archive-05::CLUSTER_R3_cantilever_archive__SPAWN_gr",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-utility-06",
+        "assetId": "kit",
+        "object": "upper-right-utility-06::CLUSTER_R3_solid_utility_stack__Practic",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-right-utility-06",
+        "assetId": "kit",
+        "object": "upper-right-utility-06::CLUSTER_R3_solid_utility_stack__SPAWN_g",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-hall-07",
+        "assetId": "kit",
+        "object": "upper-right-hall-07::CLUSTER_R3_split_transfer_hall__SPAWN_gree",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-spine-08",
+        "assetId": "kit",
+        "object": "upper-right-spine-08::CLUSTER_R3_service_spine__Practical_warm_",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-right-spine-08",
+        "assetId": "kit",
+        "object": "upper-right-spine-08::CLUSTER_R3_service_spine__SPAWN_green_4CF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-duplex-09",
+        "assetId": "kit",
+        "object": "upper-right-duplex-09::CLUSTER_R3_offset_duplex__Practical_warm",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-right-duplex-09",
+        "assetId": "kit",
+        "object": "upper-right-duplex-09::CLUSTER_R3_offset_duplex__SPAWN_green_4C",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-utility-10",
+        "assetId": "kit",
+        "object": "upper-right-utility-10::CLUSTER_R3_solid_utility_stack__Practic",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-right-utility-10",
+        "assetId": "kit",
+        "object": "upper-right-utility-10::CLUSTER_R3_solid_utility_stack__SPAWN_g",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-hall-11",
+        "assetId": "kit",
+        "object": "upper-right-hall-11::CLUSTER_R3_split_transfer_hall__SPAWN_gree",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-utility-12",
+        "assetId": "kit",
+        "object": "upper-right-utility-12::CLUSTER_R3_solid_utility_stack__Practic",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-right-utility-12",
+        "assetId": "kit",
+        "object": "upper-right-utility-12::CLUSTER_R3_solid_utility_stack__SPAWN_g",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-utility-13",
+        "assetId": "kit",
+        "object": "upper-right-utility-13::CLUSTER_R3_solid_utility_stack__Practic",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-right-utility-13",
+        "assetId": "kit",
+        "object": "upper-right-utility-13::CLUSTER_R3_solid_utility_stack__SPAWN_g",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-spine-14",
+        "assetId": "kit",
+        "object": "upper-right-spine-14::CLUSTER_R3_service_spine__Practical_warm_",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-right-spine-14",
+        "assetId": "kit",
+        "object": "upper-right-spine-14::CLUSTER_R3_service_spine__SPAWN_green_4CF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-hall-15",
+        "assetId": "kit",
+        "object": "upper-right-hall-15::CLUSTER_R3_split_transfer_hall__SPAWN_gree",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-hall-16",
+        "assetId": "kit",
+        "object": "upper-right-hall-16::CLUSTER_R3_split_transfer_hall__SPAWN_gree",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-utility-17",
+        "assetId": "kit",
+        "object": "upper-right-utility-17::CLUSTER_R3_solid_utility_stack__Practic",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-right-utility-17",
+        "assetId": "kit",
+        "object": "upper-right-utility-17::CLUSTER_R3_solid_utility_stack__SPAWN_g",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "upper-right-spine-18",
+        "assetId": "kit",
+        "object": "upper-right-spine-18::CLUSTER_R3_service_spine__Practical_warm_",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "upper-right-spine-18",
+        "assetId": "kit",
+        "object": "upper-right-spine-18::CLUSTER_R3_service_spine__SPAWN_green_4CF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "lower-right-utility-01",
+        "assetId": "kit",
+        "object": "lower-right-utility-01::CLUSTER_R3_solid_utility_stack__Practic",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "lower-right-utility-01",
+        "assetId": "kit",
+        "object": "lower-right-utility-01::CLUSTER_R3_solid_utility_stack__SPAWN_g",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "lower-right-hall-02",
+        "assetId": "kit",
+        "object": "lower-right-hall-02::CLUSTER_R3_split_transfer_hall__SPAWN_gree",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "lower-right-utility-03",
+        "assetId": "kit",
+        "object": "lower-right-utility-03::CLUSTER_R3_solid_utility_stack__Practic",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "lower-right-utility-03",
+        "assetId": "kit",
+        "object": "lower-right-utility-03::CLUSTER_R3_solid_utility_stack__SPAWN_g",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "lower-right-spine-04",
+        "assetId": "kit",
+        "object": "lower-right-spine-04::CLUSTER_R3_service_spine__Practical_warm_",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "lower-right-spine-04",
+        "assetId": "kit",
+        "object": "lower-right-spine-04::CLUSTER_R3_service_spine__SPAWN_green_4CF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "lower-right-lantern-05",
+        "assetId": "kit",
+        "object": "lower-right-lantern-05::CLUSTER_R3_review_lantern__Practical_wa",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "lower-right-lantern-05",
+        "assetId": "kit",
+        "object": "lower-right-lantern-05::CLUSTER_R3_review_lantern__SPAWN_green_",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "lower-right-archive-06",
+        "assetId": "kit",
+        "object": "lower-right-archive-06::CLUSTER_R3_cantilever_archive__Practica",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "lower-right-archive-06",
+        "assetId": "kit",
+        "object": "lower-right-archive-06::CLUSTER_R3_cantilever_archive__SPAWN_gr",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "lower-right-hall-07",
+        "assetId": "kit",
+        "object": "lower-right-hall-07::CLUSTER_R3_split_transfer_hall__SPAWN_gree",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "lower-right-duplex-08",
+        "assetId": "kit",
+        "object": "lower-right-duplex-08::CLUSTER_R3_offset_duplex__Practical_warm",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "lower-right-duplex-08",
+        "assetId": "kit",
+        "object": "lower-right-duplex-08::CLUSTER_R3_offset_duplex__SPAWN_green_4C",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "lower-right-utility-09",
+        "assetId": "kit",
+        "object": "lower-right-utility-09::CLUSTER_R3_solid_utility_stack__Practic",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "lower-right-utility-09",
+        "assetId": "kit",
+        "object": "lower-right-utility-09::CLUSTER_R3_solid_utility_stack__SPAWN_g",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "lower-right-spine-10",
+        "assetId": "kit",
+        "object": "lower-right-spine-10::CLUSTER_R3_service_spine__Practical_warm_",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "lower-right-spine-10",
+        "assetId": "kit",
+        "object": "lower-right-spine-10::CLUSTER_R3_service_spine__SPAWN_green_4CF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "lower-right-hall-11",
+        "assetId": "kit",
+        "object": "lower-right-hall-11::CLUSTER_R3_split_transfer_hall__SPAWN_gree",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "deep-center-utility-01",
+        "assetId": "kit",
+        "object": "deep-center-utility-01::CLUSTER_R3_solid_utility_stack__Practic",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "deep-center-utility-01",
+        "assetId": "kit",
+        "object": "deep-center-utility-01::CLUSTER_R3_solid_utility_stack__SPAWN_g",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "deep-center-hall-02",
+        "assetId": "kit",
+        "object": "deep-center-hall-02::CLUSTER_R3_split_transfer_hall__SPAWN_gree",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "deep-center-spine-03",
+        "assetId": "kit",
+        "object": "deep-center-spine-03::CLUSTER_R3_service_spine__Practical_warm_",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "deep-center-spine-03",
+        "assetId": "kit",
+        "object": "deep-center-spine-03::CLUSTER_R3_service_spine__SPAWN_green_4CF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "deep-center-utility-04",
+        "assetId": "kit",
+        "object": "deep-center-utility-04::CLUSTER_R3_solid_utility_stack__Practic",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "deep-center-utility-04",
+        "assetId": "kit",
+        "object": "deep-center-utility-04::CLUSTER_R3_solid_utility_stack__SPAWN_g",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "deep-center-archive-05",
+        "assetId": "kit",
+        "object": "deep-center-archive-05::CLUSTER_R3_cantilever_archive__Practica",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "deep-center-archive-05",
+        "assetId": "kit",
+        "object": "deep-center-archive-05::CLUSTER_R3_cantilever_archive__SPAWN_gr",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "deep-center-duplex-06",
+        "assetId": "kit",
+        "object": "deep-center-duplex-06::CLUSTER_R3_offset_duplex__Practical_warm",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "deep-center-duplex-06",
+        "assetId": "kit",
+        "object": "deep-center-duplex-06::CLUSTER_R3_offset_duplex__SPAWN_green_4C",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "deep-center-hall-07",
+        "assetId": "kit",
+        "object": "deep-center-hall-07::CLUSTER_R3_split_transfer_hall__SPAWN_gree",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "deep-center-spine-08",
+        "assetId": "kit",
+        "object": "deep-center-spine-08::CLUSTER_R3_service_spine__Practical_warm_",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "deep-center-spine-08",
+        "assetId": "kit",
+        "object": "deep-center-spine-08::CLUSTER_R3_service_spine__SPAWN_green_4CF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "deep-center-utility-09",
+        "assetId": "kit",
+        "object": "deep-center-utility-09::CLUSTER_R3_solid_utility_stack__Practic",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "deep-center-utility-09",
+        "assetId": "kit",
+        "object": "deep-center-utility-09::CLUSTER_R3_solid_utility_stack__SPAWN_g",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "middle-left-utility-01",
+        "assetId": "kit",
+        "object": "middle-left-utility-01::CLUSTER_R3_solid_utility_stack__Practic",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "middle-left-utility-01",
+        "assetId": "kit",
+        "object": "middle-left-utility-01::CLUSTER_R3_solid_utility_stack__SPAWN_g",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "middle-left-hall-02",
+        "assetId": "kit",
+        "object": "middle-left-hall-02::CLUSTER_R3_split_transfer_hall__SPAWN_gree",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "middle-left-spine-03",
+        "assetId": "kit",
+        "object": "middle-left-spine-03::CLUSTER_R3_service_spine__Practical_warm_",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "middle-left-spine-03",
+        "assetId": "kit",
+        "object": "middle-left-spine-03::CLUSTER_R3_service_spine__SPAWN_green_4CF",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "middle-left-lantern-04",
+        "assetId": "kit",
+        "object": "middle-left-lantern-04::CLUSTER_R3_review_lantern__Practical_wa",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "middle-left-lantern-04",
+        "assetId": "kit",
+        "object": "middle-left-lantern-04::CLUSTER_R3_review_lantern__SPAWN_green_",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "middle-left-utility-05",
+        "assetId": "kit",
+        "object": "middle-left-utility-05::CLUSTER_R3_solid_utility_stack__Practic",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "middle-left-utility-05",
+        "assetId": "kit",
+        "object": "middle-left-utility-05::CLUSTER_R3_solid_utility_stack__SPAWN_g",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "middle-right-hall-01",
+        "assetId": "kit",
+        "object": "middle-right-hall-01::CLUSTER_R3_split_transfer_hall__SPAWN_gre",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "middle-right-utility-02",
+        "assetId": "kit",
+        "object": "middle-right-utility-02::CLUSTER_R3_solid_utility_stack__Practi",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "middle-right-utility-02",
+        "assetId": "kit",
+        "object": "middle-right-utility-02::CLUSTER_R3_solid_utility_stack__SPAWN_",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "middle-right-spine-03",
+        "assetId": "kit",
+        "object": "middle-right-spine-03::CLUSTER_R3_service_spine__Practical_warm",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "middle-right-spine-03",
+        "assetId": "kit",
+        "object": "middle-right-spine-03::CLUSTER_R3_service_spine__SPAWN_green_4C",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "middle-right-archive-04",
+        "assetId": "kit",
+        "object": "middle-right-archive-04::CLUSTER_R3_cantilever_archive__Practic",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "middle-right-archive-04",
+        "assetId": "kit",
+        "object": "middle-right-archive-04::CLUSTER_R3_cantilever_archive__SPAWN_g",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "middle-right-utility-05",
+        "assetId": "kit",
+        "object": "middle-right-utility-05::CLUSTER_R3_solid_utility_stack__Practi",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "middle-right-utility-05",
+        "assetId": "kit",
+        "object": "middle-right-utility-05::CLUSTER_R3_solid_utility_stack__SPAWN_",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "far-high-utility-01",
+        "assetId": "kit",
+        "object": "far-high-utility-01::CLUSTER_R3_solid_utility_stack__Practical_",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "far-high-utility-01",
+        "assetId": "kit",
+        "object": "far-high-utility-01::CLUSTER_R3_solid_utility_stack__SPAWN_gree",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "far-high-hall-02",
+        "assetId": "kit",
+        "object": "far-high-hall-02::CLUSTER_R3_split_transfer_hall__SPAWN_green_4",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "far-high-spine-03",
+        "assetId": "kit",
+        "object": "far-high-spine-03::CLUSTER_R3_service_spine__Practical_warm_amb",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "far-high-spine-03",
+        "assetId": "kit",
+        "object": "far-high-spine-03::CLUSTER_R3_service_spine__SPAWN_green_4CFFA9",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      },
+      {
+        "instanceId": "far-high-utility-04",
+        "assetId": "kit",
+        "object": "far-high-utility-04::CLUSTER_R3_solid_utility_stack__Practical_",
+        "sourceMaterial": "Practical_warm_amber"
+      },
+      {
+        "instanceId": "far-high-utility-04",
+        "assetId": "kit",
+        "object": "far-high-utility-04::CLUSTER_R3_solid_utility_stack__SPAWN_gree",
+        "sourceMaterial": "SPAWN_green_4CFFA9_practical"
+      }
+    ],
+    "pointIntensityScale": 0.58,
+    "mintDiffuseEmission": false,
+    "mintColor": "#4CFFA9",
+    "scope": "Shared box/cylinder geometry and authored fixture policy; CPU AgX and browser untone-mapped mint are separately reviewed."
+  },
+  "practicalEmitterVisibility": [
+    {
+      "id": "grain-warm-workbench",
+      "camera": false,
+      "transmission": false,
+      "diffuse": true,
+      "glossy": false,
+      "shadow": true
+    },
+    {
+      "id": "grain-warm-review",
+      "camera": false,
+      "transmission": false,
+      "diffuse": true,
+      "glossy": false,
+      "shadow": true
+    },
+    {
+      "id": "near-left-warm-studio",
+      "camera": false,
+      "transmission": false,
+      "diffuse": true,
+      "glossy": false,
+      "shadow": true
+    },
+    {
+      "id": "upper-left-warm-studio",
+      "camera": false,
+      "transmission": false,
+      "diffuse": true,
+      "glossy": false,
+      "shadow": true
+    },
+    {
+      "id": "upper-right-warm-studio",
+      "camera": false,
+      "transmission": false,
+      "diffuse": true,
+      "glossy": false,
+      "shadow": true
+    },
+    {
+      "id": "near-right-warm-studio",
+      "camera": false,
+      "transmission": false,
+      "diffuse": true,
+      "glossy": false,
+      "shadow": true
+    }
+  ],
+  "output": "draft-world.jpg",
+  "bytes": 124048,
+  "sha256": "2ff3d20eb4096c90ddea77d3faab6a4e2d4a70e0d5a59befea309ff60226e66b",
+  "status": "rendered",
+  "visualAcceptance": "pending"
+}

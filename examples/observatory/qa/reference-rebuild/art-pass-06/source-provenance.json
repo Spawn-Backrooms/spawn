@@ -1,0 +1,181 @@
+{
+  "base": "cf9d22ba28093ef4081d74fa7e280e0752dd3ab3",
+  "unchanged": [
+    {
+      "path": "package.json",
+      "git_blob": "5da302b802add47bdc5da4b7d13c3668a7d31f24",
+      "sha256": "d3338e7ce02c9d2f5bf74b77adb7c5eee05f9570b37e578e99fb157781020c81",
+      "bytes": 2405
+    },
+    {
+      "path": "scripts/serve.mjs",
+      "git_blob": "1deffd1a936099a6d11dd50487aad8f0da99c657",
+      "sha256": "860fdef6201e9bf072d26eccb2783ed1b41f2ee9df96c9fc99b2fc51e93b20d5",
+      "bytes": 4249
+    },
+    {
+      "path": "web/assets/cluster-02-web.part01.bin",
+      "git_blob": "beb510c946774cfa0286c1b7d80d1c4562464030",
+      "sha256": "4267e96c608210ad843ff2a2dacc978cfbeb5d13e43772346336e43d6621f0b4",
+      "bytes": 8388608
+    },
+    {
+      "path": "web/assets/cluster-02-web.part02.bin",
+      "git_blob": "a28a9eee8dc54f07f7186924989310196ff89861",
+      "sha256": "bee42cd825b5815a2f2155c0f9a62df487ac8c83524cf3ce5b0a0d6fc04c896b",
+      "bytes": 8388608
+    },
+    {
+      "path": "web/assets/cluster-02-web.part03.bin",
+      "git_blob": "3e04dde9d5aa8009265a61ad8d9a31ba53a91d1c",
+      "sha256": "ef97934e7dde77fec9af4a52c7b53156fa1de0f6e2973c718e54228c408919b9",
+      "bytes": 4550908
+    },
+    {
+      "path": "web/assets/reference-r3/cluster-kit-r3.glb",
+      "git_blob": "85c1d5a4590e5e465f8e12b32bf1f790db14d977",
+      "sha256": "9ce89a9be4370d4c62f0300eb5b03233765442b70b109c311ed26813d58f0203",
+      "bytes": 4677512
+    },
+    {
+      "path": "web/assets/reference-r3/grain-room-r3.glb",
+      "git_blob": "4a578742c7efe81e2f400eb20c9080dc0db05977",
+      "sha256": "87bbf888b2941d68b430241cb62f532546d42780caa937aa5b9cb35ef473061e",
+      "bytes": 2849252
+    },
+    {
+      "path": "web/reference/app.js",
+      "git_blob": "ac6b6f44d14d8ddee353ffa301747ea2a6302132",
+      "sha256": "18e43a25cab5eba94e0eb0a06380ce9b84e7ca06f8cddcf3eabef561d7292a7d",
+      "bytes": 19978
+    },
+    {
+      "path": "web/reference/approved-room.webp",
+      "git_blob": "3c1f48f0b62d1f6e0b00fd55de70cd7cc728ed52",
+      "sha256": "c0d0ed0a2322126fa99104f33989c542c5d4ba945687f7c781694d12bb766c79",
+      "bytes": 157242
+    },
+    {
+      "path": "web/reference/approved-world.jpg",
+      "git_blob": "50efa7d13981f1154240e5739e5e97514794d9f7",
+      "sha256": "b0f434b8804c4967f6d27c76ac888911f00e4cbe42cfbd4d03c451b4480ec78b",
+      "bytes": 509261
+    },
+    {
+      "path": "web/reference/architectural-materials.js",
+      "git_blob": "e0009c5111632586a9b153b214de518207707d27",
+      "sha256": "0cef41ab1ff469d338e6feb5ebb55496f80e4b73e2931c5d7a8d9ee9539ffd34",
+      "bytes": 4735
+    },
+    {
+      "path": "web/reference/browser-presentation.js",
+      "git_blob": "0a76f124dbfabae95b09c7304cabd5aadabfc7d4",
+      "sha256": "ef7701e3517567074a5a57fd98986058e2aea743ee5059e622089e214f8d2f1f",
+      "bytes": 3753
+    },
+    {
+      "path": "web/reference/integrity.js",
+      "git_blob": "2a9f8a5d89effb82412850c18161fb496693fda2",
+      "sha256": "d97c2f740c315950afce46827c10825ea55a9e0ce66da01f5d1830813c41d5c1",
+      "bytes": 25176
+    },
+    {
+      "path": "web/reference/practical-light-shader.js",
+      "git_blob": "82a71c56e53e7bfaf149aa79896b0ae47f8fb244",
+      "sha256": "e91bfc33b9b7b8239c5b2f66b4f03137624b2dfb904952491c9f42c466c9495d",
+      "bytes": 3404
+    },
+    {
+      "path": "web/reference/scene-r3.json",
+      "git_blob": "5c1f51f7d18cacfeb05ec5b501806b3e90bb6e06",
+      "sha256": "6e1a5f29c451ef084617c02264e006262928c5a4904c5afd8b812c084b37a6b0",
+      "bytes": 173678
+    },
+    {
+      "path": "web/reference/scene.js",
+      "git_blob": "8347c544fd95870e1036ca5b42112805f958afac",
+      "sha256": "d70e4b9a033f4466004e12deed681aa5a12ed3af3fa35f4216cb4931532791dd",
+      "bytes": 32649
+    },
+    {
+      "path": "web/reference/work-link-glow.js",
+      "git_blob": "d8f870dfb275337570cb87d978df9f741e5f96ad",
+      "sha256": "6b5243ee866773861fb5baaf75fe9d19710aaa7006dfcdcef026ebbb1bdc53d4",
+      "bytes": 7452
+    },
+    {
+      "path": "web/vendor/BufferGeometryUtils.js",
+      "git_blob": "0f0c0583091c11181390c01710f20a03060ce3a4",
+      "sha256": "248b3e8420bd3de805ca01845c1b0cc62aa2766f3c56bdcead265e306f8e715c",
+      "bytes": 35551
+    },
+    {
+      "path": "web/vendor/GLTFLoader.js",
+      "git_blob": "d82db2b57d02c7de1d479b6f53e11d6d5501b5e9",
+      "sha256": "2904f2823e23d5bc1d64512bf4c0d777ac44d728d47c34a9e3d48ce8ef6b761d",
+      "bytes": 114744
+    },
+    {
+      "path": "web/vendor/MESHOPT-LICENSE.txt",
+      "git_blob": "ef9f5919f276b66eaa15586ccfba96c3924f2416",
+      "sha256": "d1bc307ff896c7fc65e3ff4823cc478194f7a5bc6436f99534ebede4d9e2017a",
+      "bytes": 1079
+    },
+    {
+      "path": "web/vendor/OrbitControls.js",
+      "git_blob": "43aaecf330afbdf460d834e0a7ca948432b1500f",
+      "sha256": "06864a0fcb647730bfbc690b6c25a121199d716a3e299a40158509cbd247c3bf",
+      "bytes": 38715
+    },
+    {
+      "path": "web/vendor/RoomEnvironment.js",
+      "git_blob": "24339794c7ea8223a27d32e9e3b7d0555d97aebf",
+      "sha256": "faf5469bea1b9961e4b82d1da6a1671ec16137b6cc5b482a6d75a64a05bdc903",
+      "bytes": 4911
+    },
+    {
+      "path": "web/vendor/THREE-LICENSE.txt",
+      "git_blob": "cf781430404b0ae0ba7d8dea3457a3515dd7c9b9",
+      "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601",
+      "bytes": 1081
+    },
+    {
+      "path": "web/vendor/meshopt_decoder.module.js",
+      "git_blob": "a9bd05fe7b1ff20acf46fcc3031818119a851358",
+      "sha256": "784315b6959c85459eab77f51776158cc381d7e7d77b919ff7c4935f088a7c5c",
+      "bytes": 24848
+    },
+    {
+      "path": "web/vendor/three.core.js",
+      "git_blob": "7dcd0fbcbc04b8d9a20ecb96c1ce344cb55150d5",
+      "sha256": "eb077d2417f61d3e6d9264c317cabc4ea35769ed6b0ab533067292a550784c20",
+      "bytes": 1403455
+    },
+    {
+      "path": "web/vendor/three.module.js",
+      "git_blob": "477ca4dafa7af919a2b9818e01b5ae25198d4aa4",
+      "sha256": "c8211c69345d2e9949dc7a8ac969380497aa0600a5a8ac6a459c8cd02dd9cb8a",
+      "bytes": 603113
+    }
+  ],
+  "preview_only": [
+    {
+      "path": "web/reference/art-r6-preview.html",
+      "git_blob": "b4713d52f8d8a3c87d792fa64146f484e8f9e6a6",
+      "sha256": "ff45244c766ab821663f6825d56a7504c41270665b006b6ca3870438d3e136fe",
+      "bytes": 2329
+    },
+    {
+      "path": "web/reference/reference-art-r6.mjs",
+      "git_blob": "c6fc57bcd2b22adcff909c7b706558a1e5cdc7f2",
+      "sha256": "9d37b57e03d27d947e8db00f17fd48e0b922b88c07b9d476aacc018686f05b77",
+      "bytes": 4659
+    },
+    {
+      "path": "web/reference/scene-art-r6.mjs",
+      "git_blob": "f49215792968fa4cf4d20d9c68f585c840c93d4a",
+      "sha256": "4fa485d7b67e28d8ce97e5e7ee7da91a32038ff6c4078dd4612d60045cc8127e",
+      "bytes": 33056
+    }
+  ]
+}

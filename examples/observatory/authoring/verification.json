@@ -1,0 +1,105 @@
+{
+  "date": "2026-12-06",
+  "scope": "Clean procedural source build, GLB data integrity, generated manifest agreement, canonical emissions and exported-GLB reimport proof render. Not visual-reference fidelity or browser verification.",
+  "tools": {
+    "blender": "4.3.2",
+    "blender_python": "3.13.5",
+    "blender_numpy": "2.2.4",
+    "validator_python": "3.12.16"
+  },
+  "input_inventory": "source-inputs.json",
+  "source_python_modules": 10,
+  "source_python_syntax": "passed",
+  "assets": [
+    {
+      "asset": "splice-01",
+      "file": "spawn-asset-master/splice-01.glb",
+      "bytes": 27425236,
+      "sha256": "a8cd1667697449fa91ac91dd98fd7af8c475b65b185f7f42d900000410953c0f",
+      "passed": true,
+      "scene_triangles": 295698,
+      "scene_mesh_instances": 1874,
+      "anchors": 4,
+      "embedded_images": 5,
+      "practical_lights": 4,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "asset": "dome-01",
+      "file": "spawn-family-02/dome-01.glb",
+      "bytes": 16401068,
+      "sha256": "c772871819933129725bcccd686b45cec2aef2455285089bf3e2be07d9c5ac2b",
+      "passed": true,
+      "scene_triangles": 112808,
+      "scene_mesh_instances": 444,
+      "anchors": 4,
+      "embedded_images": 4,
+      "practical_lights": 3,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "asset": "pyramid-01",
+      "file": "spawn-family-02/pyramid-01.glb",
+      "bytes": 18098084,
+      "sha256": "0277bef779924fb0b5f8f61ee9e1cb8744adc4786a97ac7e52881319f6b53ed8",
+      "passed": true,
+      "scene_triangles": 145228,
+      "scene_mesh_instances": 674,
+      "anchors": 4,
+      "embedded_images": 4,
+      "practical_lights": 2,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "asset": "tower-01",
+      "file": "spawn-family-02/tower-01.glb",
+      "bytes": 12673700,
+      "sha256": "f6fb40dd0a744b43a32f04fe69fa71408a232669b0020a2c22820f57e425d33f",
+      "passed": true,
+      "scene_triangles": 53188,
+      "scene_mesh_instances": 527,
+      "anchors": 4,
+      "embedded_images": 4,
+      "practical_lights": 2,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "asset": "cluster-02",
+      "file": "spawn-family-02/cluster-02.glb",
+      "bytes": 53813508,
+      "sha256": "7236b5a045b1b00d448b74c95fac8657662b1f2de0d9c530aa20ed58127d8bc5",
+      "passed": true,
+      "scene_triangles": 624394,
+      "scene_mesh_instances": 16,
+      "anchors": 16,
+      "embedded_images": 5,
+      "practical_lights": 11,
+      "errors": 0,
+      "warnings": 0
+    }
+  ],
+  "cluster_proof_render": {
+    "file": "spawn-family-02/cluster-02-hero.png",
+    "renderer": "Cycles CPU",
+    "width": 960,
+    "height": 600,
+    "samples": 8,
+    "threads": 6,
+    "after_exported_glb_reimport": true,
+    "created": true
+  },
+  "cluster_vs_original_delivery_source": {
+    "byte_identical": false,
+    "original_sha256": "74ed428bf215f09eca486db67f0281f5920380eed52416aec340d501a7df523e",
+    "maximum_manifest_bounds_difference_m": 2.86102294921875e-06,
+    "maximum_manifest_anchor_difference_m": 0.0,
+    "placements_equal": true,
+    "connection_declarations_equal": true
+  },
+  "runtime_delivery_assets_changed": false,
+  "generated_outputs_committed": false
+}

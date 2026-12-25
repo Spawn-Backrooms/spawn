@@ -1,0 +1,54 @@
+{
+  "format": "spawn-master-render-adaptation/v1",
+  "sourceSHA256": "e1257bc0e571653500bdd73780999f016aea67b9ac9d79499137be7c64f6d0b0",
+  "sourceBytes": 21328124,
+  "decodedSHA256": "7c7a046d7a056b68ac7bb0d8d8791719e3a659c5768d85ff5fc36a45d18f064f",
+  "renderCopySHA256": "7aff5cb86ca6068c19b40b0ed1730af1539fea26850c3087f484588955ec5a85",
+  "decoderSHA256": "d961f74a8082ddb5bbb388b3d490b26a26f524071c19c15100238b29f135bbca",
+  "imageAdapterSHA256": "b355c4f1fd30706b75c685dc23d7118d1770f933d63bbf56964cbdcac33829dc",
+  "decodedViews": 178,
+  "pixelChecks": [
+    {
+      "image": 0,
+      "size": [
+        1536,
+        1536
+      ],
+      "pixelsSHA256": "97377b3cc1e94f96c1da2a753209a0fb16039006c00bb2c0686c45c53ae62c47"
+    },
+    {
+      "image": 1,
+      "size": [
+        1536,
+        1536
+      ],
+      "pixelsSHA256": "60e0163243f0e5a9a50f1569156ce7935a105748bb5372d6b2955a91d5dba0bd"
+    },
+    {
+      "image": 2,
+      "size": [
+        1536,
+        1536
+      ],
+      "pixelsSHA256": "e8c9b23eebe447fbb53e92b8442d0527ff0313ad19bd1b46a6e9750148ec4873"
+    },
+    {
+      "image": 3,
+      "size": [
+        1536,
+        1536
+      ],
+      "pixelsSHA256": "024a21558949f466ce031afea2ec592934fb201a65cdff36441b4e32f19f0b4f"
+    },
+    {
+      "image": 4,
+      "size": [
+        1672,
+        941
+      ],
+      "pixelsSHA256": "dd3eee3793aa0ac55d5d1e76366ccbcc103f84b4d55f5acae78b2a379fb2dd17"
+    }
+  ],
+  "reproducedByteIdentically": true,
+  "scope": "Renderer compatibility only; the browser uses untouched original master parts."
+}

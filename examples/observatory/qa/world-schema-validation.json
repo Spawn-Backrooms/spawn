@@ -1,0 +1,215 @@
+{
+  "schema_version": "observatory-world-schema-validation/v1",
+  "status": "pass",
+  "evidence_level": "local-structural-and-declaration-validation",
+  "runtime": {
+    "node": "v24.22.3",
+    "python_jsonschema": "4.26.0",
+    "python_referencing": "0.37.0",
+    "typescript": "Version 7.0.2"
+  },
+  "commands": [
+    {
+      "argv": [
+        "python",
+        "-"
+      ],
+      "stdin_operations": [
+        "Draft202012Validator.check_schema for both committed schema files",
+        "Offline referencing.Registry resource registration for the snapshot URN",
+        "Draft202012Validator.validate for both adapters, broader membership conformance and every committed creative snapshot/event",
+        "iter_errors assertions for the enumerated malformed snapshots/events"
+      ]
+    },
+    {
+      "argv": [
+        "node",
+        "--input-type=module",
+        "-e",
+        "import {readFileSync} from 'node:fs'; import {createSyntheticSnapshot,SYNTHETIC_SOURCE,syntheticRef} from './examples/observatory/web/adapters/synthetic.js'; import {adaptIllustrativeWorld} from './examples/observatory/web/adapters/illustrative.js'; import {makeEntity,validateSnapshot} from './examples/observatory/web/contracts/world-contract.js'; const synthetic=createSyntheticSnapshot(); const broad=structuredClone(synthetic); broad.snapshot_id='fixture:directory:broader-membership'; const room=broad.entities.find(e=>e.ref.kind==='room'); for(const [role,kind] of [['campus','campus'],['district','district'],['family','room_family'],['variant','visual_variant'],['template','template'],['facility','shared_facility']]) {const ref=syntheticRef(kind,'conformance:'+role);broad.entities.push(makeEntity({ref,label:'Synthetic '+role}));room.links.push({role,target:ref});} validateSnapshot(broad); const world=JSON.parse(readFileSync('./examples/observatory/web/assets/world.json','utf8')); console.log(JSON.stringify([synthetic,adaptIllustrativeWorld(world),broad]));"
+      ]
+    },
+    {
+      "argv": [
+        "node",
+        "/workspace/scratch/caea7589a50b/core-release-fix/.harness/node_modules/typescript/lib/tsc.js",
+        "--noEmit",
+        "--strict",
+        "--lib",
+        "ES2022",
+        "--module",
+        "NodeNext",
+        "--moduleResolution",
+        "NodeNext",
+        "examples/observatory/web/contracts/types.d.ts"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "counts": {
+    "draft_2020_12_schemas": 2,
+    "adapter_snapshots": 2,
+    "broader_membership_snapshot": 1,
+    "typed_membership_roles": 6,
+    "creative_snapshots": 8,
+    "creative_events": 73,
+    "malformed_cases_rejected": 20,
+    "public_runtime_exports": 39,
+    "public_consumer_type_errors_rejected": 3
+  },
+  "rejected_cases": [
+    "unknown_snapshot_field",
+    "unknown_schema_version",
+    "missing_nullable_identity",
+    "wrong_capability_endpoint",
+    "lineage_invented_execution_original",
+    "exponent_amount",
+    "newline_amount",
+    "newline_unit",
+    "unsafe_sequence",
+    "fixture_promoted_by_mode",
+    "visual_identity_on_owner",
+    "service_revision_on_owner",
+    "wrong_campus_link_kind",
+    "wrong_district_link_kind",
+    "wrong_family_link_kind",
+    "wrong_variant_link_kind",
+    "wrong_template_link_kind",
+    "wrong_facility_link_kind",
+    "unknown_put_record_field",
+    "duplicate_change_record"
+  ],
+  "input_sha256": {
+    "examples/observatory/web/contracts/world-snapshot.schema.json": "ba713301d85cb029d21021500e1ee9eb8e6e3a6b87cb3b82625ac1fcec59369e",
+    "examples/observatory/web/contracts/world-event.schema.json": "22c09c3d8938ad309ebf94f5f3f83a62adaaf2b404a6abe008c09e680dd6503f",
+    "examples/observatory/web/contracts/types.d.ts": "1b7cea9b5a4de2e0c15c296ea7da39bd461a34398ab81207247f48faf37adc80",
+    "examples/observatory/web/contracts/world-contract.js": "251542e110ac27ecd352b9f2ec34c730a95ba7ed0e10ed713b99f2c3c3b2b759",
+    "examples/observatory/web/contracts/world-state.js": "94ab71566edb35f5b967f4e85bf6ca050e750b33b405fee2d2dfbd670045c657",
+    "examples/observatory/web/contracts/world-selectors.js": "ced2273ffb2d49e312d4711023eb278c81dd77cb93b3adaaa198ca285f5a31e8",
+    "examples/observatory/web/adapters/illustrative.js": "4f020af8a7ca506e322dbdce999ccaacc544daff31feb91589ffd7d4b9f4b1f9",
+    "examples/observatory/web/adapters/synthetic.js": "97a8ee8a08ed7fc909588ba412a464c52ea656ab991b1b680df90109d0c8c243",
+    "examples/observatory/fixtures/creative-work-v1/scenarios.json": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29",
+    "examples/observatory/web/contracts/index.js": "74eed7d5eeca30edbcf016b8e75a2ebef48f567d16c44a8bfd694ccea20a9fdc",
+    "examples/observatory/web/contracts/sha256.js": "0f431cd1d3d3986788c33776e3e424bb09b8c4bca8af96adf14f7a351028a879",
+    "examples/observatory/package.json": "6a0a5c13acaa3db964695b58d71e3e6da83d431a6faf8feb66b046ec44099678"
+  },
+  "offline_reference_resolution": true,
+  "dependencies_added": false,
+  "native_apis_called": false,
+  "limitations": [
+    "JSON schemas enforce structure; runtime validation still owns source/cohort joins, graph references, current scope/revisions, duplicate identities, authority chronology and bounded plain JSON.",
+    "Payload is source-owned JSON and requires its domain adapter validation.",
+    "TypeScript was already available in the execution environment; it was not added to package dependencies.",
+    "These checks do not establish native adoption, live capabilities, browser rendering or device performance."
+  ],
+  "public_export_alignment": {
+    "subpath": "@spawn/observatory/contract",
+    "package_version": "0.2.0",
+    "runtime_entry": "web/contracts/index.js",
+    "declarations": "web/contracts/types.d.ts",
+    "exact_runtime_declaration_names": true,
+    "exported_symbols": [
+      "EDGE_KINDS",
+      "ENTITY_KINDS",
+      "EVENT_VERSION",
+      "IDENTITY_FIELDS",
+      "ILLUSTRATIVE_SOURCE",
+      "LIMITS",
+      "SNAPSHOT_VERSION",
+      "SYNTHETIC_SOURCE",
+      "WORLD_CANONICAL_SHA256",
+      "WORLD_MANIFEST_SHA256",
+      "WorldContractError",
+      "adaptIllustrativeWorld",
+      "adaptSyntheticSnapshot",
+      "applyEvents",
+      "applySnapshot",
+      "assertJson",
+      "cloneJson",
+      "createSyntheticSnapshot",
+      "freezeJson",
+      "illustrativeAssetRef",
+      "joinIllustrativeDiagram",
+      "makeEntity",
+      "makeEvidence",
+      "refKey",
+      "replay",
+      "requireWorld",
+      "resolveSelection",
+      "scopeKey",
+      "selectEntity",
+      "selectIllustrativeWorld",
+      "selectWorld",
+      "serializeSnapshot",
+      "stableStringify",
+      "syntheticRef",
+      "timestamp",
+      "validateAmount",
+      "validateEvent",
+      "validateRef",
+      "validateSnapshot"
+    ],
+    "runtime_smoke_command": [
+      "node",
+      "--input-type=module",
+      "-e",
+      "import * as api from '@spawn/observatory/contract'; import assert from 'node:assert/strict'; const state=api.applySnapshot(null,api.createSyntheticSnapshot()); assert.equal(api.selectWorld(state).mode,'fixture'); assert.ok(state.sourceCohorts); console.log(JSON.stringify(Object.keys(api).sort()));"
+    ],
+    "consumer_typecheck_command": [
+      "node",
+      "/workspace/scratch/caea7589a50b/core-release-fix/.harness/node_modules/typescript/lib/tsc.js",
+      "--noEmit",
+      "--strict",
+      "--lib",
+      "ES2022",
+      "--module",
+      "NodeNext",
+      "--moduleResolution",
+      "NodeNext",
+      "/tmp/observatory-public-types-eau820gc/consumer.mts"
+    ],
+    "consumer_source": "import {applySnapshot, createSyntheticSnapshot, selectWorld, resolveSelection, makeEntity, WORLD_CANONICAL_SHA256} from '@spawn/observatory/contract';\nimport type {WorldSnapshotV1, WorldState, EntityLink, Amount, SourceEvidenceClass, MethodLineageSemantics} from '@spawn/observatory/contract';\nconst snapshot: WorldSnapshotV1 = createSyntheticSnapshot();\nconst state: WorldState = applySnapshot(null, snapshot);\nconst cohorts: Readonly<Record<string, SourceEvidenceClass>> = state.sourceCohorts;\nconst view = selectWorld(state);\nconst selection = resolveSelection(state, {visibility_scope_ref:snapshot.visibility_scope_ref,ref:snapshot.entities[0].ref});\nconst campus: EntityLink = {role:'campus',target:{source_id:'synthetic',kind:'campus',id:'campus:1'}};\nconst room = makeEntity({ref:{source_id:'synthetic',kind:'room',id:'room:1'},links:[campus]});\nconst amount: Amount = {status:'known',value:'9007199254740993',unit:'fixture.credit',scale:6};\nconst lineage: MethodLineageSemantics = {relation:'fork',rights:'available'};\n// @ts-expect-error A campus link cannot target a room.\nconst invalidLink: EntityLink = {role:'campus',target:{source_id:'synthetic',kind:'room',id:'room:1'}};\n// @ts-expect-error Known atomic amounts cannot use floating-point numbers.\nconst invalidAmount: Amount = {status:'known',value:1.25,unit:'fixture.credit',scale:6};\n// @ts-expect-error Lineage does not accept an invented execution-original field.\nconst invalidLineage: MethodLineageSemantics = {relation:'fork',rights:'available',execution_original:{status:'known',id:'fake'}};\nvoid [cohorts,view,selection,room,amount,lineage,WORLD_CANONICAL_SHA256,invalidLink,invalidAmount,invalidLineage];\n",
+    "consumer_exit_code": 0,
+    "temporary_consumer_removed": true
+  },
+  "latest_runtime_boundary": "Runtime validation measures actual UTF-8 serialized JSON bytes and requires authority source records to use the owning edge evidence cohort; structural schemas remain unchanged and runtime graph, cohort and size validation remains mandatory.",
+  "authority_cohort_follow_up": {
+    "reason": "Authority intervals now require their source_record evidence class to match the owning edge source cohort; this is runtime semantic validation and does not change the structural schemas or declarations.",
+    "changed_review_inputs": [
+      "examples/observatory/web/contracts/world-contract.js"
+    ],
+    "core_sha256": "251542e110ac27ecd352b9f2ec34c730a95ba7ed0e10ed713b99f2c3c3b2b759",
+    "structural_schemas_and_types_unchanged": true,
+    "runtime_regression": {
+      "argv": [
+        "node",
+        "--test",
+        "--test-name-pattern=source-observed authority intervals",
+        "examples/observatory/scripts/check-world-contract.test.mjs"
+      ],
+      "passed": 1,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "narrow_schema_rerun": {
+      "argv": [
+        "python",
+        "-"
+      ],
+      "operations": [
+        "Draft202012Validator.check_schema for both schema files.",
+        "Offline URN resolution via referencing.Registry.",
+        "Execute commands[1].argv and validate its three adapter and broader-membership snapshots.",
+        "Validate all eight creative fixture snapshots and all 73 events.",
+        "Execute public_export_alignment.runtime_smoke_command from examples/observatory and compare exact retained declaration names."
+      ],
+      "draft_2020_12_schemas": 2,
+      "adapter_and_membership_snapshots": 3,
+      "creative_snapshots": 8,
+      "creative_events": 73,
+      "public_runtime_exports": 39,
+      "exit_code": 0
+    },
+    "prior_structural_rejection_and_typecheck_evidence_retained": true
+  }
+}

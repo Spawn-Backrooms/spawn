@@ -1,0 +1,1113 @@
+[
+  {
+    "campus_id": "central_native",
+    "status": "Proposed",
+    "role": "physical service conduit",
+    "registered_instance_id": "upper-left-hall-03",
+    "core_surface": "F01 / central_native / Undercroft / load spine",
+    "core_role": "Undercroft / load spine",
+    "target_surface": "upper-left-hall-03::CLUSTER_R3_split_transfer_hall__Concrete_da",
+    "core_point": [
+      -26.973362,
+      17.596041,
+      40.978477
+    ],
+    "core_normal": [
+      -0.224951,
+      0.97437,
+      0.0
+    ],
+    "target_point": [
+      -33.789829,
+      31.817703,
+      36.065247
+    ],
+    "target_normal": [
+      -0.29552,
+      -0.955337,
+      0.0
+    ],
+    "points": [
+      [
+        -26.973362,
+        17.596041,
+        40.978477
+      ],
+      [
+        -27.031849,
+        17.849377,
+        40.978477
+      ],
+      [
+        -28.143738,
+        20.162361,
+        40.044682
+      ],
+      [
+        -29.182043,
+        22.304489,
+        39.202213
+      ],
+      [
+        -30.146765,
+        24.275764,
+        38.451073
+      ],
+      [
+        -31.037909,
+        26.076183,
+        37.791256
+      ],
+      [
+        -31.855471,
+        27.705746,
+        37.222763
+      ],
+      [
+        -32.599449,
+        29.164459,
+        36.745602
+      ],
+      [
+        -33.269848,
+        30.452312,
+        36.35976
+      ],
+      [
+        -33.866665,
+        31.569315,
+        36.065247
+      ],
+      [
+        -33.789829,
+        31.817703,
+        36.065247
+      ]
+    ],
+    "centerline_length_m": 16.62813,
+    "direct_gap_m": 16.51847,
+    "outer_pipe_radius_m": 0.074,
+    "surface_normal_standoff_m": 0.26,
+    "registered_traffic_edges_added": 0,
+    "geometry_clearance_test_radius_m": 0.094,
+    "door_approach_clearance_m": 0.96,
+    "room_bounds_clearance_m": 0.15,
+    "original_route_radius_extra_clearance_m": 0.18,
+    "root": "Service | central_native",
+    "conduit": "Service | central_native / tensioned copper service",
+    "glands": [
+      "Service | central_native / core gland",
+      "Service | central_native / target gland"
+    ]
+  },
+  {
+    "campus_id": "visual",
+    "status": "Proposed",
+    "role": "physical service conduit",
+    "registered_instance_id": "near-left-edge",
+    "core_surface": "F01 / visual / Undercroft / load spine",
+    "core_role": "Undercroft / load spine",
+    "target_surface": "near-left-edge::CLUSTER_R3_review_lantern__Concrete_neutral_for",
+    "core_point": [
+      -52.104439,
+      -41.550297,
+      -3.610032
+    ],
+    "core_normal": [
+      0.951057,
+      0.309017,
+      0.0
+    ],
+    "target_point": [
+      -38.651237,
+      -30.72731,
+      -2.469497
+    ],
+    "target_normal": [
+      -0.949235,
+      -0.314567,
+      0.0
+    ],
+    "points": [
+      [
+        -52.104439,
+        -41.550297,
+        -3.610032
+      ],
+      [
+        -51.857162,
+        -41.469952,
+        -3.610032
+      ],
+      [
+        -50.26569,
+        -40.159809,
+        -3.587602
+      ],
+      [
+        -48.666103,
+        -38.843246,
+        -3.530847
+      ],
+      [
+        -47.058392,
+        -37.520267,
+        -3.439767
+      ],
+      [
+        -45.442562,
+        -36.190872,
+        -3.314363
+      ],
+      [
+        -43.818611,
+        -34.855053,
+        -3.154633
+      ],
+      [
+        -42.186539,
+        -33.512821,
+        -2.960579
+      ],
+      [
+        -40.546349,
+        -32.164169,
+        -2.732201
+      ],
+      [
+        -38.898037,
+        -30.809097,
+        -2.469497
+      ],
+      [
+        -38.651237,
+        -30.72731,
+        -2.469497
+      ]
+    ],
+    "centerline_length_m": 17.35068,
+    "direct_gap_m": 17.30394,
+    "outer_pipe_radius_m": 0.074,
+    "surface_normal_standoff_m": 0.26,
+    "registered_traffic_edges_added": 0,
+    "geometry_clearance_test_radius_m": 0.094,
+    "door_approach_clearance_m": 0.96,
+    "room_bounds_clearance_m": 0.15,
+    "original_route_radius_extra_clearance_m": 0.18,
+    "root": "Service | visual",
+    "conduit": "Service | visual / tensioned copper service",
+    "glands": [
+      "Service | visual / core gland",
+      "Service | visual / target gland"
+    ]
+  },
+  {
+    "campus_id": "stage",
+    "status": "Proposed",
+    "role": "physical service conduit",
+    "registered_instance_id": "near-right-high",
+    "core_surface": "F01 / stage / Split listening bridge",
+    "core_role": "Split listening bridge",
+    "target_surface": "near-right-high::CLUSTER_R3_cantilever_archive__Concrete_neutra",
+    "core_point": [
+      48.412155,
+      -38.4095,
+      19.785561
+    ],
+    "core_normal": [
+      -0.965926,
+      0.258819,
+      0.0
+    ],
+    "target_point": [
+      37.540989,
+      -37.406086,
+      19.939186
+    ],
+    "target_normal": [
+      0.900447,
+      -0.434966,
+      0.0
+    ],
+    "points": [
+      [
+        48.412155,
+        -38.4095,
+        19.785561
+      ],
+      [
+        48.161015,
+        -38.342209,
+        19.785561
+      ],
+      [
+        47.989815,
+        -38.332989,
+        19.715952
+      ],
+      [
+        47.496597,
+        -38.297016,
+        19.671719
+      ],
+      [
+        46.681374,
+        -38.234272,
+        19.652861
+      ],
+      [
+        45.54414,
+        -38.144779,
+        19.659376
+      ],
+      [
+        44.0849,
+        -38.028515,
+        19.691267
+      ],
+      [
+        42.303642,
+        -37.885498,
+        19.748531
+      ],
+      [
+        40.200378,
+        -37.715717,
+        19.831171
+      ],
+      [
+        37.775105,
+        -37.519176,
+        19.939186
+      ],
+      [
+        37.540989,
+        -37.406086,
+        19.939186
+      ]
+    ],
+    "centerline_length_m": 10.95962,
+    "direct_gap_m": 10.91846,
+    "outer_pipe_radius_m": 0.074,
+    "surface_normal_standoff_m": 0.26,
+    "registered_traffic_edges_added": 0,
+    "geometry_clearance_test_radius_m": 0.094,
+    "door_approach_clearance_m": 0.96,
+    "room_bounds_clearance_m": 0.15,
+    "original_route_radius_extra_clearance_m": 0.18,
+    "root": "Service | stage",
+    "conduit": "Service | stage / tensioned copper service",
+    "glands": [
+      "Service | stage / core gland",
+      "Service | stage / target gland"
+    ]
+  },
+  {
+    "campus_id": "evidence",
+    "status": "Proposed",
+    "role": "physical service conduit",
+    "registered_instance_id": "middle-right-archive-04",
+    "core_surface": "F01 / evidence / Undercroft / load spine",
+    "core_role": "Undercroft / load spine",
+    "target_surface": "middle-right-archive-04::CLUSTER_R3_cantilever_archive__Metal_a",
+    "core_point": [
+      78.642365,
+      101.397484,
+      4.364157
+    ],
+    "core_normal": [
+      -0.583275,
+      0.178325,
+      -0.792458
+    ],
+    "target_point": [
+      66.475967,
+      99.296021,
+      -2.494701
+    ],
+    "target_normal": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "points": [
+      [
+        78.642365,
+        101.397484,
+        4.364157
+      ],
+      [
+        78.490715,
+        101.443848,
+        4.158118
+      ],
+      [
+        77.293709,
+        101.212151,
+        3.403918
+      ],
+      [
+        76.009621,
+        100.969948,
+        2.636888
+      ],
+      [
+        74.63842,
+        100.717232,
+        1.857029
+      ],
+      [
+        73.180122,
+        100.45401,
+        1.064342
+      ],
+      [
+        71.634727,
+        100.180275,
+        0.258825
+      ],
+      [
+        70.002243,
+        99.896034,
+        -0.559521
+      ],
+      [
+        68.282654,
+        99.60128,
+        -1.390696
+      ],
+      [
+        66.475967,
+        99.296021,
+        -2.234701
+      ],
+      [
+        66.475967,
+        99.296021,
+        -2.494701
+      ]
+    ],
+    "centerline_length_m": 14.30906,
+    "direct_gap_m": 14.12378,
+    "outer_pipe_radius_m": 0.074,
+    "surface_normal_standoff_m": 0.26,
+    "registered_traffic_edges_added": 0,
+    "geometry_clearance_test_radius_m": 0.094,
+    "door_approach_clearance_m": 0.96,
+    "room_bounds_clearance_m": 0.15,
+    "original_route_radius_extra_clearance_m": 0.18,
+    "root": "Service | evidence",
+    "conduit": "Service | evidence / tensioned copper service",
+    "glands": [
+      "Service | evidence / core gland",
+      "Service | evidence / target gland"
+    ]
+  },
+  {
+    "campus_id": "learning",
+    "status": "Proposed",
+    "role": "physical service conduit",
+    "registered_instance_id": "middle-left-spine-03",
+    "core_surface": "F01 / learning / Undercroft / load spine",
+    "core_role": "Undercroft / load spine",
+    "target_surface": "middle-left-spine-03::CLUSTER_R3_service_spine__Metal_anodized_",
+    "core_point": [
+      -80.725304,
+      73.704773,
+      3.630748
+    ],
+    "core_normal": [
+      -0.34202,
+      0.939693,
+      0.0
+    ],
+    "target_point": [
+      -71.172806,
+      86.367882,
+      5.245735
+    ],
+    "target_normal": [
+      -0.700158,
+      -0.667088,
+      -0.254505
+    ],
+    "points": [
+      [
+        -80.725304,
+        73.704773,
+        3.630748
+      ],
+      [
+        -80.814232,
+        73.949097,
+        3.630748
+      ],
+      [
+        -79.746025,
+        75.234283,
+        3.700639
+      ],
+      [
+        -78.645187,
+        76.589607,
+        3.805876
+      ],
+      [
+        -77.511703,
+        78.015068,
+        3.946459
+      ],
+      [
+        -76.345596,
+        79.510666,
+        4.122388
+      ],
+      [
+        -75.146858,
+        81.076408,
+        4.333663
+      ],
+      [
+        -73.915482,
+        82.712273,
+        4.580284
+      ],
+      [
+        -72.651474,
+        84.418289,
+        4.862251
+      ],
+      [
+        -71.354843,
+        86.194443,
+        5.179564
+      ],
+      [
+        -71.172806,
+        86.367882,
+        5.245735
+      ]
+    ],
+    "centerline_length_m": 16.08237,
+    "direct_gap_m": 15.94405,
+    "outer_pipe_radius_m": 0.074,
+    "surface_normal_standoff_m": 0.26,
+    "registered_traffic_edges_added": 0,
+    "geometry_clearance_test_radius_m": 0.094,
+    "door_approach_clearance_m": 0.96,
+    "room_bounds_clearance_m": 0.15,
+    "original_route_radius_extra_clearance_m": 0.18,
+    "root": "Service | learning",
+    "conduit": "Service | learning / tensioned copper service",
+    "glands": [
+      "Service | learning / core gland",
+      "Service | learning / target gland"
+    ]
+  },
+  {
+    "campus_id": "play",
+    "status": "Proposed",
+    "role": "physical service conduit",
+    "registered_instance_id": "upper-right-splice",
+    "core_surface": "F01 / play / Undercroft / load spine",
+    "core_role": "Undercroft / load spine",
+    "target_surface": "upper-right-splice::splice-01::Surfaces",
+    "core_point": [
+      75.581985,
+      19.622429,
+      39.4799
+    ],
+    "core_normal": [
+      0.224951,
+      0.97437,
+      0.0
+    ],
+    "target_point": [
+      67.573448,
+      33.017563,
+      34.766571
+    ],
+    "target_normal": [
+      -0.511789,
+      -0.859111,
+      0.0
+    ],
+    "points": [
+      [
+        75.581985,
+        19.622429,
+        39.4799
+      ],
+      [
+        75.640472,
+        19.875765,
+        39.4799
+      ],
+      [
+        74.36956,
+        21.922581,
+        38.62434
+      ],
+      [
+        73.168922,
+        23.845964,
+        37.844891
+      ],
+      [
+        72.038521,
+        25.645916,
+        37.141556
+      ],
+      [
+        70.978386,
+        27.322435,
+        36.514336
+      ],
+      [
+        69.988495,
+        28.875523,
+        35.963223
+      ],
+      [
+        69.068871,
+        30.305178,
+        35.488228
+      ],
+      [
+        68.219498,
+        31.611403,
+        35.08934
+      ],
+      [
+        67.440384,
+        32.794193,
+        34.766571
+      ],
+      [
+        67.573448,
+        33.017563,
+        34.766571
+      ]
+    ],
+    "centerline_length_m": 16.54191,
+    "direct_gap_m": 16.30281,
+    "outer_pipe_radius_m": 0.074,
+    "surface_normal_standoff_m": 0.26,
+    "registered_traffic_edges_added": 0,
+    "geometry_clearance_test_radius_m": 0.094,
+    "door_approach_clearance_m": 0.96,
+    "room_bounds_clearance_m": 0.15,
+    "original_route_radius_extra_clearance_m": 0.18,
+    "root": "Service | play",
+    "conduit": "Service | play / tensioned copper service",
+    "glands": [
+      "Service | play / core gland",
+      "Service | play / target gland"
+    ]
+  },
+  {
+    "campus_id": "food",
+    "status": "Proposed",
+    "role": "physical service conduit",
+    "registered_instance_id": "near-left-back",
+    "core_surface": "F01 / food / Blind pass hood",
+    "core_role": "Blind pass hood",
+    "target_surface": "near-left-back::CLUSTER_R3_split_transfer_hall__Metal_anodized_",
+    "core_point": [
+      -64.119423,
+      10.96942,
+      -31.492031
+    ],
+    "core_normal": [
+      -0.048964,
+      -0.010408,
+      0.998746
+    ],
+    "target_point": [
+      -39.577866,
+      -3.515207,
+      -8.275268
+    ],
+    "target_normal": [
+      -0.48122,
+      0.043813,
+      -0.875504
+    ],
+    "points": [
+      [
+        -64.119423,
+        10.96942,
+        -31.492031
+      ],
+      [
+        -64.132156,
+        10.966715,
+        -31.232357
+      ],
+      [
+        -62.068821,
+        8.727087,
+        -28.967154
+      ],
+      [
+        -59.722538,
+        6.610549,
+        -26.537384
+      ],
+      [
+        -57.093307,
+        4.617098,
+        -23.943052
+      ],
+      [
+        -54.181137,
+        2.746737,
+        -21.184151
+      ],
+      [
+        -50.986015,
+        0.999466,
+        -18.260687
+      ],
+      [
+        -47.50795,
+        -0.624717,
+        -15.172655
+      ],
+      [
+        -43.746941,
+        -2.125811,
+        -11.920059
+      ],
+      [
+        -39.702984,
+        -3.503815,
+        -8.502898
+      ],
+      [
+        -39.577866,
+        -3.515207,
+        -8.275268
+      ]
+    ],
+    "centerline_length_m": 37.18607,
+    "direct_gap_m": 36.75746,
+    "outer_pipe_radius_m": 0.074,
+    "surface_normal_standoff_m": 0.26,
+    "registered_traffic_edges_added": 0,
+    "geometry_clearance_test_radius_m": 0.094,
+    "door_approach_clearance_m": 0.96,
+    "room_bounds_clearance_m": 0.15,
+    "original_route_radius_extra_clearance_m": 0.18,
+    "root": "Service | food",
+    "conduit": "Service | food / tensioned copper service",
+    "glands": [
+      "Service | food / core gland",
+      "Service | food / target gland"
+    ]
+  },
+  {
+    "campus_id": "places",
+    "status": "Proposed",
+    "role": "physical service conduit",
+    "registered_instance_id": "far-high-utility-04",
+    "core_surface": "F01 / places / Undercroft / load spine",
+    "core_role": "Undercroft / load spine",
+    "target_surface": "far-high-utility-04::CLUSTER_R3_solid_utility_stack__Concrete_n",
+    "core_point": [
+      -4.536976,
+      145.835281,
+      32.180805
+    ],
+    "core_normal": [
+      -0.156434,
+      0.987688,
+      0.0
+    ],
+    "target_point": [
+      -1.308774,
+      158.624969,
+      26.195713
+    ],
+    "target_normal": [
+      0.434966,
+      -0.900447,
+      0.0
+    ],
+    "points": [
+      [
+        -4.536976,
+        145.835281,
+        32.180805
+      ],
+      [
+        -4.577649,
+        146.092087,
+        32.180805
+      ],
+      [
+        -4.076804,
+        147.996643,
+        31.159874
+      ],
+      [
+        -3.598274,
+        149.796295,
+        30.216883
+      ],
+      [
+        -3.142057,
+        151.491028,
+        29.351833
+      ],
+      [
+        -2.708154,
+        153.080826,
+        28.564726
+      ],
+      [
+        -2.296565,
+        154.565704,
+        27.85556
+      ],
+      [
+        -1.907291,
+        155.945679,
+        27.224337
+      ],
+      [
+        -1.54033,
+        157.220718,
+        26.671055
+      ],
+      [
+        -1.195683,
+        158.390854,
+        26.195713
+      ],
+      [
+        -1.308774,
+        158.624969,
+        26.195713
+      ]
+    ],
+    "centerline_length_m": 14.61806,
+    "direct_gap_m": 14.48512,
+    "outer_pipe_radius_m": 0.074,
+    "surface_normal_standoff_m": 0.26,
+    "registered_traffic_edges_added": 0,
+    "geometry_clearance_test_radius_m": 0.094,
+    "door_approach_clearance_m": 0.96,
+    "room_bounds_clearance_m": 0.15,
+    "original_route_radius_extra_clearance_m": 0.18,
+    "root": "Service | places",
+    "conduit": "Service | places / tensioned copper service",
+    "glands": [
+      "Service | places / core gland",
+      "Service | places / target gland"
+    ]
+  },
+  {
+    "campus_id": "sport",
+    "status": "Proposed",
+    "role": "physical service conduit",
+    "registered_instance_id": "lower-right-utility-09",
+    "core_surface": "F01 / sport / Undercroft / load spine",
+    "core_role": "Undercroft / load spine",
+    "target_surface": "lower-right-utility-09::CLUSTER_R3_solid_utility_stack__Con",
+    "core_point": [
+      102.260452,
+      -2.257133,
+      -9.949123
+    ],
+    "core_normal": [
+      -0.860338,
+      0.313137,
+      -0.402198
+    ],
+    "target_point": [
+      56.360126,
+      -5.241687,
+      -18.77607
+    ],
+    "target_normal": [
+      0.980067,
+      0.198669,
+      0.0
+    ],
+    "points": [
+      [
+        102.260452,
+        -2.257133,
+        -9.949123
+      ],
+      [
+        102.036766,
+        -2.175717,
+        -10.053695
+      ],
+      [
+        94.177338,
+        -1.998959,
+        -11.679166
+      ],
+      [
+        86.941246,
+        -1.980358,
+        -13.151731
+      ],
+      [
+        80.328506,
+        -2.119912,
+        -14.471388
+      ],
+      [
+        74.339104,
+        -2.417624,
+        -15.638139
+      ],
+      [
+        68.973045,
+        -2.873492,
+        -16.651981
+      ],
+      [
+        64.230339,
+        -3.487515,
+        -17.512918
+      ],
+      [
+        60.110973,
+        -4.259696,
+        -18.220949
+      ],
+      [
+        56.614944,
+        -5.190033,
+        -18.77607
+      ],
+      [
+        56.360126,
+        -5.241687,
+        -18.77607
+      ]
+    ],
+    "centerline_length_m": 47.03565,
+    "direct_gap_m": 46.83655,
+    "outer_pipe_radius_m": 0.074,
+    "surface_normal_standoff_m": 0.26,
+    "registered_traffic_edges_added": 0,
+    "geometry_clearance_test_radius_m": 0.094,
+    "door_approach_clearance_m": 0.96,
+    "room_bounds_clearance_m": 0.15,
+    "original_route_radius_extra_clearance_m": 0.18,
+    "root": "Service | sport",
+    "conduit": "Service | sport / tensioned copper service",
+    "glands": [
+      "Service | sport / core gland",
+      "Service | sport / target gland"
+    ]
+  },
+  {
+    "campus_id": "engineering",
+    "status": "Proposed",
+    "role": "physical service conduit",
+    "registered_instance_id": "lower-right-archive-06",
+    "core_surface": "F01 / engineering / Undercroft / load spine",
+    "core_role": "Undercroft / load spine",
+    "target_surface": "lower-right-archive-06::CLUSTER_R3_cantilever_archive__Concrete",
+    "core_point": [
+      67.339478,
+      -9.539245,
+      -31.764446
+    ],
+    "core_normal": [
+      -0.981627,
+      0.190809,
+      0.0
+    ],
+    "target_point": [
+      54.79985,
+      -9.361269,
+      -29.517513
+    ],
+    "target_normal": [
+      0.867819,
+      -0.49688,
+      0.0
+    ],
+    "points": [
+      [
+        67.339478,
+        -9.539245,
+        -31.764446
+      ],
+      [
+        67.084251,
+        -9.489635,
+        -31.764446
+      ],
+      [
+        65.409256,
+        -9.469858,
+        -31.538244
+      ],
+      [
+        63.782166,
+        -9.455761,
+        -31.296425
+      ],
+      [
+        62.202972,
+        -9.447345,
+        -31.038986
+      ],
+      [
+        60.671677,
+        -9.444607,
+        -30.765928
+      ],
+      [
+        59.188278,
+        -9.44755,
+        -30.477253
+      ],
+      [
+        57.752785,
+        -9.456173,
+        -30.172958
+      ],
+      [
+        56.365185,
+        -9.470475,
+        -29.853045
+      ],
+      [
+        55.025482,
+        -9.490458,
+        -29.517513
+      ],
+      [
+        54.79985,
+        -9.361269,
+        -29.517513
+      ]
+    ],
+    "centerline_length_m": 12.7948,
+    "direct_gap_m": 12.74059,
+    "outer_pipe_radius_m": 0.074,
+    "surface_normal_standoff_m": 0.26,
+    "registered_traffic_edges_added": 0,
+    "geometry_clearance_test_radius_m": 0.094,
+    "door_approach_clearance_m": 0.96,
+    "room_bounds_clearance_m": 0.15,
+    "original_route_radius_extra_clearance_m": 0.18,
+    "root": "Service | engineering",
+    "conduit": "Service | engineering / tensioned copper service",
+    "glands": [
+      "Service | engineering / core gland",
+      "Service | engineering / target gland"
+    ]
+  },
+  {
+    "campus_id": "commerce",
+    "status": "Proposed",
+    "role": "physical service conduit",
+    "registered_instance_id": "deep-center-hall-02",
+    "core_surface": "F01 / commerce / Undercroft / load spine",
+    "core_role": "Undercroft / load spine",
+    "target_surface": "deep-center-hall-02::CLUSTER_R3_split_transfer_hall__Concrete_n",
+    "core_point": [
+      -18.687813,
+      45.270271,
+      -48.822273
+    ],
+    "core_normal": [
+      0.956305,
+      0.292372,
+      0.0
+    ],
+    "target_point": [
+      -12.001892,
+      58.895569,
+      -40.096218
+    ],
+    "target_normal": [
+      -0.198669,
+      -0.980067,
+      0.0
+    ],
+    "points": [
+      [
+        -18.687813,
+        45.270271,
+        -48.822273
+      ],
+      [
+        -18.439173,
+        45.346287,
+        -48.822273
+      ],
+      [
+        -17.493544,
+        47.435459,
+        -47.602825
+      ],
+      [
+        -16.590038,
+        49.402527,
+        -46.420151
+      ],
+      [
+        -15.728655,
+        51.24749,
+        -45.274235
+      ],
+      [
+        -14.909389,
+        52.970348,
+        -44.165092
+      ],
+      [
+        -14.132248,
+        54.571106,
+        -43.092724
+      ],
+      [
+        -13.397224,
+        56.049759,
+        -42.057121
+      ],
+      [
+        -12.704326,
+        57.406307,
+        -41.058281
+      ],
+      [
+        -12.053546,
+        58.640751,
+        -40.096218
+      ],
+      [
+        -12.001892,
+        58.895569,
+        -40.096218
+      ]
+    ],
+    "centerline_length_m": 17.67036,
+    "direct_gap_m": 17.50698,
+    "outer_pipe_radius_m": 0.074,
+    "surface_normal_standoff_m": 0.26,
+    "registered_traffic_edges_added": 0,
+    "geometry_clearance_test_radius_m": 0.094,
+    "door_approach_clearance_m": 0.96,
+    "room_bounds_clearance_m": 0.15,
+    "original_route_radius_extra_clearance_m": 0.18,
+    "root": "Service | commerce",
+    "conduit": "Service | commerce / tensioned copper service",
+    "glands": [
+      "Service | commerce / core gland",
+      "Service | commerce / target gland"
+    ]
+  }
+]

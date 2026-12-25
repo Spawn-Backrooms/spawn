@@ -1,0 +1,738 @@
+{
+  "schema": "spawn.observatory.family-schematic/v1",
+  "assetId": "catalog-v1/backroom_07_acoustic",
+  "sourceAssetId": "backroom_07_acoustic",
+  "sourceBaseSHA": "34a793d0c86a8439881d630681f5a8f15e880fe1",
+  "status": "replacement-proposal-awaiting-independent-review",
+  "dimensionsMetres": {
+    "widthX": 8.4,
+    "heightBlenderZ": 5.2,
+    "depthBlenderY": 6.8
+  },
+  "rootNode": "Root_backroom_07_acoustic",
+  "trianglePlanningLimits": [
+    48000,
+    11000,
+    2000
+  ],
+  "portFrameCoordinates": "glTF root local metres, Y-up, +Z front; XYZW quaternion; Blender (X,-Z,Y).",
+  "portFrames": [
+    {
+      "name": "Anchor_ECON",
+      "position": [
+        0.0,
+        0.6759999990463257,
+        3.0940001010894775
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Anchor_GOV",
+      "position": [
+        0.0,
+        4.757999897003174,
+        -0.8159999847412109
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Anchor_IN",
+      "position": [
+        -3.7799999713897705,
+        2.0280001163482666,
+        0.5440000295639038
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Anchor_OUT",
+      "position": [
+        3.7799999713897705,
+        2.0280001163482666,
+        0.5440000295639038
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  ],
+  "portRoles": [
+    {
+      "role": "IN",
+      "sourceAssetId": "PORT_IN_ReceiptAirlock",
+      "anchor": "Anchor_IN",
+      "status": "required-architectural-interface; no native authority"
+    },
+    {
+      "role": "OUT",
+      "sourceAssetId": "PORT_OUT_ReverseIris",
+      "anchor": "Anchor_OUT",
+      "status": "required-architectural-interface; no native authority"
+    },
+    {
+      "role": "ECON",
+      "sourceAssetId": "PORT_ECON_ThreeLedger",
+      "anchor": "Anchor_ECON",
+      "status": "required-architectural-interface; no native authority"
+    },
+    {
+      "role": "GOV",
+      "sourceAssetId": "PORT_GOV_StewardCrown",
+      "anchor": "Anchor_GOV",
+      "status": "required-architectural-interface; no native authority"
+    }
+  ],
+  "zones": [
+    {
+      "role": "memory",
+      "design": "Rear segmented evidence cabinets; retention drawer remains learner-controlled."
+    },
+    {
+      "role": "stewardship",
+      "design": "Distinct centered rear decision console; not a work stage, authority stays with the owner."
+    },
+    {
+      "role": "work",
+      "design": "Two independent authoring and listening bays, each with seats and work outputs."
+    },
+    {
+      "role": "exchange",
+      "design": "Recessed front reveal and preserved IN, OUT interface frames; no transfer implicit."
+    },
+    {
+      "role": "resources",
+      "design": "Copper service band and closed resource cavity behind the front fascia; no economic power implicit."
+    }
+  ],
+  "circulation": "Proposed clear central spine between separated desks; furniture and human figures are schematic, not egress or accessibility certification.",
+  "inspectionSightlines": "Front/right cutaway reveals both work surfaces and fins. Rationale folio has a side privacy wing; neither real access nor a digital policy is modeled.",
+  "blueprints": [
+    {
+      "blueprintId": "BEND-19",
+      "definitionHash": "sha256:725fe4ddcc9bb3e6e742424cba0f533b8b47b029fb128be2f8c8b91b8b3f24c3",
+      "stageCount": 4,
+      "sourceMapping": {
+        "id": "blueprint:BEND-19",
+        "blueprintId": "BEND-19",
+        "definitionHash": "sha256:725fe4ddcc9bb3e6e742424cba0f533b8b47b029fb128be2f8c8b91b8b3f24c3",
+        "sourcePointer": "/rooms/3",
+        "source": {
+          "districtId": "stage",
+          "topicId": "recording",
+          "capability": "Guitar practice",
+          "workspaceKind": "research",
+          "input": "Play the same four bars twice and make the second take answer the first.",
+          "deliverable": "Private practice reel, annotated phrase and a reusable exercise keyed to the learning goal.",
+          "acceptance": "The learner submits two takes and can hear the phrase land on the agreed target note and beat.",
+          "requirements": "Microphone input, loop playback and timestamped audio annotations."
+        },
+        "architecture": {
+          "status": "proposed-blueprint-family-mapping",
+          "familyAssetId": "backroom_07_acoustic",
+          "geometryAssetId": "backroom_07_acoustic",
+          "candidateAssetId": "catalog-v1/backroom_07_acoustic",
+          "districtDefaultAssetId": "backroom_07_acoustic",
+          "selectionBasis": "authored-topic-task-profile",
+          "profile": "audio-comparison",
+          "rationale": "An acoustic room and comparison desk support recordings, stems, timing and listening evidence.",
+          "sourceDistrictChanged": false
+        },
+        "interior": {
+          "status": "blueprint-specific-adaptation-required",
+          "workSurface": "Two-take practice desk",
+          "requiredFeatures": [
+            "paired take playback",
+            "target note/beat reference",
+            "learner-controlled exercise archive"
+          ],
+          "zones": [
+            {
+              "id": "zone:BEND-19/memory",
+              "role": "memory",
+              "status": "proposed-functional-zone"
+            },
+            {
+              "id": "zone:BEND-19/stewardship",
+              "role": "stewardship",
+              "status": "proposed-functional-zone"
+            },
+            {
+              "id": "zone:BEND-19/work",
+              "role": "work",
+              "status": "proposed-functional-zone"
+            },
+            {
+              "id": "zone:BEND-19/exchange",
+              "role": "exchange",
+              "status": "proposed-functional-zone"
+            },
+            {
+              "id": "zone:BEND-19/resources",
+              "role": "resources",
+              "status": "proposed-functional-zone"
+            }
+          ],
+          "orderedStageSlots": 4,
+          "sourceTrackKit": "INT_StageTrack_4Step",
+          "candidateTrackAssetId": "INT_StageTrack_4Step",
+          "candidateTrackSlots": 4,
+          "usesDerivedStageTrack": false,
+          "stagePlacementStatus": "candidate-unit-available-through-manifest; exact-stage-placement-and-interaction-pending",
+          "assignedParticipants": false,
+          "workflow": [
+            {
+              "id": "stage:BEND-19/step-01",
+              "sourceStageId": "step-01",
+              "order": 1,
+              "contributor": "human",
+              "evidence": "text",
+              "roleId": "learner",
+              "roleName": "Learner",
+              "roleKind": "human",
+              "action": "Record an initial phrase and choose an aspect to practice.",
+              "proposedStationId": "station:BEND-19/step-01",
+              "assignmentStatus": "unassigned-source-definition"
+            },
+            {
+              "id": "stage:BEND-19/step-02",
+              "sourceStageId": "step-02",
+              "order": 2,
+              "contributor": "agent",
+              "evidence": "record",
+              "roleId": "phrase-transcriber",
+              "roleName": "Phrase transcriber",
+              "roleKind": "agent",
+              "action": "Transcribe the phrase against the reference pulse.",
+              "manualEvidence": "record",
+              "proposedStationId": "station:BEND-19/step-02",
+              "assignmentStatus": "unassigned-source-definition"
+            },
+            {
+              "id": "stage:BEND-19/step-03",
+              "sourceStageId": "step-03",
+              "order": 3,
+              "contributor": "agent",
+              "evidence": "record",
+              "roleId": "guitar-coach",
+              "roleName": "Guitar coach",
+              "roleKind": "agent",
+              "action": "Annotate one expressive change and compare the two subsequent takes.",
+              "manualEvidence": "record",
+              "proposedStationId": "station:BEND-19/step-03",
+              "assignmentStatus": "unassigned-source-definition"
+            },
+            {
+              "id": "stage:BEND-19/step-04",
+              "sourceStageId": "step-04",
+              "order": 4,
+              "contributor": "human",
+              "evidence": "text",
+              "roleId": "learner",
+              "roleName": "Learner",
+              "roleKind": "human",
+              "action": "Select the comparison to retain in the practice log.",
+              "proposedStationId": "station:BEND-19/step-04",
+              "assignmentStatus": "unassigned-source-definition"
+            }
+          ]
+        },
+        "requiredAssets": [
+          {
+            "sourceAssetId": "backroom_07_acoustic",
+            "candidateAssetId": "catalog-v1/backroom_07_acoustic",
+            "derivedFrom": null,
+            "status": "proposed-dependency"
+          },
+          {
+            "sourceAssetId": "PORT_IN_ReceiptAirlock",
+            "candidateAssetId": "catalog-v1/PORT_IN_ReceiptAirlock",
+            "derivedFrom": null,
+            "status": "proposed-dependency"
+          },
+          {
+            "sourceAssetId": "PORT_OUT_ReverseIris",
+            "candidateAssetId": "catalog-v1/PORT_OUT_ReverseIris",
+            "derivedFrom": null,
+            "status": "proposed-dependency"
+          },
+          {
+            "sourceAssetId": "PORT_ECON_ThreeLedger",
+            "candidateAssetId": "catalog-v1/PORT_ECON_ThreeLedger",
+            "derivedFrom": null,
+            "status": "proposed-dependency"
+          },
+          {
+            "sourceAssetId": "PORT_GOV_StewardCrown",
+            "candidateAssetId": "catalog-v1/PORT_GOV_StewardCrown",
+            "derivedFrom": null,
+            "status": "proposed-dependency"
+          },
+          {
+            "sourceAssetId": "INT_StewardConsole",
+            "candidateAssetId": "catalog-v1/INT_StewardConsole",
+            "derivedFrom": null,
+            "status": "proposed-dependency"
+          },
+          {
+            "sourceAssetId": "INT_StageTrack_4Step",
+            "candidateAssetId": "catalog-v1/INT_StageTrack_4Step",
+            "derivedFrom": null,
+            "status": "proposed-dependency"
+          },
+          {
+            "sourceAssetId": "ART_ExchangeBriefCapsule",
+            "candidateAssetId": "catalog-v1/ART_ExchangeBriefCapsule",
+            "derivedFrom": null,
+            "status": "proposed-dependency"
+          }
+        ],
+        "ports": [
+          {
+            "role": "IN",
+            "sourceAssetId": "PORT_IN_ReceiptAirlock",
+            "anchor": "Anchor_IN",
+            "status": "required-architectural-interface; no native authority"
+          },
+          {
+            "role": "OUT",
+            "sourceAssetId": "PORT_OUT_ReverseIris",
+            "anchor": "Anchor_OUT",
+            "status": "required-architectural-interface; no native authority"
+          },
+          {
+            "role": "ECON",
+            "sourceAssetId": "PORT_ECON_ThreeLedger",
+            "anchor": "Anchor_ECON",
+            "status": "required-architectural-interface; no native authority"
+          },
+          {
+            "role": "GOV",
+            "sourceAssetId": "PORT_GOV_StewardCrown",
+            "anchor": "Anchor_GOV",
+            "status": "required-architectural-interface; no native authority"
+          }
+        ],
+        "requests": [
+          {
+            "id": "request:BEND-19/1",
+            "sourceId": "blueprint:BEND-19",
+            "targetId": "blueprint:FOURTRACK-17",
+            "targetKind": "blueprint",
+            "request": "Accepts a cleared chord loop from FOURTRACK-17 so the exercise can be played inside a real song.",
+            "geometryRequirement": "Directed declaration between exact typed source identities; no observed transfer or acceptance claim."
+          }
+        ],
+        "authority": {
+          "installed": false,
+          "campusId": null,
+          "installationId": null,
+          "ownerId": null,
+          "productionApproved": false,
+          "nativeActionsEnabled": false
+        },
+        "issues": {
+          "mapping": 843,
+          "interiors": 849,
+          "coverage": 868,
+          "campus": 826,
+          "liveDirectory": 830,
+          "participants": 832
+        },
+        "remainingAcceptance": [
+          "Exact blueprint interior and stage-station placement",
+          "Visual acceptance of chosen family/variant",
+          "Measured delivery/performance on supported devices",
+          "Authoritative campus/installation/participant bindings where applicable"
+        ]
+      },
+      "sourceAtlasStages": [
+        {
+          "id": "step-01",
+          "contributor": "human",
+          "evidence": "text"
+        },
+        {
+          "id": "step-02",
+          "contributor": "agent",
+          "evidence": "record"
+        },
+        {
+          "id": "step-03",
+          "contributor": "agent",
+          "evidence": "record"
+        },
+        {
+          "id": "step-04",
+          "contributor": "human",
+          "evidence": "text"
+        }
+      ],
+      "sourceWorkflowWithDependencies": [
+        {
+          "id": "step-01",
+          "roleId": "learner",
+          "action": "Record an initial phrase and choose an aspect to practice."
+        },
+        {
+          "id": "step-02",
+          "manualEvidence": "record",
+          "roleId": "phrase-transcriber",
+          "action": "Transcribe the phrase against the reference pulse."
+        },
+        {
+          "id": "step-03",
+          "manualEvidence": "record",
+          "roleId": "guitar-coach",
+          "action": "Annotate one expressive change and compare the two subsequent takes."
+        },
+        {
+          "id": "step-04",
+          "roleId": "learner",
+          "action": "Select the comparison to retain in the practice log."
+        }
+      ],
+      "dependencyPolicy": "Source declaration copied as-is; absent dependency fields are not inferred.",
+      "proposedStationMapping": {
+        "step-01": "Dual take playback, stage mic and tactile faders",
+        "step-02": "Isolated target note / reference-pulse display",
+        "step-03": "Separate overlaid-in-time waveform strips with cue markers",
+        "step-04": "Learner-operated private retention drawer"
+      }
+    },
+    {
+      "blueprintId": "DOGEAR-13",
+      "definitionHash": "sha256:11cdcaf957180743fc0bdb1a6bb0f458af7d44c1cf06ad2bc790a2d695f26bb3",
+      "stageCount": 3,
+      "sourceMapping": {
+        "id": "blueprint:DOGEAR-13",
+        "blueprintId": "DOGEAR-13",
+        "definitionHash": "sha256:11cdcaf957180743fc0bdb1a6bb0f458af7d44c1cf06ad2bc790a2d695f26bb3",
+        "sourcePointer": "/rooms/27",
+        "source": {
+          "districtId": "stage",
+          "topicId": "writing",
+          "capability": "Fiction workshop",
+          "workspaceKind": "research",
+          "input": "Bring the chapter you abandoned and the line you refuse to cut.",
+          "deliverable": "Manuscript branch, protected lines and the author’s rationale for the next chapter.",
+          "acceptance": "The accepted branch preserves protected lines and resolves the chapter question the author chose.",
+          "requirements": "Versioned manuscript editor, passage-level comments and author-controlled exports."
+        },
+        "architecture": {
+          "status": "proposed-blueprint-family-mapping",
+          "familyAssetId": "backroom_07_acoustic",
+          "geometryAssetId": "backroom_07_acoustic",
+          "candidateAssetId": "catalog-v1/backroom_07_acoustic",
+          "districtDefaultAssetId": "backroom_07_acoustic",
+          "selectionBasis": "authored-topic-task-profile",
+          "profile": "text-and-performance",
+          "rationale": "A quiet editorial surface and rehearsal area support passage, voice and scene comparison.",
+          "sourceDistrictChanged": false
+        },
+        "interior": {
+          "status": "blueprint-specific-adaptation-required",
+          "workSurface": "Manuscript branch desk",
+          "requiredFeatures": [
+            "protected-line panel",
+            "chapter comparison",
+            "author-rationale record"
+          ],
+          "zones": [
+            {
+              "id": "zone:DOGEAR-13/memory",
+              "role": "memory",
+              "status": "proposed-functional-zone"
+            },
+            {
+              "id": "zone:DOGEAR-13/stewardship",
+              "role": "stewardship",
+              "status": "proposed-functional-zone"
+            },
+            {
+              "id": "zone:DOGEAR-13/work",
+              "role": "work",
+              "status": "proposed-functional-zone"
+            },
+            {
+              "id": "zone:DOGEAR-13/exchange",
+              "role": "exchange",
+              "status": "proposed-functional-zone"
+            },
+            {
+              "id": "zone:DOGEAR-13/resources",
+              "role": "resources",
+              "status": "proposed-functional-zone"
+            }
+          ],
+          "orderedStageSlots": 3,
+          "sourceTrackKit": "INT_StageTrack_4Step",
+          "candidateTrackAssetId": "derived_INT_StageTrack_3Step",
+          "candidateTrackSlots": 3,
+          "usesDerivedStageTrack": true,
+          "stagePlacementStatus": "candidate-unit-available-through-manifest; exact-stage-placement-and-interaction-pending",
+          "assignedParticipants": false,
+          "workflow": [
+            {
+              "id": "stage:DOGEAR-13/step-01",
+              "sourceStageId": "step-01",
+              "order": 1,
+              "contributor": "agent",
+              "evidence": "text",
+              "roleId": "development-editor",
+              "roleName": "Development editor",
+              "roleKind": "agent",
+              "action": "Draft two continuations against the author's stated character goal.",
+              "proposedStationId": "station:DOGEAR-13/step-01",
+              "assignmentStatus": "unassigned-source-definition"
+            },
+            {
+              "id": "stage:DOGEAR-13/step-02",
+              "sourceStageId": "step-02",
+              "order": 2,
+              "contributor": "agent",
+              "evidence": "text",
+              "roleId": "continuity-reader",
+              "roleName": "Continuity reader",
+              "roleKind": "agent",
+              "action": "Read each branch against prior scenes and cite continuity conflicts.",
+              "proposedStationId": "station:DOGEAR-13/step-02",
+              "assignmentStatus": "unassigned-source-definition"
+            },
+            {
+              "id": "stage:DOGEAR-13/step-03",
+              "sourceStageId": "step-03",
+              "order": 3,
+              "contributor": "human",
+              "evidence": "text",
+              "roleId": "author",
+              "roleName": "Author",
+              "roleKind": "human",
+              "action": "Choose the branch after the table read and record the acceptance rationale.",
+              "proposedStationId": "station:DOGEAR-13/step-03",
+              "assignmentStatus": "unassigned-source-definition"
+            }
+          ]
+        },
+        "requiredAssets": [
+          {
+            "sourceAssetId": "backroom_07_acoustic",
+            "candidateAssetId": "catalog-v1/backroom_07_acoustic",
+            "derivedFrom": null,
+            "status": "proposed-dependency"
+          },
+          {
+            "sourceAssetId": "PORT_IN_ReceiptAirlock",
+            "candidateAssetId": "catalog-v1/PORT_IN_ReceiptAirlock",
+            "derivedFrom": null,
+            "status": "proposed-dependency"
+          },
+          {
+            "sourceAssetId": "PORT_OUT_ReverseIris",
+            "candidateAssetId": "catalog-v1/PORT_OUT_ReverseIris",
+            "derivedFrom": null,
+            "status": "proposed-dependency"
+          },
+          {
+            "sourceAssetId": "PORT_ECON_ThreeLedger",
+            "candidateAssetId": "catalog-v1/PORT_ECON_ThreeLedger",
+            "derivedFrom": null,
+            "status": "proposed-dependency"
+          },
+          {
+            "sourceAssetId": "PORT_GOV_StewardCrown",
+            "candidateAssetId": "catalog-v1/PORT_GOV_StewardCrown",
+            "derivedFrom": null,
+            "status": "proposed-dependency"
+          },
+          {
+            "sourceAssetId": "INT_StewardConsole",
+            "candidateAssetId": "catalog-v1/INT_StewardConsole",
+            "derivedFrom": null,
+            "status": "proposed-dependency"
+          },
+          {
+            "sourceAssetId": "derived_INT_StageTrack_3Step",
+            "candidateAssetId": "catalog-v1/derived_INT_StageTrack_3Step",
+            "derivedFrom": "INT_StageTrack_4Step",
+            "status": "proposed-dependency"
+          },
+          {
+            "sourceAssetId": "ART_ExchangeBriefCapsule",
+            "candidateAssetId": "catalog-v1/ART_ExchangeBriefCapsule",
+            "derivedFrom": null,
+            "status": "proposed-dependency"
+          }
+        ],
+        "ports": [
+          {
+            "role": "IN",
+            "sourceAssetId": "PORT_IN_ReceiptAirlock",
+            "anchor": "Anchor_IN",
+            "status": "required-architectural-interface; no native authority"
+          },
+          {
+            "role": "OUT",
+            "sourceAssetId": "PORT_OUT_ReverseIris",
+            "anchor": "Anchor_OUT",
+            "status": "required-architectural-interface; no native authority"
+          },
+          {
+            "role": "ECON",
+            "sourceAssetId": "PORT_ECON_ThreeLedger",
+            "anchor": "Anchor_ECON",
+            "status": "required-architectural-interface; no native authority"
+          },
+          {
+            "role": "GOV",
+            "sourceAssetId": "PORT_GOV_StewardCrown",
+            "anchor": "Anchor_GOV",
+            "status": "required-architectural-interface; no native authority"
+          }
+        ],
+        "requests": [
+          {
+            "id": "request:DOGEAR-13/1",
+            "sourceId": "blueprint:DOGEAR-13",
+            "targetId": "blueprint:MARGIN-14",
+            "targetKind": "blueprint",
+            "request": "Asks MARGIN-14 to mark where a reader stopped believing the protagonist. Reopens that passage.",
+            "geometryRequirement": "Directed declaration between exact typed source identities; no observed transfer or acceptance claim."
+          }
+        ],
+        "authority": {
+          "installed": false,
+          "campusId": null,
+          "installationId": null,
+          "ownerId": null,
+          "productionApproved": false,
+          "nativeActionsEnabled": false
+        },
+        "issues": {
+          "mapping": 843,
+          "interiors": 849,
+          "coverage": 868,
+          "campus": 826,
+          "liveDirectory": 830,
+          "participants": 832
+        },
+        "remainingAcceptance": [
+          "Exact blueprint interior and stage-station placement",
+          "Visual acceptance of chosen family/variant",
+          "Measured delivery/performance on supported devices",
+          "Authoritative campus/installation/participant bindings where applicable"
+        ]
+      },
+      "sourceAtlasStages": [
+        {
+          "id": "step-01",
+          "contributor": "agent",
+          "evidence": "text"
+        },
+        {
+          "id": "step-02",
+          "contributor": "agent",
+          "evidence": "text"
+        },
+        {
+          "id": "step-03",
+          "contributor": "human",
+          "evidence": "text"
+        }
+      ],
+      "sourceWorkflowWithDependencies": [
+        {
+          "id": "step-01",
+          "roleId": "development-editor",
+          "action": "Draft two continuations against the author's stated character goal."
+        },
+        {
+          "id": "step-02",
+          "roleId": "continuity-reader",
+          "action": "Read each branch against prior scenes and cite continuity conflicts."
+        },
+        {
+          "id": "step-03",
+          "roleId": "author",
+          "action": "Choose the branch after the table read and record the acceptance rationale."
+        }
+      ],
+      "dependencyPolicy": "Source declaration copied as-is; absent dependency fields are not inferred.",
+      "proposedStationMapping": {
+        "step-01": "Two separate chapter folios and persistent protected-line rail",
+        "step-02": "Side-by-side continuity reading and passage-level annotation surface",
+        "step-03": "Screened author-rationale folio and a table-read position"
+      }
+    }
+  ],
+  "sourcePins": [
+    {
+      "path": "authoring/blueprint-assets.v1.json",
+      "bytes": 861444,
+      "sha256": "d6e03ec2604af00ac8ed1c8bb2f43913a639b51c7e16f1e535fc6e8aa4ccc8ed"
+    },
+    {
+      "path": "web/assets/catalog-v1/catalog.json",
+      "bytes": 178058,
+      "sha256": "3f3127642b0c004790f18978bf48c76621b128529eef6709276957551149ebbf"
+    },
+    {
+      "path": "web/fixtures/bull-atlas.v1.json",
+      "bytes": 77598,
+      "sha256": "d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c"
+    },
+    {
+      "path": "web/fixtures/atlas-metadata.v1.json",
+      "bytes": 211980,
+      "sha256": "4ce5e867a7b788e53c2ddc2fe8e635c5225e1a3f088158ba6eb04bfb4639215b"
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "bytes": 4586,
+      "sha256": "309d354a9f46fa2aac4600bda1d999d41262932e5033621841b7b69ee9c1e1bc"
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+      "bytes": 5666,
+      "sha256": "a1920fe2f26e43af3550c5543ef00d2109e03638bf36d2110063921133771c13"
+    },
+    {
+      "path": "authoring/catalog-plan.v1.json",
+      "bytes": 86406,
+      "sha256": "32bc64c0f10734aeea2b06db95bf93b23ff75f485c4be3b4d62fee5d1fc4c4e8"
+    },
+    {
+      "path": "authoring/catalog_work/family-design-notes.json",
+      "bytes": 8373,
+      "sha256": "4176e77498c686694658fac494ac1f6817e10927e220be4289279eacabb8a4db"
+    },
+    {
+      "path": "authoring/catalog_work/families.py",
+      "bytes": 34424,
+      "sha256": "5f078a75faa894b48e3452589caa073a81563159db5e5e5f35eb387ce1c2dbb2"
+    }
+  ],
+  "authority": {
+    "productionApproved": false,
+    "installed": false,
+    "participantAssignments": false,
+    "portGrants": false
+  }
+}

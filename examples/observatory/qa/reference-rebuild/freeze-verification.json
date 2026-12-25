@@ -1,0 +1,61 @@
+{
+  "status": "PASS",
+  "scope": "Exact immutable source and evidence bindings; no browser/GPU/visual approval implied",
+  "id": "grain-cluster-r3",
+  "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+  "browserInputDigest": "0f464b0c546ec559b2a1e25f11a612ef16eebeb0c173f0d230cec7ad638ce45f",
+  "cameraDigests": {
+    "world": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+    "room": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+    "interior": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+    "neutral": "7c2cc8f01e46d04120c0399bbed4ea6d8a04b8b813559a305f248e28c558a30a"
+  },
+  "verifiedFiles": 8,
+  "verifiedAssets": [
+    "grain",
+    "kit",
+    "masters"
+  ],
+  "proofViews": [
+    "interior",
+    "neutral",
+    "room",
+    "world"
+  ],
+  "browserFiles": 24,
+  "entrySourceVerified": true,
+  "hostDocumentVerified": false,
+  "verifiedRenderSources": {
+    "render-scene.py": {
+      "bytes": 14072,
+      "sha256": "726ca9e32464f90f26f4209da3e53e044a9481125fb4432b1bcd84c30a8769e6"
+    },
+    "decode-masters.mjs": {
+      "bytes": 2654,
+      "sha256": "d961f74a8082ddb5bbb388b3d490b26a26f524071c19c15100238b29f135bbca"
+    },
+    "png-render-copy.py": {
+      "bytes": 2146,
+      "sha256": "b355c4f1fd30706b75c685dc23d7118d1770f933d63bbf56964cbdcac33829dc"
+    },
+    "master-render-adaptation.json": {
+      "bytes": 1556,
+      "sha256": "05a4bfd199f7b55c38c9183f6648a03fe2263591d34492ef6b589a59e03e181f"
+    }
+  },
+  "decodedMastersSHA256": "7aff5cb86ca6068c19b40b0ed1730af1539fea26850c3087f484588955ec5a85",
+  "visualStatus": "pending",
+  "productionApproved": false,
+  "installed": false,
+  "currentRenderEvidence": 4,
+  "currentBrowserEvidence": 1,
+  "generatedFiles": [
+    "asset-manifest.json",
+    "review-images.json",
+    "review-record.json",
+    "entry-source.txt",
+    "browser-inputs.json"
+  ],
+  "changedFiles": [],
+  "reviewDecisionsPreserved": true
+}

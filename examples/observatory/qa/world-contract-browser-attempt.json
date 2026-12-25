@@ -1,0 +1,29 @@
+{
+  "format": "observatory-browser-attempt/v1",
+  "status": "NOT_RUN",
+  "attempted_scope": "Browser smoke of the shared projection boundary in the existing four-building viewer",
+  "local_server": "Started successfully and stopped after the browser availability check",
+  "attempts": [
+    {
+      "method": "Playwright with /usr/bin/chromium",
+      "outcome": "Launcher exists but /usr/lib/chromium/chromium is absent; browser never started"
+    },
+    {
+      "method": "Playwright Chromium headless-shell installation",
+      "outcome": "Official CDN download returned HTTP 403 Site Unavailable; no browser installed"
+    }
+  ],
+  "claims": {
+    "browser_render": false,
+    "interactive_webgl": false,
+    "gpu_performance": false,
+    "physical_mobile": false,
+    "native_source": false
+  },
+  "follow_up_issues": [
+    809,
+    845,
+    861
+  ],
+  "note": "No browser rendering or interaction result is inferred from schema, HTTP, media-decoding or source tests."
+}

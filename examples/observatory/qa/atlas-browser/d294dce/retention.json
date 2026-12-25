@@ -1,0 +1,65 @@
+{
+  "format": "spawn-observatory-browser-retention/v1",
+  "sourceHead": "d294dce59d954369d8fb7a9dbf06cb35e9d7ce72",
+  "workflowRun": 47753375429,
+  "jobId": 146411112947,
+  "artifactId": 16030029697,
+  "archiveSha256": "895e1f9c5aaf04d10325b6186f8425bee4b22317d5e4eefc3748b6c3eb0e711b",
+  "files": [
+    {
+      "path": "atlas-browser.json",
+      "bytes": 20086,
+      "sha256": "cf47637ebe112f58c5f0fd84eaaef99ad95b6ea2d48dccb91429cc1d1d91cf74"
+    },
+    {
+      "path": "atlas-definition-workflow.png",
+      "bytes": 174498,
+      "sha256": "ca85d3d31038cb6c06598b8d409fe8ac0bca3ff40e322f60590bf0f56cedb739"
+    },
+    {
+      "path": "atlas-desktop-overview.png",
+      "bytes": 207929,
+      "sha256": "3fec17c6ea64423e3711c5f93b5984ac442f44649846867aec51db4bd386448f"
+    },
+    {
+      "path": "atlas-diagram.png",
+      "bytes": 209945,
+      "sha256": "1d7030a6353c11b5393ba451ea2c1d9aa4ef241073818a857f7ca82483ab8be6"
+    },
+    {
+      "path": "atlas-district.png",
+      "bytes": 218762,
+      "sha256": "c8d4fb12b87aebf5ae69d5fc2ae85dd119ede4177bed37f274fd717c97f0b198"
+    },
+    {
+      "path": "atlas-graphics-fallback.png",
+      "bytes": 179190,
+      "sha256": "27bd7c2f72c7155c19e3b5de228aff3f783703d1470a0cee100495d7a93aa02b"
+    },
+    {
+      "path": "atlas-native-reference.png",
+      "bytes": 187431,
+      "sha256": "39e5cf8c1b176937ed07f71521b42a372ca4c2d1adfad272e30e3eb6e223bcb0"
+    },
+    {
+      "path": "atlas-offscreen-selection.png",
+      "bytes": 182860,
+      "sha256": "1f019b541d3a62316527d162e65b74349d47feddd59e3330b12f508377d5f8c4"
+    },
+    {
+      "path": "atlas-portrait-reduced-motion.png",
+      "bytes": 354786,
+      "sha256": "785cb6aae0162aba05fd46a4589c078fe9c6bc7157db100b90ec5919bb800c1a"
+    },
+    {
+      "path": "atlas-short-desktop.png",
+      "bytes": 134015,
+      "sha256": "d79b3ac3effaa63b4ef923980da3f3efe83d51673247464096bb4bc0e6bdd7e4"
+    }
+  ],
+  "receiptInputsMatched": 35,
+  "rawEvidenceModified": false,
+  "screenshotsRetouched": false,
+  "browserResult": "PASS",
+  "visualAcceptance": "Scoped current integration screenshots reviewed independently; production acceptance remains separate."
+}

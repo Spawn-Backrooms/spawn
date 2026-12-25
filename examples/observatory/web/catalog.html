@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080e11">
+  <meta name="description" content="Inspect the authored SPAWN architectural families, native room concepts and shared hardware, with exact exported geometry and source provenance.">
+  <title>Model workshop — SPAWN Observatory</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./catalog/catalog.css">
+</head>
+<body class="catalog-page">
+  <a class="skip-link" href="#catalog-list">Skip to models</a>
+  <header class="catalog-header">
+    <a class="brand" href="./index.html"><span class="brand-word">SPAWN</span><span class="brand-divider" aria-hidden="true">//</span><span class="brand-section">Observatory</span></a>
+    <nav aria-label="Observatory views"><a href="./catalog.html" aria-current="page">Model workshop</a><a href="./atlas.html">Blueprint world</a><a href="./journey.html">Creative journey</a><a href="./index.html">Architecture</a></nav>
+  </header>
+  <main class="catalog-workspace">
+    <aside class="catalog-sidebar" aria-label="Find a model">
+      <div class="catalog-intro"><p class="eyebrow">Architecture / Collection 01</p><h1>Shape the world.</h1><p>Inspect the room families, shared hardware and workspaces that give each place its form.</p></div>
+      <form id="catalog-search" role="search"><label for="catalog-query">Find a model</label><input id="catalog-query" type="search" placeholder="Name, family, purpose…" maxlength="160" autocomplete="off"><label for="catalog-category">Collection</label><select id="catalog-category"><option value="all">All models</option><option value="rooms">Room families</option><option value="kits">Shared hardware</option><option value="native">Native room concepts</option><option value="launchpads">Launchpads</option><option value="derivatives">Workflow derivatives</option></select></form>
+      <p id="catalog-result-count" class="catalog-result-count" role="status">Loading collection…</p>
+      <nav id="catalog-list" aria-label="Authored models" tabindex="-1"></nav>
+      <p id="catalog-empty" class="catalog-empty" hidden>No matching models. Clear the search or choose another collection.</p>
+      <p class="catalog-sidebar-note">Authored model candidates. Production approval and installed-room bindings are tracked separately.</p>
+    </aside>
+    <section class="catalog-stage" aria-label="Model inspection">
+      <div class="catalog-stage-heading"><div><p class="eyebrow" id="catalog-type">Authored geometry</p><h2 id="catalog-title">Opening the collection</h2></div><span id="catalog-mode" class="catalog-chip">3D model</span></div>
+      <div id="catalog-world" tabindex="0" aria-label="3D model. Drag to orbit. Use the named view buttons for keyboard access."></div>
+      <div id="catalog-poster" class="catalog-poster" hidden><img id="catalog-proof" alt="" hidden><p id="catalog-proof-note">The exact source and geometry measurements remain available below.</p></div>
+      <div id="catalog-loading" class="catalog-loading" role="status"><strong>Preparing the model</strong><span>Verifying the exported geometry.</span></div>
+      <div id="catalog-error" class="catalog-error" role="alert" hidden><strong id="catalog-error-title">The model is unavailable.</strong><p id="catalog-error-message"></p><button id="catalog-retry" type="button">Retry</button></div>
+      <div class="catalog-stage-footer"><p id="catalog-render-note">Authored candidate · neutral studio light</p><div class="catalog-controls" role="group" aria-label="Model view"><button type="button" data-view="iso" aria-pressed="true">Isometric</button><button type="button" data-view="front" aria-pressed="false">Front</button><button type="button" data-view="right" aria-pressed="false">Right</button><button type="button" data-view="back" aria-pressed="false">Back</button><button type="button" data-view="top" aria-pressed="false">Top</button><button id="catalog-zoom-out" type="button" aria-label="Zoom out">−</button><button id="catalog-zoom-in" type="button" aria-label="Zoom in">+</button></div></div>
+    </section>
+    <aside class="catalog-inspector" aria-label="Model specification" id="catalog-inspector" aria-busy="true">
+      <div class="catalog-inspector-heading"><p class="eyebrow">Export / Provenance</p><h2 id="catalog-model-name" tabindex="-1">Model details</h2><p id="catalog-source-id" class="catalog-source-id"></p></div>
+      <div class="catalog-detail-controls"><label for="catalog-lod">Geometry detail<select id="catalog-lod"><option value="0">Detailed · LOD 0</option><option value="1">Medium · LOD 1</option><option value="2">Distant · LOD 2</option></select></label><label class="catalog-check"><input id="catalog-cutaway" type="checkbox" checked> Cutaway / open shutter</label><label class="catalog-check"><input id="catalog-wireframe" type="checkbox"> Inspect wireframe</label></div>
+      <div id="catalog-detail" class="catalog-detail"></div>
+      <a id="catalog-download" class="catalog-download" hidden download>Download this GLB <span aria-hidden="true">↓</span></a>
+      <a class="catalog-tracker" href="https://github.com/Spawn-Backrooms/spawn/issues/843" target="_blank" rel="noopener noreferrer">Asset production &amp; review ↗</a>
+    </aside>
+    <footer class="catalog-cohort"><p><strong id="catalog-total">—</strong> authored candidates</p><p><strong id="catalog-source-total">—</strong> source proposals <span id="catalog-derivative-total"></span></p><p><strong id="catalog-lod-total">—</strong> verified detail files</p><p>Production review pending</p></footer>
+  </main>
+  <div id="catalog-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+  <noscript><p>JavaScript is needed for interactive model inspection. <a href="https://github.com/Spawn-Backrooms/spawn/blob/feat/spawn-observatory/examples/observatory/ASSET-PRODUCTION.md">Read the production register.</a></p></noscript>
+  <script type="module" src="./catalog/app.js"></script>
+</body>
+</html>

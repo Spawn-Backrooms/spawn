@@ -1,0 +1,503 @@
+{
+  "format": "spawn-reference-asset-validation/v1",
+  "status": "pass",
+  "version": "spawn-grain-cluster-r5.0",
+  "checkerSHA256": "d8d4c56c8f533397cd2158a185bbb62fa0eac2a7d4c2c31afb35a31c846437d5",
+  "builderSHA256": "2094a858513a918abff0fcffe7e1d29850e02b050a97345e45ae6dd3e3487de5",
+  "metadataSHA256": "cecbc7965cf13aa9226e2f81c3f16233ff8eb1e938dcf6c610490a2428ddc366",
+  "socketToleranceMeters": 1e-05,
+  "materialValueTolerance": 1e-06,
+  "models": [
+    {
+      "file": "grain-room-r3.glb",
+      "bytes": 2849252,
+      "sha256": "87bbf888b2941d68b430241cb62f532546d42780caa937aa5b9cb35ef473061e",
+      "identityRoots": [
+        "GRAIN_R3_restoration_room"
+      ],
+      "roots": [
+        {
+          "name": "GRAIN_R3_restoration_room",
+          "identityTransform": true,
+          "meshNodes": 14,
+          "triangles": 27716,
+          "materials": [
+            "Archive_case_oxide",
+            "Archive_paper_ivory",
+            "Concrete_dark_service_recess",
+            "Concrete_neutral_formwork",
+            "Copper_natural_nonemissive",
+            "Desk_warm_birch",
+            "Equipment_dark_screen",
+            "Floor_graphite_aggregate",
+            "Glass_thin_transmission_slate",
+            "Metal_anodized_charcoal",
+            "Practical_warm_amber",
+            "SPAWN_green_4CFFA9_practical",
+            "Screen_green_low_luminance",
+            "Steel_brushed_edge"
+          ]
+        }
+      ],
+      "embeddedResourcesOnly": true,
+      "resources": {
+        "buffers": 1,
+        "bufferViews": 61,
+        "images": 3,
+        "textures": 4,
+        "accessors": 58
+      },
+      "finiteNodeTransforms": 19,
+      "sockets": [
+        {
+          "name": "GRAIN_R3_ECON",
+          "root": "GRAIN_R3_restoration_room",
+          "position": [
+            5.150000095367432,
+            -0.5350000262260437,
+            -1.600000023841858
+          ],
+          "errorMeters": 1.017407809136769e-07
+        },
+        {
+          "name": "GRAIN_R3_GOV",
+          "root": "GRAIN_R3_restoration_room",
+          "position": [
+            4.849999904632568,
+            6.054999828338623,
+            -2.549999952316284
+          ],
+          "errorMeters": 2.0207996419072077e-07
+        },
+        {
+          "name": "GRAIN_R3_IN",
+          "root": "GRAIN_R3_restoration_room",
+          "position": [
+            -6.045000076293945,
+            3.200000047683716,
+            -2.549999952316284
+          ],
+          "errorMeters": 1.0182455291908767e-07
+        },
+        {
+          "name": "GRAIN_R3_OUT",
+          "root": "GRAIN_R3_restoration_room",
+          "position": [
+            6.045000076293945,
+            4.400000095367432,
+            -2.8499999046325684
+          ],
+          "errorMeters": 1.5495373531098033e-07
+        }
+      ],
+      "maximumSocketErrorMeters": 2.0207996419072077e-07,
+      "materials": {
+        "glass": {
+          "name": "Glass_thin_transmission_slate",
+          "baseColor": "#F6F8FA",
+          "baseColorFactor": [
+            0.9215818643569946,
+            0.9386857151985168,
+            0.9559733271598816,
+            1
+          ],
+          "alphaMode": "OPAQUE",
+          "doubleSided": false,
+          "alpha": 1,
+          "roughness": 0.03500000014901161,
+          "metallic": 0,
+          "transmission": 1,
+          "ior": 1.4600000381469727,
+          "clearcoat": 0.2199999988079071,
+          "clearcoatRoughness": 0.07999999821186066
+        },
+        "copper": {
+          "name": "Copper_natural_nonemissive",
+          "color": "#A9673E",
+          "emissiveFactor": [
+            0,
+            0,
+            0
+          ]
+        },
+        "green": [
+          {
+            "name": "SPAWN_green_4CFFA9_practical",
+            "baseColor": "#4CFFA9",
+            "emissionStrength": 2.1
+          },
+          {
+            "name": "Screen_green_low_luminance",
+            "baseColor": "#4CFFA9",
+            "emissionStrength": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "file": "cluster-kit-r3.glb",
+      "bytes": 4677512,
+      "sha256": "9ce89a9be4370d4c62f0300eb5b03233765442b70b109c311ed26813d58f0203",
+      "identityRoots": [
+        "CLUSTER_R3_cantilever_archive",
+        "CLUSTER_R3_offset_duplex",
+        "CLUSTER_R3_review_lantern",
+        "CLUSTER_R3_service_spine",
+        "CLUSTER_R3_solid_utility_stack",
+        "CLUSTER_R3_split_transfer_hall"
+      ],
+      "roots": [
+        {
+          "name": "CLUSTER_R3_cantilever_archive",
+          "identityTransform": true,
+          "meshNodes": 14,
+          "triangles": 13748,
+          "materials": [
+            "Archive_case_oxide",
+            "Archive_paper_ivory",
+            "Concrete_dark_service_recess",
+            "Concrete_neutral_formwork",
+            "Copper_natural_nonemissive",
+            "Desk_warm_birch",
+            "Equipment_dark_screen",
+            "Floor_graphite_aggregate",
+            "Glass_thin_transmission_slate",
+            "Metal_anodized_charcoal",
+            "Practical_warm_amber",
+            "SPAWN_green_4CFFA9_practical",
+            "Screen_green_low_luminance",
+            "Steel_brushed_edge"
+          ]
+        },
+        {
+          "name": "CLUSTER_R3_service_spine",
+          "identityTransform": true,
+          "meshNodes": 7,
+          "triangles": 12168,
+          "materials": [
+            "Concrete_dark_service_recess",
+            "Concrete_neutral_formwork",
+            "Copper_natural_nonemissive",
+            "Metal_anodized_charcoal",
+            "Practical_warm_amber",
+            "SPAWN_green_4CFFA9_practical",
+            "Steel_brushed_edge"
+          ]
+        },
+        {
+          "name": "CLUSTER_R3_offset_duplex",
+          "identityTransform": true,
+          "meshNodes": 12,
+          "triangles": 7592,
+          "materials": [
+            "Concrete_dark_service_recess",
+            "Concrete_neutral_formwork",
+            "Copper_natural_nonemissive",
+            "Desk_warm_birch",
+            "Equipment_dark_screen",
+            "Floor_graphite_aggregate",
+            "Glass_thin_transmission_slate",
+            "Metal_anodized_charcoal",
+            "Practical_warm_amber",
+            "SPAWN_green_4CFFA9_practical",
+            "Screen_green_low_luminance",
+            "Steel_brushed_edge"
+          ]
+        },
+        {
+          "name": "CLUSTER_R3_review_lantern",
+          "identityTransform": true,
+          "meshNodes": 13,
+          "triangles": 8968,
+          "materials": [
+            "Archive_paper_ivory",
+            "Concrete_dark_service_recess",
+            "Concrete_neutral_formwork",
+            "Copper_natural_nonemissive",
+            "Desk_warm_birch",
+            "Equipment_dark_screen",
+            "Floor_graphite_aggregate",
+            "Glass_thin_transmission_slate",
+            "Metal_anodized_charcoal",
+            "Practical_warm_amber",
+            "SPAWN_green_4CFFA9_practical",
+            "Screen_green_low_luminance",
+            "Steel_brushed_edge"
+          ]
+        },
+        {
+          "name": "CLUSTER_R3_split_transfer_hall",
+          "identityTransform": true,
+          "meshNodes": 10,
+          "triangles": 6972,
+          "materials": [
+            "Concrete_dark_service_recess",
+            "Concrete_neutral_formwork",
+            "Copper_natural_nonemissive",
+            "Desk_warm_birch",
+            "Equipment_dark_screen",
+            "Floor_graphite_aggregate",
+            "Glass_thin_transmission_slate",
+            "Metal_anodized_charcoal",
+            "SPAWN_green_4CFFA9_practical",
+            "Steel_brushed_edge"
+          ]
+        },
+        {
+          "name": "CLUSTER_R3_solid_utility_stack",
+          "identityTransform": true,
+          "meshNodes": 8,
+          "triangles": 5696,
+          "materials": [
+            "Concrete_dark_service_recess",
+            "Concrete_neutral_formwork",
+            "Copper_natural_nonemissive",
+            "Equipment_dark_screen",
+            "Metal_anodized_charcoal",
+            "Practical_warm_amber",
+            "SPAWN_green_4CFFA9_practical",
+            "Steel_brushed_edge"
+          ]
+        }
+      ],
+      "embeddedResourcesOnly": true,
+      "resources": {
+        "buffers": 1,
+        "bufferViews": 234,
+        "images": 3,
+        "textures": 4,
+        "accessors": 231
+      },
+      "finiteNodeTransforms": 88,
+      "sockets": [
+        {
+          "name": "CLUSTER_R3_cantilever_archive_ECON",
+          "root": "CLUSTER_R3_cantilever_archive",
+          "position": [
+            2.5199999809265137,
+            -0.47999998927116394,
+            -1.5399999618530273
+          ],
+          "errorMeters": 4.397837343224462e-08
+        },
+        {
+          "name": "CLUSTER_R3_cantilever_archive_IN",
+          "root": "CLUSTER_R3_cantilever_archive",
+          "position": [
+            -3.640000104904175,
+            1.6425000429153442,
+            -1.3200000524520874
+          ],
+          "errorMeters": 1.2489128920781352e-07
+        },
+        {
+          "name": "CLUSTER_R3_cantilever_archive_OUT",
+          "root": "CLUSTER_R3_cantilever_archive",
+          "position": [
+            3.640000104904175,
+            2.555000066757202,
+            -1.3200000524520874
+          ],
+          "errorMeters": 1.349541827126251e-07
+        },
+        {
+          "name": "CLUSTER_R3_offset_duplex_ECON",
+          "root": "CLUSTER_R3_offset_duplex",
+          "position": [
+            2.2049999237060547,
+            -0.47999998927116394,
+            -1.4559999704360962
+          ],
+          "errorMeters": 8.252210841017204e-08
+        },
+        {
+          "name": "CLUSTER_R3_offset_duplex_IN",
+          "root": "CLUSTER_R3_offset_duplex",
+          "position": [
+            -3.190000057220459,
+            1.440000057220459,
+            -1.2480000257492065
+          ],
+          "errorMeters": 8.491986503307287e-08
+        },
+        {
+          "name": "CLUSTER_R3_offset_duplex_OUT",
+          "root": "CLUSTER_R3_offset_duplex",
+          "position": [
+            3.190000057220459,
+            2.240000009536743,
+            -1.2480000257492065
+          ],
+          "errorMeters": 6.346772443334476e-08
+        },
+        {
+          "name": "CLUSTER_R3_review_lantern_ECON",
+          "root": "CLUSTER_R3_review_lantern",
+          "position": [
+            1.784999966621399,
+            -0.47999998927116394,
+            -1.4559999704360962
+          ],
+          "errorMeters": 4.586134899396782e-08
+        },
+        {
+          "name": "CLUSTER_R3_review_lantern_IN",
+          "root": "CLUSTER_R3_review_lantern",
+          "position": [
+            -2.5899999141693115,
+            1.7100000381469727,
+            -1.2480000257492065
+          ],
+          "errorMeters": 9.739158189082516e-08
+        },
+        {
+          "name": "CLUSTER_R3_review_lantern_OUT",
+          "root": "CLUSTER_R3_review_lantern",
+          "position": [
+            2.5899999141693115,
+            2.6600000858306885,
+            -1.2480000257492065
+          ],
+          "errorMeters": 1.240839870162514e-07
+        },
+        {
+          "name": "CLUSTER_R3_service_spine_ECON",
+          "root": "CLUSTER_R3_service_spine",
+          "position": [
+            1.6799999475479126,
+            -0.47999998927116394,
+            -1.1200000047683716
+          ],
+          "errorMeters": 5.375003958771388e-08
+        },
+        {
+          "name": "CLUSTER_R3_service_spine_IN",
+          "root": "CLUSTER_R3_service_spine",
+          "position": [
+            -2.440000057220459,
+            3.690000057220459,
+            -0.9599999785423279
+          ],
+          "errorMeters": 8.37185377094598e-08
+        },
+        {
+          "name": "CLUSTER_R3_service_spine_OUT",
+          "root": "CLUSTER_R3_service_spine",
+          "position": [
+            2.440000057220459,
+            5.739999771118164,
+            -0.9599999785423279
+          ],
+          "errorMeters": 2.3689978289743558e-07
+        },
+        {
+          "name": "CLUSTER_R3_solid_utility_stack_ECON",
+          "root": "CLUSTER_R3_solid_utility_stack",
+          "position": [
+            1.784999966621399,
+            -0.47999998927116394,
+            -1.343999981880188
+          ],
+          "errorMeters": 3.9466017061391604e-08
+        },
+        {
+          "name": "CLUSTER_R3_solid_utility_stack_IN",
+          "root": "CLUSTER_R3_solid_utility_stack",
+          "position": [
+            -2.5899999141693115,
+            2.5199999809265137,
+            -1.1519999504089355
+          ],
+          "errorMeters": 1.0094542389981829e-07
+        },
+        {
+          "name": "CLUSTER_R3_solid_utility_stack_OUT",
+          "root": "CLUSTER_R3_solid_utility_stack",
+          "position": [
+            2.5899999141693115,
+            3.9200000762939453,
+            -1.1519999504089355
+          ],
+          "errorMeters": 1.2508775677450853e-07
+        },
+        {
+          "name": "CLUSTER_R3_split_transfer_hall_ECON",
+          "root": "CLUSTER_R3_split_transfer_hall",
+          "position": [
+            3.5,
+            -0.47999998927116394,
+            -1.315999984741211
+          ],
+          "errorMeters": 1.8653111671542587e-08
+        },
+        {
+          "name": "CLUSTER_R3_split_transfer_hall_IN",
+          "root": "CLUSTER_R3_split_transfer_hall",
+          "position": [
+            -5.039999961853027,
+            1.2374999523162842,
+            -1.128000020980835
+          ],
+          "errorMeters": 6.45687519193274e-08
+        },
+        {
+          "name": "CLUSTER_R3_split_transfer_hall_OUT",
+          "root": "CLUSTER_R3_split_transfer_hall",
+          "position": [
+            5.039999961853027,
+            1.9249999523162842,
+            -1.128000020980835
+          ],
+          "errorMeters": 6.456875175534852e-08
+        }
+      ],
+      "maximumSocketErrorMeters": 2.3689978289743558e-07,
+      "materials": {
+        "glass": {
+          "name": "Glass_thin_transmission_slate",
+          "baseColor": "#F6F8FA",
+          "baseColorFactor": [
+            0.9215818643569946,
+            0.9386857151985168,
+            0.9559733271598816,
+            1
+          ],
+          "alphaMode": "OPAQUE",
+          "doubleSided": false,
+          "alpha": 1,
+          "roughness": 0.03500000014901161,
+          "metallic": 0,
+          "transmission": 1,
+          "ior": 1.4600000381469727,
+          "clearcoat": 0.2199999988079071,
+          "clearcoatRoughness": 0.07999999821186066
+        },
+        "copper": {
+          "name": "Copper_natural_nonemissive",
+          "color": "#A9673E",
+          "emissiveFactor": [
+            0,
+            0,
+            0
+          ]
+        },
+        "green": [
+          {
+            "name": "SPAWN_green_4CFFA9_practical",
+            "baseColor": "#4CFFA9",
+            "emissionStrength": 2.1
+          },
+          {
+            "name": "Screen_green_low_luminance",
+            "baseColor": "#4CFFA9",
+            "emissionStrength": 0.5
+          }
+        ]
+      }
+    }
+  ],
+  "visualAcceptance": "pending",
+  "productionApproved": false,
+  "installed": false,
+  "scope": "Exact model/builder/metadata bindings, identity roots, finite full ancestor transforms, declared sockets, embedded resource ranges, root mesh/material totals and selected glass/copper/green material values. Not a complete glTF, image-codec, collision, renderer-performance or visual-acceptance validation."
+}

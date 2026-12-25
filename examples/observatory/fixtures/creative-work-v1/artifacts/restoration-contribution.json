@@ -1,0 +1,36 @@
+{
+  "mode": "fixture",
+  "contribution_id": "creative:contribution:restoration",
+  "original_id": "creative:original:restoration",
+  "source": {
+    "artifact_id": "creative:source-frame",
+    "revision": "1",
+    "sha256": "sha256:88bd40bd3ec7b6ba3168d814f47306c6a3d5a33b1b8395430248ad9b30fec5d8"
+  },
+  "mask": {
+    "artifact_id": "creative:edit-mask",
+    "revision": "1",
+    "sha256": "sha256:fd0002352fd4c20f22f22d2d05de6af7483c6840fa9added8b1eed192c5d597f"
+  },
+  "accepted_master": {
+    "artifact_id": "creative:corrected-master",
+    "revision": "2",
+    "sha256": "sha256:5a1370a0bd7b7920c09740bf97cf10bdf9c1b27a61474837381abc85a3453ccd"
+  },
+  "decision": {
+    "artifact_id": "creative:review-2",
+    "revision": "1",
+    "sha256": "sha256:778eebb555d65d49e1a4ab85b879b2e7cb0bf230b661d862ea2a17fae64bb3de"
+  },
+  "patch": {
+    "x": 136,
+    "y": 48,
+    "width": 32,
+    "height": 80
+  },
+  "settings": {
+    "method": "apply frozen approved patch inside binary mask",
+    "color_space": "sRGB",
+    "outside_mask": "unchanged"
+  }
+}

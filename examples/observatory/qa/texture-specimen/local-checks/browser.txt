@@ -1,0 +1,35 @@
+PASS actual pinned renderer and software graphics environment
+PASS actual GPU decoding and sampled mip chain: concrete.baseColor
+PASS actual GPU decoding and sampled mip chain: concrete.normal
+PASS actual GPU decoding and sampled mip chain: concrete.orm
+PASS actual GPU decoding and sampled mip chain: copper.baseColor
+PASS actual GPU decoding and sampled mip chain: copper.normal
+PASS actual GPU decoding and sampled mip chain: copper.orm
+PASS actual GPU decoding and sampled mip chain: green.baseColor
+PASS actual GPU decoding and sampled mip chain: green.normal
+PASS actual GPU decoding and sampled mip chain: green.orm
+PASS actual GPU decoding and sampled mip chain: green.emissive
+PASS actual GPU decoding and sampled mip chain: panel.baseColor
+PASS actual GPU decoding and sampled mip chain: panel.normal
+PASS actual GPU decoding and sampled mip chain: panel.orm
+PASS actual GPU decoding and sampled mip chain: panel.emissive
+PASS sRGB green calibration and linear ORM / normal channels
+PASS matched model render: LOD 0, distance 1
+PASS matched model render: LOD 0, distance 1.6
+PASS matched model render: LOD 1, distance 1
+PASS matched model render: LOD 1, distance 1.6
+PASS matched model render: LOD 2, distance 1
+PASS matched model render: LOD 2, distance 1.6
+PASS three LOD geometry levels reduce rendered triangles without changing bounds
+PASS actual normal, ORM, emissive and alpha material response: png
+PASS actual normal, ORM, emissive and alpha material response: ktx2
+PASS missing texture blocks publication and clears the mounted model
+PASS truncated texture blocks publication and clears the mounted model
+PASS browser profile rejects external-image-reference
+PASS browser profile rejects unsupported-image-format
+PASS browser profile rejects out-of-range-texture-index
+PASS actual KTX2 decoder rejects truncated-payload
+PASS actual KTX2 decoder rejects unsupported-container
+PASS valid compressed specimen reloads after all failure cases
+PASS qualification source bytes and runtime remain unchanged
+PASS: 34 passing groups, 0 failures. Evidence: /workspace/scratch/b3e88b97904d/texture-browser-253d095

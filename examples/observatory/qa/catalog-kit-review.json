@@ -1,0 +1,389 @@
+{
+  "format": "spawn-observatory-candidate-kit-review/v1",
+  "date": "2026-12-06",
+  "reviewerKind": "independent-agent",
+  "reviewerScope": "The reviewer did not author common.py or kits.py. This receipt covers source-code review and an independent parse of existing kit GLB JSON frames, not full art direction, production approval or deployed runtime acceptance.",
+  "reviewedFiles": [
+    {
+      "path": "authoring/catalog_work/common.py",
+      "bytes": 8834,
+      "sha256": "5102a86421448d90862bf55622a4354b760697f579bbd24f3aefc17ff1a22c99"
+    },
+    {
+      "path": "authoring/catalog_work/kits.py",
+      "bytes": 14547,
+      "sha256": "53b479fae97dc2f3db1567d11055c3f5bb864f70cf1383855bcfb75c90ef15f6"
+    }
+  ],
+  "catalogAtReview": {
+    "path": "web/assets/catalog-v1/catalog.json",
+    "bytes": 178058,
+    "sha256": "3f3127642b0c004790f18978bf48c76621b128529eef6709276957551149ebbf"
+  },
+  "checks": [
+    {
+      "name": "Root identity and authority boundary",
+      "result": "pass",
+      "evidence": "AssetBuilder marks authored candidates unapproved and uninstalled; economic, governance, recovery and agent-rig extras stay explicitly unbound. Root transforms were identity in all 33 socket-bearing LOD files."
+    },
+    {
+      "name": "Material direction",
+      "result": "pass-for-reviewed-code-and-kit-payloads",
+      "evidence": "Source uses canonical green #4CFFA9 in linear color space and copper emission zero. Independently parsed kit GLBs retain copper emissiveFactor zero or omitted."
+    },
+    {
+      "name": "Variable physical stage tracks",
+      "result": "pass",
+      "evidence": "Existing LOD0/1/2 files for three-, four- and five-stage units contain exactly 3, 4 and 5 modeled pads respectively, with matching named Anchor_Stage_* nodes. These are architecture, not execution or participant assignment."
+    },
+    {
+      "name": "Kit socket source derivation",
+      "result": "pass",
+      "evidence": "Expected frames were authored from the literal anchor calls and the three-ledger loop, then independently matched against a Python AST parse. common.py parents these nodes directly to the root, with no requested rotation and unit scale."
+    },
+    {
+      "name": "Existing kit socket payloads",
+      "result": "pass",
+      "models": 11,
+      "lodFiles": 33,
+      "socketDefinitions": 17,
+      "framesChecked": 51,
+      "maximumTRSError": 5.7220459037665705e-08,
+      "tolerance": 1e-05
+    }
+  ],
+  "finding": {
+    "id": "KIT-SOCKET-01",
+    "ownerIssues": [
+      810,
+      843,
+      849
+    ],
+    "status": "resolved-in-reviewed-validator",
+    "problem": "The initial catalog and validator enumerate Anchor_* only. Eleven kits also contain 17 Socket_* nodes, so their attachment frames previously had no manifest-level identity or transform guard.",
+    "remediation": "A separate source-derived socket contract preserves the already-built catalog and asset bytes. Integrate it into the candidate payload validator and expose the verified actual frames in the gallery.",
+    "contract": {
+      "path": "authoring/catalog_work/kit-socket-contract.v1.json",
+      "bytes": 14070,
+      "sha256": "9ffbda898205e408666fe335222fdc47cc6bc2dffc4e1a4cd0cdb042201f7245"
+    },
+    "resolution": "The dedicated candidate validator now reads the independent contract, verifies its two source pins, requires exact Socket_* names and direct-root empty-node parentage, compares root-local position/scale and unit-quaternion orientation, and checks every LOD without changing catalog/build/GLB bytes."
+  },
+  "actualSocketComparisons": [
+    {
+      "sourceAssetId": "PORT_IN_ReceiptAirlock",
+      "lod": 0,
+      "path": "web/assets/catalog-v1/PORT_IN_ReceiptAirlock/lod0.glb",
+      "sha256": "aaa7b007e5ae011ced0217929a73231425e1141bb47bc42e8b6ddbab95177276",
+      "socketFrames": 2,
+      "maximumTRSError": 1.3113021835042815e-08
+    },
+    {
+      "sourceAssetId": "PORT_IN_ReceiptAirlock",
+      "lod": 1,
+      "path": "web/assets/catalog-v1/PORT_IN_ReceiptAirlock/lod1.glb",
+      "sha256": "9b6ea86b2c360abed4c2a8239773556ee5701372ce706c0d512fb7a9481f5d68",
+      "socketFrames": 2,
+      "maximumTRSError": 1.3113021835042815e-08
+    },
+    {
+      "sourceAssetId": "PORT_IN_ReceiptAirlock",
+      "lod": 2,
+      "path": "web/assets/catalog-v1/PORT_IN_ReceiptAirlock/lod2.glb",
+      "sha256": "f72d1cf60cec1285f8ddab94fce40099d998ac66395aa1c556d08a8b8a7a06e5",
+      "socketFrames": 2,
+      "maximumTRSError": 1.3113021835042815e-08
+    },
+    {
+      "sourceAssetId": "PORT_OUT_ReverseIris",
+      "lod": 0,
+      "path": "web/assets/catalog-v1/PORT_OUT_ReverseIris/lod0.glb",
+      "sha256": "c085631e7f5c9089b255cde6a97d9283793329cb6d91ab0788df04cc368edcd3",
+      "socketFrames": 2,
+      "maximumTRSError": 4.2915344167226976e-08
+    },
+    {
+      "sourceAssetId": "PORT_OUT_ReverseIris",
+      "lod": 1,
+      "path": "web/assets/catalog-v1/PORT_OUT_ReverseIris/lod1.glb",
+      "sha256": "adf5d9b6d96bd3b5d78bbfc8658486271b8c5acf2709878e0b22d1d06bd003a5",
+      "socketFrames": 2,
+      "maximumTRSError": 4.2915344167226976e-08
+    },
+    {
+      "sourceAssetId": "PORT_OUT_ReverseIris",
+      "lod": 2,
+      "path": "web/assets/catalog-v1/PORT_OUT_ReverseIris/lod2.glb",
+      "sha256": "fe072f091baadc2866ffcc4b5a07c257ef78888d8535aebd17b20268e2f97c0c",
+      "socketFrames": 2,
+      "maximumTRSError": 4.2915344167226976e-08
+    },
+    {
+      "sourceAssetId": "PORT_ECON_ThreeLedger",
+      "lod": 0,
+      "path": "web/assets/catalog-v1/PORT_ECON_ThreeLedger/lod0.glb",
+      "sha256": "71873d3edefd1a6c67ccc16bce7d6af647110cc961f29d33ea4419e50b8cac80",
+      "socketFrames": 4,
+      "maximumTRSError": 2.8610229518832853e-08
+    },
+    {
+      "sourceAssetId": "PORT_ECON_ThreeLedger",
+      "lod": 1,
+      "path": "web/assets/catalog-v1/PORT_ECON_ThreeLedger/lod1.glb",
+      "sha256": "541786a6098d9d01fcc573a59344d15a68ce96c2083d2f6dd9bea921790c55b8",
+      "socketFrames": 4,
+      "maximumTRSError": 2.8610229518832853e-08
+    },
+    {
+      "sourceAssetId": "PORT_ECON_ThreeLedger",
+      "lod": 2,
+      "path": "web/assets/catalog-v1/PORT_ECON_ThreeLedger/lod2.glb",
+      "sha256": "319c618690d7aaae3e28db9cac669395a72a5e7876565c0ee0a0d6bd315153cf",
+      "socketFrames": 4,
+      "maximumTRSError": 2.8610229518832853e-08
+    },
+    {
+      "sourceAssetId": "PORT_GOV_StewardCrown",
+      "lod": 0,
+      "path": "web/assets/catalog-v1/PORT_GOV_StewardCrown/lod0.glb",
+      "sha256": "f8a9140015da38ef34cff5eae3c30fedc303c16b646b8565e5a7793de2438db5",
+      "socketFrames": 2,
+      "maximumTRSError": 2.8610229518832853e-08
+    },
+    {
+      "sourceAssetId": "PORT_GOV_StewardCrown",
+      "lod": 1,
+      "path": "web/assets/catalog-v1/PORT_GOV_StewardCrown/lod1.glb",
+      "sha256": "6cb3c0a6ec8cc929d4ac3af49183bd862a717ab896c67e463250b07cd16070c4",
+      "socketFrames": 2,
+      "maximumTRSError": 2.8610229518832853e-08
+    },
+    {
+      "sourceAssetId": "PORT_GOV_StewardCrown",
+      "lod": 2,
+      "path": "web/assets/catalog-v1/PORT_GOV_StewardCrown/lod2.glb",
+      "sha256": "de184c4bf2f4ba581227c989ab4dd042314bb691f2d1b7d4eff3fcf9b8279b14",
+      "socketFrames": 2,
+      "maximumTRSError": 2.8610229518832853e-08
+    },
+    {
+      "sourceAssetId": "ART_ExchangeBriefCapsule",
+      "lod": 0,
+      "path": "web/assets/catalog-v1/ART_ExchangeBriefCapsule/lod0.glb",
+      "sha256": "1c35a640d03d2a682c1e9d272cc27fff81dba91966c9745900a6b893ea6a103a",
+      "socketFrames": 1,
+      "maximumTRSError": 2.98023217215615e-10
+    },
+    {
+      "sourceAssetId": "ART_ExchangeBriefCapsule",
+      "lod": 1,
+      "path": "web/assets/catalog-v1/ART_ExchangeBriefCapsule/lod1.glb",
+      "sha256": "7ac2bab791d540319e69e07d2e92f039a2a913ede620507ff8431713dca3afcc",
+      "socketFrames": 1,
+      "maximumTRSError": 2.98023217215615e-10
+    },
+    {
+      "sourceAssetId": "ART_ExchangeBriefCapsule",
+      "lod": 2,
+      "path": "web/assets/catalog-v1/ART_ExchangeBriefCapsule/lod2.glb",
+      "sha256": "9174b5a47c85dd68e958e749ffd41769851346f5c28509b7c886fafba73794b2",
+      "socketFrames": 1,
+      "maximumTRSError": 2.98023217215615e-10
+    },
+    {
+      "sourceAssetId": "ART_MethodCartridge",
+      "lod": 0,
+      "path": "web/assets/catalog-v1/ART_MethodCartridge/lod0.glb",
+      "sha256": "145e568c18bfdc4b2ce9dee3f8aa422ec02d47e76c4ad19c3ea690fedd5f0cdc",
+      "socketFrames": 1,
+      "maximumTRSError": 4.768371586472142e-09
+    },
+    {
+      "sourceAssetId": "ART_MethodCartridge",
+      "lod": 1,
+      "path": "web/assets/catalog-v1/ART_MethodCartridge/lod1.glb",
+      "sha256": "f26a0068f5a223ba2846bfc7264084c4ac71e555ff6852833fffcbc1af716fc7",
+      "socketFrames": 1,
+      "maximumTRSError": 4.768371586472142e-09
+    },
+    {
+      "sourceAssetId": "ART_MethodCartridge",
+      "lod": 2,
+      "path": "web/assets/catalog-v1/ART_MethodCartridge/lod2.glb",
+      "sha256": "30c957ec4f5afceb1ab5bc09ecb8246277da9e316498a86dd4fcf4bb8625f444",
+      "socketFrames": 1,
+      "maximumTRSError": 4.768371586472142e-09
+    },
+    {
+      "sourceAssetId": "PROP_ThreeStateStasisPod",
+      "lod": 0,
+      "path": "web/assets/catalog-v1/PROP_ThreeStateStasisPod/lod0.glb",
+      "sha256": "99539fafa93793d1816429f69cad273a0aeca6504d97e6c914d73b00450f796e",
+      "socketFrames": 1,
+      "maximumTRSError": 4.768371586472142e-08
+    },
+    {
+      "sourceAssetId": "PROP_ThreeStateStasisPod",
+      "lod": 1,
+      "path": "web/assets/catalog-v1/PROP_ThreeStateStasisPod/lod1.glb",
+      "sha256": "80a58c399c7c7c7c1d73c5fd2385f47e7a1ed097af6e744c122c05e364e0726a",
+      "socketFrames": 1,
+      "maximumTRSError": 4.768371586472142e-08
+    },
+    {
+      "sourceAssetId": "PROP_ThreeStateStasisPod",
+      "lod": 2,
+      "path": "web/assets/catalog-v1/PROP_ThreeStateStasisPod/lod2.glb",
+      "sha256": "7802ca030913efe10dc7d507af111c34b1511b56990cec05c88780787e81881d",
+      "socketFrames": 1,
+      "maximumTRSError": 4.768371586472142e-08
+    },
+    {
+      "sourceAssetId": "PROP_FirewallEmitter",
+      "lod": 0,
+      "path": "web/assets/catalog-v1/PROP_FirewallEmitter/lod0.glb",
+      "sha256": "c099bf34397843cb2e8372e91deb39acae950d08dbcaa5ed5e20d7289ff7c891",
+      "socketFrames": 1,
+      "maximumTRSError": 1.4305114648394124e-08
+    },
+    {
+      "sourceAssetId": "PROP_FirewallEmitter",
+      "lod": 1,
+      "path": "web/assets/catalog-v1/PROP_FirewallEmitter/lod1.glb",
+      "sha256": "1e508f64b7600f28b5efd6e85aa2842c5761da662be74f0c04863fc70dcc2f24",
+      "socketFrames": 1,
+      "maximumTRSError": 1.4305114648394124e-08
+    },
+    {
+      "sourceAssetId": "PROP_FirewallEmitter",
+      "lod": 2,
+      "path": "web/assets/catalog-v1/PROP_FirewallEmitter/lod2.glb",
+      "sha256": "f5bcbb6f4cfbddcc3c8178d58f61b0ebcaff66494b0d10cb35706b2dfa026186",
+      "socketFrames": 1,
+      "maximumTRSError": 1.4305114648394124e-08
+    },
+    {
+      "sourceAssetId": "INT_StewardConsole",
+      "lod": 0,
+      "path": "web/assets/catalog-v1/INT_StewardConsole/lod0.glb",
+      "sha256": "0fada7c90aa2f8a0fda2bd2b1cc90d21d0a8b6d0ea59b39494bd1c1946cfd547",
+      "socketFrames": 1,
+      "maximumTRSError": 5.7220459037665705e-08
+    },
+    {
+      "sourceAssetId": "INT_StewardConsole",
+      "lod": 1,
+      "path": "web/assets/catalog-v1/INT_StewardConsole/lod1.glb",
+      "sha256": "04ed4252848d10565d10b59af6d254f46baf6ae473ec1103ecd64b9390e0388a",
+      "socketFrames": 1,
+      "maximumTRSError": 5.7220459037665705e-08
+    },
+    {
+      "sourceAssetId": "INT_StewardConsole",
+      "lod": 2,
+      "path": "web/assets/catalog-v1/INT_StewardConsole/lod2.glb",
+      "sha256": "6debfaa793843fd6b5f0e7e60986eb2620f810bc0b5230cae42ae58fcfdb0429",
+      "socketFrames": 1,
+      "maximumTRSError": 5.7220459037665705e-08
+    },
+    {
+      "sourceAssetId": "PROP_BountyPylon",
+      "lod": 0,
+      "path": "web/assets/catalog-v1/PROP_BountyPylon/lod0.glb",
+      "sha256": "96817efc395a5f183d07b16592166a26508987d3576945afd21f3cda82573160",
+      "socketFrames": 1,
+      "maximumTRSError": 5.245208734017126e-08
+    },
+    {
+      "sourceAssetId": "PROP_BountyPylon",
+      "lod": 1,
+      "path": "web/assets/catalog-v1/PROP_BountyPylon/lod1.glb",
+      "sha256": "a9eb452c8bfdcc005cf88ce83c7a866db2bb9a0801511117fa97a0691dcaef80",
+      "socketFrames": 1,
+      "maximumTRSError": 5.245208734017126e-08
+    },
+    {
+      "sourceAssetId": "PROP_BountyPylon",
+      "lod": 2,
+      "path": "web/assets/catalog-v1/PROP_BountyPylon/lod2.glb",
+      "sha256": "d45f00e0db046b136a75d46b9617111ff61c44488a44a7ed5ac0bb57f037ff75",
+      "socketFrames": 1,
+      "maximumTRSError": 5.245208734017126e-08
+    },
+    {
+      "sourceAssetId": "AGENT_Rig_Pack_3Bots",
+      "lod": 0,
+      "path": "web/assets/catalog-v1/AGENT_Rig_Pack_3Bots/lod0.glb",
+      "sha256": "8f0c05ff2d2a0f494f3011379d476a169079d460a0030100b6d4c4ca207e0061",
+      "socketFrames": 1,
+      "maximumTRSError": 0
+    },
+    {
+      "sourceAssetId": "AGENT_Rig_Pack_3Bots",
+      "lod": 1,
+      "path": "web/assets/catalog-v1/AGENT_Rig_Pack_3Bots/lod1.glb",
+      "sha256": "a5040c3e6cb60804ca7b4114d6e51b0c88eb2c61545729f6c6eb3edd6b4b0475",
+      "socketFrames": 1,
+      "maximumTRSError": 0
+    },
+    {
+      "sourceAssetId": "AGENT_Rig_Pack_3Bots",
+      "lod": 2,
+      "path": "web/assets/catalog-v1/AGENT_Rig_Pack_3Bots/lod2.glb",
+      "sha256": "0accb12af156800b031f370c1bfc37eb71be6dcfab828537df6d84c9e9fcc995",
+      "socketFrames": 1,
+      "maximumTRSError": 0
+    }
+  ],
+  "limits": [
+    "No changes were made to the 40 model candidates, original catalog manifest, build implementation or source-pack assets during this review.",
+    "This is source/geometry-frame acceptance for the reviewed scope, not production approval, original-reference likeness acceptance, texture-codec qualification or device performance evidence.",
+    "All 100 blueprint-specific placements, interactions and source-governed installations require their separately owned acceptance."
+  ],
+  "productionApproved": false,
+  "installed": false,
+  "verdict": "no-blocking-findings-in-reviewed-scope",
+  "followupReview": {
+    "reviewedFiles": [
+      {
+        "path": "scripts/check-catalog-assets.mjs",
+        "bytes": 32625,
+        "sha256": "2903cf3a36cde1d53011e3a76dda2830d6743733307dab03c774ae127b46cfc3"
+      },
+      {
+        "path": "scripts/check-catalog-assets.test.mjs",
+        "bytes": 7255,
+        "sha256": "a73c45351577f4b5b5b1406730990fc4c1623a7d99c81941e2accc99e85fb3f9"
+      }
+    ],
+    "actualValidationReceipt": {
+      "path": "qa/catalog-review/asset-validation.json",
+      "bytes": 52880,
+      "sha256": "0c257309fbb7acf813957d920a684d16b8d394ebd148411397f5743f3ccb1559"
+    },
+    "commands": [
+      {
+        "command": "node --test scripts/check-catalog-assets.test.mjs",
+        "passed": 14,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "command": "checkCatalogAssets() from scripts/check-catalog-assets.mjs",
+        "status": "PASS",
+        "candidates": 40,
+        "lodFiles": 120,
+        "socketDefinitions": 17,
+        "socketFramesAcrossLODs": 51
+      }
+    ],
+    "reviewedFailureCases": [
+      "Wrong expected root-local position even under a translated model root",
+      "Changed expected orientation or scale",
+      "Missing or renamed socket",
+      "Socket reparented under an intermediate node",
+      "Unregistered Socket_* node"
+    ],
+    "uiSourceObservation": "The gallery lists Socket_* nodes from modelDoc after pinnedBytes verifies the selected GLB and inspectModelContainer accepts its declared identity. Current contracted sockets use direct root-local translation fields; this is not a browser/device acceptance receipt."
+  }
+}

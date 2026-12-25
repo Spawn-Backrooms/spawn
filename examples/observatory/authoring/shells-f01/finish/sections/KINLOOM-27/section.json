@@ -1,0 +1,82 @@
+{
+  "room": "KINLOOM-27",
+  "site": "F01-04-07",
+  "campus": "Research & public life",
+  "proxy_sha256": "c1c46483ca3f7ce8ffb7bb3670a4394876a5ac55bc3232e06a30cf2a7223410e",
+  "survey_sha256": "1c468827b8e90c34fbd8a3374e7e5619c4cff91d942c6be79cb539a600dbe7d3",
+  "placement_receipt_sha256": "747bcab6f016e18c02e0fdca9b49b7769f9db98e8f8f523a3c11bb8a0a7d703d",
+  "installed_scale_m_per_proxy_unit": 1.0057583576994304,
+  "axis_basis": {
+    "axes_in_proxy_blender_world": [
+      [
+        0.9945218953682733,
+        0.10452846326765343,
+        -0.0
+      ],
+      [
+        -0.10452846326765343,
+        0.9945218953682733,
+        -0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "projected_front_left_bottom_origin": [
+      -4.879585731970416,
+      -0.83519499452181,
+      -0.7231640219688416
+    ],
+    "order": [
+      "right",
+      "toward rear",
+      "up"
+    ]
+  },
+  "facade_axis": "-Y",
+  "dimensions_m": {
+    "width": 9.531267235020438,
+    "outer_depth": 4.510723606803155,
+    "height": 5.587866999565968
+  },
+  "plan_height_m": 3.017448179765623,
+  "longitudinal_station_m": 0.47656336175102193,
+  "longitudinal_station_fraction": 0.05,
+  "selected_clear_run": {
+    "start_m": 1.1461404454495823,
+    "end_m": 3.0746863583967334,
+    "length_m": 1.9285459129471514,
+    "sample_pitch_m": 0.03638765873485192,
+    "minimum_headroom_m": 1.568418871007839
+  },
+  "projected_width_across_depth_m": {
+    "0": 0.0,
+    "0.05": 1.3522065331770703,
+    "0.95": 1.550097320543127,
+    "1": 0.0
+  },
+  "exterior_edges_on_selected_lane_m": [
+    0.8732330049381928,
+    3.820633362461198
+  ],
+  "triangle_count": 95205,
+  "cut_triangles": {
+    "plan": 895,
+    "longitudinal": 489
+  },
+  "closed_contours": [
+    7,
+    3
+  ],
+  "geometry_method": "Transformed triangles of the evaluated Blender shell collection intersected at both stated planes. Coordinates transformed by measured survey axes and uniform installed scale. Display line simplification tolerance 1.4 mm.",
+  "measurement": "Maximum verified run among sampled lanes and heights. Values reference the envelope front plane. Widths at 5% and 95% include all projected exterior features, irrespective of plan cut height.",
+  "svg_stroke_order_sha256": [
+    "de9b9dfb7cc262d9645a0fd9d0cd93141fd1ef75007bd92315ee8906dfbd0a40",
+    "cd12a613816b00726159cbb027bc376c6a34196e3c9504adae38be597cad7937",
+    "f639b1f9b229b918043cd991a9b12a96eed0c6a64bb1b17355ce8661a34f9819",
+    "1d579d312ef4b0c1220d6f9013be2bbd1ef8e17112c6d05aba62537b4babafec"
+  ],
+  "svg_sha256": "fc38872e49c4fa20ce590a8cc53e0af6827712ccf3bf7f0f937efd0771644da6"
+}

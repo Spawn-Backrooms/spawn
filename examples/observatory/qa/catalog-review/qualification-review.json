@@ -1,0 +1,72 @@
+{
+  "format": "spawn-catalog-qualification-review/v1",
+  "status": "CATALOG_BROWSER_AND_SCOPED_VISUAL_FOLLOWUP_PASS",
+  "sourceHead": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+  "initialSourceHead": "d294dce59d954369d8fb7a9dbf06cb35e9d7ce72",
+  "initialSourceReview": "integration-review.json",
+  "runtimeSourceHashes": {
+    "web/catalog/catalog.css": "3db3a7089414e5f5e2819ff168a356064763593ac19795f9b5c02de317176503",
+    "scripts/check-catalog-browser.mjs": "c2c6bca458865d5076ed9f954ba7fcfbd153bfd1842ee14d18e01bc931a2b6dc"
+  },
+  "catalogBrowser": {
+    "workflowRun": 47754381992,
+    "jobId": 146414299129,
+    "functionalGroupsPassed": 21,
+    "failed": 0,
+    "fatalFailures": 0,
+    "modelLodRendersPassed": 120,
+    "modelLodRendersFailed": 0,
+    "uniqueModelsRendered": 40,
+    "inputHashesMatched": 232,
+    "screenshotsRetained": 11,
+    "receipt": "../catalog-browser/4ad0a52/catalog-browser.json",
+    "retention": "../catalog-browser/4ad0a52/retention.json"
+  },
+  "visualFinding": {
+    "id": "CATALOG-VISUAL-01",
+    "status": "resolved-in-reviewed-views",
+    "originalEvidence": "../catalog-browser/d294dce/visual-review.json",
+    "correctedEvidence": "../catalog-browser/4ad0a52/visual-review.json",
+    "sourceFix": "Separate bounded proof image and intrinsic caption rows; wait for image decode and assert measured spacing in the short-desktop case.",
+    "viewport": {
+      "width": 1440,
+      "height": 720
+    },
+    "measuredImageCaptionGapPx": 16,
+    "measuredCaptionFooterClearancePx": 18,
+    "minimumRequiredGapPx": 8
+  },
+  "atlasRegression": {
+    "retainedSourceHead": "d294dce59d954369d8fb7a9dbf06cb35e9d7ce72",
+    "receipt": "../atlas-browser/d294dce/atlas-browser.json",
+    "functionalGroupsPassed": 14,
+    "inputHashesUnchangedAtSourceHead": 35
+  },
+  "journeyRegression": {
+    "retainedSourceHead": "d294dce59d954369d8fb7a9dbf06cb35e9d7ce72",
+    "receipt": "../journey-browser/d294dce/journey-browser.json",
+    "functionalGroupsPassed": 20,
+    "replayCheckpoints": 81,
+    "inputHashesUnchangedAtSourceHead": 54
+  },
+  "scope": {
+    "physicalDevice": false,
+    "hardwareGpu": false,
+    "productionApproved": false,
+    "installedNativeSources": false,
+    "formalAccessibilityConformance": false,
+    "liveActions": false
+  },
+  "limitations": [
+    "Model payloads remain authored candidates and all 100 asset/interior mappings remain proposals.",
+    "The atlas still uses proposed envelopes; Workshop links inspect the exact candidate GLBs.",
+    "References, material/light calibration, bespoke interiors, hardware details, texture codecs and supported-device budgets remain open.",
+    "Historical source-review and failed-launch receipts keep their original status and hashes."
+  ],
+  "repositoryChecks": {
+    "status": "PASS",
+    "checksPassed": 16,
+    "receipt": "../catalog-browser/4ad0a52/repository-checks.json",
+    "protocolRetry": "Same-source rerun passed after two test timeouts; no source or timeout-setting changes."
+  }
+}

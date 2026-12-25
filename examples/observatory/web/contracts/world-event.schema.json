@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spawn-observatory:world-event:v1",
+  "title": "SPAWN Observatory WorldEventV1",
+  "$comment": "Register the sibling snapshot schema under urn:spawn-observatory:world-snapshot:v1 for offline resolution; no network or production service is required. This schema describes complete structural event records. validateEvent checks the envelope, and applyEvents validates the graph after each event before publishing an atomic batch. Runtime additionally enforces source ID equality, unique changed references, current scope/base/source revision, sequence/cursor progression, duplicate/conflict identity, expected record revision and unchanged provenance cohort; schema validation alone cannot publish an event or grant authority.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_id",
+    "source_id",
+    "source_revision",
+    "next_source_revision",
+    "base_snapshot_id",
+    "visibility_scope_ref",
+    "sequence",
+    "cursor",
+    "occurred_at",
+    "recorded_at",
+    "changes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "spawn-observatory.event/v1"
+    },
+    "event_id": {
+      "$ref": "urn:spawn-observatory:world-snapshot:v1#/$defs/text"
+    },
+    "source_id": {
+      "$ref": "urn:spawn-observatory:world-snapshot:v1#/$defs/text"
+    },
+    "source_revision": {
+      "$ref": "urn:spawn-observatory:world-snapshot:v1#/$defs/text"
+    },
+    "next_source_revision": {
+      "$ref": "urn:spawn-observatory:world-snapshot:v1#/$defs/text"
+    },
+    "base_snapshot_id": {
+      "$ref": "urn:spawn-observatory:world-snapshot:v1#/$defs/text"
+    },
+    "visibility_scope_ref": {
+      "$ref": "urn:spawn-observatory:world-snapshot:v1#/$defs/scope"
+    },
+    "sequence": {
+      "$ref": "urn:spawn-observatory:world-snapshot:v1#/$defs/safeInteger"
+    },
+    "cursor": {
+      "$ref": "urn:spawn-observatory:world-snapshot:v1#/$defs/text"
+    },
+    "occurred_at": {
+      "$ref": "urn:spawn-observatory:world-snapshot:v1#/$defs/timestamp"
+    },
+    "recorded_at": {
+      "$ref": "urn:spawn-observatory:world-snapshot:v1#/$defs/timestamp"
+    },
+    "changes": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 20000,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "op",
+              "entity",
+              "expected_revision"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "put_entity"
+              },
+              "entity": {
+                "$ref": "urn:spawn-observatory:world-snapshot:v1#/$defs/entity"
+              },
+              "expected_revision": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                ],
+                "$comment": "The event envelope accepts any nonempty revision string; current JSON byte/node limits and later record checks still apply."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "op",
+              "ref",
+              "expected_revision"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "delete_entity"
+              },
+              "ref": {
+                "$ref": "urn:spawn-observatory:world-snapshot:v1#/$defs/entityRef"
+              },
+              "expected_revision": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "op",
+              "edge",
+              "expected_revision"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "put_edge"
+              },
+              "edge": {
+                "$ref": "urn:spawn-observatory:world-snapshot:v1#/$defs/edge"
+              },
+              "expected_revision": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                ],
+                "$comment": "The event envelope accepts any nonempty revision string; current JSON byte/node limits and later record checks still apply."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "op",
+              "ref",
+              "expected_revision"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "delete_edge"
+              },
+              "ref": {
+                "$ref": "urn:spawn-observatory:world-snapshot:v1#/$defs/edgeRef"
+              },
+              "expected_revision": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "op",
+              "binding",
+              "expected_revision"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "put_binding"
+              },
+              "binding": {
+                "$ref": "urn:spawn-observatory:world-snapshot:v1#/$defs/assetBinding"
+              },
+              "expected_revision": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                ],
+                "$comment": "The event envelope accepts any nonempty revision string; current JSON byte/node limits and later record checks still apply."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "op",
+              "ref",
+              "expected_revision"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "delete_binding"
+              },
+              "ref": {
+                "$ref": "urn:spawn-observatory:world-snapshot:v1#/$defs/bindingRef"
+              },
+              "expected_revision": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        ]
+      },
+      "uniqueItems": true
+    }
+  }
+}

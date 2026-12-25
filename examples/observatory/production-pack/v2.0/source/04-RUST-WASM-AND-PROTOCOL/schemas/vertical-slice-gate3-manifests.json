@@ -1,0 +1,316 @@
+{
+  "slice_name": "SPAWN Gate 3 Vertical Slice \u2014 Film Composition + Governance Contrast",
+  "schema_version": "2.0.0",
+  "background_instanced_rooms": 1000,
+  "rooms": [
+    {
+      "schema_version": "2.0.0",
+      "room_id": "GRAIN-02",
+      "district": "film_visual_art",
+      "shell_archetype": "backroom_01_workshop",
+      "work_wing_insert": "insert_photo_restoration_table",
+      "visibility": "public",
+      "state": {
+        "a_live_empty": false,
+        "fork_recovery_state": "none",
+        "bounty_status": "none",
+        "t_bind_days": 90,
+        "firewall_recoil": 0.0
+      },
+      "transform": {
+        "cluster_id": "cluster_film_nw",
+        "position_m": [
+          -38.0,
+          14.5,
+          -12.0
+        ],
+        "rotation_y_rad": 0.28,
+        "bounds_m": [
+          8.0,
+          5.2,
+          7.0
+        ]
+      },
+      "sockets": {
+        "Anchor_IN": [
+          -4.25,
+          2.35,
+          0.4
+        ],
+        "Anchor_OUT": [
+          4.6,
+          2.1,
+          0.4
+        ],
+        "Anchor_ECON": [
+          0.0,
+          0.35,
+          3.75
+        ],
+        "Anchor_GOV": [
+          0.0,
+          5.45,
+          0.0
+        ]
+      },
+      "lods": {
+        "lod0_glb": "assets/rooms/GRAIN-02_lod0.glb",
+        "lod1_glb": "assets/rooms/GRAIN-02_lod1.glb",
+        "lod2_glb": "assets/rooms/GRAIN-02_lod2.glb"
+      },
+      "edges_out": [
+        {
+          "target_room_id": "SPLICE-01",
+          "edge_class": "scoped_exchange_brief",
+          "reverse_check_required": true,
+          "ledger_channel": "L2_custody",
+          "payload_summary": "Corrected lossless master + alpha mask for one reference frame"
+        }
+      ]
+    },
+    {
+      "schema_version": "2.0.0",
+      "room_id": "SPLICE-01",
+      "district": "film_visual_art",
+      "shell_archetype": "backroom_03_cinema",
+      "work_wing_insert": "insert_shot_planning_4step",
+      "visibility": "owned",
+      "state": {
+        "a_live_empty": false,
+        "fork_recovery_state": "none",
+        "bounty_status": "none",
+        "t_bind_days": 42,
+        "firewall_recoil": 0.0
+      },
+      "transform": {
+        "cluster_id": "cluster_film_nw",
+        "position_m": [
+          -16.0,
+          6.0,
+          -4.0
+        ],
+        "rotation_y_rad": 0.12,
+        "bounds_m": [
+          10.2,
+          4.8,
+          5.6
+        ]
+      },
+      "sockets": {
+        "Anchor_IN": [
+          -5.35,
+          2.75,
+          0.2
+        ],
+        "Anchor_OUT": [
+          5.65,
+          2.55,
+          0.2
+        ],
+        "Anchor_ECON": [
+          0.0,
+          0.35,
+          2.6
+        ],
+        "Anchor_GOV": [
+          0.0,
+          5.05,
+          0.0
+        ]
+      },
+      "lods": {
+        "lod0_glb": "assets/rooms/SPLICE-01_lod0.glb",
+        "lod1_glb": "assets/rooms/SPLICE-01_lod1.glb",
+        "lod2_glb": "assets/rooms/SPLICE-01_lod2.glb"
+      },
+      "edges_out": [
+        {
+          "target_room_id": "CLIPS-00",
+          "edge_class": "scoped_exchange_brief",
+          "reverse_check_required": true,
+          "ledger_channel": "L2_custody",
+          "payload_summary": "Approved footage + permitted time ranges for vertical teaser cut"
+        }
+      ]
+    },
+    {
+      "schema_version": "2.0.0",
+      "room_id": "CLIPS-00",
+      "district": "central_native",
+      "shell_archetype": "backroom_03_cinema",
+      "work_wing_insert": "insert_clips_vertical_export",
+      "visibility": "public",
+      "state": {
+        "a_live_empty": false,
+        "fork_recovery_state": "none",
+        "bounty_status": "declared_unfunded",
+        "t_bind_days": 65,
+        "firewall_recoil": 0.0
+      },
+      "transform": {
+        "cluster_id": "cluster_native_ne",
+        "position_m": [
+          18.0,
+          12.0,
+          -14.0
+        ],
+        "rotation_y_rad": -0.22,
+        "bounds_m": [
+          10.2,
+          4.8,
+          5.6
+        ]
+      },
+      "sockets": {
+        "Anchor_IN": [
+          -5.35,
+          2.75,
+          0.2
+        ],
+        "Anchor_OUT": [
+          5.65,
+          2.55,
+          0.2
+        ],
+        "Anchor_ECON": [
+          0.0,
+          0.35,
+          2.6
+        ],
+        "Anchor_GOV": [
+          0.0,
+          5.05,
+          0.0
+        ]
+      },
+      "lods": {
+        "lod0_glb": "assets/rooms/CLIPS-00_lod0.glb",
+        "lod1_glb": "assets/rooms/CLIPS-00_lod1.glb",
+        "lod2_glb": "assets/rooms/CLIPS-00_lod2.glb"
+      },
+      "edges_out": [
+        {
+          "target_room_id": "VAULT-PRIV-01",
+          "edge_class": "blocked_transitive_test",
+          "reverse_check_required": true,
+          "ledger_channel": "none",
+          "payload_summary": "Unauthorized shortcut attempt \u2014 MUST trigger crimson firewall recoil"
+        }
+      ]
+    },
+    {
+      "schema_version": "2.0.0",
+      "room_id": "VAULT-PRIV-01",
+      "district": "research_public_life",
+      "shell_archetype": "backroom_06_vault",
+      "work_wing_insert": null,
+      "visibility": "private",
+      "state": {
+        "a_live_empty": false,
+        "fork_recovery_state": "none",
+        "bounty_status": "none",
+        "t_bind_days": 120,
+        "firewall_recoil": 0.85
+      },
+      "transform": {
+        "cluster_id": "cluster_vault_se",
+        "position_m": [
+          24.0,
+          -8.5,
+          10.0
+        ],
+        "rotation_y_rad": -0.45,
+        "bounds_m": [
+          8.0,
+          6.4,
+          7.2
+        ]
+      },
+      "sockets": {
+        "Anchor_IN": [
+          -4.25,
+          2.5,
+          0.0
+        ],
+        "Anchor_OUT": [
+          4.25,
+          2.5,
+          0.0
+        ],
+        "Anchor_ECON": [
+          0.0,
+          0.35,
+          3.75
+        ],
+        "Anchor_GOV": [
+          0.0,
+          6.65,
+          0.0
+        ]
+      },
+      "lods": {
+        "lod0_glb": "assets/rooms/VAULT-PRIV-01_lod0.glb",
+        "lod1_glb": "assets/rooms/VAULT-PRIV-01_lod1.glb",
+        "lod2_glb": "assets/rooms/VAULT-PRIV-01_lod2.glb"
+      },
+      "edges_out": []
+    },
+    {
+      "schema_version": "2.0.0",
+      "room_id": "FORK-COLD-01",
+      "district": "engineering_making",
+      "shell_archetype": "backroom_01_workshop",
+      "work_wing_insert": "insert_cold_boot_fork_template",
+      "visibility": "cold_boot",
+      "state": {
+        "a_live_empty": true,
+        "fork_recovery_state": "committed",
+        "bounty_status": "none",
+        "t_bind_days": 0,
+        "firewall_recoil": 0.0
+      },
+      "transform": {
+        "cluster_id": "cluster_eng_sw",
+        "position_m": [
+          -22.0,
+          -11.0,
+          14.0
+        ],
+        "rotation_y_rad": 0.4,
+        "bounds_m": [
+          8.0,
+          5.2,
+          7.0
+        ]
+      },
+      "sockets": {
+        "Anchor_IN": [
+          -4.25,
+          2.35,
+          0.4
+        ],
+        "Anchor_OUT": [
+          4.6,
+          2.1,
+          0.4
+        ],
+        "Anchor_ECON": [
+          0.0,
+          0.35,
+          3.75
+        ],
+        "Anchor_GOV": [
+          0.0,
+          5.45,
+          0.0
+        ]
+      },
+      "lods": {
+        "lod0_glb": "assets/rooms/FORK-COLD-01_lod0.glb",
+        "lod1_glb": "assets/rooms/FORK-COLD-01_lod1.glb",
+        "lod2_glb": "assets/rooms/FORK-COLD-01_lod2.glb"
+      },
+      "edges_out": []
+    }
+  ]
+}

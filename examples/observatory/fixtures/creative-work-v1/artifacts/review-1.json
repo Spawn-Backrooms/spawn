@@ -1,0 +1,13 @@
+{
+  "mode": "fixture",
+  "decision_id": "creative:review:restore:1",
+  "actor_id": "creative:human:director",
+  "candidate": {
+    "artifact_id": "creative:candidate-1",
+    "revision": "1",
+    "sha256": "sha256:c9a503161ce853539846cdebc6bc3327f2903469c3c6399c344953e4589aa0f0"
+  },
+  "decision": "request_correction",
+  "reason": "The upper portion of the scratch remains. Restore it without changing pixels outside the existing mask.",
+  "cycle": 1
+}

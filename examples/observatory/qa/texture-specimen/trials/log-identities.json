@@ -1,0 +1,12 @@
+[
+  {
+    "file": "build-01.log.gz",
+    "rawBytes": 19029,
+    "rawSha256": "f5d8748706be8e74a46c806e09c9d3e90b401bd64367c0d8acd6af57ccdd04bf"
+  },
+  {
+    "file": "build-02.log.gz",
+    "rawBytes": 848,
+    "rawSha256": "161d28444503fe77929610790e921e18dfec326c421f724cc165bf19c98b12eb"
+  }
+]

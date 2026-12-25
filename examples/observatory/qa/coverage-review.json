@@ -1,0 +1,112 @@
+{
+  "format": "spawn-observatory-independent-coverage-review/v1",
+  "date": "2026-12-06",
+  "baselineCommit": "172331532817e1c0954b97fe589f0c026f03e518",
+  "reviewerKind": "independent-agent",
+  "verdict": "no-blocking-findings",
+  "scope": "Source preservation, complete registered-source projection, semantic identity separation, ownership and drift checks; no maintainer approval or deployed-host qualification.",
+  "reviewedFiles": [
+    {
+      "path": "coverage/generate-world-coverage.mjs",
+      "sha256": "83449e416ae044b2fb36da0e81b6184169fc8c227943a0f56358dd2858a87b67"
+    },
+    {
+      "path": "coverage/sources.json",
+      "sha256": "bc5ed0aebd7d4ef39aec23ee82637ea5a41ad8fa19e922acd20bc73ccfa97167"
+    },
+    {
+      "path": "coverage/world-coverage.json",
+      "sha256": "e85599dcccde55898d25be0d2c59b4c3c3d9516e0ff06c38fa70592b272d7662"
+    },
+    {
+      "path": "WORLD-COVERAGE.md",
+      "sha256": "b1e91eb34f42adfeb3e9cc0f6945bc5161307f5f16f5e54a6aa0471a0ace2333"
+    },
+    {
+      "path": "scripts/check-world-coverage.mjs",
+      "sha256": "3ee1b8cf9ea5e8e89417868196cf2ae51c957e627d7e954e412dcbd4bbf6d7d0"
+    },
+    {
+      "path": "scripts/check-world-coverage.test.mjs",
+      "sha256": "9c3f3f39dd4c8f729a29fd98fcddc888e3200edc8258b44b9bd6887a743d2169"
+    }
+  ],
+  "census": {
+    "pinnedSources": 7,
+    "typedRecords": 657,
+    "typedCrossSourceRelations": 35,
+    "implementationProfiles": 12,
+    "issueReferences": 32,
+    "ownedGaps": 10
+  },
+  "independentComparisons": [
+    {
+      "source": "Raw atlas, platform, CSV, asset-registry and fixture files",
+      "method": "Independent Python comparison without using the coverage generator as expected result",
+      "matchedRecords": 586,
+      "preserved": [
+        "full source records",
+        "definition hashes",
+        "ordered stages",
+        "contributor and evidence classifications",
+        "directed request text and endpoints",
+        "exact native room_id values",
+        "seed definitions and policy",
+        "asset/fixture/master contracts"
+      ]
+    },
+    {
+      "source": "Original user-supplied network canvas HTML",
+      "method": "Independent Python literal parse, without executing the HTML",
+      "matchedRooms": 21,
+      "matchedP2PPairs": 21,
+      "matchedEconomicPairs": 8,
+      "matchedFirewallPairs": 4,
+      "originalBytesMatch": true
+    }
+  ],
+  "commands": [
+    {
+      "command": "node --test examples/observatory/scripts/check-world-coverage.test.mjs",
+      "passed": 31,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "node examples/observatory/scripts/check-world-coverage.mjs",
+      "result": "PASS"
+    }
+  ],
+  "findingsResolved": [
+    {
+      "finding": "Generic repository coverage/ ignore rule hid versioned register files from normal Git publication",
+      "resolution": "Scoped example .gitignore exceptions; all coverage files verified visible in Git inventory"
+    },
+    {
+      "finding": "Future historical firewall/background call forms could be silently omitted by narrow parsing",
+      "resolution": "Count every matching call form and reject unsupported syntax; derive background counts from source; retain later increments"
+    },
+    {
+      "finding": "Request order needed an explicit mutation case",
+      "resolution": "Added ordered-request regression; 31 coverage cases pass"
+    }
+  ],
+  "knownGaps": [
+    "Authoritative campus roster and membership export",
+    "District membership",
+    "31-topic taxonomy and membership export",
+    "Named resident and specialist-role bindings",
+    "Production blueprint-to-asset mappings",
+    "Current permitted directory and service evidence",
+    "Named shared facilities and topology",
+    "Purposeful commissioning/work place",
+    "Display grouping reconciliation",
+    "Future and unexported source scope"
+  ],
+  "limits": [
+    "Registered-source completeness is not complete-world implementation",
+    "Historical fixtures are not private installation evidence",
+    "Unknown denominators remain null with issue ownership",
+    "No GPU/device, live-service, native-host, funding or deployment qualification"
+  ]
+}

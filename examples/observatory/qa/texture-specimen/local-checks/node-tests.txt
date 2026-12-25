@@ -1,0 +1,28 @@
+✔ manifest pins three unchanged source LODs, fourteen ordered maps and candidate status (18.20909ms)
+✔ all real PNG and KTX2 maps have correct role interpretation and full allocation metadata (67.58781ms)
+✔ file size and hash mismatches fail before decoding (2.925979ms)
+✔ PNG rejects corrupted CRC, truncated chunks, wrong dimensions and wrong transfer (4.348821ms)
+✔ KTX2 rejects unsupported formats, dimensions, cube/array shapes and incomplete mips (9.829261ms)
+✔ KTX2 rejects incorrect color spaces, premultiplied alpha and changed orientation (5.716645ms)
+✔ KTX2 rejects truncated, overlapping, overflowing and dishonest mip allocations (5.641972ms)
+✔ all six models preserve original BIN, hierarchy, identity and explicit UV exclusions (259.368576ms)
+✔ a changed source cannot be authorized by replacing its manifest hash (12.444576ms)
+✔ candidate binary geometry mutation is rejected after updating its own hash (36.657319ms)
+✔ candidate node names, transforms, IDs and UV references remain exact (281.04681ms)
+✔ external image references, incorrect MIME types and out-of-range texture indices fail after rehashing (200.816064ms)
+✔ material clones require complete role-correct maps and non-emissive copper (201.719171ms)
+✔ UV-less and lettering exclusions cannot be reassigned by editing both model and binding manifest (32.561103ms)
+✔ an external specimen directory resolves source pins against the retained package catalog (1148.256646ms)
+✔ missing and symlinked resource files fail before a specimen can be accepted (25.698236ms)
+✔ directory aliases and escaped authoring metadata are refused (55.625566ms)
+✔ the isolated delivery contains exactly its 35 declared regular files (27.092995ms)
+✔ corrupt Zstd data is rejected even when header and recomputed file hash remain valid (107.594294ms)
+✔ authoring source and encoder metadata drift fail closed (29.466802ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2922.403854

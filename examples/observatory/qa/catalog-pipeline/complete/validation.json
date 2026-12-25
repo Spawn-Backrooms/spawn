@@ -1,0 +1,3988 @@
+{
+  "format": "spawn-catalog-pipeline-validation/v1",
+  "status": "PASS",
+  "directory": "/workspace/scratch/b3e88b97904d/qualification-1a7c640/.catalog-stage-b3cfec660f374e1f84afb72ae232b6b9/catalog",
+  "toolchain": {
+    "node": "v24.22.3"
+  },
+  "geometry": {
+    "format": "spawn-catalog-assets-check/v1",
+    "status": "PASS",
+    "sourceAssets": 37,
+    "derivedCandidates": 3,
+    "candidates": 40,
+    "lodFiles": 120,
+    "sourcePins": 8,
+    "assets": [
+      {
+        "sourceAssetId": "PORT_IN_ReceiptAirlock",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 772,
+            "triangleBudget": 8000,
+            "bytes": 73716,
+            "meshNodes": 17,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Mount",
+                "position": [
+                  0,
+                  0.949999988079071,
+                  -0.41999998688697815
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Receipt",
+                "position": [
+                  0,
+                  0.949999988079071,
+                  0.4300000071525574
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 1,
+            "triangles": 496,
+            "triangleBudget": 2500,
+            "bytes": 46328,
+            "meshNodes": 14,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Mount",
+                "position": [
+                  0,
+                  0.949999988079071,
+                  -0.41999998688697815
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Receipt",
+                "position": [
+                  0,
+                  0.949999988079071,
+                  0.4300000071525574
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "triangles": 164,
+            "triangleBudget": 500,
+            "bytes": 14096,
+            "meshNodes": 5,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Mount",
+                "position": [
+                  0,
+                  0.949999988079071,
+                  -0.41999998688697815
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Receipt",
+                "position": [
+                  0,
+                  0.949999988079071,
+                  0.4300000071525574
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "PORT_OUT_ReverseIris",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 870,
+            "triangleBudget": 9000,
+            "bytes": 83156,
+            "meshNodes": 16,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Dispatch",
+                "position": [
+                  0,
+                  0.2800000011920929,
+                  1.0800000429153442
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Mount",
+                "position": [
+                  0,
+                  0.7599999904632568,
+                  -1.0299999713897705
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 1,
+            "triangles": 550,
+            "triangleBudget": 2800,
+            "bytes": 50056,
+            "meshNodes": 16,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Dispatch",
+                "position": [
+                  0,
+                  0.2800000011920929,
+                  1.0800000429153442
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Mount",
+                "position": [
+                  0,
+                  0.7599999904632568,
+                  -1.0299999713897705
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "triangles": 188,
+            "triangleBudget": 600,
+            "bytes": 17544,
+            "meshNodes": 7,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Dispatch",
+                "position": [
+                  0,
+                  0.2800000011920929,
+                  1.0800000429153442
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Mount",
+                "position": [
+                  0,
+                  0.7599999904632568,
+                  -1.0299999713897705
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "PORT_ECON_ThreeLedger",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 2556,
+            "triangleBudget": 10000,
+            "bytes": 153680,
+            "meshNodes": 44,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Ledger_1",
+                "position": [
+                  -0.7200000286102295,
+                  0.05999999865889549,
+                  0.2199999988079071
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Ledger_2",
+                "position": [
+                  0,
+                  0.05999999865889549,
+                  0.2199999988079071
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Ledger_3",
+                "position": [
+                  0.7200000286102295,
+                  0.05999999865889549,
+                  0.2199999988079071
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Mount",
+                "position": [
+                  0,
+                  1.1299999952316284,
+                  -0.3499999940395355
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 1,
+            "triangles": 1856,
+            "triangleBudget": 3000,
+            "bytes": 106800,
+            "meshNodes": 35,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Ledger_1",
+                "position": [
+                  -0.7200000286102295,
+                  0.05999999865889549,
+                  0.2199999988079071
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Ledger_2",
+                "position": [
+                  0,
+                  0.05999999865889549,
+                  0.2199999988079071
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Ledger_3",
+                "position": [
+                  0.7200000286102295,
+                  0.05999999865889549,
+                  0.2199999988079071
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Mount",
+                "position": [
+                  0,
+                  1.1299999952316284,
+                  -0.3499999940395355
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "triangles": 288,
+            "triangleBudget": 650,
+            "bytes": 31536,
+            "meshNodes": 14,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Ledger_1",
+                "position": [
+                  -0.7200000286102295,
+                  0.05999999865889549,
+                  0.2199999988079071
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Ledger_2",
+                "position": [
+                  0,
+                  0.05999999865889549,
+                  0.2199999988079071
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Ledger_3",
+                "position": [
+                  0.7200000286102295,
+                  0.05999999865889549,
+                  0.2199999988079071
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Mount",
+                "position": [
+                  0,
+                  1.1299999952316284,
+                  -0.3499999940395355
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "PORT_GOV_StewardCrown",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 452,
+            "triangleBudget": 6000,
+            "bytes": 38396,
+            "meshNodes": 9,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Mount",
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Wallet_Tether",
+                "position": [
+                  0,
+                  1.0299999713897705,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 1,
+            "triangles": 388,
+            "triangleBudget": 1800,
+            "bytes": 31836,
+            "meshNodes": 9,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Mount",
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Wallet_Tether",
+                "position": [
+                  0,
+                  1.0299999713897705,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "triangles": 184,
+            "triangleBudget": 400,
+            "bytes": 20020,
+            "meshNodes": 8,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Mount",
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              },
+              {
+                "name": "Socket_Wallet_Tether",
+                "position": [
+                  0,
+                  1.0299999713897705,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "ART_ExchangeBriefCapsule",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 788,
+            "triangleBudget": 2500,
+            "bytes": 28292,
+            "meshNodes": 5,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Brief",
+                "position": [
+                  0,
+                  0.07000000029802322,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 1,
+            "triangles": 404,
+            "triangleBudget": 800,
+            "bytes": 18276,
+            "meshNodes": 5,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Brief",
+                "position": [
+                  0,
+                  0.07000000029802322,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "triangles": 164,
+            "triangleBudget": 200,
+            "bytes": 12096,
+            "meshNodes": 5,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Brief",
+                "position": [
+                  0,
+                  0.07000000029802322,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "ART_MethodCartridge",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 392,
+            "triangleBudget": 3500,
+            "bytes": 40564,
+            "meshNodes": 18,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Method",
+                "position": [
+                  0.2549999952316284,
+                  0.14000000059604645,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 1,
+            "triangles": 112,
+            "triangleBudget": 1000,
+            "bytes": 12224,
+            "meshNodes": 4,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Method",
+                "position": [
+                  0.2549999952316284,
+                  0.14000000059604645,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "triangles": 80,
+            "triangleBudget": 250,
+            "bytes": 10540,
+            "meshNodes": 4,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Method",
+                "position": [
+                  0.2549999952316284,
+                  0.14000000059604645,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "PROP_ThreeStateStasisPod",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 1104,
+            "triangleBudget": 7000,
+            "bytes": 52436,
+            "meshNodes": 13,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Quarantine",
+                "position": [
+                  0,
+                  1.0499999523162842,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 1,
+            "triangles": 816,
+            "triangleBudget": 2000,
+            "bytes": 46080,
+            "meshNodes": 13,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Quarantine",
+                "position": [
+                  0,
+                  1.0499999523162842,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "triangles": 372,
+            "triangleBudget": 450,
+            "bytes": 28288,
+            "meshNodes": 12,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Quarantine",
+                "position": [
+                  0,
+                  1.0499999523162842,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "PROP_FirewallEmitter",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 500,
+            "triangleBudget": 3000,
+            "bytes": 54556,
+            "meshNodes": 7,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Field_Origin",
+                "position": [
+                  0,
+                  1.1399999856948853,
+                  0.18000000715255737
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 1,
+            "triangles": 244,
+            "triangleBudget": 900,
+            "bytes": 28436,
+            "meshNodes": 7,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Field_Origin",
+                "position": [
+                  0,
+                  1.1399999856948853,
+                  0.18000000715255737
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "triangles": 80,
+            "triangleBudget": 200,
+            "bytes": 10376,
+            "meshNodes": 4,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Field_Origin",
+                "position": [
+                  0,
+                  1.1399999856948853,
+                  0.18000000715255737
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "INT_StewardConsole",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 764,
+            "triangleBudget": 5500,
+            "bytes": 67600,
+            "meshNodes": 7,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Review",
+                "position": [
+                  0,
+                  1.190000057220459,
+                  -0.10000000149011612
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 1,
+            "triangles": 508,
+            "triangleBudget": 1500,
+            "bytes": 40744,
+            "meshNodes": 7,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Review",
+                "position": [
+                  0,
+                  1.190000057220459,
+                  -0.10000000149011612
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "triangles": 88,
+            "triangleBudget": 300,
+            "bytes": 13396,
+            "meshNodes": 6,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Review",
+                "position": [
+                  0,
+                  1.190000057220459,
+                  -0.10000000149011612
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "INT_StageTrack_4Step",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 1492,
+            "triangleBudget": 6500,
+            "bytes": 123768,
+            "meshNodes": 18,
+            "colliderTriangles": 0,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 1044,
+            "triangleBudget": 1800,
+            "bytes": 78160,
+            "meshNodes": 18,
+            "colliderTriangles": 0,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 168,
+            "triangleBudget": 350,
+            "bytes": 25072,
+            "meshNodes": 14,
+            "colliderTriangles": 0,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "PROP_BountyPylon",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 752,
+            "triangleBudget": 3000,
+            "bytes": 44520,
+            "meshNodes": 6,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Declaration",
+                "position": [
+                  0,
+                  1.6799999475479126,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 1,
+            "triangles": 656,
+            "triangleBudget": 900,
+            "bytes": 37544,
+            "meshNodes": 6,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Declaration",
+                "position": [
+                  0,
+                  1.6799999475479126,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "triangles": 160,
+            "triangleBudget": 200,
+            "bytes": 14056,
+            "meshNodes": 5,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Declaration",
+                "position": [
+                  0,
+                  1.6799999475479126,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "AGENT_Rig_Pack_3Bots",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 948,
+            "triangleBudget": 18000,
+            "bytes": 87772,
+            "meshNodes": 26,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Rig_Origin",
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 1,
+            "triangles": 652,
+            "triangleBudget": 5000,
+            "bytes": 65312,
+            "meshNodes": 26,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Rig_Origin",
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "level": 2,
+            "triangles": 484,
+            "triangleBudget": 900,
+            "bytes": 52840,
+            "meshNodes": 26,
+            "colliderTriangles": 0,
+            "sockets": [
+              {
+                "name": "Socket_Rig_Origin",
+                "position": [
+                  0,
+                  0,
+                  0
+                ],
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "scale": [
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "backroom_01_workshop",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 12440,
+            "triangleBudget": 55000,
+            "bytes": 1050152,
+            "meshNodes": 120,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3848,
+            "triangleBudget": 12000,
+            "bytes": 373700,
+            "meshNodes": 95,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 844,
+            "triangleBudget": 2200,
+            "bytes": 92740,
+            "meshNodes": 50,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "backroom_02_commerce",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 14512,
+            "triangleBudget": 48000,
+            "bytes": 1291088,
+            "meshNodes": 146,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 4500,
+            "triangleBudget": 11000,
+            "bytes": 463004,
+            "meshNodes": 115,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 1132,
+            "triangleBudget": 2000,
+            "bytes": 139496,
+            "meshNodes": 81,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "backroom_03_cinema",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 11588,
+            "triangleBudget": 52000,
+            "bytes": 1007876,
+            "meshNodes": 124,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3636,
+            "triangleBudget": 11500,
+            "bytes": 367000,
+            "meshNodes": 99,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 712,
+            "triangleBudget": 2100,
+            "bytes": 83780,
+            "meshNodes": 46,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "backroom_04_research",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 11226,
+            "triangleBudget": 54000,
+            "bytes": 927776,
+            "meshNodes": 107,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3526,
+            "triangleBudget": 12000,
+            "bytes": 323452,
+            "meshNodes": 82,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 1014,
+            "triangleBudget": 2200,
+            "bytes": 96332,
+            "meshNodes": 46,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "backroom_05_simulation",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 12314,
+            "triangleBudget": 50000,
+            "bytes": 1004008,
+            "meshNodes": 118,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3800,
+            "triangleBudget": 11000,
+            "bytes": 352472,
+            "meshNodes": 93,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 1094,
+            "triangleBudget": 2000,
+            "bytes": 116288,
+            "meshNodes": 60,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "backroom_06_vault",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 8976,
+            "triangleBudget": 32000,
+            "bytes": 694108,
+            "meshNodes": 78,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3028,
+            "triangleBudget": 8000,
+            "bytes": 280284,
+            "meshNodes": 68,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 812,
+            "triangleBudget": 1500,
+            "bytes": 85772,
+            "meshNodes": 46,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "backroom_07_acoustic",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 12506,
+            "triangleBudget": 48000,
+            "bytes": 1102664,
+            "meshNodes": 137,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3734,
+            "triangleBudget": 11000,
+            "bytes": 376728,
+            "meshNodes": 99,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 766,
+            "triangleBudget": 2000,
+            "bytes": 92544,
+            "meshNodes": 52,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "backroom_08_amphitheater",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 9532,
+            "triangleBudget": 50000,
+            "bytes": 721508,
+            "meshNodes": 82,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3412,
+            "triangleBudget": 11000,
+            "bytes": 299916,
+            "meshNodes": 73,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 860,
+            "triangleBudget": 2000,
+            "bytes": 87156,
+            "meshNodes": 45,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "backroom_09_galley",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 10956,
+            "triangleBudget": 46000,
+            "bytes": 942252,
+            "meshNodes": 110,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3372,
+            "triangleBudget": 10500,
+            "bytes": 329808,
+            "meshNodes": 85,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 776,
+            "triangleBudget": 1900,
+            "bytes": 87332,
+            "meshNodes": 46,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "backroom_10_observatory",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 12240,
+            "triangleBudget": 52000,
+            "bytes": 941484,
+            "meshNodes": 105,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3572,
+            "triangleBudget": 11500,
+            "bytes": 315152,
+            "meshNodes": 80,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 944,
+            "triangleBudget": 2100,
+            "bytes": 92868,
+            "meshNodes": 47,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "backroom_11_arena",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 11612,
+            "triangleBudget": 50000,
+            "bytes": 971664,
+            "meshNodes": 114,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3500,
+            "triangleBudget": 11000,
+            "bytes": 334528,
+            "meshNodes": 85,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 856,
+            "triangleBudget": 2000,
+            "bytes": 95404,
+            "meshNodes": 50,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "native_CLIPS_00",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 11676,
+            "triangleBudget": 65000,
+            "bytes": 1014400,
+            "meshNodes": 126,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3724,
+            "triangleBudget": 14000,
+            "bytes": 373296,
+            "meshNodes": 101,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 800,
+            "triangleBudget": 2400,
+            "bytes": 90376,
+            "meshNodes": 48,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "native_VESPER_04",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 12040,
+            "triangleBudget": 65000,
+            "bytes": 1052932,
+            "meshNodes": 120,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3660,
+            "triangleBudget": 14000,
+            "bytes": 366624,
+            "meshNodes": 93,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 788,
+            "triangleBudget": 2400,
+            "bytes": 92288,
+            "meshNodes": 51,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "native_RAVEL_12",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 12556,
+            "triangleBudget": 65000,
+            "bytes": 1005712,
+            "meshNodes": 113,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3992,
+            "triangleBudget": 14000,
+            "bytes": 358200,
+            "meshNodes": 88,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 1144,
+            "triangleBudget": 2400,
+            "bytes": 106812,
+            "meshNodes": 52,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "native_INDEX_09",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 12260,
+            "triangleBudget": 62000,
+            "bytes": 1053828,
+            "meshNodes": 118,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3912,
+            "triangleBudget": 13000,
+            "bytes": 366380,
+            "meshNodes": 90,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 1072,
+            "triangleBudget": 2300,
+            "bytes": 104508,
+            "meshNodes": 52,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "native_LATCH_03",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 12804,
+            "triangleBudget": 65000,
+            "bytes": 1138748,
+            "meshNodes": 128,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 4100,
+            "triangleBudget": 14000,
+            "bytes": 416188,
+            "meshNodes": 103,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 796,
+            "triangleBudget": 2400,
+            "bytes": 94480,
+            "meshNodes": 53,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "native_MOTH_07",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 11556,
+            "triangleBudget": 62000,
+            "bytes": 1003888,
+            "meshNodes": 121,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3608,
+            "triangleBudget": 13000,
+            "bytes": 357712,
+            "meshNodes": 94,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 824,
+            "triangleBudget": 2300,
+            "bytes": 93052,
+            "meshNodes": 50,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "native_ECHO_19",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 12546,
+            "triangleBudget": 60000,
+            "bytes": 1112436,
+            "meshNodes": 123,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3822,
+            "triangleBudget": 13000,
+            "bytes": 382784,
+            "meshNodes": 93,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 782,
+            "triangleBudget": 2200,
+            "bytes": 93008,
+            "meshNodes": 52,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "native_AL1C3_00",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 11924,
+            "triangleBudget": 65000,
+            "bytes": 1043760,
+            "meshNodes": 120,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3732,
+            "triangleBudget": 14000,
+            "bytes": 374168,
+            "meshNodes": 95,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 788,
+            "triangleBudget": 2400,
+            "bytes": 91968,
+            "meshNodes": 51,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "native_CHAR_67",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 12250,
+            "triangleBudget": 60000,
+            "bytes": 1084292,
+            "meshNodes": 120,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3602,
+            "triangleBudget": 13000,
+            "bytes": 359408,
+            "meshNodes": 88,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 718,
+            "triangleBudget": 2200,
+            "bytes": 86184,
+            "meshNodes": 48,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "native_CATGPT_00",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 11852,
+            "triangleBudget": 60000,
+            "bytes": 973800,
+            "meshNodes": 122,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3764,
+            "triangleBudget": 13000,
+            "bytes": 350760,
+            "meshNodes": 97,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 1144,
+            "triangleBudget": 2200,
+            "bytes": 122204,
+            "meshNodes": 64,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "native_THE_BACKROOMS",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 11204,
+            "triangleBudget": 70000,
+            "bytes": 939888,
+            "meshNodes": 108,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3396,
+            "triangleBudget": 15000,
+            "bytes": 322420,
+            "meshNodes": 81,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 896,
+            "triangleBudget": 2600,
+            "bytes": 92348,
+            "meshNodes": 46,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "launchpad_META_00",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 12692,
+            "triangleBudget": 75000,
+            "bytes": 1065620,
+            "meshNodes": 115,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 4016,
+            "triangleBudget": 16000,
+            "bytes": 381024,
+            "meshNodes": 90,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 956,
+            "triangleBudget": 2800,
+            "bytes": 102248,
+            "meshNodes": 55,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "launchpad_ANTHROPIC_00",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 12760,
+            "triangleBudget": 75000,
+            "bytes": 1105380,
+            "meshNodes": 119,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3960,
+            "triangleBudget": 16000,
+            "bytes": 395428,
+            "meshNodes": 94,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 932,
+            "triangleBudget": 2800,
+            "bytes": 108496,
+            "meshNodes": 59,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "launchpad_TTWO_00",
+        "derivedFrom": null,
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 12274,
+            "triangleBudget": 75000,
+            "bytes": 1078624,
+            "meshNodes": 115,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 3844,
+            "triangleBudget": 16000,
+            "bytes": 383124,
+            "meshNodes": 90,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 858,
+            "triangleBudget": 2800,
+            "bytes": 100840,
+            "meshNodes": 55,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "derived_GRAIN_02_restoration",
+        "derivedFrom": "backroom_01_workshop",
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 13396,
+            "triangleBudget": 55000,
+            "bytes": 1110544,
+            "meshNodes": 127,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 4056,
+            "triangleBudget": 12000,
+            "bytes": 395332,
+            "meshNodes": 102,
+            "colliderTriangles": 12,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 1080,
+            "triangleBudget": 2200,
+            "bytes": 115480,
+            "meshNodes": 58,
+            "colliderTriangles": 12,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "derived_INT_StageTrack_3Step",
+        "derivedFrom": "INT_StageTrack_4Step",
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 1228,
+            "triangleBudget": 6500,
+            "bytes": 104040,
+            "meshNodes": 15,
+            "colliderTriangles": 0,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 844,
+            "triangleBudget": 1800,
+            "bytes": 64960,
+            "meshNodes": 15,
+            "colliderTriangles": 0,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 144,
+            "triangleBudget": 300,
+            "bytes": 21912,
+            "meshNodes": 12,
+            "colliderTriangles": 0,
+            "sockets": []
+          }
+        ]
+      },
+      {
+        "sourceAssetId": "derived_INT_StageTrack_5Step",
+        "derivedFrom": "INT_StageTrack_4Step",
+        "lods": [
+          {
+            "level": 0,
+            "triangles": 1788,
+            "triangleBudget": 6500,
+            "bytes": 145328,
+            "meshNodes": 21,
+            "colliderTriangles": 0,
+            "sockets": []
+          },
+          {
+            "level": 1,
+            "triangles": 1276,
+            "triangleBudget": 1800,
+            "bytes": 93504,
+            "meshNodes": 21,
+            "colliderTriangles": 0,
+            "sockets": []
+          },
+          {
+            "level": 2,
+            "triangles": 192,
+            "triangleBudget": 450,
+            "bytes": 28780,
+            "meshNodes": 16,
+            "colliderTriangles": 0,
+            "sockets": []
+          }
+        ]
+      }
+    ],
+    "socketDefinitions": 17,
+    "socketFramesAcrossLODs": 51,
+    "socketContract": {
+      "path": "authoring/catalog_work/kit-socket-contract.v1.json",
+      "bytes": 14070,
+      "sha256": "9ffbda898205e408666fe335222fdc47cc6bc2dffc4e1a4cd0cdb042201f7245"
+    },
+    "bytes": 40519964,
+    "scope": "Actual static GLB container, hierarchy, binary attributes/indices, bounds, geometry budgets, sockets and material factors; no production, texture-codec, physical-device or live-world acceptance"
+  },
+  "mapping": {
+    "status": "PASS",
+    "scope": "Exact source-to-proposed-asset mapping; candidate delivery is separately measured and never implies production approval.",
+    "blueprints": 100,
+    "stages": 325,
+    "requests": 101,
+    "nativeReferences": 8,
+    "sourceProposals": 37,
+    "authoredDerivatives": 3,
+    "taskOverrides": 10,
+    "workflowsByStageCount": {
+      "3": 77,
+      "4": 21,
+      "5": 2
+    },
+    "actualCandidateManifestChecked": true,
+    "deliveredCandidates": 40,
+    "lodFiles": 120,
+    "productionApproved": false,
+    "installed": false,
+    "browserProjectionChecked": false
+  },
+  "sourceInputs": [
+    {
+      "path": "authoring/catalog-plan.v1.json",
+      "bytes": 86406,
+      "sha256": "32bc64c0f10734aeea2b06db95bf93b23ff75f485c4be3b4d62fee5d1fc4c4e8"
+    },
+    {
+      "path": "authoring/blueprint-assets.v1.json",
+      "bytes": 861444,
+      "sha256": "d6e03ec2604af00ac8ed1c8bb2f43913a639b51c7e16f1e535fc6e8aa4ccc8ed"
+    },
+    {
+      "id": "catalogue",
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "bytes": 4586,
+      "sha256": "309d354a9f46fa2aac4600bda1d999d41262932e5033621841b7b69ee9c1e1bc"
+    },
+    {
+      "id": "atlas",
+      "path": "web/fixtures/bull-atlas.v1.json",
+      "bytes": 77598,
+      "sha256": "d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c"
+    },
+    {
+      "id": "metadata",
+      "path": "web/fixtures/atlas-metadata.v1.json",
+      "bytes": 211980,
+      "sha256": "4ce5e867a7b788e53c2ddc2fe8e635c5225e1a3f088158ba6eb04bfb4639215b"
+    },
+    {
+      "id": "registry",
+      "path": "authoring/asset-registry.json",
+      "bytes": 31049,
+      "sha256": "cb026a1992776d9983014b4ccfb407f39a8270d246cc55b46326f805d1a4079d"
+    },
+    {
+      "id": "prompts",
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+      "bytes": 5666,
+      "sha256": "a1920fe2f26e43af3550c5543ef00d2109e03638bf36d2110063921133771c13"
+    },
+    {
+      "id": "derivatives",
+      "path": "authoring/catalog_work/derivatives.json",
+      "bytes": 1482,
+      "sha256": "7c2c7e076f9b0444ca2bb6a75d8130352768b15d7b7939e2abe71b3c36f3959b"
+    },
+    {
+      "id": "artSpec",
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/01-3D-ART-AND-RECONSTRUCTION-SPEC.md",
+      "bytes": 8510,
+      "sha256": "c45454b143942a934ed8d4fd8a71d4322218892872a0f61fdb74eb9d3efb1143"
+    },
+    {
+      "id": "publicDisplay",
+      "path": "coverage/sources/public-catalog/backrooms-rendered.html",
+      "bytes": 38985,
+      "sha256": "af463775938c05aa6464bf1d1b05ef4cfb2fbddf6c7ad86fea0e11fc35498f80"
+    }
+  ],
+  "reproduction": {
+    "scope": "Actual bytes compared with the retained delivered catalog. Geometry validation does not imply byte-identical regeneration, render parity, or visual acceptance.",
+    "baselineManifest": {
+      "path": "web/assets/catalog-v1/catalog.json",
+      "bytes": 178058,
+      "sha256": "3f3127642b0c004790f18978bf48c76621b128529eef6709276957551149ebbf"
+    },
+    "models": {
+      "compared": 120,
+      "byteIdentical": 112,
+      "different": [
+        "AGENT_Rig_Pack_3Bots/lod0.glb",
+        "AGENT_Rig_Pack_3Bots/lod1.glb",
+        "AGENT_Rig_Pack_3Bots/lod2.glb",
+        "backroom_10_observatory/lod0.glb",
+        "backroom_10_observatory/lod1.glb",
+        "native_RAVEL_12/lod0.glb",
+        "native_RAVEL_12/lod1.glb",
+        "native_RAVEL_12/lod2.glb"
+      ],
+      "files": [
+        {
+          "path": "PORT_IN_ReceiptAirlock/lod0.glb",
+          "actual": {
+            "bytes": 73716,
+            "sha256": "aaa7b007e5ae011ced0217929a73231425e1141bb47bc42e8b6ddbab95177276"
+          },
+          "baseline": {
+            "bytes": 73716,
+            "sha256": "aaa7b007e5ae011ced0217929a73231425e1141bb47bc42e8b6ddbab95177276"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PORT_IN_ReceiptAirlock/lod1.glb",
+          "actual": {
+            "bytes": 46328,
+            "sha256": "9b6ea86b2c360abed4c2a8239773556ee5701372ce706c0d512fb7a9481f5d68"
+          },
+          "baseline": {
+            "bytes": 46328,
+            "sha256": "9b6ea86b2c360abed4c2a8239773556ee5701372ce706c0d512fb7a9481f5d68"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PORT_IN_ReceiptAirlock/lod2.glb",
+          "actual": {
+            "bytes": 14096,
+            "sha256": "f72d1cf60cec1285f8ddab94fce40099d998ac66395aa1c556d08a8b8a7a06e5"
+          },
+          "baseline": {
+            "bytes": 14096,
+            "sha256": "f72d1cf60cec1285f8ddab94fce40099d998ac66395aa1c556d08a8b8a7a06e5"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PORT_OUT_ReverseIris/lod0.glb",
+          "actual": {
+            "bytes": 83156,
+            "sha256": "c085631e7f5c9089b255cde6a97d9283793329cb6d91ab0788df04cc368edcd3"
+          },
+          "baseline": {
+            "bytes": 83156,
+            "sha256": "c085631e7f5c9089b255cde6a97d9283793329cb6d91ab0788df04cc368edcd3"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PORT_OUT_ReverseIris/lod1.glb",
+          "actual": {
+            "bytes": 50056,
+            "sha256": "adf5d9b6d96bd3b5d78bbfc8658486271b8c5acf2709878e0b22d1d06bd003a5"
+          },
+          "baseline": {
+            "bytes": 50056,
+            "sha256": "adf5d9b6d96bd3b5d78bbfc8658486271b8c5acf2709878e0b22d1d06bd003a5"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PORT_OUT_ReverseIris/lod2.glb",
+          "actual": {
+            "bytes": 17544,
+            "sha256": "fe072f091baadc2866ffcc4b5a07c257ef78888d8535aebd17b20268e2f97c0c"
+          },
+          "baseline": {
+            "bytes": 17544,
+            "sha256": "fe072f091baadc2866ffcc4b5a07c257ef78888d8535aebd17b20268e2f97c0c"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PORT_ECON_ThreeLedger/lod0.glb",
+          "actual": {
+            "bytes": 153680,
+            "sha256": "71873d3edefd1a6c67ccc16bce7d6af647110cc961f29d33ea4419e50b8cac80"
+          },
+          "baseline": {
+            "bytes": 153680,
+            "sha256": "71873d3edefd1a6c67ccc16bce7d6af647110cc961f29d33ea4419e50b8cac80"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PORT_ECON_ThreeLedger/lod1.glb",
+          "actual": {
+            "bytes": 106800,
+            "sha256": "541786a6098d9d01fcc573a59344d15a68ce96c2083d2f6dd9bea921790c55b8"
+          },
+          "baseline": {
+            "bytes": 106800,
+            "sha256": "541786a6098d9d01fcc573a59344d15a68ce96c2083d2f6dd9bea921790c55b8"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PORT_ECON_ThreeLedger/lod2.glb",
+          "actual": {
+            "bytes": 31536,
+            "sha256": "319c618690d7aaae3e28db9cac669395a72a5e7876565c0ee0a0d6bd315153cf"
+          },
+          "baseline": {
+            "bytes": 31536,
+            "sha256": "319c618690d7aaae3e28db9cac669395a72a5e7876565c0ee0a0d6bd315153cf"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PORT_GOV_StewardCrown/lod0.glb",
+          "actual": {
+            "bytes": 38396,
+            "sha256": "f8a9140015da38ef34cff5eae3c30fedc303c16b646b8565e5a7793de2438db5"
+          },
+          "baseline": {
+            "bytes": 38396,
+            "sha256": "f8a9140015da38ef34cff5eae3c30fedc303c16b646b8565e5a7793de2438db5"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PORT_GOV_StewardCrown/lod1.glb",
+          "actual": {
+            "bytes": 31836,
+            "sha256": "6cb3c0a6ec8cc929d4ac3af49183bd862a717ab896c67e463250b07cd16070c4"
+          },
+          "baseline": {
+            "bytes": 31836,
+            "sha256": "6cb3c0a6ec8cc929d4ac3af49183bd862a717ab896c67e463250b07cd16070c4"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PORT_GOV_StewardCrown/lod2.glb",
+          "actual": {
+            "bytes": 20020,
+            "sha256": "de184c4bf2f4ba581227c989ab4dd042314bb691f2d1b7d4eff3fcf9b8279b14"
+          },
+          "baseline": {
+            "bytes": 20020,
+            "sha256": "de184c4bf2f4ba581227c989ab4dd042314bb691f2d1b7d4eff3fcf9b8279b14"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "ART_ExchangeBriefCapsule/lod0.glb",
+          "actual": {
+            "bytes": 28292,
+            "sha256": "1c35a640d03d2a682c1e9d272cc27fff81dba91966c9745900a6b893ea6a103a"
+          },
+          "baseline": {
+            "bytes": 28292,
+            "sha256": "1c35a640d03d2a682c1e9d272cc27fff81dba91966c9745900a6b893ea6a103a"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "ART_ExchangeBriefCapsule/lod1.glb",
+          "actual": {
+            "bytes": 18276,
+            "sha256": "7ac2bab791d540319e69e07d2e92f039a2a913ede620507ff8431713dca3afcc"
+          },
+          "baseline": {
+            "bytes": 18276,
+            "sha256": "7ac2bab791d540319e69e07d2e92f039a2a913ede620507ff8431713dca3afcc"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "ART_ExchangeBriefCapsule/lod2.glb",
+          "actual": {
+            "bytes": 12096,
+            "sha256": "9174b5a47c85dd68e958e749ffd41769851346f5c28509b7c886fafba73794b2"
+          },
+          "baseline": {
+            "bytes": 12096,
+            "sha256": "9174b5a47c85dd68e958e749ffd41769851346f5c28509b7c886fafba73794b2"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "ART_MethodCartridge/lod0.glb",
+          "actual": {
+            "bytes": 40564,
+            "sha256": "145e568c18bfdc4b2ce9dee3f8aa422ec02d47e76c4ad19c3ea690fedd5f0cdc"
+          },
+          "baseline": {
+            "bytes": 40564,
+            "sha256": "145e568c18bfdc4b2ce9dee3f8aa422ec02d47e76c4ad19c3ea690fedd5f0cdc"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "ART_MethodCartridge/lod1.glb",
+          "actual": {
+            "bytes": 12224,
+            "sha256": "f26a0068f5a223ba2846bfc7264084c4ac71e555ff6852833fffcbc1af716fc7"
+          },
+          "baseline": {
+            "bytes": 12224,
+            "sha256": "f26a0068f5a223ba2846bfc7264084c4ac71e555ff6852833fffcbc1af716fc7"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "ART_MethodCartridge/lod2.glb",
+          "actual": {
+            "bytes": 10540,
+            "sha256": "30c957ec4f5afceb1ab5bc09ecb8246277da9e316498a86dd4fcf4bb8625f444"
+          },
+          "baseline": {
+            "bytes": 10540,
+            "sha256": "30c957ec4f5afceb1ab5bc09ecb8246277da9e316498a86dd4fcf4bb8625f444"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PROP_ThreeStateStasisPod/lod0.glb",
+          "actual": {
+            "bytes": 52436,
+            "sha256": "99539fafa93793d1816429f69cad273a0aeca6504d97e6c914d73b00450f796e"
+          },
+          "baseline": {
+            "bytes": 52436,
+            "sha256": "99539fafa93793d1816429f69cad273a0aeca6504d97e6c914d73b00450f796e"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PROP_ThreeStateStasisPod/lod1.glb",
+          "actual": {
+            "bytes": 46080,
+            "sha256": "80a58c399c7c7c7c1d73c5fd2385f47e7a1ed097af6e744c122c05e364e0726a"
+          },
+          "baseline": {
+            "bytes": 46080,
+            "sha256": "80a58c399c7c7c7c1d73c5fd2385f47e7a1ed097af6e744c122c05e364e0726a"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PROP_ThreeStateStasisPod/lod2.glb",
+          "actual": {
+            "bytes": 28288,
+            "sha256": "7802ca030913efe10dc7d507af111c34b1511b56990cec05c88780787e81881d"
+          },
+          "baseline": {
+            "bytes": 28288,
+            "sha256": "7802ca030913efe10dc7d507af111c34b1511b56990cec05c88780787e81881d"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PROP_FirewallEmitter/lod0.glb",
+          "actual": {
+            "bytes": 54556,
+            "sha256": "c099bf34397843cb2e8372e91deb39acae950d08dbcaa5ed5e20d7289ff7c891"
+          },
+          "baseline": {
+            "bytes": 54556,
+            "sha256": "c099bf34397843cb2e8372e91deb39acae950d08dbcaa5ed5e20d7289ff7c891"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PROP_FirewallEmitter/lod1.glb",
+          "actual": {
+            "bytes": 28436,
+            "sha256": "1e508f64b7600f28b5efd6e85aa2842c5761da662be74f0c04863fc70dcc2f24"
+          },
+          "baseline": {
+            "bytes": 28436,
+            "sha256": "1e508f64b7600f28b5efd6e85aa2842c5761da662be74f0c04863fc70dcc2f24"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PROP_FirewallEmitter/lod2.glb",
+          "actual": {
+            "bytes": 10376,
+            "sha256": "f5bcbb6f4cfbddcc3c8178d58f61b0ebcaff66494b0d10cb35706b2dfa026186"
+          },
+          "baseline": {
+            "bytes": 10376,
+            "sha256": "f5bcbb6f4cfbddcc3c8178d58f61b0ebcaff66494b0d10cb35706b2dfa026186"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "INT_StewardConsole/lod0.glb",
+          "actual": {
+            "bytes": 67600,
+            "sha256": "0fada7c90aa2f8a0fda2bd2b1cc90d21d0a8b6d0ea59b39494bd1c1946cfd547"
+          },
+          "baseline": {
+            "bytes": 67600,
+            "sha256": "0fada7c90aa2f8a0fda2bd2b1cc90d21d0a8b6d0ea59b39494bd1c1946cfd547"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "INT_StewardConsole/lod1.glb",
+          "actual": {
+            "bytes": 40744,
+            "sha256": "04ed4252848d10565d10b59af6d254f46baf6ae473ec1103ecd64b9390e0388a"
+          },
+          "baseline": {
+            "bytes": 40744,
+            "sha256": "04ed4252848d10565d10b59af6d254f46baf6ae473ec1103ecd64b9390e0388a"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "INT_StewardConsole/lod2.glb",
+          "actual": {
+            "bytes": 13396,
+            "sha256": "6debfaa793843fd6b5f0e7e60986eb2620f810bc0b5230cae42ae58fcfdb0429"
+          },
+          "baseline": {
+            "bytes": 13396,
+            "sha256": "6debfaa793843fd6b5f0e7e60986eb2620f810bc0b5230cae42ae58fcfdb0429"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "INT_StageTrack_4Step/lod0.glb",
+          "actual": {
+            "bytes": 123768,
+            "sha256": "6d68a7686096a2cdea34f3df0bf58e156f99b31382e58f097b4f90f4328a174f"
+          },
+          "baseline": {
+            "bytes": 123768,
+            "sha256": "6d68a7686096a2cdea34f3df0bf58e156f99b31382e58f097b4f90f4328a174f"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "INT_StageTrack_4Step/lod1.glb",
+          "actual": {
+            "bytes": 78160,
+            "sha256": "021d6b3b96657237b164abbddda013780e09e089cc6a2f8d135f534bde7b6042"
+          },
+          "baseline": {
+            "bytes": 78160,
+            "sha256": "021d6b3b96657237b164abbddda013780e09e089cc6a2f8d135f534bde7b6042"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "INT_StageTrack_4Step/lod2.glb",
+          "actual": {
+            "bytes": 25072,
+            "sha256": "22561e958a92c1ae1eb3b7e99c53405cb5604b955f0126558d0c6f62616522e7"
+          },
+          "baseline": {
+            "bytes": 25072,
+            "sha256": "22561e958a92c1ae1eb3b7e99c53405cb5604b955f0126558d0c6f62616522e7"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PROP_BountyPylon/lod0.glb",
+          "actual": {
+            "bytes": 44520,
+            "sha256": "96817efc395a5f183d07b16592166a26508987d3576945afd21f3cda82573160"
+          },
+          "baseline": {
+            "bytes": 44520,
+            "sha256": "96817efc395a5f183d07b16592166a26508987d3576945afd21f3cda82573160"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PROP_BountyPylon/lod1.glb",
+          "actual": {
+            "bytes": 37544,
+            "sha256": "a9eb452c8bfdcc005cf88ce83c7a866db2bb9a0801511117fa97a0691dcaef80"
+          },
+          "baseline": {
+            "bytes": 37544,
+            "sha256": "a9eb452c8bfdcc005cf88ce83c7a866db2bb9a0801511117fa97a0691dcaef80"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "PROP_BountyPylon/lod2.glb",
+          "actual": {
+            "bytes": 14056,
+            "sha256": "d45f00e0db046b136a75d46b9617111ff61c44488a44a7ed5ac0bb57f037ff75"
+          },
+          "baseline": {
+            "bytes": 14056,
+            "sha256": "d45f00e0db046b136a75d46b9617111ff61c44488a44a7ed5ac0bb57f037ff75"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "AGENT_Rig_Pack_3Bots/lod0.glb",
+          "actual": {
+            "bytes": 87772,
+            "sha256": "424d268d17b001e08fb2d85dba16348cd16a7ae879a1870d5c1a58397a6fa27b"
+          },
+          "baseline": {
+            "bytes": 87772,
+            "sha256": "8f0c05ff2d2a0f494f3011379d476a169079d460a0030100b6d4c4ca207e0061"
+          },
+          "byteIdentical": false
+        },
+        {
+          "path": "AGENT_Rig_Pack_3Bots/lod1.glb",
+          "actual": {
+            "bytes": 65312,
+            "sha256": "0cb3ed756d5ae9a825f1f16854457ca6e85c608aae741f0bd8b1dee5ee39aa88"
+          },
+          "baseline": {
+            "bytes": 65312,
+            "sha256": "a5040c3e6cb60804ca7b4114d6e51b0c88eb2c61545729f6c6eb3edd6b4b0475"
+          },
+          "byteIdentical": false
+        },
+        {
+          "path": "AGENT_Rig_Pack_3Bots/lod2.glb",
+          "actual": {
+            "bytes": 52840,
+            "sha256": "e6bd87bb6dede93d1e03c92754d692bf72695b808d3997a30b62c4cad9b39289"
+          },
+          "baseline": {
+            "bytes": 52840,
+            "sha256": "0accb12af156800b031f370c1bfc37eb71be6dcfab828537df6d84c9e9fcc995"
+          },
+          "byteIdentical": false
+        },
+        {
+          "path": "backroom_01_workshop/lod0.glb",
+          "actual": {
+            "bytes": 1050152,
+            "sha256": "76583af6a785efd071733e607aaf22a7f27ef3d0ef5f6d69b9e1db5886312d80"
+          },
+          "baseline": {
+            "bytes": 1050152,
+            "sha256": "76583af6a785efd071733e607aaf22a7f27ef3d0ef5f6d69b9e1db5886312d80"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_01_workshop/lod1.glb",
+          "actual": {
+            "bytes": 373700,
+            "sha256": "409027d92d46cc3aa8c1a87b5f4c5c8ec3e0a89454153f548380baa5ea6dd77e"
+          },
+          "baseline": {
+            "bytes": 373700,
+            "sha256": "409027d92d46cc3aa8c1a87b5f4c5c8ec3e0a89454153f548380baa5ea6dd77e"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_01_workshop/lod2.glb",
+          "actual": {
+            "bytes": 92740,
+            "sha256": "248e175451bc57493a9a29dbcae675e67786c1286d9df83caa7bb0ced5d43f92"
+          },
+          "baseline": {
+            "bytes": 92740,
+            "sha256": "248e175451bc57493a9a29dbcae675e67786c1286d9df83caa7bb0ced5d43f92"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_02_commerce/lod0.glb",
+          "actual": {
+            "bytes": 1291088,
+            "sha256": "cac971db2c286104a5480a37bf916c26368ac52f682ce4703614875c4831c25d"
+          },
+          "baseline": {
+            "bytes": 1291088,
+            "sha256": "cac971db2c286104a5480a37bf916c26368ac52f682ce4703614875c4831c25d"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_02_commerce/lod1.glb",
+          "actual": {
+            "bytes": 463004,
+            "sha256": "f2fd842a2d2a2fb4fd151bc26b625ae3da0ba342b710d4d7c13c34069ac36a28"
+          },
+          "baseline": {
+            "bytes": 463004,
+            "sha256": "f2fd842a2d2a2fb4fd151bc26b625ae3da0ba342b710d4d7c13c34069ac36a28"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_02_commerce/lod2.glb",
+          "actual": {
+            "bytes": 139496,
+            "sha256": "ed99280643cb352706e107340c22e3b3ea98a2e2b7141a5be0d2afcf0d70f6e2"
+          },
+          "baseline": {
+            "bytes": 139496,
+            "sha256": "ed99280643cb352706e107340c22e3b3ea98a2e2b7141a5be0d2afcf0d70f6e2"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_03_cinema/lod0.glb",
+          "actual": {
+            "bytes": 1007876,
+            "sha256": "6bec7584f678994c38f57d1c41e32c28f0e8d8fcfbf3be71d18c390e794fe389"
+          },
+          "baseline": {
+            "bytes": 1007876,
+            "sha256": "6bec7584f678994c38f57d1c41e32c28f0e8d8fcfbf3be71d18c390e794fe389"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_03_cinema/lod1.glb",
+          "actual": {
+            "bytes": 367000,
+            "sha256": "b50091b523adf6a3644eabac9dd0a01d5c0f06c1d650d74b05954027d5b36384"
+          },
+          "baseline": {
+            "bytes": 367000,
+            "sha256": "b50091b523adf6a3644eabac9dd0a01d5c0f06c1d650d74b05954027d5b36384"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_03_cinema/lod2.glb",
+          "actual": {
+            "bytes": 83780,
+            "sha256": "3e9f29f5efc36eab15921122f6c9c974ae8a53be00546594e7caef44d3561e24"
+          },
+          "baseline": {
+            "bytes": 83780,
+            "sha256": "3e9f29f5efc36eab15921122f6c9c974ae8a53be00546594e7caef44d3561e24"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_04_research/lod0.glb",
+          "actual": {
+            "bytes": 927776,
+            "sha256": "359f942cd54f7b9ea3cf18293d360d2ecbd5c00975e436e5de8aaafc2bdab5ac"
+          },
+          "baseline": {
+            "bytes": 927776,
+            "sha256": "359f942cd54f7b9ea3cf18293d360d2ecbd5c00975e436e5de8aaafc2bdab5ac"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_04_research/lod1.glb",
+          "actual": {
+            "bytes": 323452,
+            "sha256": "3b3520ba599ce215ad5d43ae693e0c4eb3b6ed489c06e48faa4f644b1773c824"
+          },
+          "baseline": {
+            "bytes": 323452,
+            "sha256": "3b3520ba599ce215ad5d43ae693e0c4eb3b6ed489c06e48faa4f644b1773c824"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_04_research/lod2.glb",
+          "actual": {
+            "bytes": 96332,
+            "sha256": "04087b08f65f77c149e6a2d962af87a877d9276a02968e09917d4d33e56a1622"
+          },
+          "baseline": {
+            "bytes": 96332,
+            "sha256": "04087b08f65f77c149e6a2d962af87a877d9276a02968e09917d4d33e56a1622"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_05_simulation/lod0.glb",
+          "actual": {
+            "bytes": 1004008,
+            "sha256": "00a15370d1bc346aca98f8dd6db97e0d36df37dfc06f37628b700d87dc4ffba6"
+          },
+          "baseline": {
+            "bytes": 1004008,
+            "sha256": "00a15370d1bc346aca98f8dd6db97e0d36df37dfc06f37628b700d87dc4ffba6"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_05_simulation/lod1.glb",
+          "actual": {
+            "bytes": 352472,
+            "sha256": "ed5ed63beffc8909634669f458797546dd58b8fb47caaa706962f259ee081c17"
+          },
+          "baseline": {
+            "bytes": 352472,
+            "sha256": "ed5ed63beffc8909634669f458797546dd58b8fb47caaa706962f259ee081c17"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_05_simulation/lod2.glb",
+          "actual": {
+            "bytes": 116288,
+            "sha256": "3c59df395bc5e68ab0cb9a74a601a0e0e4215a76c38062ab271d453a2ded9867"
+          },
+          "baseline": {
+            "bytes": 116288,
+            "sha256": "3c59df395bc5e68ab0cb9a74a601a0e0e4215a76c38062ab271d453a2ded9867"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_06_vault/lod0.glb",
+          "actual": {
+            "bytes": 694108,
+            "sha256": "77e565adbad043ceecd4cd00d39f53af27da5123d1aa9801ecaf1d12271a3cf5"
+          },
+          "baseline": {
+            "bytes": 694108,
+            "sha256": "77e565adbad043ceecd4cd00d39f53af27da5123d1aa9801ecaf1d12271a3cf5"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_06_vault/lod1.glb",
+          "actual": {
+            "bytes": 280284,
+            "sha256": "6830a4af33751d27d60f2fb503c6056d38371fa610173fbd2c9a91a42554ec64"
+          },
+          "baseline": {
+            "bytes": 280284,
+            "sha256": "6830a4af33751d27d60f2fb503c6056d38371fa610173fbd2c9a91a42554ec64"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_06_vault/lod2.glb",
+          "actual": {
+            "bytes": 85772,
+            "sha256": "a59098eabbb22c4c7618e3e37d2b3f33b829a9b5144993a22331bf7c4d8b36fb"
+          },
+          "baseline": {
+            "bytes": 85772,
+            "sha256": "a59098eabbb22c4c7618e3e37d2b3f33b829a9b5144993a22331bf7c4d8b36fb"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_07_acoustic/lod0.glb",
+          "actual": {
+            "bytes": 1102664,
+            "sha256": "f9e3f085c2df014685b2f7e3a03df2f4eaf5bc9e971e6c316647e57615ae9ae4"
+          },
+          "baseline": {
+            "bytes": 1102664,
+            "sha256": "f9e3f085c2df014685b2f7e3a03df2f4eaf5bc9e971e6c316647e57615ae9ae4"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_07_acoustic/lod1.glb",
+          "actual": {
+            "bytes": 376728,
+            "sha256": "45b6395309b9460a5136b426812bc99c276bc41e76bbd8556d602415af70cef3"
+          },
+          "baseline": {
+            "bytes": 376728,
+            "sha256": "45b6395309b9460a5136b426812bc99c276bc41e76bbd8556d602415af70cef3"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_07_acoustic/lod2.glb",
+          "actual": {
+            "bytes": 92544,
+            "sha256": "41b898221f500d79a9addb3e727ed2d44d4e8afca1cdba6fde26ce367580b793"
+          },
+          "baseline": {
+            "bytes": 92544,
+            "sha256": "41b898221f500d79a9addb3e727ed2d44d4e8afca1cdba6fde26ce367580b793"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_08_amphitheater/lod0.glb",
+          "actual": {
+            "bytes": 721508,
+            "sha256": "49ca7e0f73c0c14fad336f26ff4e3f865a3bead26e7c16f374dc57f930484ff7"
+          },
+          "baseline": {
+            "bytes": 721508,
+            "sha256": "49ca7e0f73c0c14fad336f26ff4e3f865a3bead26e7c16f374dc57f930484ff7"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_08_amphitheater/lod1.glb",
+          "actual": {
+            "bytes": 299916,
+            "sha256": "9c189902d5a9df7394a693673f050fa7b9101bb76036694b85258763d13f8e96"
+          },
+          "baseline": {
+            "bytes": 299916,
+            "sha256": "9c189902d5a9df7394a693673f050fa7b9101bb76036694b85258763d13f8e96"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_08_amphitheater/lod2.glb",
+          "actual": {
+            "bytes": 87156,
+            "sha256": "2a798d07d2550348ca79543b44657ca78020077d7fdd3d6466307d5631f63587"
+          },
+          "baseline": {
+            "bytes": 87156,
+            "sha256": "2a798d07d2550348ca79543b44657ca78020077d7fdd3d6466307d5631f63587"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_09_galley/lod0.glb",
+          "actual": {
+            "bytes": 942252,
+            "sha256": "f332ee12efe6f1a65e6521ceb939ef24fd9fa471eb83650f09af2ef4a6c2c84d"
+          },
+          "baseline": {
+            "bytes": 942252,
+            "sha256": "f332ee12efe6f1a65e6521ceb939ef24fd9fa471eb83650f09af2ef4a6c2c84d"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_09_galley/lod1.glb",
+          "actual": {
+            "bytes": 329808,
+            "sha256": "9ec3b04eb4390a9118a9c3107ba9c86f7dfc8d566b37be13b3b6d512d57061fc"
+          },
+          "baseline": {
+            "bytes": 329808,
+            "sha256": "9ec3b04eb4390a9118a9c3107ba9c86f7dfc8d566b37be13b3b6d512d57061fc"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_09_galley/lod2.glb",
+          "actual": {
+            "bytes": 87332,
+            "sha256": "589052e7a07a88b654e98f84c3ed4ef745b206cd7169bcc6e261b4ffffa8f4a4"
+          },
+          "baseline": {
+            "bytes": 87332,
+            "sha256": "589052e7a07a88b654e98f84c3ed4ef745b206cd7169bcc6e261b4ffffa8f4a4"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_10_observatory/lod0.glb",
+          "actual": {
+            "bytes": 941484,
+            "sha256": "dbf328623b30217ee42a095f384c2393f1ca88ad4191fbec1f6ef89037ad9734"
+          },
+          "baseline": {
+            "bytes": 941484,
+            "sha256": "1a375e7e80a29478cdf2481e64bd4ac00d6800d2805537d93088a77809ca817c"
+          },
+          "byteIdentical": false
+        },
+        {
+          "path": "backroom_10_observatory/lod1.glb",
+          "actual": {
+            "bytes": 315152,
+            "sha256": "015d840cb30d7b30d325815f47b2d2177f9f6b4b8c2c5eb73376c6e95d09335a"
+          },
+          "baseline": {
+            "bytes": 315152,
+            "sha256": "8d3390e6ca77d40a0645b8d23750e1a0e1dd16dbaa49f7ea3fc004068ecb5039"
+          },
+          "byteIdentical": false
+        },
+        {
+          "path": "backroom_10_observatory/lod2.glb",
+          "actual": {
+            "bytes": 92868,
+            "sha256": "25da3bd0514cfddd623a683457bb1c909b581ec8f37dbf26f342e00b6665fa70"
+          },
+          "baseline": {
+            "bytes": 92868,
+            "sha256": "25da3bd0514cfddd623a683457bb1c909b581ec8f37dbf26f342e00b6665fa70"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_11_arena/lod0.glb",
+          "actual": {
+            "bytes": 971664,
+            "sha256": "9c786bdbf87979d10f6454e5fe3c051f8bad99380ba440dfec6013891d3b62e1"
+          },
+          "baseline": {
+            "bytes": 971664,
+            "sha256": "9c786bdbf87979d10f6454e5fe3c051f8bad99380ba440dfec6013891d3b62e1"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_11_arena/lod1.glb",
+          "actual": {
+            "bytes": 334528,
+            "sha256": "8302bb11c9bc6ec39adf553ce329be87464dab766744567f5fac839b23d5b059"
+          },
+          "baseline": {
+            "bytes": 334528,
+            "sha256": "8302bb11c9bc6ec39adf553ce329be87464dab766744567f5fac839b23d5b059"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "backroom_11_arena/lod2.glb",
+          "actual": {
+            "bytes": 95404,
+            "sha256": "53dcacd3af0946a73b7612189a2d24486c5d7848b92217d9b242bde4f25e5d40"
+          },
+          "baseline": {
+            "bytes": 95404,
+            "sha256": "53dcacd3af0946a73b7612189a2d24486c5d7848b92217d9b242bde4f25e5d40"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_CLIPS_00/lod0.glb",
+          "actual": {
+            "bytes": 1014400,
+            "sha256": "f72c551cd697e761274de643828f973ae83550fc14a9606a7c15ccf4d32e6f2e"
+          },
+          "baseline": {
+            "bytes": 1014400,
+            "sha256": "f72c551cd697e761274de643828f973ae83550fc14a9606a7c15ccf4d32e6f2e"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_CLIPS_00/lod1.glb",
+          "actual": {
+            "bytes": 373296,
+            "sha256": "366cce0e59db1aa1844566978de8565d5b78f837b29e45d1ce9ece8cc554d7b3"
+          },
+          "baseline": {
+            "bytes": 373296,
+            "sha256": "366cce0e59db1aa1844566978de8565d5b78f837b29e45d1ce9ece8cc554d7b3"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_CLIPS_00/lod2.glb",
+          "actual": {
+            "bytes": 90376,
+            "sha256": "5dfbd9156624a060e45365e4b6a6b31da1ead21302ea95ad93bb588440cb21db"
+          },
+          "baseline": {
+            "bytes": 90376,
+            "sha256": "5dfbd9156624a060e45365e4b6a6b31da1ead21302ea95ad93bb588440cb21db"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_VESPER_04/lod0.glb",
+          "actual": {
+            "bytes": 1052932,
+            "sha256": "ab176b40173058d895205ba12efe4236f0baeee3e888673e53ac89bd6d3afabc"
+          },
+          "baseline": {
+            "bytes": 1052932,
+            "sha256": "ab176b40173058d895205ba12efe4236f0baeee3e888673e53ac89bd6d3afabc"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_VESPER_04/lod1.glb",
+          "actual": {
+            "bytes": 366624,
+            "sha256": "92dfc71d5da6b457072d5266b90667bb5100c7e638ef40ef8040c199b4757003"
+          },
+          "baseline": {
+            "bytes": 366624,
+            "sha256": "92dfc71d5da6b457072d5266b90667bb5100c7e638ef40ef8040c199b4757003"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_VESPER_04/lod2.glb",
+          "actual": {
+            "bytes": 92288,
+            "sha256": "80aa78fc2326e92979971176ee52cd01e9051d45530f4214d8618f5ee978c186"
+          },
+          "baseline": {
+            "bytes": 92288,
+            "sha256": "80aa78fc2326e92979971176ee52cd01e9051d45530f4214d8618f5ee978c186"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_RAVEL_12/lod0.glb",
+          "actual": {
+            "bytes": 1005712,
+            "sha256": "c7050449f97821bbf1c05553e0d7a018e4524e0f1adfd9b9d18ef92040ceb186"
+          },
+          "baseline": {
+            "bytes": 1005712,
+            "sha256": "454a278c1a260f5b15363463205153263d4c2dd0e2ad7b1062ee586e98c5fffc"
+          },
+          "byteIdentical": false
+        },
+        {
+          "path": "native_RAVEL_12/lod1.glb",
+          "actual": {
+            "bytes": 358200,
+            "sha256": "f09f3f01af0c6727c65dc4f4bc0d17a3ff9fbade9093a5e7561cb960a99647bb"
+          },
+          "baseline": {
+            "bytes": 358200,
+            "sha256": "701979bb2475df895e4a3ee7a20569bd93482ef2156802e4dd3dc1da24fc4d13"
+          },
+          "byteIdentical": false
+        },
+        {
+          "path": "native_RAVEL_12/lod2.glb",
+          "actual": {
+            "bytes": 106812,
+            "sha256": "b6850b1203381299413ece022046e4892c76ceba4496a2c329532d69bd99bf29"
+          },
+          "baseline": {
+            "bytes": 106812,
+            "sha256": "3f3249e8f89b76b25a06d43218d598b0842110ce0d833ddf35c8a69b622703ac"
+          },
+          "byteIdentical": false
+        },
+        {
+          "path": "native_INDEX_09/lod0.glb",
+          "actual": {
+            "bytes": 1053828,
+            "sha256": "1906ad93d0404e3873dcd6cce3c0da6f79fd9efca14bde000b9dd50310febc3d"
+          },
+          "baseline": {
+            "bytes": 1053828,
+            "sha256": "1906ad93d0404e3873dcd6cce3c0da6f79fd9efca14bde000b9dd50310febc3d"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_INDEX_09/lod1.glb",
+          "actual": {
+            "bytes": 366380,
+            "sha256": "d5ffbbbc76e6e193caed509e5e143fdbe633e572537d7713068a012a8c32162e"
+          },
+          "baseline": {
+            "bytes": 366380,
+            "sha256": "d5ffbbbc76e6e193caed509e5e143fdbe633e572537d7713068a012a8c32162e"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_INDEX_09/lod2.glb",
+          "actual": {
+            "bytes": 104508,
+            "sha256": "57efc29e3572063fb10014b6c9706e77c97cb865e34206cf3f38af48ad82d40d"
+          },
+          "baseline": {
+            "bytes": 104508,
+            "sha256": "57efc29e3572063fb10014b6c9706e77c97cb865e34206cf3f38af48ad82d40d"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_LATCH_03/lod0.glb",
+          "actual": {
+            "bytes": 1138748,
+            "sha256": "08a8423eb96b1cd301c2917d960c0b6d579002a780027850b4f79a576eebb842"
+          },
+          "baseline": {
+            "bytes": 1138748,
+            "sha256": "08a8423eb96b1cd301c2917d960c0b6d579002a780027850b4f79a576eebb842"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_LATCH_03/lod1.glb",
+          "actual": {
+            "bytes": 416188,
+            "sha256": "4ba0a85b5a4b9d613e7ea99cfb6e71f7b92146c58a3c0aa575063c9d0f7de74d"
+          },
+          "baseline": {
+            "bytes": 416188,
+            "sha256": "4ba0a85b5a4b9d613e7ea99cfb6e71f7b92146c58a3c0aa575063c9d0f7de74d"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_LATCH_03/lod2.glb",
+          "actual": {
+            "bytes": 94480,
+            "sha256": "0984b81fe8157419cdb5eb63bd2305cb4803a2f3086f3666400dfd0371b20f47"
+          },
+          "baseline": {
+            "bytes": 94480,
+            "sha256": "0984b81fe8157419cdb5eb63bd2305cb4803a2f3086f3666400dfd0371b20f47"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_MOTH_07/lod0.glb",
+          "actual": {
+            "bytes": 1003888,
+            "sha256": "f7ef4fdfa3e561c0c3433704a024958e0a91352a524e5b42f95fa1a1223985d1"
+          },
+          "baseline": {
+            "bytes": 1003888,
+            "sha256": "f7ef4fdfa3e561c0c3433704a024958e0a91352a524e5b42f95fa1a1223985d1"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_MOTH_07/lod1.glb",
+          "actual": {
+            "bytes": 357712,
+            "sha256": "66aba2f3e3192e8977538d36970bce715ef034d8afaf33a1cbdd4cced638c452"
+          },
+          "baseline": {
+            "bytes": 357712,
+            "sha256": "66aba2f3e3192e8977538d36970bce715ef034d8afaf33a1cbdd4cced638c452"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_MOTH_07/lod2.glb",
+          "actual": {
+            "bytes": 93052,
+            "sha256": "107928c58fde04f32dfaec02dc1265418b1cb5faf60e3f8c5bd6dd25a3f20c53"
+          },
+          "baseline": {
+            "bytes": 93052,
+            "sha256": "107928c58fde04f32dfaec02dc1265418b1cb5faf60e3f8c5bd6dd25a3f20c53"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_ECHO_19/lod0.glb",
+          "actual": {
+            "bytes": 1112436,
+            "sha256": "5a8599990f2b9cccec540e46400b9044e0d34db34268d884c3131fa521fcf241"
+          },
+          "baseline": {
+            "bytes": 1112436,
+            "sha256": "5a8599990f2b9cccec540e46400b9044e0d34db34268d884c3131fa521fcf241"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_ECHO_19/lod1.glb",
+          "actual": {
+            "bytes": 382784,
+            "sha256": "d51f003c37234aff37143c197ef69705b64947207f67462bbfa8d25a84424801"
+          },
+          "baseline": {
+            "bytes": 382784,
+            "sha256": "d51f003c37234aff37143c197ef69705b64947207f67462bbfa8d25a84424801"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_ECHO_19/lod2.glb",
+          "actual": {
+            "bytes": 93008,
+            "sha256": "14c284e52aa5ed89448fddf91b3f010b9a994a096add9f58d2aca1cb2121ed83"
+          },
+          "baseline": {
+            "bytes": 93008,
+            "sha256": "14c284e52aa5ed89448fddf91b3f010b9a994a096add9f58d2aca1cb2121ed83"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_AL1C3_00/lod0.glb",
+          "actual": {
+            "bytes": 1043760,
+            "sha256": "32de197d782142965a24e4fffd9b996d4e729b38cc7a049dc0fdc6d50a8f9e1d"
+          },
+          "baseline": {
+            "bytes": 1043760,
+            "sha256": "32de197d782142965a24e4fffd9b996d4e729b38cc7a049dc0fdc6d50a8f9e1d"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_AL1C3_00/lod1.glb",
+          "actual": {
+            "bytes": 374168,
+            "sha256": "0732e6fbc6eadf9e4cbcb2fe310157c14ee8b6d9fc3092f080ce372946173352"
+          },
+          "baseline": {
+            "bytes": 374168,
+            "sha256": "0732e6fbc6eadf9e4cbcb2fe310157c14ee8b6d9fc3092f080ce372946173352"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_AL1C3_00/lod2.glb",
+          "actual": {
+            "bytes": 91968,
+            "sha256": "49889b80653071d02551541f091a1a660c6aab5c438e1f288affd82de0f75317"
+          },
+          "baseline": {
+            "bytes": 91968,
+            "sha256": "49889b80653071d02551541f091a1a660c6aab5c438e1f288affd82de0f75317"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_CHAR_67/lod0.glb",
+          "actual": {
+            "bytes": 1084292,
+            "sha256": "824e1c5cb7946abf451e6d0a80c0e0c3eb916276d18b9920a0897747d6fa02eb"
+          },
+          "baseline": {
+            "bytes": 1084292,
+            "sha256": "824e1c5cb7946abf451e6d0a80c0e0c3eb916276d18b9920a0897747d6fa02eb"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_CHAR_67/lod1.glb",
+          "actual": {
+            "bytes": 359408,
+            "sha256": "eb549c091ad52ecc5d75ad94ba01b822298aeb57e7ff698ff231ade3710aeea4"
+          },
+          "baseline": {
+            "bytes": 359408,
+            "sha256": "eb549c091ad52ecc5d75ad94ba01b822298aeb57e7ff698ff231ade3710aeea4"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_CHAR_67/lod2.glb",
+          "actual": {
+            "bytes": 86184,
+            "sha256": "80280464607b29597088b1ee9d8c5fd02422cb9eb4dec3e2242ddede4c7e38aa"
+          },
+          "baseline": {
+            "bytes": 86184,
+            "sha256": "80280464607b29597088b1ee9d8c5fd02422cb9eb4dec3e2242ddede4c7e38aa"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_CATGPT_00/lod0.glb",
+          "actual": {
+            "bytes": 973800,
+            "sha256": "149e0039fea7aac0b0a356b103fcbad4081c7c46e432e0eeae178950343d5e93"
+          },
+          "baseline": {
+            "bytes": 973800,
+            "sha256": "149e0039fea7aac0b0a356b103fcbad4081c7c46e432e0eeae178950343d5e93"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_CATGPT_00/lod1.glb",
+          "actual": {
+            "bytes": 350760,
+            "sha256": "8f15297605da8dfa5e8563b50024b57865ca0ac1e819fab92a53aff22f148c59"
+          },
+          "baseline": {
+            "bytes": 350760,
+            "sha256": "8f15297605da8dfa5e8563b50024b57865ca0ac1e819fab92a53aff22f148c59"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_CATGPT_00/lod2.glb",
+          "actual": {
+            "bytes": 122204,
+            "sha256": "3fec8b222e64653832bdc0ef9eefd84b8bc1e41a1f7c66da553fe23a473442b0"
+          },
+          "baseline": {
+            "bytes": 122204,
+            "sha256": "3fec8b222e64653832bdc0ef9eefd84b8bc1e41a1f7c66da553fe23a473442b0"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_THE_BACKROOMS/lod0.glb",
+          "actual": {
+            "bytes": 939888,
+            "sha256": "98575b879a45104ccdc7c793f7cda268536a9d013739380d7872bf37a35e20e8"
+          },
+          "baseline": {
+            "bytes": 939888,
+            "sha256": "98575b879a45104ccdc7c793f7cda268536a9d013739380d7872bf37a35e20e8"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_THE_BACKROOMS/lod1.glb",
+          "actual": {
+            "bytes": 322420,
+            "sha256": "2199c40e231a00a1a8400cc0806bd576214226c56c1fdd6216de7e83103975c6"
+          },
+          "baseline": {
+            "bytes": 322420,
+            "sha256": "2199c40e231a00a1a8400cc0806bd576214226c56c1fdd6216de7e83103975c6"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "native_THE_BACKROOMS/lod2.glb",
+          "actual": {
+            "bytes": 92348,
+            "sha256": "2a5b885b56e80ab0b87f1417108de921ed6c510a0e709c196cabdb6ba6787a8e"
+          },
+          "baseline": {
+            "bytes": 92348,
+            "sha256": "2a5b885b56e80ab0b87f1417108de921ed6c510a0e709c196cabdb6ba6787a8e"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "launchpad_META_00/lod0.glb",
+          "actual": {
+            "bytes": 1065620,
+            "sha256": "fe46c5d47dbcbb0eedf811bfc6ece1c2e49ab80a6ebfbe2990c0e6694760829d"
+          },
+          "baseline": {
+            "bytes": 1065620,
+            "sha256": "fe46c5d47dbcbb0eedf811bfc6ece1c2e49ab80a6ebfbe2990c0e6694760829d"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "launchpad_META_00/lod1.glb",
+          "actual": {
+            "bytes": 381024,
+            "sha256": "4549754452f424a3f88dedde87c9d472e855ad516f577c53da7cb7550abef6ae"
+          },
+          "baseline": {
+            "bytes": 381024,
+            "sha256": "4549754452f424a3f88dedde87c9d472e855ad516f577c53da7cb7550abef6ae"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "launchpad_META_00/lod2.glb",
+          "actual": {
+            "bytes": 102248,
+            "sha256": "bec9f4f44bec3bca8b97070ea3a8633e46b419a799e58a0abc15d8908338a861"
+          },
+          "baseline": {
+            "bytes": 102248,
+            "sha256": "bec9f4f44bec3bca8b97070ea3a8633e46b419a799e58a0abc15d8908338a861"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "launchpad_ANTHROPIC_00/lod0.glb",
+          "actual": {
+            "bytes": 1105380,
+            "sha256": "4580bed49fd6958a14aa921e624d5d85f0051c4efb27271524ad0b1c68a0ba71"
+          },
+          "baseline": {
+            "bytes": 1105380,
+            "sha256": "4580bed49fd6958a14aa921e624d5d85f0051c4efb27271524ad0b1c68a0ba71"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "launchpad_ANTHROPIC_00/lod1.glb",
+          "actual": {
+            "bytes": 395428,
+            "sha256": "7afc77ccc47f07f2b066a20e86bf0f51b0da257e6c6b8aebcefe2167cfd1b375"
+          },
+          "baseline": {
+            "bytes": 395428,
+            "sha256": "7afc77ccc47f07f2b066a20e86bf0f51b0da257e6c6b8aebcefe2167cfd1b375"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "launchpad_ANTHROPIC_00/lod2.glb",
+          "actual": {
+            "bytes": 108496,
+            "sha256": "804be80ca7b1a9d5517d9225f26f5051e6a57581c050f5b9439bbeb81738b498"
+          },
+          "baseline": {
+            "bytes": 108496,
+            "sha256": "804be80ca7b1a9d5517d9225f26f5051e6a57581c050f5b9439bbeb81738b498"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "launchpad_TTWO_00/lod0.glb",
+          "actual": {
+            "bytes": 1078624,
+            "sha256": "b8db1bf54602fb3f7a822e3e8fc421b06e80c828709ccb56147f5f4bff9bbb61"
+          },
+          "baseline": {
+            "bytes": 1078624,
+            "sha256": "b8db1bf54602fb3f7a822e3e8fc421b06e80c828709ccb56147f5f4bff9bbb61"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "launchpad_TTWO_00/lod1.glb",
+          "actual": {
+            "bytes": 383124,
+            "sha256": "9b91cd211b60f63db60af16b00f4e9ee5305dc130bbe576f324bcfe66ded6f79"
+          },
+          "baseline": {
+            "bytes": 383124,
+            "sha256": "9b91cd211b60f63db60af16b00f4e9ee5305dc130bbe576f324bcfe66ded6f79"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "launchpad_TTWO_00/lod2.glb",
+          "actual": {
+            "bytes": 100840,
+            "sha256": "bd47354ef24430d5e3d9180d5c1ada8cbdbd35685924e4f247203afda1716be4"
+          },
+          "baseline": {
+            "bytes": 100840,
+            "sha256": "bd47354ef24430d5e3d9180d5c1ada8cbdbd35685924e4f247203afda1716be4"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "derived_GRAIN_02_restoration/lod0.glb",
+          "actual": {
+            "bytes": 1110544,
+            "sha256": "ddc9d0e24201abe234910a416968ea1f946adb70c66ce217b936dc9bc2da2cc2"
+          },
+          "baseline": {
+            "bytes": 1110544,
+            "sha256": "ddc9d0e24201abe234910a416968ea1f946adb70c66ce217b936dc9bc2da2cc2"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "derived_GRAIN_02_restoration/lod1.glb",
+          "actual": {
+            "bytes": 395332,
+            "sha256": "45c54933f8ea914b7b55cad80e4ae56a2f4031c88ac7ae22337c3b171dbf2e8f"
+          },
+          "baseline": {
+            "bytes": 395332,
+            "sha256": "45c54933f8ea914b7b55cad80e4ae56a2f4031c88ac7ae22337c3b171dbf2e8f"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "derived_GRAIN_02_restoration/lod2.glb",
+          "actual": {
+            "bytes": 115480,
+            "sha256": "97d905d5c8f66c24214088d7c6058df4212c987141c66d2623a48f25379d25ea"
+          },
+          "baseline": {
+            "bytes": 115480,
+            "sha256": "97d905d5c8f66c24214088d7c6058df4212c987141c66d2623a48f25379d25ea"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "derived_INT_StageTrack_3Step/lod0.glb",
+          "actual": {
+            "bytes": 104040,
+            "sha256": "5eb2d1425da7e59e1f9facb6f39b26c35f1dbcde00b1c04920ad5ccdb8887e9a"
+          },
+          "baseline": {
+            "bytes": 104040,
+            "sha256": "5eb2d1425da7e59e1f9facb6f39b26c35f1dbcde00b1c04920ad5ccdb8887e9a"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "derived_INT_StageTrack_3Step/lod1.glb",
+          "actual": {
+            "bytes": 64960,
+            "sha256": "bac0c30f3f1bc2b1e62b362779492a331ce7e16864481477de6a1e615d0b2b4b"
+          },
+          "baseline": {
+            "bytes": 64960,
+            "sha256": "bac0c30f3f1bc2b1e62b362779492a331ce7e16864481477de6a1e615d0b2b4b"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "derived_INT_StageTrack_3Step/lod2.glb",
+          "actual": {
+            "bytes": 21912,
+            "sha256": "073e0543dc15f5d24b31a0b31de04afbdf32cd9fd42b7754b09e42cdcd6a46a0"
+          },
+          "baseline": {
+            "bytes": 21912,
+            "sha256": "073e0543dc15f5d24b31a0b31de04afbdf32cd9fd42b7754b09e42cdcd6a46a0"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "derived_INT_StageTrack_5Step/lod0.glb",
+          "actual": {
+            "bytes": 145328,
+            "sha256": "5bbc6c66a372f1c07d65e36dc6ca9e478e784a4eed0d630a86ce70cc62cc0d0c"
+          },
+          "baseline": {
+            "bytes": 145328,
+            "sha256": "5bbc6c66a372f1c07d65e36dc6ca9e478e784a4eed0d630a86ce70cc62cc0d0c"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "derived_INT_StageTrack_5Step/lod1.glb",
+          "actual": {
+            "bytes": 93504,
+            "sha256": "1f9f36423b2cca9629faca76901fc350f512bc005cb6bfb3e2a5b13119723bc5"
+          },
+          "baseline": {
+            "bytes": 93504,
+            "sha256": "1f9f36423b2cca9629faca76901fc350f512bc005cb6bfb3e2a5b13119723bc5"
+          },
+          "byteIdentical": true
+        },
+        {
+          "path": "derived_INT_StageTrack_5Step/lod2.glb",
+          "actual": {
+            "bytes": 28780,
+            "sha256": "82f44688b686ebe03d526f862a2d35b0ff19abc9f4e14445bc08b8b79e546fb3"
+          },
+          "baseline": {
+            "bytes": 28780,
+            "sha256": "82f44688b686ebe03d526f862a2d35b0ff19abc9f4e14445bc08b8b79e546fb3"
+          },
+          "byteIdentical": true
+        }
+      ]
+    },
+    "manifest": {
+      "path": "catalog.json",
+      "actual": {
+        "bytes": 152538,
+        "sha256": "2e08784e2c76596d8bcebd891924cf41c87a1a1202d504a8c7a28d669faabf6e"
+      },
+      "baseline": {
+        "bytes": 178058,
+        "sha256": "3f3127642b0c004790f18978bf48c76621b128529eef6709276957551149ebbf"
+      },
+      "byteIdentical": false
+    },
+    "proofs": {
+      "compared": 0,
+      "byteIdentical": 0,
+      "different": [],
+      "files": [],
+      "notGenerated": [
+        "PORT_IN_ReceiptAirlock/proof-hero.png",
+        "PORT_OUT_ReverseIris/proof-hero.png",
+        "PORT_ECON_ThreeLedger/proof-hero.png",
+        "PORT_ECON_ThreeLedger/proof-front.png",
+        "PORT_ECON_ThreeLedger/proof-right.png",
+        "PORT_ECON_ThreeLedger/proof-back.png",
+        "PORT_GOV_StewardCrown/proof-hero.png",
+        "ART_ExchangeBriefCapsule/proof-hero.png",
+        "ART_MethodCartridge/proof-hero.png",
+        "PROP_ThreeStateStasisPod/proof-hero.png",
+        "PROP_FirewallEmitter/proof-hero.png",
+        "INT_StewardConsole/proof-hero.png",
+        "INT_StewardConsole/proof-front.png",
+        "INT_StewardConsole/proof-right.png",
+        "INT_StewardConsole/proof-back.png",
+        "INT_StageTrack_4Step/proof-hero.png",
+        "PROP_BountyPylon/proof-hero.png",
+        "AGENT_Rig_Pack_3Bots/proof-hero.png",
+        "backroom_01_workshop/proof-hero.png",
+        "backroom_02_commerce/proof-hero.png",
+        "backroom_03_cinema/proof-hero.png",
+        "backroom_04_research/proof-hero.png",
+        "backroom_05_simulation/proof-hero.png",
+        "backroom_06_vault/proof-hero.png",
+        "backroom_07_acoustic/proof-hero.png",
+        "backroom_07_acoustic/proof-front.png",
+        "backroom_07_acoustic/proof-right.png",
+        "backroom_07_acoustic/proof-back.png",
+        "backroom_08_amphitheater/proof-hero.png",
+        "backroom_08_amphitheater/proof-front.png",
+        "backroom_08_amphitheater/proof-right.png",
+        "backroom_08_amphitheater/proof-back.png",
+        "backroom_09_galley/proof-hero.png",
+        "backroom_09_galley/proof-front.png",
+        "backroom_09_galley/proof-right.png",
+        "backroom_09_galley/proof-back.png",
+        "backroom_10_observatory/proof-hero.png",
+        "backroom_10_observatory/proof-front.png",
+        "backroom_10_observatory/proof-right.png",
+        "backroom_10_observatory/proof-back.png",
+        "backroom_11_arena/proof-hero.png",
+        "backroom_11_arena/proof-front.png",
+        "backroom_11_arena/proof-right.png",
+        "backroom_11_arena/proof-back.png",
+        "native_CLIPS_00/proof-hero.png",
+        "native_VESPER_04/proof-hero.png",
+        "native_RAVEL_12/proof-hero.png",
+        "native_INDEX_09/proof-hero.png",
+        "native_LATCH_03/proof-hero.png",
+        "native_MOTH_07/proof-hero.png",
+        "native_ECHO_19/proof-hero.png",
+        "native_AL1C3_00/proof-hero.png",
+        "native_CHAR_67/proof-hero.png",
+        "native_CATGPT_00/proof-hero.png",
+        "native_THE_BACKROOMS/proof-hero.png",
+        "launchpad_META_00/proof-hero.png",
+        "launchpad_ANTHROPIC_00/proof-hero.png",
+        "launchpad_TTWO_00/proof-hero.png",
+        "derived_GRAIN_02_restoration/proof-hero.png",
+        "derived_GRAIN_02_restoration/proof-front.png",
+        "derived_GRAIN_02_restoration/proof-right.png",
+        "derived_GRAIN_02_restoration/proof-back.png",
+        "derived_INT_StageTrack_3Step/proof-hero.png",
+        "derived_INT_StageTrack_5Step/proof-hero.png"
+      ],
+      "additional": [],
+      "note": "Unrequested proof images are not reproduced; absence is not a byte-identity claim."
+    },
+    "editableSources": {
+      "compared": 0,
+      "note": "The retained catalog has no delivered .blend comparison baseline."
+    }
+  },
+  "productionApproved": false,
+  "installed": false
+}

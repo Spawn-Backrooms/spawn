@@ -1,0 +1,376 @@
+{
+  "format": "spawn-observatory.catalog-source-and-hardware-review/v1",
+  "status": "source-reviewed-with-open-visual-followups",
+  "reviewedAt": "2026-12-07T04:40:45.520085Z",
+  "baseHead": "cfc341acdebaa52ec2af63dc41b40a72b345b8d3",
+  "workingTreeChanged": true,
+  "scope": {
+    "independentGallerySourceReview": true,
+    "independentKitHeroProofReview": true,
+    "candidateVisualReview": "partial",
+    "productionApproved": false,
+    "installed": false,
+    "independentFamilyVisualReview": false,
+    "browserRuntimeQualified": false,
+    "formalAccessibilityConformance": false,
+    "reviewerAuthoredExcludedFromIndependentApproval": [
+      "authoring/catalog_work/families.py",
+      "authoring/catalog_work/family-design-notes.json",
+      "scripts/check-catalog-browser.mjs"
+    ],
+    "boundaries": "The reviewer did not author the gallery UI or the kit recipes. Family recipes and the browser runner were authored in this lane and are excluded from independent approval. This source review is not an executed browser, device, full-LOD visual or production acceptance pass."
+  },
+  "sourcePins": [
+    {
+      "path": "web/catalog/app.js",
+      "bytes": 30010,
+      "sha256": "42a2cc22ffa4e4a7c77254a8fb6ec86f257455c1d61c2b2a65c640655c97a8ea"
+    },
+    {
+      "path": "web/catalog/loader.js",
+      "bytes": 6120,
+      "sha256": "c556fa5084971d1c786018dee93242e482d85741a19f10869cddd7af0ce10b11"
+    },
+    {
+      "path": "web/catalog/catalog.css",
+      "bytes": 9453,
+      "sha256": "a6a26ede5e00f932efcf97197a8a6bcfcc7fb062e9b793a8b223de9846bfb7b1"
+    },
+    {
+      "path": "web/catalog/pins.js",
+      "bytes": 295,
+      "sha256": "1fc2e1191137be96412937d2c3b08d859560318a08323592d9d2f5c567f05abd"
+    },
+    {
+      "path": "web/catalog/blueprint-use.js",
+      "bytes": 2015,
+      "sha256": "43554de414db656d77d52630ce75dfd7aa912a2e9d7ee36b4a18a87346644e3b"
+    },
+    {
+      "path": "web/catalog/blueprint-use.v1.json",
+      "bytes": 79951,
+      "sha256": "a3fbe5182dd1a8eca4462155c45121a832c91b303920aac30b9390711b60f899"
+    },
+    {
+      "path": "web/catalog.html",
+      "bytes": 6149,
+      "sha256": "05a989ef7bdec29c97c79f5fe28f7c6f05e381314606e80def99630708d2a384"
+    },
+    {
+      "path": "web/atlas/app.js",
+      "bytes": 33193,
+      "sha256": "c0be006ba0bfe6aa778e705d58792da7d5ddf4d6db14eb453c40465722d253cd"
+    },
+    {
+      "path": "web/atlas.html",
+      "bytes": 7833,
+      "sha256": "62cba8c875217ac94c45b316664915a77a29f412c9ad831f111c4991ef2406d4"
+    },
+    {
+      "path": "web/assets/catalog-v1/catalog.json",
+      "bytes": 178058,
+      "sha256": "3f3127642b0c004790f18978bf48c76621b128529eef6709276957551149ebbf"
+    },
+    {
+      "path": "authoring/catalog_work/kits.py",
+      "bytes": 14547,
+      "sha256": "53b479fae97dc2f3db1567d11055c3f5bb864f70cf1383855bcfb75c90ef15f6"
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+      "bytes": 5666,
+      "sha256": "a1920fe2f26e43af3550c5543ef00d2109e03638bf36d2110063921133771c13"
+    }
+  ],
+  "resolvedSourceFindings": [
+    {
+      "id": "proof-view-generation",
+      "before": "Proof replacement was gated only by the selected model request. A slower prior view could replace the latest view, and a failed replacement could leave the old image visible.",
+      "after": "A distinct proof generation and abort controller invalidate prior image work. The displayed image is cleared before replacement and on invalidation.",
+      "why": "Selected view, proof image and retained source identity must stay aligned.",
+      "verification": "Re-read final showProof/cancelProof/freeURLs source; actual delayed-response browser case remains unexecuted locally."
+    },
+    {
+      "id": "asynchronous-viewer-lifecycle",
+      "before": "An asynchronous renderer initialization or parse could finish after page cleanup or context loss and create or mount into an invalid view.",
+      "after": "Page-active and lifecycle generations gate renderer creation. Disposed engines reject parsing and mounting, late parsed scenes are discarded, and initialization is aborted or invalidated on pagehide.",
+      "why": "Resource cleanup and fallback must remain correct even when async work resolves later.",
+      "verification": "Re-read final buildViewer/select/initialize/pagehide/pageshow source; actual context-loss and delayed-parse cases are authored but not locally executed."
+    },
+    {
+      "id": "rejected-navigation",
+      "before": "An unknown identity or unsupported saved view could leave previous work active and leave the initial result list empty.",
+      "after": "Rejected navigation cancels current work, clears verified geometry and download URLs, resets selection state and retains a populated collection for recovery.",
+      "why": "A rejected URL must never display a previously selected model as its successful result.",
+      "verification": "Re-read rejectNavigation/restore/select and initial renderList ordering; pending-load/back-navigation browser cases remain unexecuted locally."
+    },
+    {
+      "id": "keyboard-selection-focus",
+      "before": "Replacing the result list during selection removed the focused button and broke continued arrow-key navigation.",
+      "after": "The focused source identity is recorded and its replacement button receives focus after the list is rebuilt.",
+      "why": "Keyboard inspection must continue after activating a model.",
+      "verification": "Re-read renderList focus restoration and existing arrow/Home/End handling; actual keyboard and viewport cases remain unexecuted locally."
+    }
+  ],
+  "mappingBoundaryReview": {
+    "status": "source-reviewed-runtime-pending",
+    "observations": [
+      "The shared mapping is verified by an exact SHA-256 pin and tied to the delivered catalog digest.",
+      "Blueprint candidate links require exact blueprint identity and definition hash.",
+      "Native candidate links require exact native label identity and native room ID; the source reference remains distinct from a blueprint or installed service.",
+      "Both atlas and gallery label use as proposed. Blueprint-specific adaptation, visual acceptance and installation remain open.",
+      "The inspector lists Socket_* nodes only after model bytes and root identity are verified, separate from the source Anchor_* inventory."
+    ],
+    "authoredBrowserCases": [
+      "GRAIN-02 exact definition to restoration candidate and back",
+      "EMBER-51 and PETTY-25 exact definitions to their candidates, actual five-stage unit and back",
+      "CLIPS-00 exact native room ID to its art candidate and back"
+    ]
+  },
+  "inspectedHardwareProofs": [
+    {
+      "sourceAssetId": "PORT_IN_ReceiptAirlock",
+      "path": "web/assets/catalog-v1/PORT_IN_ReceiptAirlock/proof-hero.png",
+      "view": "hero",
+      "sizePixels": [
+        512,
+        512
+      ],
+      "sha256": "d2434a87a4dd58756d87e0e7813f79fd52f1a5b16fc4799f61002c6a17a63efc",
+      "bytes": 369713,
+      "inspection": "direct-image-inspection",
+      "observation": "Recessed airlock opening, six scan bars, fasteners and receipt conduit are visible; the small IN plaque is not readable in this retained hero view.",
+      "productionAccepted": false
+    },
+    {
+      "sourceAssetId": "PORT_OUT_ReverseIris",
+      "path": "web/assets/catalog-v1/PORT_OUT_ReverseIris/proof-hero.png",
+      "view": "hero",
+      "sizePixels": [
+        512,
+        512
+      ],
+      "sha256": "cbb59b865b56283acb609a1acb4813d843a35e5c42d094a3ef5400b5b24f59bb",
+      "bytes": 364787,
+      "inspection": "direct-image-inspection",
+      "observation": "Iris leaves, carriage and paired dispatch rails are visually distinct.",
+      "productionAccepted": false
+    },
+    {
+      "sourceAssetId": "PORT_ECON_ThreeLedger",
+      "path": "web/assets/catalog-v1/PORT_ECON_ThreeLedger/proof-hero.png",
+      "view": "hero",
+      "sizePixels": [
+        512,
+        512
+      ],
+      "sha256": "1654fa6b32eb5c1d72bc257b9acc12fbe93b61f104969f987f5f00e46de9ba31",
+      "bytes": 331545,
+      "inspection": "direct-image-inspection",
+      "observation": "Three separate labeled curved conduits, isolation fin and observation dial are visible. Full ECON / NO FIAT / t_bind labeling and source-specific per-ledger material semantics are simplified.",
+      "productionAccepted": false
+    },
+    {
+      "sourceAssetId": "PORT_GOV_StewardCrown",
+      "path": "web/assets/catalog-v1/PORT_GOV_StewardCrown/proof-hero.png",
+      "view": "hero",
+      "sizePixels": [
+        512,
+        512
+      ],
+      "sha256": "3b93b6897a555c02b3e5aea2af5e33c925a703bfe32a6e778a41f3b82ea389d1",
+      "bytes": 314792,
+      "inspection": "direct-image-inspection",
+      "observation": "Faceted crown, central socket and three mechanical pins are modeled; perspective occludes part of the far pin.",
+      "productionAccepted": false
+    },
+    {
+      "sourceAssetId": "ART_ExchangeBriefCapsule",
+      "path": "web/assets/catalog-v1/ART_ExchangeBriefCapsule/proof-hero.png",
+      "view": "hero",
+      "sizePixels": [
+        512,
+        512
+      ],
+      "sha256": "3db538a4546aa502c1f02ddf778fb74be4f866ac3ebcf777849fa355c75b9048",
+      "bytes": 373312,
+      "inspection": "direct-image-inspection",
+      "observation": "Four separate concentric rings sit above a hexagonal prism. The candidate simplifies the source segmented and multicolor ring treatment.",
+      "productionAccepted": false
+    },
+    {
+      "sourceAssetId": "ART_MethodCartridge",
+      "path": "web/assets/catalog-v1/ART_MethodCartridge/proof-hero.png",
+      "view": "hero",
+      "sizePixels": [
+        512,
+        512
+      ],
+      "sha256": "b04a97690da68f9c19ed158754f03659083560425be44cbd7b64e2288daf4559",
+      "bytes": 317525,
+      "inspection": "direct-image-inspection",
+      "observation": "Cylinder, end locking collars and individually modeled digest marks are visibly distinct.",
+      "productionAccepted": false
+    },
+    {
+      "sourceAssetId": "PROP_ThreeStateStasisPod",
+      "path": "web/assets/catalog-v1/PROP_ThreeStateStasisPod/proof-hero.png",
+      "view": "hero",
+      "sizePixels": [
+        512,
+        512
+      ],
+      "sha256": "e5548a05e91110db012ccff7c19556cd4823c9d05be25488ada604b76833bb4f",
+      "bytes": 346709,
+      "inspection": "direct-image-inspection",
+      "observation": "Hexagonal open cage, three bands and central suspended prism are visible; UNKNOWN plaque readability is unqualified at 512 pixels.",
+      "productionAccepted": false
+    },
+    {
+      "sourceAssetId": "PROP_FirewallEmitter",
+      "path": "web/assets/catalog-v1/PROP_FirewallEmitter/proof-hero.png",
+      "view": "hero",
+      "sizePixels": [
+        512,
+        512
+      ],
+      "sha256": "cb4e04263e76a1de2dc6d5d2334e2f79d45a4abe775a384712ac6891bef7d79f",
+      "bytes": 294245,
+      "inspection": "direct-image-inspection",
+      "observation": "Tapered column and three brackets are visible. The straight green projection slot intersects the widening lower column and becomes partially obscured.",
+      "productionAccepted": false
+    },
+    {
+      "sourceAssetId": "INT_StewardConsole",
+      "path": "web/assets/catalog-v1/INT_StewardConsole/proof-hero.png",
+      "view": "hero",
+      "sizePixels": [
+        512,
+        512
+      ],
+      "sha256": "c6e5573600929be46d0c13218fe5f699d829fa524507c290063ba26cc06634f6",
+      "bytes": 313102,
+      "inspection": "direct-image-inspection",
+      "observation": "Angled review display, authorization key slot and separate stop control are visible; REVIEW label is legible in the retained view.",
+      "productionAccepted": false
+    },
+    {
+      "sourceAssetId": "INT_StageTrack_4Step",
+      "path": "web/assets/catalog-v1/INT_StageTrack_4Step/proof-hero.png",
+      "view": "hero",
+      "sizePixels": [
+        512,
+        512
+      ],
+      "sha256": "c4107eabf72cd47b50c6a49cd3e15a9c759f837281d5d64bea8abadc86f17358",
+      "bytes": 292461,
+      "inspection": "direct-image-inspection",
+      "observation": "Four numbered pads and an arch between pads 03 and 04 are visible.",
+      "productionAccepted": false
+    },
+    {
+      "sourceAssetId": "PROP_BountyPylon",
+      "path": "web/assets/catalog-v1/PROP_BountyPylon/proof-hero.png",
+      "view": "hero",
+      "sizePixels": [
+        512,
+        512
+      ],
+      "sha256": "ba2ca6555cb2d822871caf74f492e7b672e415fbd516b08445bde2658166588f",
+      "bytes": 281434,
+      "inspection": "direct-image-inspection",
+      "observation": "Slender octagonal column, ring housing and cap are distinct; the small declaration text needs a dedicated legibility view.",
+      "productionAccepted": false
+    },
+    {
+      "sourceAssetId": "AGENT_Rig_Pack_3Bots",
+      "path": "web/assets/catalog-v1/AGENT_Rig_Pack_3Bots/proof-hero.png",
+      "view": "hero",
+      "sizePixels": [
+        512,
+        512
+      ],
+      "sha256": "9df4bbe0f2739e13899feace487a2f0229a39d21da4696df6b8c6756ba550d8d",
+      "bytes": 291623,
+      "inspection": "direct-image-inspection",
+      "observation": "Tripod probe, optical scanner and A-frame carrier have distinct modeled forms and separate working parts.",
+      "productionAccepted": false
+    },
+    {
+      "sourceAssetId": "derived_INT_StageTrack_3Step",
+      "path": "web/assets/catalog-v1/derived_INT_StageTrack_3Step/proof-hero.png",
+      "view": "hero",
+      "sizePixels": [
+        512,
+        512
+      ],
+      "sha256": "0d71eee6dd31cb52d5d62ace64211897b929eb5310a2b3ab52495348eb892314",
+      "bytes": 296607,
+      "inspection": "direct-image-inspection",
+      "observation": "Three numbered pads and a separate evidence arch are visibly present.",
+      "productionAccepted": false
+    },
+    {
+      "sourceAssetId": "derived_INT_StageTrack_5Step",
+      "path": "web/assets/catalog-v1/derived_INT_StageTrack_5Step/proof-hero.png",
+      "view": "hero",
+      "sizePixels": [
+        512,
+        512
+      ],
+      "sha256": "4c830e26c650c9de3a23f47e9ee0e16e96737db97b90eb9a6ff9f19b4f8cfbc8",
+      "bytes": 289516,
+      "inspection": "direct-image-inspection",
+      "observation": "Five numbered pads and a separate evidence arch are visibly present.",
+      "productionAccepted": false
+    }
+  ],
+  "openVisualFollowups": [
+    {
+      "id": "firewall-strip-intersection",
+      "status": "open",
+      "assetIds": [
+        "PROP_FirewallEmitter"
+      ],
+      "observation": "The lower portion of the straight optical slot is buried by the tapered emitter body in the retained hero render.",
+      "causeEvidence": "kits.py places the slot at constant Y=-0.16 while the cone radius grows from 0.13 at the top toward 0.22 at the base.",
+      "followup": "In a subsequent authored revision, make the slot follow the sloped face and re-export all three LODs plus the proof. Keep the current frozen candidate and its known issue traceable.",
+      "ownerIssue": "https://github.com/Spawn-Backrooms/spawn/issues/843"
+    },
+    {
+      "id": "small-label-legibility",
+      "status": "open",
+      "assetIds": [
+        "PORT_IN_ReceiptAirlock",
+        "PROP_ThreeStateStasisPod",
+        "PROP_BountyPylon"
+      ],
+      "observation": "The retained 512-pixel hero views cannot establish readable IN, UNKNOWN and small declaration labels.",
+      "followup": "Review dedicated front/detail views and actual gallery zoom before qualifying label placement, contrast and readability. Source-node existence alone does not satisfy this visual check.",
+      "ownerIssue": "https://github.com/Spawn-Backrooms/spawn/issues/843"
+    },
+    {
+      "id": "simplified-hardware-source-contract",
+      "status": "open",
+      "assetIds": [
+        "PORT_ECON_ThreeLedger",
+        "ART_ExchangeBriefCapsule",
+        "PROP_ThreeStateStasisPod"
+      ],
+      "observation": "Distinct functional parts exist, but the candidate simplifies the source ECON / NO FIAT / t_bind inscriptions, per-ledger colors, segmented provenance rings and amber quarantine treatment.",
+      "followup": "Resolve these source-to-candidate interpretation choices in production review. Retain unbound and unobserved-state metadata; do not infer economic settlement, funding or permission from geometry or palette.",
+      "ownerIssue": "https://github.com/Spawn-Backrooms/spawn/issues/843"
+    }
+  ],
+  "browserAttempt": {
+    "path": "qa/catalog-review/local-browser-attempt.json",
+    "sha256": "e960cb219bb162830315b6dd469d97605d88dc6a319ef3a9b9dc1866141df604",
+    "status": "FAIL",
+    "browserStarted": false,
+    "functionalCasesExecuted": 0,
+    "modelLoadsExecuted": 0,
+    "inputFilesHashed": 232,
+    "reason": "The reviewed Playwright 1.62.1 module loaded, but the local Chromium wrapper could not find /usr/lib/chromium/chromium and exited 127.",
+    "nextEvidence": "Run the actual Chromium qualification on the frozen integration head in the hosted environment. The failed local launch is retained and must not be relabeled as a pass."
+  }
+}

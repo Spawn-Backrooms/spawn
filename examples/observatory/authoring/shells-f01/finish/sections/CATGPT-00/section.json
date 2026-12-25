@@ -1,0 +1,98 @@
+{
+  "room": "CATGPT-00",
+  "site": "F01-01-01",
+  "campus": "Native Backrooms",
+  "proxy_sha256": "4d6e17d79acb3577adcbd0f8d08cbc6ddf34fa65b217cb08d917bc5d0b03c21c",
+  "survey_sha256": "40d5ab9e2fd7565b97bc1595eab431e0704ac93b883a43931586b529bf550cf2",
+  "placement_receipt_sha256": "747bcab6f016e18c02e0fdca9b49b7769f9db98e8f8f523a3c11bb8a0a7d703d",
+  "installed_scale_m_per_proxy_unit": 1.0255638575807846,
+  "axis_basis": {
+    "axes_in_proxy_blender_world": [
+      [
+        0.9999984569097735,
+        0.0017567521372383313,
+        -0.0
+      ],
+      [
+        -0.0017567521372383313,
+        0.9999984569097735,
+        -0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "projected_front_left_bottom_origin": [
+      -3.026381066387165,
+      -0.08594852056794855,
+      -0.37049999833106995
+    ],
+    "order": [
+      "right",
+      "toward rear",
+      "up"
+    ]
+  },
+  "facade_axis": "-Y",
+  "dimensions_m": {
+    "width": 6.2945506072415345,
+    "outer_depth": 6.357766972968155,
+    "height": 3.748462185879188
+  },
+  "plan_height_m": 2.0241695803747617,
+  "longitudinal_station_m": 1.8883651821724603,
+  "longitudinal_station_fraction": 0.3,
+  "selected_clear_run": {
+    "start_m": 0.5219120026520473,
+    "end_m": 5.9170563344183735,
+    "length_m": 5.395144331766327,
+    "sample_pitch_m": 0.07098874120745167,
+    "minimum_headroom_m": 1.818520332229001
+  },
+  "projected_width_across_depth_m": {
+    "0": 0.0,
+    "0.05": 2.3803886305600814,
+    "0.95": 2.736711038145643,
+    "1": 0.0
+  },
+  "exterior_edges_on_selected_lane_m": [
+    0.3444401496334182,
+    6.094528187437003
+  ],
+  "triangle_count": 75575,
+  "cut_triangles": {
+    "plan": 1086,
+    "longitudinal": 1016
+  },
+  "closed_contours": [
+    28,
+    4
+  ],
+  "geometry_method": "Transformed triangles of the evaluated Blender shell collection intersected at both stated planes. Coordinates transformed by measured survey axes and uniform installed scale. Display line simplification tolerance 1.4 mm.",
+  "measurement": "Maximum verified run among sampled lanes and heights. Values reference the envelope front plane. Widths at 5% and 95% include all projected exterior features, irrespective of plan cut height.",
+  "svg_stroke_order_sha256": [
+    "54392695671a028cd735b9f4d5e8bd461800b9e3aa4d4800b9edcb2a01237a78",
+    "7b5d7adb737118dc5fb9bffbcce770cd45e9d7d77d94371f30398230dca558f3",
+    "2c69b66d2e258741f795264af2d995739260b771b6987fa5b2cf2bf091ffdb16",
+    "c4273851783e074a3af3dc4e2c7db2bfc2372c53c3e1e39a4374c4e16bb1c6d4",
+    "0e3621228b9950f7746e43276dc72811b2134e7c4f6696e440fb8b67a1cf05fb",
+    "0979dd0b48cb04d91f33d0ac1008b297485e96529de291a57009d7dfc9c263c8",
+    "459c5690e8306fad763f549d14eef7e9e7f136f0cdddec87ddc6af41af9b84d0",
+    "30db8ad9b808dd0320c117195d740374f459d941201d5df536493113f1a0e30e",
+    "e6112f8a48e6bfc7c0822083a3a9fbbd118f46dd53e0d2e7e03e2da31a801f8e",
+    "20df4f5466ff03b34248c0e8492aa1448fbdd794bef759a1d8bc201a431858c6",
+    "4b04bd28e15a22f2cf513b21e08fbeef7fcd4048d66e7f0554b7e94ec432d8eb",
+    "e5d5cce538f7eb87228fb070ac8c153026770a6ccc8053cc3357344fadde0020",
+    "9780d626a7ddf28f9fcd20cc1b39b44692efffc510ee78a464f1bdd88f6b6bce",
+    "4264b08b1736e1f21a89e575ef21bdd7ec8dfe7e072adb7e8ad059753510ce4d",
+    "01d52d813949f14118dd827c1df5b9765d73cd89920c390c4ccbd265b5780798",
+    "cc83177a4041a643ec4ead253bc04d115ebc3be90dda0ace1890a117c7e8e822",
+    "2d19555edcd4ee1938290630dae43062f6fab20ff27443a245a6adce15fcb75d",
+    "de445c85180d68244fca2db75b2bdc9ac4f12a23652ab1f5567599619df5cde1",
+    "0f0f3ce3c054863a1711bd055ff16ea16f738362ac577522d5811b414ae810c9",
+    "a037061effa190decd2564306522eee859c8d0e2e44477dccf343610344b687e"
+  ],
+  "svg_sha256": "d8dcf03308e39e109448cf30790cc572257dbcf31468ccbac4bcf1ae80b15f2f"
+}

@@ -1,0 +1,4297 @@
+{
+  "format": "spawn-reference-browser-qualification/v1",
+  "status": "PASS",
+  "startedAt": "2026-12-08T04:23:03.566Z",
+  "source": "93a0572cdf5562eb1c248cab9017be6a91ab040a",
+  "workingTreeChanged": false,
+  "scope": "Actual headless Chromium, software WebGL, fixed exported-geometry cameras, viewport emulation and synthetic integrity failures",
+  "physicalDevice": false,
+  "hardwareGPU": false,
+  "formalAccessibilityConformance": false,
+  "nativeSources": false,
+  "productionApproved": false,
+  "installed": false,
+  "cases": [
+    {
+      "name": "actual WebGL mounts the exact scene and preserved masters",
+      "status": "PASS",
+      "durationMs": 21456,
+      "evidence": {
+        "renderCount": 1,
+        "renderer": "3d",
+        "assetIds": [
+          "grain",
+          "kit",
+          "masters"
+        ],
+        "instanceCount": 97,
+        "verifiedAssetIds": [
+          "grain",
+          "kit",
+          "masters"
+        ],
+        "canvasCount": 1,
+        "frame": {
+          "view": "world",
+          "frameCount": 1,
+          "instances": 97,
+          "assetIds": [
+            "grain",
+            "kit",
+            "masters"
+          ],
+          "assets": 3,
+          "routes": {
+            "routeCount": 57,
+            "pointCount": 1383,
+            "maxCenterError": 0.0000025361314122443578
+          },
+          "lighting": {
+            "shadows": true,
+            "shadowMapSize": 2048,
+            "shadowExtent": 130,
+            "environment": true,
+            "environmentIntensity": 0.46,
+            "keyIntensity": 3.4,
+            "fillIntensity": 0.85,
+            "ambientColor": "#d9dee3",
+            "ambientIntensity": 0.43,
+            "exposure": 1.1,
+            "fogColor": "#101b22",
+            "fogDensity": 0.004,
+            "pointLights": [
+              "grain-warm-workbench",
+              "grain-warm-review",
+              "near-left-warm-studio",
+              "upper-left-warm-studio",
+              "upper-right-warm-studio",
+              "near-right-warm-studio"
+            ],
+            "excludedAssetLights": 37
+          },
+          "presentation": {
+            "id": "grain-browser-presentation/v2",
+            "toneMapping": "AgX",
+            "background": "world-space-atmosphere",
+            "atmosphere": {
+              "sky": "#101B22",
+              "horizon": "#101B22",
+              "ground": "#03080D",
+              "light": {
+                "direction": [
+                  0,
+                  0.35,
+                  -1
+                ],
+                "color": "#293A45",
+                "intensity": 0.2
+              }
+            },
+            "workGlow": {
+              "enabled": true,
+              "widthPixels": 4,
+              "opacity": 0.16,
+              "routes": 30,
+              "visibleRoutes": 30
+            }
+          },
+          "rendering": {
+            "shadowConfigurations": 1,
+            "resizeChanges": 1,
+            "transmissiveMeshes": 56,
+            "transmissionResolutionScale": 1,
+            "viewport": [
+              0,
+              21,
+              676,
+              380
+            ],
+            "drawingBufferSize": [
+              676,
+              423
+            ],
+            "authoredGlassMaterials": [
+              {
+                "assetIds": [
+                  "grain"
+                ],
+                "name": "Glass_thin_transmission_slate",
+                "roughness": 0.03500000014901161,
+                "transmission": 1,
+                "ior": 1.4600000381469727,
+                "thickness": 0,
+                "clearcoat": 0.2199999988079071,
+                "clearcoatRoughness": 0.07999999821186066,
+                "renderedInCurrentFrame": true,
+                "lastDraw": {
+                  "frame": 1,
+                  "view": "world",
+                  "viewport": [
+                    0,
+                    21,
+                    676,
+                    380
+                  ],
+                  "drawingBufferSize": [
+                    676,
+                    423
+                  ],
+                  "uniforms": {
+                    "roughness": 0.03500000014901161,
+                    "transmission": 1,
+                    "ior": 1.4600000381469727,
+                    "thickness": 0,
+                    "transmissionSamplerSize": [
+                      676,
+                      380
+                    ]
+                  }
+                }
+              },
+              {
+                "assetIds": [
+                  "kit"
+                ],
+                "name": "Glass_thin_transmission_slate",
+                "roughness": 0.03500000014901161,
+                "transmission": 1,
+                "ior": 1.4600000381469727,
+                "thickness": 0,
+                "clearcoat": 0.2199999988079071,
+                "clearcoatRoughness": 0.07999999821186066,
+                "renderedInCurrentFrame": true,
+                "lastDraw": {
+                  "frame": 1,
+                  "view": "world",
+                  "viewport": [
+                    0,
+                    21,
+                    676,
+                    380
+                  ],
+                  "drawingBufferSize": [
+                    676,
+                    423
+                  ],
+                  "uniforms": {
+                    "roughness": 0.03500000014901161,
+                    "transmission": 1,
+                    "ior": 1.4600000381469727,
+                    "thickness": 0,
+                    "transmissionSamplerSize": [
+                      676,
+                      380
+                    ]
+                  }
+                }
+              }
+            ],
+            "optimizedMaterials": 43,
+            "compiledShaders": 85
+          },
+          "canvas": {
+            "width": 676,
+            "height": 423
+          },
+          "camera": {
+            "position": [
+              10,
+              30.000000000000007,
+              84
+            ],
+            "target": [
+              0,
+              9,
+              -35
+            ],
+            "fov": 51,
+            "aspect": 1.7777777777777777
+          },
+          "layers": {
+            "work": true,
+            "economy": true,
+            "event": true
+          },
+          "disposed": false
+        }
+      }
+    },
+    {
+      "name": "all four fixed cameras render exact transforms and retain their bindings",
+      "status": "PASS",
+      "durationMs": 115482,
+      "evidence": [
+        {
+          "view": "world",
+          "frameCount": 3,
+          "instances": 97,
+          "assetIds": [
+            "grain",
+            "kit",
+            "masters"
+          ],
+          "assets": 3,
+          "routes": {
+            "routeCount": 57,
+            "pointCount": 1383,
+            "maxCenterError": 0.0000025361314122443578
+          },
+          "lighting": {
+            "shadows": true,
+            "shadowMapSize": 2048,
+            "shadowExtent": 130,
+            "environment": true,
+            "environmentIntensity": 0.46,
+            "keyIntensity": 3.4,
+            "fillIntensity": 0.85,
+            "ambientColor": "#d9dee3",
+            "ambientIntensity": 0.43,
+            "exposure": 1.1,
+            "fogColor": "#101b22",
+            "fogDensity": 0.004,
+            "pointLights": [
+              "grain-warm-workbench",
+              "grain-warm-review",
+              "near-left-warm-studio",
+              "upper-left-warm-studio",
+              "upper-right-warm-studio",
+              "near-right-warm-studio"
+            ],
+            "excludedAssetLights": 37
+          },
+          "presentation": {
+            "id": "grain-browser-presentation/v2",
+            "toneMapping": "AgX",
+            "background": "world-space-atmosphere",
+            "atmosphere": {
+              "sky": "#101B22",
+              "horizon": "#101B22",
+              "ground": "#03080D",
+              "light": {
+                "direction": [
+                  0,
+                  0.35,
+                  -1
+                ],
+                "color": "#293A45",
+                "intensity": 0.2
+              }
+            },
+            "workGlow": {
+              "enabled": true,
+              "widthPixels": 4,
+              "opacity": 0.16,
+              "routes": 30,
+              "visibleRoutes": 30
+            }
+          },
+          "rendering": {
+            "shadowConfigurations": 1,
+            "resizeChanges": 2,
+            "transmissiveMeshes": 56,
+            "transmissionResolutionScale": 1,
+            "viewport": [
+              0,
+              0,
+              1280,
+              720
+            ],
+            "drawingBufferSize": [
+              1280,
+              720
+            ],
+            "authoredGlassMaterials": [
+              {
+                "assetIds": [
+                  "grain"
+                ],
+                "name": "Glass_thin_transmission_slate",
+                "roughness": 0.03500000014901161,
+                "transmission": 1,
+                "ior": 1.4600000381469727,
+                "thickness": 0,
+                "clearcoat": 0.2199999988079071,
+                "clearcoatRoughness": 0.07999999821186066,
+                "renderedInCurrentFrame": true,
+                "lastDraw": {
+                  "frame": 3,
+                  "view": "world",
+                  "viewport": [
+                    0,
+                    0,
+                    1280,
+                    720
+                  ],
+                  "drawingBufferSize": [
+                    1280,
+                    720
+                  ],
+                  "uniforms": {
+                    "roughness": 0.03500000014901161,
+                    "transmission": 1,
+                    "ior": 1.4600000381469727,
+                    "thickness": 0,
+                    "transmissionSamplerSize": [
+                      1280,
+                      720
+                    ]
+                  }
+                }
+              },
+              {
+                "assetIds": [
+                  "kit"
+                ],
+                "name": "Glass_thin_transmission_slate",
+                "roughness": 0.03500000014901161,
+                "transmission": 1,
+                "ior": 1.4600000381469727,
+                "thickness": 0,
+                "clearcoat": 0.2199999988079071,
+                "clearcoatRoughness": 0.07999999821186066,
+                "renderedInCurrentFrame": true,
+                "lastDraw": {
+                  "frame": 3,
+                  "view": "world",
+                  "viewport": [
+                    0,
+                    0,
+                    1280,
+                    720
+                  ],
+                  "drawingBufferSize": [
+                    1280,
+                    720
+                  ],
+                  "uniforms": {
+                    "roughness": 0.03500000014901161,
+                    "transmission": 1,
+                    "ior": 1.4600000381469727,
+                    "thickness": 0,
+                    "transmissionSamplerSize": [
+                      1280,
+                      720
+                    ]
+                  }
+                }
+              }
+            ],
+            "optimizedMaterials": 43,
+            "compiledShaders": 85
+          },
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          },
+          "camera": {
+            "position": [
+              10,
+              30.000000000000007,
+              84
+            ],
+            "target": [
+              0,
+              9,
+              -35
+            ],
+            "fov": 51,
+            "aspect": 1.7777777777777777
+          },
+          "layers": {
+            "work": true,
+            "economy": true,
+            "event": true
+          },
+          "disposed": false
+        },
+        {
+          "view": "room",
+          "frameCount": 4,
+          "instances": 97,
+          "assetIds": [
+            "grain",
+            "kit",
+            "masters"
+          ],
+          "assets": 3,
+          "routes": {
+            "routeCount": 57,
+            "pointCount": 1383,
+            "maxCenterError": 0.0000025361314122443578
+          },
+          "lighting": {
+            "shadows": true,
+            "shadowMapSize": 2048,
+            "shadowExtent": 130,
+            "environment": true,
+            "environmentIntensity": 0.46,
+            "keyIntensity": 3.4,
+            "fillIntensity": 0.85,
+            "ambientColor": "#d9dee3",
+            "ambientIntensity": 0.43,
+            "exposure": 1.1,
+            "fogColor": "#101b22",
+            "fogDensity": 0.004,
+            "pointLights": [
+              "grain-warm-workbench",
+              "grain-warm-review",
+              "near-left-warm-studio",
+              "upper-left-warm-studio",
+              "upper-right-warm-studio",
+              "near-right-warm-studio"
+            ],
+            "excludedAssetLights": 37
+          },
+          "presentation": {
+            "id": "grain-browser-presentation/v2",
+            "toneMapping": "AgX",
+            "background": "world-space-atmosphere",
+            "atmosphere": {
+              "sky": "#101B22",
+              "horizon": "#101B22",
+              "ground": "#03080D",
+              "light": {
+                "direction": [
+                  0,
+                  0.35,
+                  -1
+                ],
+                "color": "#293A45",
+                "intensity": 0.2
+              }
+            },
+            "workGlow": {
+              "enabled": true,
+              "widthPixels": 4,
+              "opacity": 0.16,
+              "routes": 30,
+              "visibleRoutes": 30
+            }
+          },
+          "rendering": {
+            "shadowConfigurations": 1,
+            "resizeChanges": 2,
+            "transmissiveMeshes": 56,
+            "transmissionResolutionScale": 1,
+            "viewport": [
+              0,
+              0,
+              1280,
+              720
+            ],
+            "drawingBufferSize": [
+              1280,
+              720
+            ],
+            "authoredGlassMaterials": [
+              {
+                "assetIds": [
+                  "grain"
+                ],
+                "name": "Glass_thin_transmission_slate",
+                "roughness": 0.03500000014901161,
+                "transmission": 1,
+                "ior": 1.4600000381469727,
+                "thickness": 0,
+                "clearcoat": 0.2199999988079071,
+                "clearcoatRoughness": 0.07999999821186066,
+                "renderedInCurrentFrame": true,
+                "lastDraw": {
+                  "frame": 4,
+                  "view": "room",
+                  "viewport": [
+                    0,
+                    0,
+                    1280,
+                    720
+                  ],
+                  "drawingBufferSize": [
+                    1280,
+                    720
+                  ],
+                  "uniforms": {
+                    "roughness": 0.03500000014901161,
+                    "transmission": 1,
+                    "ior": 1.4600000381469727,
+                    "thickness": 0,
+                    "transmissionSamplerSize": [
+                      1280,
+                      720
+                    ]
+                  }
+                }
+              },
+              {
+                "assetIds": [
+                  "kit"
+                ],
+                "name": "Glass_thin_transmission_slate",
+                "roughness": 0.03500000014901161,
+                "transmission": 1,
+                "ior": 1.4600000381469727,
+                "thickness": 0,
+                "clearcoat": 0.2199999988079071,
+                "clearcoatRoughness": 0.07999999821186066,
+                "renderedInCurrentFrame": true,
+                "lastDraw": {
+                  "frame": 4,
+                  "view": "room",
+                  "viewport": [
+                    0,
+                    0,
+                    1280,
+                    720
+                  ],
+                  "drawingBufferSize": [
+                    1280,
+                    720
+                  ],
+                  "uniforms": {
+                    "roughness": 0.03500000014901161,
+                    "transmission": 1,
+                    "ior": 1.4600000381469727,
+                    "thickness": 0,
+                    "transmissionSamplerSize": [
+                      1280,
+                      720
+                    ]
+                  }
+                }
+              }
+            ],
+            "optimizedMaterials": 43,
+            "compiledShaders": 85
+          },
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          },
+          "camera": {
+            "position": [
+              0,
+              10.000000000000005,
+              66
+            ],
+            "target": [
+              0,
+              9.999999999999998,
+              -47.99999999999999
+            ],
+            "fov": 62,
+            "aspect": 1.7777777777777777
+          },
+          "layers": {
+            "work": true,
+            "economy": true,
+            "event": true
+          },
+          "disposed": false
+        },
+        {
+          "view": "interior",
+          "frameCount": 5,
+          "instances": 97,
+          "assetIds": [
+            "grain",
+            "kit",
+            "masters"
+          ],
+          "assets": 3,
+          "routes": {
+            "routeCount": 57,
+            "pointCount": 1383,
+            "maxCenterError": 0.0000025361314122443578
+          },
+          "lighting": {
+            "shadows": true,
+            "shadowMapSize": 2048,
+            "shadowExtent": 16,
+            "environment": true,
+            "environmentIntensity": 0.6,
+            "keyIntensity": 2.35,
+            "fillIntensity": 0.65,
+            "ambientColor": "#dee0e3",
+            "ambientIntensity": 0.45,
+            "exposure": 1.4,
+            "fogColor": "#15232a",
+            "fogDensity": 0.0005,
+            "pointLights": [
+              "grain-warm-workbench",
+              "grain-warm-review",
+              "near-left-warm-studio",
+              "upper-left-warm-studio",
+              "upper-right-warm-studio",
+              "near-right-warm-studio"
+            ],
+            "excludedAssetLights": 37
+          },
+          "presentation": {
+            "id": "grain-browser-presentation/v2",
+            "toneMapping": "ACESFilmic",
+            "background": "source-color",
+            "atmosphere": null,
+            "workGlow": {
+              "enabled": false,
+              "widthPixels": 0,
+              "opacity": 0,
+              "routes": 30,
+              "visibleRoutes": 0
+            }
+          },
+          "rendering": {
+            "shadowConfigurations": 2,
+            "resizeChanges": 2,
+            "transmissiveMeshes": 56,
+            "transmissionResolutionScale": 1,
+            "viewport": [
+              0,
+              0,
+              1280,
+              720
+            ],
+            "drawingBufferSize": [
+              1280,
+              720
+            ],
+            "authoredGlassMaterials": [
+              {
+                "assetIds": [
+                  "grain"
+                ],
+                "name": "Glass_thin_transmission_slate",
+                "roughness": 0.03500000014901161,
+                "transmission": 1,
+                "ior": 1.4600000381469727,
+                "thickness": 0,
+                "clearcoat": 0.2199999988079071,
+                "clearcoatRoughness": 0.07999999821186066,
+                "renderedInCurrentFrame": true,
+                "lastDraw": {
+                  "frame": 5,
+                  "view": "interior",
+                  "viewport": [
+                    0,
+                    0,
+                    1280,
+                    720
+                  ],
+                  "drawingBufferSize": [
+                    1280,
+                    720
+                  ],
+                  "uniforms": {
+                    "roughness": 0.03500000014901161,
+                    "transmission": 1,
+                    "ior": 1.4600000381469727,
+                    "thickness": 0,
+                    "transmissionSamplerSize": [
+                      1280,
+                      720
+                    ]
+                  }
+                }
+              },
+              {
+                "assetIds": [
+                  "kit"
+                ],
+                "name": "Glass_thin_transmission_slate",
+                "roughness": 0.03500000014901161,
+                "transmission": 1,
+                "ior": 1.4600000381469727,
+                "thickness": 0,
+                "clearcoat": 0.2199999988079071,
+                "clearcoatRoughness": 0.07999999821186066,
+                "renderedInCurrentFrame": true,
+                "lastDraw": {
+                  "frame": 5,
+                  "view": "interior",
+                  "viewport": [
+                    0,
+                    0,
+                    1280,
+                    720
+                  ],
+                  "drawingBufferSize": [
+                    1280,
+                    720
+                  ],
+                  "uniforms": {
+                    "roughness": 0.03500000014901161,
+                    "transmission": 1,
+                    "ior": 1.4600000381469727,
+                    "thickness": 0,
+                    "transmissionSamplerSize": [
+                      1280,
+                      720
+                    ]
+                  }
+                }
+              }
+            ],
+            "optimizedMaterials": 43,
+            "compiledShaders": 129
+          },
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          },
+          "camera": {
+            "position": [
+              -23.94397,
+              2.45,
+              32.22367
+            ],
+            "target": [
+              -25.6533,
+              1.85,
+              25.98342
+            ],
+            "fov": 72,
+            "aspect": 1.7777777777777777
+          },
+          "layers": {
+            "work": true,
+            "economy": true,
+            "event": true
+          },
+          "disposed": false
+        },
+        {
+          "view": "neutral",
+          "frameCount": 6,
+          "instances": 97,
+          "assetIds": [
+            "grain",
+            "kit",
+            "masters"
+          ],
+          "assets": 3,
+          "routes": {
+            "routeCount": 57,
+            "pointCount": 1383,
+            "maxCenterError": 0.0000025361314122443578
+          },
+          "lighting": {
+            "shadows": true,
+            "shadowMapSize": 2048,
+            "shadowExtent": 22,
+            "environment": true,
+            "environmentIntensity": 0.32,
+            "keyIntensity": 3.6,
+            "fillIntensity": 0.95,
+            "ambientColor": "#e3e4e6",
+            "ambientIntensity": 0.85,
+            "exposure": 1,
+            "fogColor": null,
+            "fogDensity": 0,
+            "pointLights": [
+              "grain-warm-workbench",
+              "grain-warm-review",
+              "near-left-warm-studio",
+              "upper-left-warm-studio",
+              "upper-right-warm-studio",
+              "near-right-warm-studio"
+            ],
+            "excludedAssetLights": 37
+          },
+          "presentation": {
+            "id": "grain-browser-presentation/v2",
+            "toneMapping": "ACESFilmic",
+            "background": "source-color",
+            "atmosphere": null,
+            "workGlow": {
+              "enabled": false,
+              "widthPixels": 0,
+              "opacity": 0,
+              "routes": 30,
+              "visibleRoutes": 0
+            }
+          },
+          "rendering": {
+            "shadowConfigurations": 3,
+            "resizeChanges": 2,
+            "transmissiveMeshes": 56,
+            "transmissionResolutionScale": 1,
+            "viewport": [
+              0,
+              0,
+              1280,
+              720
+            ],
+            "drawingBufferSize": [
+              1280,
+              720
+            ],
+            "authoredGlassMaterials": [
+              {
+                "assetIds": [
+                  "grain"
+                ],
+                "name": "Glass_thin_transmission_slate",
+                "roughness": 0.03500000014901161,
+                "transmission": 1,
+                "ior": 1.4600000381469727,
+                "thickness": 0,
+                "clearcoat": 0.2199999988079071,
+                "clearcoatRoughness": 0.07999999821186066,
+                "renderedInCurrentFrame": true,
+                "lastDraw": {
+                  "frame": 6,
+                  "view": "neutral",
+                  "viewport": [
+                    0,
+                    0,
+                    1280,
+                    720
+                  ],
+                  "drawingBufferSize": [
+                    1280,
+                    720
+                  ],
+                  "uniforms": {
+                    "roughness": 0.03500000014901161,
+                    "transmission": 1,
+                    "ior": 1.4600000381469727,
+                    "thickness": 0,
+                    "transmissionSamplerSize": [
+                      1280,
+                      720
+                    ]
+                  }
+                }
+              },
+              {
+                "assetIds": [
+                  "kit"
+                ],
+                "name": "Glass_thin_transmission_slate",
+                "roughness": 0.03500000014901161,
+                "transmission": 1,
+                "ior": 1.4600000381469727,
+                "thickness": 0,
+                "clearcoat": 0.2199999988079071,
+                "clearcoatRoughness": 0.07999999821186066,
+                "renderedInCurrentFrame": true,
+                "lastDraw": {
+                  "frame": 6,
+                  "view": "neutral",
+                  "viewport": [
+                    0,
+                    0,
+                    1280,
+                    720
+                  ],
+                  "drawingBufferSize": [
+                    1280,
+                    720
+                  ],
+                  "uniforms": {
+                    "roughness": 0.03500000014901161,
+                    "transmission": 1,
+                    "ior": 1.4600000381469727,
+                    "thickness": 0,
+                    "transmissionSamplerSize": [
+                      1280,
+                      720
+                    ]
+                  }
+                }
+              }
+            ],
+            "optimizedMaterials": 43,
+            "compiledShaders": 214
+          },
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          },
+          "camera": {
+            "position": [
+              -6.713630000000002,
+              11,
+              46.06049
+            ],
+            "target": [
+              -24,
+              2.5,
+              28
+            ],
+            "fov": 43,
+            "aspect": 1.7777777777777777
+          },
+          "layers": {
+            "work": true,
+            "economy": true,
+            "event": true
+          },
+          "disposed": false
+        }
+      ]
+    },
+    {
+      "name": "desktop candidate stage centers the constrained fixed-aspect frame",
+      "status": "PASS",
+      "durationMs": 34,
+      "evidence": {
+        "availableWidth": 1374,
+        "leftSpace": 47,
+        "rightSpace": 47,
+        "stage": {
+          "width": 1280,
+          "height": 720
+        },
+        "canvas": {
+          "width": 1280,
+          "height": 720,
+          "center": 720
+        },
+        "paneCenter": 720
+      }
+    },
+    {
+      "name": "world and room comparisons retain unchanged approved references beside actual geometry",
+      "status": "PASS",
+      "durationMs": 43589
+    },
+    {
+      "name": "keyboard camera controls and reset restore the fixed camera without changing source identity",
+      "status": "PASS",
+      "durationMs": 120792
+    },
+    {
+      "name": "view modes and independent link layers retain readable controls and route state",
+      "status": "PASS",
+      "durationMs": 137008
+    },
+    {
+      "name": "explicit exported-render mode verifies and displays all four exact proof images",
+      "status": "PASS",
+      "durationMs": 1599
+    },
+    {
+      "name": "native cached-back preserves the exact comparison in both renderer modes",
+      "status": "PASS",
+      "durationMs": 54555,
+      "evidence": [
+        {
+          "renderer": "scene",
+          "lifecycle": {
+            "id": "1796704229132.1:0.8026485911732968",
+            "shows": [
+              {
+                "persisted": false,
+                "trusted": true
+              },
+              {
+                "persisted": true,
+                "trusted": true
+              }
+            ],
+            "hides": [
+              {
+                "persisted": true,
+                "trusted": true
+              }
+            ],
+            "navigationType": "navigate",
+            "notRestored": null
+          },
+          "state": {
+            "status": "ready",
+            "renderer": "3d",
+            "view": "interior",
+            "mode": "candidate",
+            "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+            "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+            "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+            "entrySourceVerified": true,
+            "hostDocumentVerified": false,
+            "productionApproved": false,
+            "installed": false
+          }
+        },
+        {
+          "renderer": "proof",
+          "lifecycle": {
+            "id": "1796704281557.7:0.08006249747348404",
+            "shows": [
+              {
+                "persisted": false,
+                "trusted": true
+              },
+              {
+                "persisted": true,
+                "trusted": true
+              }
+            ],
+            "hides": [
+              {
+                "persisted": true,
+                "trusted": true
+              }
+            ],
+            "navigationType": "navigate",
+            "notRestored": null
+          },
+          "state": {
+            "status": "ready",
+            "renderer": "proof",
+            "view": "interior",
+            "mode": "candidate",
+            "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+            "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+            "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+            "entrySourceVerified": true,
+            "hostDocumentVerified": false,
+            "productionApproved": false,
+            "installed": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "native reload preserves the exact comparison in both renderer modes",
+      "status": "PASS",
+      "durationMs": 53638,
+      "evidence": [
+        {
+          "renderer": "scene",
+          "lifecycle": {
+            "id": "1796704308949.3:0.260309539703226",
+            "shows": [
+              {
+                "persisted": false,
+                "trusted": true
+              }
+            ],
+            "hides": [],
+            "navigationType": "reload",
+            "notRestored": null
+          },
+          "state": {
+            "status": "ready",
+            "renderer": "3d",
+            "view": "interior",
+            "mode": "candidate",
+            "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+            "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+            "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+            "entrySourceVerified": true,
+            "hostDocumentVerified": false,
+            "productionApproved": false,
+            "installed": false
+          }
+        },
+        {
+          "renderer": "proof",
+          "lifecycle": {
+            "id": "1796704336085.6:0.7517350038150439",
+            "shows": [
+              {
+                "persisted": false,
+                "trusted": true
+              }
+            ],
+            "hides": [],
+            "navigationType": "reload",
+            "notRestored": null
+          },
+          "state": {
+            "status": "ready",
+            "renderer": "proof",
+            "view": "interior",
+            "mode": "candidate",
+            "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+            "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+            "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+            "entrySourceVerified": true,
+            "hostDocumentVerified": false,
+            "productionApproved": false,
+            "installed": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "portrait reduced-motion viewport retains keyboard access and the actual 3D comparison",
+      "status": "PASS",
+      "durationMs": 35175
+    },
+    {
+      "name": "unavailable WebGL gives verified proof fallback without claiming an interactive render",
+      "status": "PASS",
+      "durationMs": 1319
+    },
+    {
+      "name": "actual context loss releases the canvas and restores focus to the verified fallback control",
+      "status": "PASS",
+      "durationMs": 23242
+    },
+    {
+      "name": "corrupt scene JSON is rejected before geometry or images are exposed",
+      "status": "PASS",
+      "durationMs": 483
+    },
+    {
+      "name": "corrupt model is rejected before geometry or images are exposed",
+      "status": "PASS",
+      "durationMs": 756
+    },
+    {
+      "name": "corrupt approved reference is rejected before geometry or images are exposed",
+      "status": "PASS",
+      "durationMs": 673
+    },
+    {
+      "name": "corrupt render proof is rejected before geometry or images are exposed",
+      "status": "PASS",
+      "durationMs": 794
+    },
+    {
+      "name": "corrupt frozen HTML source is rejected before geometry or images are exposed",
+      "status": "PASS",
+      "durationMs": 770
+    },
+    {
+      "name": "no uncaught page errors or outbound service requests",
+      "status": "PASS",
+      "durationMs": 0
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "reference-3d-world.png",
+      "bytes": 663103,
+      "sha256": "ad667986012c8b88c7c2bf29f2f1939d2d2f815c81c3a5d5c8fd68ae3d840830",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "state": {
+        "status": "ready",
+        "renderer": "3d",
+        "view": "world",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "cameraDigest": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "entrySourceVerified": true,
+        "hostDocumentVerified": false,
+        "productionApproved": false,
+        "installed": false
+      },
+      "frame": {
+        "view": "world",
+        "frameCount": 3,
+        "instances": 97,
+        "assetIds": [
+          "grain",
+          "kit",
+          "masters"
+        ],
+        "assets": 3,
+        "routes": {
+          "routeCount": 57,
+          "pointCount": 1383,
+          "maxCenterError": 0.0000025361314122443578
+        },
+        "lighting": {
+          "shadows": true,
+          "shadowMapSize": 2048,
+          "shadowExtent": 130,
+          "environment": true,
+          "environmentIntensity": 0.46,
+          "keyIntensity": 3.4,
+          "fillIntensity": 0.85,
+          "ambientColor": "#d9dee3",
+          "ambientIntensity": 0.43,
+          "exposure": 1.1,
+          "fogColor": "#101b22",
+          "fogDensity": 0.004,
+          "pointLights": [
+            "grain-warm-workbench",
+            "grain-warm-review",
+            "near-left-warm-studio",
+            "upper-left-warm-studio",
+            "upper-right-warm-studio",
+            "near-right-warm-studio"
+          ],
+          "excludedAssetLights": 37
+        },
+        "presentation": {
+          "id": "grain-browser-presentation/v2",
+          "toneMapping": "AgX",
+          "background": "world-space-atmosphere",
+          "atmosphere": {
+            "sky": "#101B22",
+            "horizon": "#101B22",
+            "ground": "#03080D",
+            "light": {
+              "direction": [
+                0,
+                0.35,
+                -1
+              ],
+              "color": "#293A45",
+              "intensity": 0.2
+            }
+          },
+          "workGlow": {
+            "enabled": true,
+            "widthPixels": 4,
+            "opacity": 0.16,
+            "routes": 30,
+            "visibleRoutes": 30
+          }
+        },
+        "rendering": {
+          "shadowConfigurations": 1,
+          "resizeChanges": 2,
+          "transmissiveMeshes": 56,
+          "transmissionResolutionScale": 1,
+          "viewport": [
+            0,
+            0,
+            1280,
+            720
+          ],
+          "drawingBufferSize": [
+            1280,
+            720
+          ],
+          "authoredGlassMaterials": [
+            {
+              "assetIds": [
+                "grain"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 3,
+                "view": "world",
+                "viewport": [
+                  0,
+                  0,
+                  1280,
+                  720
+                ],
+                "drawingBufferSize": [
+                  1280,
+                  720
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    1280,
+                    720
+                  ]
+                }
+              }
+            },
+            {
+              "assetIds": [
+                "kit"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 3,
+                "view": "world",
+                "viewport": [
+                  0,
+                  0,
+                  1280,
+                  720
+                ],
+                "drawingBufferSize": [
+                  1280,
+                  720
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    1280,
+                    720
+                  ]
+                }
+              }
+            }
+          ],
+          "optimizedMaterials": 43,
+          "compiledShaders": 85
+        },
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            10,
+            30.000000000000007,
+            84
+          ],
+          "target": [
+            0,
+            9,
+            -35
+          ],
+          "fov": 51,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        },
+        "disposed": false
+      }
+    },
+    {
+      "file": "reference-3d-room.png",
+      "bytes": 703494,
+      "sha256": "ca2961b51b5b12b57cd3bcb39b84b59d76cd74500b38b2dbbd55e377a5793bfe",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "state": {
+        "status": "ready",
+        "renderer": "3d",
+        "view": "room",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "cameraDigest": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "entrySourceVerified": true,
+        "hostDocumentVerified": false,
+        "productionApproved": false,
+        "installed": false
+      },
+      "frame": {
+        "view": "room",
+        "frameCount": 4,
+        "instances": 97,
+        "assetIds": [
+          "grain",
+          "kit",
+          "masters"
+        ],
+        "assets": 3,
+        "routes": {
+          "routeCount": 57,
+          "pointCount": 1383,
+          "maxCenterError": 0.0000025361314122443578
+        },
+        "lighting": {
+          "shadows": true,
+          "shadowMapSize": 2048,
+          "shadowExtent": 130,
+          "environment": true,
+          "environmentIntensity": 0.46,
+          "keyIntensity": 3.4,
+          "fillIntensity": 0.85,
+          "ambientColor": "#d9dee3",
+          "ambientIntensity": 0.43,
+          "exposure": 1.1,
+          "fogColor": "#101b22",
+          "fogDensity": 0.004,
+          "pointLights": [
+            "grain-warm-workbench",
+            "grain-warm-review",
+            "near-left-warm-studio",
+            "upper-left-warm-studio",
+            "upper-right-warm-studio",
+            "near-right-warm-studio"
+          ],
+          "excludedAssetLights": 37
+        },
+        "presentation": {
+          "id": "grain-browser-presentation/v2",
+          "toneMapping": "AgX",
+          "background": "world-space-atmosphere",
+          "atmosphere": {
+            "sky": "#101B22",
+            "horizon": "#101B22",
+            "ground": "#03080D",
+            "light": {
+              "direction": [
+                0,
+                0.35,
+                -1
+              ],
+              "color": "#293A45",
+              "intensity": 0.2
+            }
+          },
+          "workGlow": {
+            "enabled": true,
+            "widthPixels": 4,
+            "opacity": 0.16,
+            "routes": 30,
+            "visibleRoutes": 30
+          }
+        },
+        "rendering": {
+          "shadowConfigurations": 1,
+          "resizeChanges": 2,
+          "transmissiveMeshes": 56,
+          "transmissionResolutionScale": 1,
+          "viewport": [
+            0,
+            0,
+            1280,
+            720
+          ],
+          "drawingBufferSize": [
+            1280,
+            720
+          ],
+          "authoredGlassMaterials": [
+            {
+              "assetIds": [
+                "grain"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 4,
+                "view": "room",
+                "viewport": [
+                  0,
+                  0,
+                  1280,
+                  720
+                ],
+                "drawingBufferSize": [
+                  1280,
+                  720
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    1280,
+                    720
+                  ]
+                }
+              }
+            },
+            {
+              "assetIds": [
+                "kit"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 4,
+                "view": "room",
+                "viewport": [
+                  0,
+                  0,
+                  1280,
+                  720
+                ],
+                "drawingBufferSize": [
+                  1280,
+                  720
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    1280,
+                    720
+                  ]
+                }
+              }
+            }
+          ],
+          "optimizedMaterials": 43,
+          "compiledShaders": 85
+        },
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            0,
+            10.000000000000005,
+            66
+          ],
+          "target": [
+            0,
+            9.999999999999998,
+            -47.99999999999999
+          ],
+          "fov": 62,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        },
+        "disposed": false
+      }
+    },
+    {
+      "file": "reference-3d-interior.png",
+      "bytes": 846725,
+      "sha256": "67ddaeeb97290e97ce7bf756980f755551543dfeeb2649c01a41d00c73b8550a",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "state": {
+        "status": "ready",
+        "renderer": "3d",
+        "view": "interior",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "entrySourceVerified": true,
+        "hostDocumentVerified": false,
+        "productionApproved": false,
+        "installed": false
+      },
+      "frame": {
+        "view": "interior",
+        "frameCount": 5,
+        "instances": 97,
+        "assetIds": [
+          "grain",
+          "kit",
+          "masters"
+        ],
+        "assets": 3,
+        "routes": {
+          "routeCount": 57,
+          "pointCount": 1383,
+          "maxCenterError": 0.0000025361314122443578
+        },
+        "lighting": {
+          "shadows": true,
+          "shadowMapSize": 2048,
+          "shadowExtent": 16,
+          "environment": true,
+          "environmentIntensity": 0.6,
+          "keyIntensity": 2.35,
+          "fillIntensity": 0.65,
+          "ambientColor": "#dee0e3",
+          "ambientIntensity": 0.45,
+          "exposure": 1.4,
+          "fogColor": "#15232a",
+          "fogDensity": 0.0005,
+          "pointLights": [
+            "grain-warm-workbench",
+            "grain-warm-review",
+            "near-left-warm-studio",
+            "upper-left-warm-studio",
+            "upper-right-warm-studio",
+            "near-right-warm-studio"
+          ],
+          "excludedAssetLights": 37
+        },
+        "presentation": {
+          "id": "grain-browser-presentation/v2",
+          "toneMapping": "ACESFilmic",
+          "background": "source-color",
+          "atmosphere": null,
+          "workGlow": {
+            "enabled": false,
+            "widthPixels": 0,
+            "opacity": 0,
+            "routes": 30,
+            "visibleRoutes": 0
+          }
+        },
+        "rendering": {
+          "shadowConfigurations": 2,
+          "resizeChanges": 2,
+          "transmissiveMeshes": 56,
+          "transmissionResolutionScale": 1,
+          "viewport": [
+            0,
+            0,
+            1280,
+            720
+          ],
+          "drawingBufferSize": [
+            1280,
+            720
+          ],
+          "authoredGlassMaterials": [
+            {
+              "assetIds": [
+                "grain"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 5,
+                "view": "interior",
+                "viewport": [
+                  0,
+                  0,
+                  1280,
+                  720
+                ],
+                "drawingBufferSize": [
+                  1280,
+                  720
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    1280,
+                    720
+                  ]
+                }
+              }
+            },
+            {
+              "assetIds": [
+                "kit"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 5,
+                "view": "interior",
+                "viewport": [
+                  0,
+                  0,
+                  1280,
+                  720
+                ],
+                "drawingBufferSize": [
+                  1280,
+                  720
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    1280,
+                    720
+                  ]
+                }
+              }
+            }
+          ],
+          "optimizedMaterials": 43,
+          "compiledShaders": 129
+        },
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            -23.94397,
+            2.45,
+            32.22367
+          ],
+          "target": [
+            -25.6533,
+            1.85,
+            25.98342
+          ],
+          "fov": 72,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        },
+        "disposed": false
+      }
+    },
+    {
+      "file": "reference-3d-neutral.png",
+      "bytes": 621897,
+      "sha256": "5e31ac2f6bf33ed72586cbb7b1e7d82e767b64b6e03f806b220e19a523fbce50",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "state": {
+        "status": "ready",
+        "renderer": "3d",
+        "view": "neutral",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "cameraDigest": "7c2cc8f01e46d04120c0399bbed4ea6d8a04b8b813559a305f248e28c558a30a",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "entrySourceVerified": true,
+        "hostDocumentVerified": false,
+        "productionApproved": false,
+        "installed": false
+      },
+      "frame": {
+        "view": "neutral",
+        "frameCount": 6,
+        "instances": 97,
+        "assetIds": [
+          "grain",
+          "kit",
+          "masters"
+        ],
+        "assets": 3,
+        "routes": {
+          "routeCount": 57,
+          "pointCount": 1383,
+          "maxCenterError": 0.0000025361314122443578
+        },
+        "lighting": {
+          "shadows": true,
+          "shadowMapSize": 2048,
+          "shadowExtent": 22,
+          "environment": true,
+          "environmentIntensity": 0.32,
+          "keyIntensity": 3.6,
+          "fillIntensity": 0.95,
+          "ambientColor": "#e3e4e6",
+          "ambientIntensity": 0.85,
+          "exposure": 1,
+          "fogColor": null,
+          "fogDensity": 0,
+          "pointLights": [
+            "grain-warm-workbench",
+            "grain-warm-review",
+            "near-left-warm-studio",
+            "upper-left-warm-studio",
+            "upper-right-warm-studio",
+            "near-right-warm-studio"
+          ],
+          "excludedAssetLights": 37
+        },
+        "presentation": {
+          "id": "grain-browser-presentation/v2",
+          "toneMapping": "ACESFilmic",
+          "background": "source-color",
+          "atmosphere": null,
+          "workGlow": {
+            "enabled": false,
+            "widthPixels": 0,
+            "opacity": 0,
+            "routes": 30,
+            "visibleRoutes": 0
+          }
+        },
+        "rendering": {
+          "shadowConfigurations": 3,
+          "resizeChanges": 2,
+          "transmissiveMeshes": 56,
+          "transmissionResolutionScale": 1,
+          "viewport": [
+            0,
+            0,
+            1280,
+            720
+          ],
+          "drawingBufferSize": [
+            1280,
+            720
+          ],
+          "authoredGlassMaterials": [
+            {
+              "assetIds": [
+                "grain"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 6,
+                "view": "neutral",
+                "viewport": [
+                  0,
+                  0,
+                  1280,
+                  720
+                ],
+                "drawingBufferSize": [
+                  1280,
+                  720
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    1280,
+                    720
+                  ]
+                }
+              }
+            },
+            {
+              "assetIds": [
+                "kit"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 6,
+                "view": "neutral",
+                "viewport": [
+                  0,
+                  0,
+                  1280,
+                  720
+                ],
+                "drawingBufferSize": [
+                  1280,
+                  720
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    1280,
+                    720
+                  ]
+                }
+              }
+            }
+          ],
+          "optimizedMaterials": 43,
+          "compiledShaders": 214
+        },
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            -6.713630000000002,
+            11,
+            46.06049
+          ],
+          "target": [
+            -24,
+            2.5,
+            28
+          ],
+          "fov": 43,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        },
+        "disposed": false
+      }
+    },
+    {
+      "file": "reference-comparison-world.png",
+      "bytes": 698521,
+      "sha256": "ffa79def5ccbcd46c7e478be4413c193acae12cf85a0fd6439b9971a164bcce2",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "state": {
+        "status": "ready",
+        "renderer": "3d",
+        "view": "world",
+        "mode": "compare",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "cameraDigest": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "entrySourceVerified": true,
+        "hostDocumentVerified": false,
+        "productionApproved": false,
+        "installed": false
+      },
+      "frame": {
+        "view": "world",
+        "frameCount": 8,
+        "instances": 97,
+        "assetIds": [
+          "grain",
+          "kit",
+          "masters"
+        ],
+        "assets": 3,
+        "routes": {
+          "routeCount": 57,
+          "pointCount": 1383,
+          "maxCenterError": 0.0000025361314122443578
+        },
+        "lighting": {
+          "shadows": true,
+          "shadowMapSize": 2048,
+          "shadowExtent": 130,
+          "environment": true,
+          "environmentIntensity": 0.46,
+          "keyIntensity": 3.4,
+          "fillIntensity": 0.85,
+          "ambientColor": "#d9dee3",
+          "ambientIntensity": 0.43,
+          "exposure": 1.1,
+          "fogColor": "#101b22",
+          "fogDensity": 0.004,
+          "pointLights": [
+            "grain-warm-workbench",
+            "grain-warm-review",
+            "near-left-warm-studio",
+            "upper-left-warm-studio",
+            "upper-right-warm-studio",
+            "near-right-warm-studio"
+          ],
+          "excludedAssetLights": 37
+        },
+        "presentation": {
+          "id": "grain-browser-presentation/v2",
+          "toneMapping": "AgX",
+          "background": "world-space-atmosphere",
+          "atmosphere": {
+            "sky": "#101B22",
+            "horizon": "#101B22",
+            "ground": "#03080D",
+            "light": {
+              "direction": [
+                0,
+                0.35,
+                -1
+              ],
+              "color": "#293A45",
+              "intensity": 0.2
+            }
+          },
+          "workGlow": {
+            "enabled": true,
+            "widthPixels": 4,
+            "opacity": 0.16,
+            "routes": 30,
+            "visibleRoutes": 30
+          }
+        },
+        "rendering": {
+          "shadowConfigurations": 4,
+          "resizeChanges": 3,
+          "transmissiveMeshes": 56,
+          "transmissionResolutionScale": 1,
+          "viewport": [
+            0,
+            21,
+            676,
+            380
+          ],
+          "drawingBufferSize": [
+            676,
+            423
+          ],
+          "authoredGlassMaterials": [
+            {
+              "assetIds": [
+                "grain"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 8,
+                "view": "world",
+                "viewport": [
+                  0,
+                  21,
+                  676,
+                  380
+                ],
+                "drawingBufferSize": [
+                  676,
+                  423
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    676,
+                    380
+                  ]
+                }
+              }
+            },
+            {
+              "assetIds": [
+                "kit"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 8,
+                "view": "world",
+                "viewport": [
+                  0,
+                  21,
+                  676,
+                  380
+                ],
+                "drawingBufferSize": [
+                  676,
+                  423
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    676,
+                    380
+                  ]
+                }
+              }
+            }
+          ],
+          "optimizedMaterials": 43,
+          "compiledShaders": 214
+        },
+        "canvas": {
+          "width": 676,
+          "height": 423
+        },
+        "camera": {
+          "position": [
+            10,
+            30.000000000000007,
+            84
+          ],
+          "target": [
+            0,
+            9,
+            -35
+          ],
+          "fov": 51,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        },
+        "disposed": false
+      }
+    },
+    {
+      "file": "reference-comparison-room.png",
+      "bytes": 630921,
+      "sha256": "35807e3707070e4dc09635a45783c8c4832e3224ab7772d81887b87d8d09d52e",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "state": {
+        "status": "ready",
+        "renderer": "3d",
+        "view": "room",
+        "mode": "compare",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "cameraDigest": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "entrySourceVerified": true,
+        "hostDocumentVerified": false,
+        "productionApproved": false,
+        "installed": false
+      },
+      "frame": {
+        "view": "room",
+        "frameCount": 9,
+        "instances": 97,
+        "assetIds": [
+          "grain",
+          "kit",
+          "masters"
+        ],
+        "assets": 3,
+        "routes": {
+          "routeCount": 57,
+          "pointCount": 1383,
+          "maxCenterError": 0.0000025361314122443578
+        },
+        "lighting": {
+          "shadows": true,
+          "shadowMapSize": 2048,
+          "shadowExtent": 130,
+          "environment": true,
+          "environmentIntensity": 0.46,
+          "keyIntensity": 3.4,
+          "fillIntensity": 0.85,
+          "ambientColor": "#d9dee3",
+          "ambientIntensity": 0.43,
+          "exposure": 1.1,
+          "fogColor": "#101b22",
+          "fogDensity": 0.004,
+          "pointLights": [
+            "grain-warm-workbench",
+            "grain-warm-review",
+            "near-left-warm-studio",
+            "upper-left-warm-studio",
+            "upper-right-warm-studio",
+            "near-right-warm-studio"
+          ],
+          "excludedAssetLights": 37
+        },
+        "presentation": {
+          "id": "grain-browser-presentation/v2",
+          "toneMapping": "AgX",
+          "background": "world-space-atmosphere",
+          "atmosphere": {
+            "sky": "#101B22",
+            "horizon": "#101B22",
+            "ground": "#03080D",
+            "light": {
+              "direction": [
+                0,
+                0.35,
+                -1
+              ],
+              "color": "#293A45",
+              "intensity": 0.2
+            }
+          },
+          "workGlow": {
+            "enabled": true,
+            "widthPixels": 4,
+            "opacity": 0.16,
+            "routes": 30,
+            "visibleRoutes": 30
+          }
+        },
+        "rendering": {
+          "shadowConfigurations": 4,
+          "resizeChanges": 3,
+          "transmissiveMeshes": 56,
+          "transmissionResolutionScale": 1,
+          "viewport": [
+            0,
+            21,
+            676,
+            380
+          ],
+          "drawingBufferSize": [
+            676,
+            423
+          ],
+          "authoredGlassMaterials": [
+            {
+              "assetIds": [
+                "grain"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 9,
+                "view": "room",
+                "viewport": [
+                  0,
+                  21,
+                  676,
+                  380
+                ],
+                "drawingBufferSize": [
+                  676,
+                  423
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    676,
+                    380
+                  ]
+                }
+              }
+            },
+            {
+              "assetIds": [
+                "kit"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 9,
+                "view": "room",
+                "viewport": [
+                  0,
+                  21,
+                  676,
+                  380
+                ],
+                "drawingBufferSize": [
+                  676,
+                  423
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    676,
+                    380
+                  ]
+                }
+              }
+            }
+          ],
+          "optimizedMaterials": 43,
+          "compiledShaders": 214
+        },
+        "canvas": {
+          "width": 676,
+          "height": 423
+        },
+        "camera": {
+          "position": [
+            0,
+            10.000000000000005,
+            66
+          ],
+          "target": [
+            0,
+            9.999999999999998,
+            -47.99999999999999
+          ],
+          "fov": 62,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        },
+        "disposed": false
+      }
+    },
+    {
+      "file": "reference-proof-neutral.png",
+      "bytes": 623578,
+      "sha256": "441ad82f2d7e76a61c63e308d6f9c09f6a907c80a70b75ae342cb92ffcfc46e3",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "state": {
+        "status": "ready",
+        "renderer": "proof",
+        "view": "neutral",
+        "mode": "compare",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "cameraDigest": "7c2cc8f01e46d04120c0399bbed4ea6d8a04b8b813559a305f248e28c558a30a",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "entrySourceVerified": true,
+        "hostDocumentVerified": false,
+        "productionApproved": false,
+        "installed": false
+      },
+      "frame": null
+    },
+    {
+      "file": "reference-cached-back-scene.png",
+      "bytes": 846600,
+      "sha256": "d1e497dfebaff886fb0dd457226db3b463701eca04c5571de80f79598e83254f",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "state": {
+        "status": "ready",
+        "renderer": "3d",
+        "view": "interior",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "entrySourceVerified": true,
+        "hostDocumentVerified": false,
+        "productionApproved": false,
+        "installed": false
+      },
+      "frame": {
+        "view": "interior",
+        "frameCount": 1,
+        "instances": 97,
+        "assetIds": [
+          "grain",
+          "kit",
+          "masters"
+        ],
+        "assets": 3,
+        "routes": {
+          "routeCount": 57,
+          "pointCount": 1383,
+          "maxCenterError": 0.0000025361314122443578
+        },
+        "lighting": {
+          "shadows": true,
+          "shadowMapSize": 2048,
+          "shadowExtent": 16,
+          "environment": true,
+          "environmentIntensity": 0.6,
+          "keyIntensity": 2.35,
+          "fillIntensity": 0.65,
+          "ambientColor": "#dee0e3",
+          "ambientIntensity": 0.45,
+          "exposure": 1.4,
+          "fogColor": "#15232a",
+          "fogDensity": 0.0005,
+          "pointLights": [
+            "grain-warm-workbench",
+            "grain-warm-review",
+            "near-left-warm-studio",
+            "upper-left-warm-studio",
+            "upper-right-warm-studio",
+            "near-right-warm-studio"
+          ],
+          "excludedAssetLights": 37
+        },
+        "presentation": {
+          "id": "grain-browser-presentation/v2",
+          "toneMapping": "ACESFilmic",
+          "background": "source-color",
+          "atmosphere": null,
+          "workGlow": {
+            "enabled": false,
+            "widthPixels": 0,
+            "opacity": 0,
+            "routes": 30,
+            "visibleRoutes": 0
+          }
+        },
+        "rendering": {
+          "shadowConfigurations": 2,
+          "resizeChanges": 1,
+          "transmissiveMeshes": 56,
+          "transmissionResolutionScale": 1,
+          "viewport": [
+            0,
+            0,
+            1280,
+            720
+          ],
+          "drawingBufferSize": [
+            1280,
+            720
+          ],
+          "authoredGlassMaterials": [
+            {
+              "assetIds": [
+                "grain"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 1,
+                "view": "interior",
+                "viewport": [
+                  0,
+                  0,
+                  1280,
+                  720
+                ],
+                "drawingBufferSize": [
+                  1280,
+                  720
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    1280,
+                    720
+                  ]
+                }
+              }
+            },
+            {
+              "assetIds": [
+                "kit"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 1,
+                "view": "interior",
+                "viewport": [
+                  0,
+                  0,
+                  1280,
+                  720
+                ],
+                "drawingBufferSize": [
+                  1280,
+                  720
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    1280,
+                    720
+                  ]
+                }
+              }
+            }
+          ],
+          "optimizedMaterials": 43,
+          "compiledShaders": 85
+        },
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            -23.94397,
+            2.45,
+            32.22367
+          ],
+          "target": [
+            -25.6533,
+            1.85,
+            25.98342
+          ],
+          "fov": 72,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        },
+        "disposed": false
+      }
+    },
+    {
+      "file": "reference-cached-back-proof.png",
+      "bytes": 1308068,
+      "sha256": "2c3405481fa3c39d9debd0d6d5e9c438e3e8ddf0a2d3db275f6042b827539b8c",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "state": {
+        "status": "ready",
+        "renderer": "proof",
+        "view": "interior",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "entrySourceVerified": true,
+        "hostDocumentVerified": false,
+        "productionApproved": false,
+        "installed": false
+      },
+      "frame": null
+    },
+    {
+      "file": "reference-reload-scene.png",
+      "bytes": 846600,
+      "sha256": "d1e497dfebaff886fb0dd457226db3b463701eca04c5571de80f79598e83254f",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "state": {
+        "status": "ready",
+        "renderer": "3d",
+        "view": "interior",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "entrySourceVerified": true,
+        "hostDocumentVerified": false,
+        "productionApproved": false,
+        "installed": false
+      },
+      "frame": {
+        "view": "interior",
+        "frameCount": 1,
+        "instances": 97,
+        "assetIds": [
+          "grain",
+          "kit",
+          "masters"
+        ],
+        "assets": 3,
+        "routes": {
+          "routeCount": 57,
+          "pointCount": 1383,
+          "maxCenterError": 0.0000025361314122443578
+        },
+        "lighting": {
+          "shadows": true,
+          "shadowMapSize": 2048,
+          "shadowExtent": 16,
+          "environment": true,
+          "environmentIntensity": 0.6,
+          "keyIntensity": 2.35,
+          "fillIntensity": 0.65,
+          "ambientColor": "#dee0e3",
+          "ambientIntensity": 0.45,
+          "exposure": 1.4,
+          "fogColor": "#15232a",
+          "fogDensity": 0.0005,
+          "pointLights": [
+            "grain-warm-workbench",
+            "grain-warm-review",
+            "near-left-warm-studio",
+            "upper-left-warm-studio",
+            "upper-right-warm-studio",
+            "near-right-warm-studio"
+          ],
+          "excludedAssetLights": 37
+        },
+        "presentation": {
+          "id": "grain-browser-presentation/v2",
+          "toneMapping": "ACESFilmic",
+          "background": "source-color",
+          "atmosphere": null,
+          "workGlow": {
+            "enabled": false,
+            "widthPixels": 0,
+            "opacity": 0,
+            "routes": 30,
+            "visibleRoutes": 0
+          }
+        },
+        "rendering": {
+          "shadowConfigurations": 2,
+          "resizeChanges": 1,
+          "transmissiveMeshes": 56,
+          "transmissionResolutionScale": 1,
+          "viewport": [
+            0,
+            0,
+            1280,
+            720
+          ],
+          "drawingBufferSize": [
+            1280,
+            720
+          ],
+          "authoredGlassMaterials": [
+            {
+              "assetIds": [
+                "grain"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 1,
+                "view": "interior",
+                "viewport": [
+                  0,
+                  0,
+                  1280,
+                  720
+                ],
+                "drawingBufferSize": [
+                  1280,
+                  720
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    1280,
+                    720
+                  ]
+                }
+              }
+            },
+            {
+              "assetIds": [
+                "kit"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 1,
+                "view": "interior",
+                "viewport": [
+                  0,
+                  0,
+                  1280,
+                  720
+                ],
+                "drawingBufferSize": [
+                  1280,
+                  720
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    1280,
+                    720
+                  ]
+                }
+              }
+            }
+          ],
+          "optimizedMaterials": 43,
+          "compiledShaders": 85
+        },
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            -23.94397,
+            2.45,
+            32.22367
+          ],
+          "target": [
+            -25.6533,
+            1.85,
+            25.98342
+          ],
+          "fov": 72,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        },
+        "disposed": false
+      }
+    },
+    {
+      "file": "reference-reload-proof.png",
+      "bytes": 1308141,
+      "sha256": "af79fd28408c218ee766405442a0528375a4002b0cfedefe2cd3f0020beb8b37",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "state": {
+        "status": "ready",
+        "renderer": "proof",
+        "view": "interior",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "entrySourceVerified": true,
+        "hostDocumentVerified": false,
+        "productionApproved": false,
+        "installed": false
+      },
+      "frame": null
+    },
+    {
+      "file": "reference-portrait-comparison.png",
+      "bytes": 282946,
+      "sha256": "87b71013da62ead3be83e5bf3aca42c11de72949df810daebc5c816d9c795973",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "state": {
+        "status": "ready",
+        "renderer": "3d",
+        "view": "room",
+        "mode": "compare",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "cameraDigest": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "entrySourceVerified": true,
+        "hostDocumentVerified": false,
+        "productionApproved": false,
+        "installed": false
+      },
+      "frame": {
+        "view": "room",
+        "frameCount": 2,
+        "instances": 97,
+        "assetIds": [
+          "grain",
+          "kit",
+          "masters"
+        ],
+        "assets": 3,
+        "routes": {
+          "routeCount": 57,
+          "pointCount": 1383,
+          "maxCenterError": 0.0000025361314122443578
+        },
+        "lighting": {
+          "shadows": true,
+          "shadowMapSize": 2048,
+          "shadowExtent": 130,
+          "environment": true,
+          "environmentIntensity": 0.46,
+          "keyIntensity": 3.4,
+          "fillIntensity": 0.85,
+          "ambientColor": "#d9dee3",
+          "ambientIntensity": 0.43,
+          "exposure": 1.1,
+          "fogColor": "#101b22",
+          "fogDensity": 0.004,
+          "pointLights": [
+            "grain-warm-workbench",
+            "grain-warm-review",
+            "near-left-warm-studio",
+            "upper-left-warm-studio",
+            "upper-right-warm-studio",
+            "near-right-warm-studio"
+          ],
+          "excludedAssetLights": 37
+        },
+        "presentation": {
+          "id": "grain-browser-presentation/v2",
+          "toneMapping": "AgX",
+          "background": "world-space-atmosphere",
+          "atmosphere": {
+            "sky": "#101B22",
+            "horizon": "#101B22",
+            "ground": "#03080D",
+            "light": {
+              "direction": [
+                0,
+                0.35,
+                -1
+              ],
+              "color": "#293A45",
+              "intensity": 0.2
+            }
+          },
+          "workGlow": {
+            "enabled": true,
+            "widthPixels": 4,
+            "opacity": 0.16,
+            "routes": 30,
+            "visibleRoutes": 30
+          }
+        },
+        "rendering": {
+          "shadowConfigurations": 1,
+          "resizeChanges": 1,
+          "transmissiveMeshes": 56,
+          "transmissionResolutionScale": 1,
+          "viewport": [
+            0,
+            11,
+            358,
+            201
+          ],
+          "drawingBufferSize": [
+            358,
+            224
+          ],
+          "authoredGlassMaterials": [
+            {
+              "assetIds": [
+                "grain"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 2,
+                "view": "room",
+                "viewport": [
+                  0,
+                  11,
+                  358,
+                  201
+                ],
+                "drawingBufferSize": [
+                  358,
+                  224
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    358,
+                    201
+                  ]
+                }
+              }
+            },
+            {
+              "assetIds": [
+                "kit"
+              ],
+              "name": "Glass_thin_transmission_slate",
+              "roughness": 0.03500000014901161,
+              "transmission": 1,
+              "ior": 1.4600000381469727,
+              "thickness": 0,
+              "clearcoat": 0.2199999988079071,
+              "clearcoatRoughness": 0.07999999821186066,
+              "renderedInCurrentFrame": true,
+              "lastDraw": {
+                "frame": 2,
+                "view": "room",
+                "viewport": [
+                  0,
+                  11,
+                  358,
+                  201
+                ],
+                "drawingBufferSize": [
+                  358,
+                  224
+                ],
+                "uniforms": {
+                  "roughness": 0.03500000014901161,
+                  "transmission": 1,
+                  "ior": 1.4600000381469727,
+                  "thickness": 0,
+                  "transmissionSamplerSize": [
+                    358,
+                    201
+                  ]
+                }
+              }
+            }
+          ],
+          "optimizedMaterials": 43,
+          "compiledShaders": 85
+        },
+        "canvas": {
+          "width": 358,
+          "height": 224
+        },
+        "camera": {
+          "position": [
+            0,
+            10.000000000000005,
+            66
+          ],
+          "target": [
+            0,
+            9.999999999999998,
+            -47.99999999999999
+          ],
+          "fov": 62,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        },
+        "disposed": false
+      }
+    },
+    {
+      "file": "reference-webgl-unavailable.png",
+      "bytes": 705429,
+      "sha256": "38a207b21acdad9bae7c0945076deda27e7170afc21e7ea2f2bcf3c5287d1cd0",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "state": {
+        "status": "ready",
+        "renderer": "proof",
+        "view": "world",
+        "mode": "compare",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "cameraDigest": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "entrySourceVerified": true,
+        "hostDocumentVerified": false,
+        "productionApproved": false,
+        "installed": false
+      },
+      "frame": null
+    },
+    {
+      "file": "reference-context-loss.png",
+      "bytes": 704414,
+      "sha256": "460d1344570ff88f9e8974a97165c25e20f46e193d75f2cf657c686746b73c66",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "state": {
+        "status": "ready",
+        "renderer": "proof",
+        "view": "world",
+        "mode": "compare",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "cameraDigest": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "entrySourceVerified": true,
+        "hostDocumentVerified": false,
+        "productionApproved": false,
+        "installed": false
+      },
+      "frame": null
+    }
+  ],
+  "gpuWaits": [
+    {
+      "view": "world",
+      "after": -1,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 3,
+      "gpuWaitMs": 21407.599999999977,
+      "fences": 1,
+      "frame": {
+        "view": "world",
+        "mode": "compare",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+        "frameCount": 1,
+        "canvas": {
+          "width": 676,
+          "height": 423
+        },
+        "camera": {
+          "position": [
+            10,
+            30.000000000000007,
+            84
+          ],
+          "target": [
+            0,
+            9,
+            -35
+          ],
+          "fov": 51,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 21416
+    },
+    {
+      "view": "world",
+      "after": 1,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 4,
+      "gpuWaitMs": 24857.70000000001,
+      "fences": 1,
+      "frame": {
+        "view": "world",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+        "frameCount": 2,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            10,
+            30.000000000000007,
+            84
+          ],
+          "target": [
+            0,
+            9,
+            -35
+          ],
+          "fov": 51,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 24864
+    },
+    {
+      "view": "world",
+      "after": 2,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 28,
+      "gpuWaitMs": 24373.70000000001,
+      "fences": 1,
+      "frame": {
+        "view": "world",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+        "frameCount": 3,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            10,
+            30.000000000000007,
+            84
+          ],
+          "target": [
+            0,
+            9,
+            -35
+          ],
+          "fov": 51,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 24405
+    },
+    {
+      "view": "room",
+      "after": 3,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 2,
+      "gpuWaitMs": 25137.70000000001,
+      "fences": 1,
+      "frame": {
+        "view": "room",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+        "frameCount": 4,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            0,
+            10.000000000000005,
+            66
+          ],
+          "target": [
+            0,
+            9.999999999999998,
+            -47.99999999999999
+          ],
+          "fov": 62,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 25142
+    },
+    {
+      "view": "interior",
+      "after": 4,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 3,
+      "gpuWaitMs": 11232.700000000012,
+      "fences": 1,
+      "frame": {
+        "view": "interior",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+        "frameCount": 5,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            -23.94397,
+            2.45,
+            32.22367
+          ],
+          "target": [
+            -25.6533,
+            1.85,
+            25.98342
+          ],
+          "fov": 72,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 11238
+    },
+    {
+      "view": "neutral",
+      "after": 5,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 3,
+      "gpuWaitMs": 12477.700000000012,
+      "fences": 1,
+      "frame": {
+        "view": "neutral",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "7c2cc8f01e46d04120c0399bbed4ea6d8a04b8b813559a305f248e28c558a30a",
+        "frameCount": 6,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            -6.713630000000002,
+            11,
+            46.06049
+          ],
+          "target": [
+            -24,
+            2.5,
+            28
+          ],
+          "fov": 43,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 12485
+    },
+    {
+      "view": "neutral",
+      "after": -1,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 3,
+      "gpuWaitMs": 16.400000000023283,
+      "fences": 1,
+      "frame": {
+        "view": "neutral",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "7c2cc8f01e46d04120c0399bbed4ea6d8a04b8b813559a305f248e28c558a30a",
+        "frameCount": 6,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            -6.713630000000002,
+            11,
+            46.06049
+          ],
+          "target": [
+            -24,
+            2.5,
+            28
+          ],
+          "fov": 43,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 21
+    },
+    {
+      "view": "neutral",
+      "after": 6,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 4,
+      "gpuWaitMs": 6976.700000000012,
+      "fences": 1,
+      "frame": {
+        "view": "neutral",
+        "mode": "compare",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "7c2cc8f01e46d04120c0399bbed4ea6d8a04b8b813559a305f248e28c558a30a",
+        "frameCount": 7,
+        "canvas": {
+          "width": 676,
+          "height": 423
+        },
+        "camera": {
+          "position": [
+            -6.713630000000002,
+            11,
+            46.06049
+          ],
+          "target": [
+            -24,
+            2.5,
+            28
+          ],
+          "fov": 43,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 6982
+    },
+    {
+      "view": "world",
+      "after": 7,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 7,
+      "gpuWaitMs": 17825.70000000001,
+      "fences": 1,
+      "frame": {
+        "view": "world",
+        "mode": "compare",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+        "frameCount": 8,
+        "canvas": {
+          "width": 676,
+          "height": 423
+        },
+        "camera": {
+          "position": [
+            10,
+            30.000000000000007,
+            84
+          ],
+          "target": [
+            0,
+            9,
+            -35
+          ],
+          "fov": 51,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 17836
+    },
+    {
+      "view": "room",
+      "after": 8,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 8,
+      "gpuWaitMs": 17889.20000000001,
+      "fences": 1,
+      "frame": {
+        "view": "room",
+        "mode": "compare",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+        "frameCount": 9,
+        "canvas": {
+          "width": 676,
+          "height": 423
+        },
+        "camera": {
+          "position": [
+            0,
+            10.000000000000005,
+            66
+          ],
+          "target": [
+            0,
+            9.999999999999998,
+            -47.99999999999999
+          ],
+          "fov": 62,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 17902
+    },
+    {
+      "view": "room",
+      "after": 9,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 3,
+      "gpuWaitMs": 25134.600000000035,
+      "fences": 1,
+      "frame": {
+        "view": "room",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+        "frameCount": 10,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            0,
+            10.000000000000005,
+            66
+          ],
+          "target": [
+            0,
+            9.999999999999998,
+            -47.99999999999999
+          ],
+          "fov": 62,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 25140
+    },
+    {
+      "view": "room",
+      "after": 10,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 28,
+      "gpuWaitMs": 25177.900000000023,
+      "fences": 1,
+      "frame": {
+        "view": "room",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+        "frameCount": 11,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            0,
+            10.000000000000005,
+            66
+          ],
+          "target": [
+            0,
+            9.999999999999998,
+            -47.99999999999999
+          ],
+          "fov": 62,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 25211
+    },
+    {
+      "view": "room",
+      "after": 11,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 31,
+      "gpuWaitMs": 24549.79999999999,
+      "fences": 1,
+      "frame": {
+        "view": "room",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+        "frameCount": 12,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            7.404783227165217,
+            10.000000000000004,
+            65.75925977852836
+          ],
+          "target": [
+            0,
+            9.999999999999996,
+            -47.99999999999999
+          ],
+          "fov": 62,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 24583
+    },
+    {
+      "view": "room",
+      "after": 12,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 2,
+      "gpuWaitMs": 24931.699999999924,
+      "fences": 1,
+      "frame": {
+        "view": "room",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+        "frameCount": 13,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            0,
+            10.000000000000005,
+            66
+          ],
+          "target": [
+            0,
+            9.999999999999998,
+            -47.99999999999999
+          ],
+          "fov": 62,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 24935
+    },
+    {
+      "view": "interior",
+      "after": -1,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 58,
+      "gpuWaitMs": 20638.400000000023,
+      "fences": 1,
+      "frame": {
+        "view": "interior",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+        "frameCount": 14,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            -23.94397,
+            2.45,
+            32.22367
+          ],
+          "target": [
+            -25.6533,
+            1.85,
+            25.98342
+          ],
+          "fov": 72,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 20700
+    },
+    {
+      "view": "world",
+      "after": 14,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 7,
+      "gpuWaitMs": 24724.70000000007,
+      "fences": 1,
+      "frame": {
+        "view": "world",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+        "frameCount": 15,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            10,
+            30.000000000000007,
+            84
+          ],
+          "target": [
+            0,
+            9,
+            -35
+          ],
+          "fov": 51,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 24736
+    },
+    {
+      "view": "world",
+      "after": 15,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 38,
+      "gpuWaitMs": 24605.699999999953,
+      "fences": 1,
+      "frame": {
+        "view": "world",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+        "frameCount": 16,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            10,
+            30.000000000000007,
+            84
+          ],
+          "target": [
+            0,
+            9,
+            -35
+          ],
+          "fov": 51,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 24650
+    },
+    {
+      "view": "world",
+      "after": 16,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 2,
+      "gpuWaitMs": 17566.599999999977,
+      "fences": 1,
+      "frame": {
+        "view": "world",
+        "mode": "compare",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+        "frameCount": 17,
+        "canvas": {
+          "width": 676,
+          "height": 423
+        },
+        "camera": {
+          "position": [
+            10,
+            30.000000000000007,
+            84
+          ],
+          "target": [
+            0,
+            9,
+            -35
+          ],
+          "fov": 51,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 17573
+    },
+    {
+      "view": "world",
+      "after": -1,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 4,
+      "gpuWaitMs": 34801,
+      "fences": 2,
+      "frame": {
+        "view": "world",
+        "mode": "compare",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+        "frameCount": 21,
+        "canvas": {
+          "width": 676,
+          "height": 423
+        },
+        "camera": {
+          "position": [
+            10,
+            30.000000000000007,
+            84
+          ],
+          "target": [
+            0,
+            9,
+            -35
+          ],
+          "fov": 51,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 34806
+    },
+    {
+      "view": "interior",
+      "after": -1,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 6,
+      "gpuWaitMs": 16.900000000023283,
+      "fences": 1,
+      "frame": {
+        "view": "interior",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+        "frameCount": 1,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            -23.94397,
+            2.45,
+            32.22367
+          ],
+          "target": [
+            -25.6533,
+            1.85,
+            25.98342
+          ],
+          "fov": 72,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 25
+    },
+    {
+      "view": "interior",
+      "after": -1,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 2,
+      "gpuWaitMs": 21865.900000000023,
+      "fences": 1,
+      "frame": {
+        "view": "interior",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+        "frameCount": 1,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            -23.94397,
+            2.45,
+            32.22367
+          ],
+          "target": [
+            -25.6533,
+            1.85,
+            25.98342
+          ],
+          "fov": 72,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 21870
+    },
+    {
+      "view": "interior",
+      "after": -1,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 4,
+      "gpuWaitMs": 21054.70000000007,
+      "fences": 1,
+      "frame": {
+        "view": "interior",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+        "frameCount": 1,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            -23.94397,
+            2.45,
+            32.22367
+          ],
+          "target": [
+            -25.6533,
+            1.85,
+            25.98342
+          ],
+          "fov": 72,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 21061
+    },
+    {
+      "view": "interior",
+      "after": -1,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 8,
+      "gpuWaitMs": 22277,
+      "fences": 1,
+      "frame": {
+        "view": "interior",
+        "mode": "candidate",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+        "frameCount": 1,
+        "canvas": {
+          "width": 1280,
+          "height": 720
+        },
+        "camera": {
+          "position": [
+            -23.94397,
+            2.45,
+            32.22367
+          ],
+          "target": [
+            -25.6533,
+            1.85,
+            25.98342
+          ],
+          "fov": 72,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 22287
+    },
+    {
+      "view": "world",
+      "after": -1,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 16421,
+      "gpuWaitMs": 17.099999999976717,
+      "fences": 1,
+      "frame": {
+        "view": "world",
+        "mode": "compare",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+        "frameCount": 1,
+        "canvas": {
+          "width": 358,
+          "height": 224
+        },
+        "camera": {
+          "position": [
+            10,
+            30.000000000000007,
+            84
+          ],
+          "target": [
+            0,
+            9,
+            -35
+          ],
+          "fov": 51,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 16446
+    },
+    {
+      "view": "room",
+      "after": -1,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 64,
+      "gpuWaitMs": 14675.900000000023,
+      "fences": 1,
+      "frame": {
+        "view": "room",
+        "mode": "compare",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+        "frameCount": 2,
+        "canvas": {
+          "width": 358,
+          "height": 224
+        },
+        "camera": {
+          "position": [
+            0,
+            10.000000000000005,
+            66
+          ],
+          "target": [
+            0,
+            9.999999999999998,
+            -47.99999999999999
+          ],
+          "fov": 62,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 14743
+    },
+    {
+      "view": "world",
+      "after": -1,
+      "deadlineMs": 90000,
+      "status": "PASS",
+      "jsReadyMs": 4,
+      "gpuWaitMs": 18594.29999999993,
+      "fences": 1,
+      "frame": {
+        "view": "world",
+        "mode": "compare",
+        "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+        "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+        "cameraDigest": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+        "frameCount": 1,
+        "canvas": {
+          "width": 676,
+          "height": 423
+        },
+        "camera": {
+          "position": [
+            10,
+            30.000000000000007,
+            84
+          ],
+          "target": [
+            0,
+            9,
+            -35
+          ],
+          "fov": 51,
+          "aspect": 1.7777777777777777
+        },
+        "layers": {
+          "work": true,
+          "economy": true,
+          "event": true
+        }
+      },
+      "totalMs": 18601
+    }
+  ],
+  "captureTimings": [
+    {
+      "name": "reference-3d-world",
+      "timeoutMs": 25000,
+      "status": "PASS",
+      "durationMs": 252
+    },
+    {
+      "name": "reference-3d-room",
+      "timeoutMs": 25000,
+      "status": "PASS",
+      "durationMs": 257
+    },
+    {
+      "name": "reference-3d-interior",
+      "timeoutMs": 25000,
+      "status": "PASS",
+      "durationMs": 323
+    },
+    {
+      "name": "reference-3d-neutral",
+      "timeoutMs": 25000,
+      "status": "PASS",
+      "durationMs": 221
+    },
+    {
+      "name": "reference-comparison-world",
+      "timeoutMs": 25000,
+      "status": "PASS",
+      "durationMs": 252
+    },
+    {
+      "name": "reference-comparison-room",
+      "timeoutMs": 25000,
+      "status": "PASS",
+      "durationMs": 222
+    },
+    {
+      "name": "reference-proof-neutral",
+      "timeoutMs": 25000,
+      "status": "PASS",
+      "durationMs": 288
+    },
+    {
+      "name": "reference-cached-back-scene",
+      "timeoutMs": 25000,
+      "status": "PASS",
+      "durationMs": 353
+    },
+    {
+      "name": "reference-cached-back-proof",
+      "timeoutMs": 25000,
+      "status": "PASS",
+      "durationMs": 509
+    },
+    {
+      "name": "reference-reload-scene",
+      "timeoutMs": 25000,
+      "status": "PASS",
+      "durationMs": 357
+    },
+    {
+      "name": "reference-reload-proof",
+      "timeoutMs": 25000,
+      "status": "PASS",
+      "durationMs": 527
+    },
+    {
+      "name": "reference-portrait-comparison",
+      "timeoutMs": 25000,
+      "status": "PASS",
+      "durationMs": 137
+    },
+    {
+      "name": "reference-webgl-unavailable",
+      "timeoutMs": 25000,
+      "status": "PASS",
+      "durationMs": 373
+    },
+    {
+      "name": "reference-context-loss",
+      "timeoutMs": 25000,
+      "status": "PASS",
+      "durationMs": 293
+    }
+  ],
+  "cleanupErrors": [],
+  "pageErrors": [],
+  "externalRequests": [],
+  "browserStarted": true,
+  "package": {
+    "status": "PASS",
+    "scope": "Exact immutable source and evidence bindings; no browser/GPU/visual approval implied",
+    "id": "grain-cluster-r3",
+    "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+    "browserInputDigest": "13497e828f9355e2f39daa163dc79333103ca414301bfc3e098e7ecf1c4c152b",
+    "cameraDigests": {
+      "world": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+      "room": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+      "interior": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+      "neutral": "7c2cc8f01e46d04120c0399bbed4ea6d8a04b8b813559a305f248e28c558a30a"
+    },
+    "verifiedFiles": 8,
+    "verifiedAssets": [
+      "grain",
+      "kit",
+      "masters"
+    ],
+    "proofViews": [
+      "interior",
+      "neutral",
+      "room",
+      "world"
+    ],
+    "browserFiles": 24,
+    "entrySourceVerified": true,
+    "hostDocumentVerified": false,
+    "verifiedRenderSources": {
+      "render-scene.py": {
+        "bytes": 14072,
+        "sha256": "726ca9e32464f90f26f4209da3e53e044a9481125fb4432b1bcd84c30a8769e6"
+      },
+      "decode-masters.mjs": {
+        "bytes": 2654,
+        "sha256": "d961f74a8082ddb5bbb388b3d490b26a26f524071c19c15100238b29f135bbca"
+      },
+      "png-render-copy.py": {
+        "bytes": 2146,
+        "sha256": "b355c4f1fd30706b75c685dc23d7118d1770f933d63bbf56964cbdcac33829dc"
+      },
+      "master-render-adaptation.json": {
+        "bytes": 1556,
+        "sha256": "05a4bfd199f7b55c38c9183f6648a03fe2263591d34492ef6b589a59e03e181f"
+      }
+    },
+    "decodedMastersSHA256": "7aff5cb86ca6068c19b40b0ed1730af1539fea26850c3087f484588955ec5a85",
+    "visualStatus": "pending",
+    "productionApproved": false,
+    "installed": false,
+    "currentRenderEvidence": 4,
+    "currentBrowserEvidence": 0
+  },
+  "lifecycleFixture": {
+    "defaultDocument": "no-store",
+    "cachedDocument": "private, max-age=0, must-revalidate",
+    "actualTrustedEventsRequired": true,
+    "productionHostHeadersQualified": false
+  },
+  "browser": "151.0.7922.34",
+  "node": "v24.22.3",
+  "softwareWebGL": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "finishedAt": "2026-12-08T04:33:20.644Z",
+  "passed": 18,
+  "failed": 0
+}

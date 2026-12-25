@@ -1,0 +1,38 @@
+{
+  "format": "observatory-atlas-browser-attempts/v1",
+  "scope": "One failed local startup and the successful hosted source qualification. Raw receipts retain the checkout they actually tested.",
+  "attempts": [
+    {
+      "environment": "local",
+      "head": "3cd6e49376272c770f841eba9fdd1fee7f599c67",
+      "working_tree_changed": true,
+      "automated_status": "FAIL",
+      "browser_started": false,
+      "passed_cases": 0,
+      "fatal_failures": 1,
+      "retained_receipt": "local-startup-failure/atlas-browser.json",
+      "receipt_sha256": "d7a7f9b9e25cb5e8f7fddaf1a3c06198903d914ce1737c9a6465762abe451ff2",
+      "finding": "Configured /usr/bin/chromium wrapper points to the absent /usr/lib/chromium/chromium binary. No browser case executed and no local browser pass is claimed."
+    },
+    {
+      "environment": "hosted",
+      "head": "3091aa1bf0027450f67c44da2fc03e2ade08831e",
+      "working_tree_changed": false,
+      "run_id": 47738670239,
+      "run_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47738670239",
+      "job_id": 146364577700,
+      "artifact_id": 16024923330,
+      "archive_sha256": "760f0849160657e6a9e1bb5484a715284b32d17adc2f9a5afb0a5669ca22bc87",
+      "automated_status": "PASS",
+      "passed_cases": 14,
+      "failed_cases": 0,
+      "fatal_failures": 0,
+      "checked_blueprints": 100,
+      "checked_stages": 325,
+      "checked_request_declarations": 101,
+      "checked_native_references": 8,
+      "retained_receipt": "3091aa1/atlas-browser.json",
+      "visual_followup": "All nine captures received scoped static visual review; see the independent UI and scene review follow-ups. Automated interaction results and static visual observations are separate evidence."
+    }
+  ]
+}

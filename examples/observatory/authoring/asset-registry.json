@@ -1,0 +1,838 @@
+{
+  "format": "spawn-observatory-asset-registry/v1",
+  "scope": "Architectural assets and proposals only; no installed-room, permission, job or economic authority.",
+  "coordinateConvention": {
+    "upAxis": "Y",
+    "handedness": "right",
+    "units": "metres"
+  },
+  "baselineSourceCommit": "172331532817e1c0954b97fe589f0c026f03e518",
+  "modelDelivery": {
+    "manifest": "web/assets/model-parts.json",
+    "sha256": "e1257bc0e571653500bdd73780999f016aea67b9ac9d79499137be7c64f6d0b0",
+    "byteLength": 21328124,
+    "triangles": 624394
+  },
+  "referenceImport": "production-pack/v2.0/import-manifest.json",
+  "deliveredAssets": [
+    {
+      "assetId": "observatory-master/splice-01",
+      "architecturalLabel": "splice-01",
+      "runtimeAvailability": "bundled",
+      "evidence": "Illustrative architectural model; not a deployed service identity.",
+      "contract": {
+        "rootNode": "INSTANCE_splice-01",
+        "coordinateSpace": "scene-world",
+        "tolerance": 1e-05,
+        "maxTriangles": 295698,
+        "anchors": [
+          {
+            "name": "splice-01::Anchor_IN",
+            "expectedPosition": [
+              -13.586000766434253,
+              1.7200000286102295,
+              10.343947376014347
+            ]
+          },
+          {
+            "name": "splice-01::Anchor_OUT",
+            "expectedPosition": [
+              0.5151300570889772,
+              2,
+              11.17610879368381
+            ]
+          },
+          {
+            "name": "splice-01::Anchor_ECON",
+            "expectedPosition": [
+              -5.775450947083751,
+              -0.7900000214576721,
+              11.940760113535845
+            ]
+          },
+          {
+            "name": "splice-01::Anchor_GOV",
+            "expectedPosition": [
+              -5.657564508937448,
+              6.110000133514404,
+              8.528046911338114
+            ]
+          }
+        ]
+      },
+      "expectedTriangles": 295698
+    },
+    {
+      "assetId": "observatory-master/dome-01",
+      "architecturalLabel": "dome-01",
+      "runtimeAvailability": "bundled",
+      "evidence": "Illustrative architectural model; not a deployed service identity.",
+      "contract": {
+        "rootNode": "INSTANCE_dome-01",
+        "coordinateSpace": "scene-world",
+        "tolerance": 1e-05,
+        "maxTriangles": 112808,
+        "anchors": [
+          {
+            "name": "dome-01::Anchor_IN",
+            "expectedPosition": [
+              -2.790503477245568,
+              5.75,
+              0.6247233861885197
+            ]
+          },
+          {
+            "name": "dome-01::Anchor_OUT",
+            "expectedPosition": [
+              2.7620117666193327,
+              4.920000076293945,
+              -3.6036661514540826
+            ]
+          },
+          {
+            "name": "dome-01::Anchor_ECON",
+            "expectedPosition": [
+              -6.876775678885941,
+              3.3499999046325684,
+              -5.867154449794501
+            ]
+          },
+          {
+            "name": "dome-01::Anchor_GOV",
+            "expectedPosition": [
+              -1.3264019717132278,
+              5.079999923706055,
+              -9.792898060103155
+            ]
+          }
+        ]
+      },
+      "expectedTriangles": 112808
+    },
+    {
+      "assetId": "observatory-master/pyramid-01",
+      "architecturalLabel": "pyramid-01",
+      "runtimeAvailability": "bundled",
+      "evidence": "Illustrative architectural model; not a deployed service identity.",
+      "contract": {
+        "rootNode": "INSTANCE_pyramid-01",
+        "coordinateSpace": "scene-world",
+        "tolerance": 1e-05,
+        "maxTriangles": 145228,
+        "anchors": [
+          {
+            "name": "pyramid-01::Anchor_IN",
+            "expectedPosition": [
+              5.890374313960514,
+              5.939999103546143,
+              -8.78092824481986
+            ]
+          },
+          {
+            "name": "pyramid-01::Anchor_OUT",
+            "expectedPosition": [
+              16.1166821401846,
+              6.419999122619629,
+              -9.04309911253974
+            ]
+          },
+          {
+            "name": "pyramid-01::Anchor_ECON",
+            "expectedPosition": [
+              14.78941510728923,
+              5.859999179840088,
+              -13.633018054101784
+            ]
+          },
+          {
+            "name": "pyramid-01::Anchor_GOV",
+            "expectedPosition": [
+              11.773868826966494,
+              10.089999675750732,
+              -12.888117526885445
+            ]
+          }
+        ]
+      },
+      "expectedTriangles": 145228
+    },
+    {
+      "assetId": "observatory-master/tower-01",
+      "architecturalLabel": "tower-01",
+      "runtimeAvailability": "bundled",
+      "evidence": "Illustrative architectural model; not a deployed service identity.",
+      "contract": {
+        "rootNode": "INSTANCE_tower-01",
+        "coordinateSpace": "scene-world",
+        "tolerance": 1e-05,
+        "maxTriangles": 53188,
+        "anchors": [
+          {
+            "name": "tower-01::Anchor_IN",
+            "expectedPosition": [
+              -17.14358754801201,
+              7.669999122619629,
+              -13.322098889728476
+            ]
+          },
+          {
+            "name": "tower-01::Anchor_OUT",
+            "expectedPosition": [
+              -12.793057032050667,
+              12.209998607635498,
+              -14.48781840274287
+            ]
+          },
+          {
+            "name": "tower-01::Anchor_ECON",
+            "expectedPosition": [
+              -16.311747781671958,
+              7.97999906539917,
+              -15.495449859983797
+            ]
+          },
+          {
+            "name": "tower-01::Anchor_GOV",
+            "expectedPosition": [
+              -13.889891451461668,
+              13.360000133514404,
+              -13.488899895374397
+            ]
+          }
+        ]
+      },
+      "expectedTriangles": 53188
+    }
+  ],
+  "proposedAssets": [
+    {
+      "proposalId": "production-pack-v2/PORT_IN_ReceiptAirlock",
+      "sourceAssetId": "PORT_IN_ReceiptAirlock",
+      "tier": "Tier1_Kit",
+      "category": "ExchangePort",
+      "districtLabel": "shared",
+      "sourceReferenceStatus": "READY_asset-07",
+      "sourceGate": "Gate2",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 8000,
+        "lod1": 2500,
+        "lod2": 500
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/PORT_OUT_ReverseIris",
+      "sourceAssetId": "PORT_OUT_ReverseIris",
+      "tier": "Tier1_Kit",
+      "category": "ExchangePort",
+      "districtLabel": "shared",
+      "sourceReferenceStatus": "READY_asset-07",
+      "sourceGate": "Gate2",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 9000,
+        "lod1": 2800,
+        "lod2": 600
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/PORT_ECON_ThreeLedger",
+      "sourceAssetId": "PORT_ECON_ThreeLedger",
+      "tier": "Tier1_Kit",
+      "category": "ExchangePort",
+      "districtLabel": "shared",
+      "sourceReferenceStatus": "PROMPT_READY",
+      "sourceGate": "Gate3",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 10000,
+        "lod1": 3000,
+        "lod2": 650
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/PORT_GOV_StewardCrown",
+      "sourceAssetId": "PORT_GOV_StewardCrown",
+      "tier": "Tier1_Kit",
+      "category": "ExchangePort",
+      "districtLabel": "shared",
+      "sourceReferenceStatus": "READY_asset-07",
+      "sourceGate": "Gate2",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 6000,
+        "lod1": 1800,
+        "lod2": 400
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/ART_ExchangeBriefCapsule",
+      "sourceAssetId": "ART_ExchangeBriefCapsule",
+      "tier": "Tier1_Kit",
+      "category": "ProtocolArtifact",
+      "districtLabel": "shared",
+      "sourceReferenceStatus": "PROMPT_READY",
+      "sourceGate": "Gate3",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 2500,
+        "lod1": 800,
+        "lod2": 200
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/ART_MethodCartridge",
+      "sourceAssetId": "ART_MethodCartridge",
+      "tier": "Tier1_Kit",
+      "category": "ProtocolArtifact",
+      "districtLabel": "shared",
+      "sourceReferenceStatus": "PROMPT_READY",
+      "sourceGate": "Gate3",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 3500,
+        "lod1": 1000,
+        "lod2": 250
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/PROP_ThreeStateStasisPod",
+      "sourceAssetId": "PROP_ThreeStateStasisPod",
+      "tier": "Tier1_Kit",
+      "category": "GovernanceProp",
+      "districtLabel": "shared",
+      "sourceReferenceStatus": "PROMPT_READY",
+      "sourceGate": "Gate3",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 7000,
+        "lod1": 2000,
+        "lod2": 450
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/PROP_FirewallEmitter",
+      "sourceAssetId": "PROP_FirewallEmitter",
+      "tier": "Tier1_Kit",
+      "category": "GovernanceProp",
+      "districtLabel": "shared",
+      "sourceReferenceStatus": "READY_asset-08",
+      "sourceGate": "Gate2",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 3000,
+        "lod1": 900,
+        "lod2": 200
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/INT_StewardConsole",
+      "sourceAssetId": "INT_StewardConsole",
+      "tier": "Tier1_Kit",
+      "category": "InteriorUnit",
+      "districtLabel": "shared",
+      "sourceReferenceStatus": "PROMPT_READY",
+      "sourceGate": "Gate3",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 5500,
+        "lod1": 1500,
+        "lod2": 300
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/INT_StageTrack_4Step",
+      "sourceAssetId": "INT_StageTrack_4Step",
+      "tier": "Tier1_Kit",
+      "category": "InteriorUnit",
+      "districtLabel": "shared",
+      "sourceReferenceStatus": "PROMPT_READY",
+      "sourceGate": "Gate3",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 6500,
+        "lod1": 1800,
+        "lod2": 350
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/PROP_BountyPylon",
+      "sourceAssetId": "PROP_BountyPylon",
+      "tier": "Tier1_Kit",
+      "category": "WorkspaceProp",
+      "districtLabel": "shared",
+      "sourceReferenceStatus": "PROMPT_READY",
+      "sourceGate": "Gate3",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 3000,
+        "lod1": 900,
+        "lod2": 200
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/AGENT_Rig_Pack_3Bots",
+      "sourceAssetId": "AGENT_Rig_Pack_3Bots",
+      "tier": "Tier1_Kit",
+      "category": "Agents",
+      "districtLabel": "shared",
+      "sourceReferenceStatus": "READY_asset-08",
+      "sourceGate": "Gate2",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 18000,
+        "lod1": 5000,
+        "lod2": 900
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/backroom_01_workshop",
+      "sourceAssetId": "backroom_01_workshop",
+      "tier": "Tier2_District",
+      "category": "ShellFamily",
+      "districtLabel": "engineering_making",
+      "sourceReferenceStatus": "READY_asset-01",
+      "sourceGate": "Gate3",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 55000,
+        "lod1": 12000,
+        "lod2": 2200
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/backroom_02_commerce",
+      "sourceAssetId": "backroom_02_commerce",
+      "tier": "Tier2_District",
+      "category": "ShellFamily",
+      "districtLabel": "commerce_finance",
+      "sourceReferenceStatus": "READY_asset-02",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 48000,
+        "lod1": 11000,
+        "lod2": 2000
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/backroom_03_cinema",
+      "sourceAssetId": "backroom_03_cinema",
+      "tier": "Tier2_District",
+      "category": "ShellFamily",
+      "districtLabel": "film_visual_art",
+      "sourceReferenceStatus": "READY_asset-03",
+      "sourceGate": "Gate3",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 52000,
+        "lod1": 11500,
+        "lod2": 2100
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/backroom_04_research",
+      "sourceAssetId": "backroom_04_research",
+      "tier": "Tier2_District",
+      "category": "ShellFamily",
+      "districtLabel": "research_public_life",
+      "sourceReferenceStatus": "READY_asset-04",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 54000,
+        "lod1": 12000,
+        "lod2": 2200
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/backroom_05_simulation",
+      "sourceAssetId": "backroom_05_simulation",
+      "tier": "Tier2_District",
+      "category": "ShellFamily",
+      "districtLabel": "games_worlds",
+      "sourceReferenceStatus": "READY_asset-05",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 50000,
+        "lod1": 11000,
+        "lod2": 2000
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/backroom_06_vault",
+      "sourceAssetId": "backroom_06_vault",
+      "tier": "Tier2_District",
+      "category": "PrivateVariant",
+      "districtLabel": "shared",
+      "sourceReferenceStatus": "READY_asset-06",
+      "sourceGate": "Gate3",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 32000,
+        "lod1": 8000,
+        "lod2": 1500
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/backroom_07_acoustic",
+      "sourceAssetId": "backroom_07_acoustic",
+      "tier": "Tier2_District",
+      "category": "ShellFamily",
+      "districtLabel": "writing_music",
+      "sourceReferenceStatus": "PROMPT_READY",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 48000,
+        "lod1": 11000,
+        "lod2": 2000
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/backroom_08_amphitheater",
+      "sourceAssetId": "backroom_08_amphitheater",
+      "tier": "Tier2_District",
+      "category": "ShellFamily",
+      "districtLabel": "learning_reflection",
+      "sourceReferenceStatus": "PROMPT_READY",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 50000,
+        "lod1": 11000,
+        "lod2": 2000
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/backroom_09_galley",
+      "sourceAssetId": "backroom_09_galley",
+      "tier": "Tier2_District",
+      "category": "ShellFamily",
+      "districtLabel": "food_kitchens",
+      "sourceReferenceStatus": "PROMPT_READY",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 46000,
+        "lod1": 10500,
+        "lod2": 1900
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/backroom_10_observatory",
+      "sourceAssetId": "backroom_10_observatory",
+      "tier": "Tier2_District",
+      "category": "ShellFamily",
+      "districtLabel": "travel_places",
+      "sourceReferenceStatus": "PROMPT_READY",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 52000,
+        "lod1": 11500,
+        "lod2": 2100
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/backroom_11_arena",
+      "sourceAssetId": "backroom_11_arena",
+      "tier": "Tier2_District",
+      "category": "ShellFamily",
+      "districtLabel": "sport_clubs",
+      "sourceReferenceStatus": "PROMPT_READY",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 50000,
+        "lod1": 11000,
+        "lod2": 2000
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/native_CLIPS_00",
+      "sourceAssetId": "native_CLIPS_00",
+      "tier": "Tier3_Native",
+      "category": "HeroRoom",
+      "districtLabel": "central_native",
+      "sourceReferenceStatus": "BASE_asset-03",
+      "sourceGate": "Gate3",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 65000,
+        "lod1": 14000,
+        "lod2": 2400
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/native_VESPER_04",
+      "sourceAssetId": "native_VESPER_04",
+      "tier": "Tier3_Native",
+      "category": "HeroRoom",
+      "districtLabel": "central_native",
+      "sourceReferenceStatus": "BASE_asset-01",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 65000,
+        "lod1": 14000,
+        "lod2": 2400
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/native_RAVEL_12",
+      "sourceAssetId": "native_RAVEL_12",
+      "tier": "Tier3_Native",
+      "category": "HeroRoom",
+      "districtLabel": "central_native",
+      "sourceReferenceStatus": "BASE_asset-04",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 65000,
+        "lod1": 14000,
+        "lod2": 2400
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/native_INDEX_09",
+      "sourceAssetId": "native_INDEX_09",
+      "tier": "Tier3_Native",
+      "category": "HeroRoom",
+      "districtLabel": "central_native",
+      "sourceReferenceStatus": "BASE_asset-04",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 62000,
+        "lod1": 13000,
+        "lod2": 2300
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/native_LATCH_03",
+      "sourceAssetId": "native_LATCH_03",
+      "tier": "Tier3_Native",
+      "category": "HeroRoom",
+      "districtLabel": "central_native",
+      "sourceReferenceStatus": "BASE_asset-01",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 65000,
+        "lod1": 14000,
+        "lod2": 2400
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/native_MOTH_07",
+      "sourceAssetId": "native_MOTH_07",
+      "tier": "Tier3_Native",
+      "category": "HeroRoom",
+      "districtLabel": "central_native",
+      "sourceReferenceStatus": "BASE_asset-03",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 62000,
+        "lod1": 13000,
+        "lod2": 2300
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/native_ECHO_19",
+      "sourceAssetId": "native_ECHO_19",
+      "tier": "Tier3_Native",
+      "category": "HeroRoom",
+      "districtLabel": "central_native",
+      "sourceReferenceStatus": "BASE_asset-07",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 60000,
+        "lod1": 13000,
+        "lod2": 2200
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/native_AL1C3_00",
+      "sourceAssetId": "native_AL1C3_00",
+      "tier": "Tier3_Native",
+      "category": "HeroRoom",
+      "districtLabel": "central_native",
+      "sourceReferenceStatus": "BASE_asset-01",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 65000,
+        "lod1": 14000,
+        "lod2": 2400
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/native_CHAR_67",
+      "sourceAssetId": "native_CHAR_67",
+      "tier": "Tier3_Native",
+      "category": "HeroRoom",
+      "districtLabel": "central_native",
+      "sourceReferenceStatus": "BASE_asset-07",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 60000,
+        "lod1": 13000,
+        "lod2": 2200
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/native_CATGPT_00",
+      "sourceAssetId": "native_CATGPT_00",
+      "tier": "Tier3_Native",
+      "category": "HeroRoom",
+      "districtLabel": "central_native",
+      "sourceReferenceStatus": "BASE_asset-05",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 60000,
+        "lod1": 13000,
+        "lod2": 2200
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/native_THE_BACKROOMS",
+      "sourceAssetId": "native_THE_BACKROOMS",
+      "tier": "Tier3_Native",
+      "category": "HeroRoom",
+      "districtLabel": "central_native",
+      "sourceReferenceStatus": "CUSTOM_HERO",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 70000,
+        "lod1": 15000,
+        "lod2": 2600
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/launchpad_META_00",
+      "sourceAssetId": "launchpad_META_00",
+      "tier": "Tier3_Launchpad",
+      "category": "InstitutionalMonolith",
+      "districtLabel": "launchpad",
+      "sourceReferenceStatus": "GATE4_SPEC",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 75000,
+        "lod1": 16000,
+        "lod2": 2800
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/launchpad_ANTHROPIC_00",
+      "sourceAssetId": "launchpad_ANTHROPIC_00",
+      "tier": "Tier3_Launchpad",
+      "category": "InstitutionalMonolith",
+      "districtLabel": "launchpad",
+      "sourceReferenceStatus": "GATE4_SPEC",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 75000,
+        "lod1": 16000,
+        "lod2": 2800
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    },
+    {
+      "proposalId": "production-pack-v2/launchpad_TTWO_00",
+      "sourceAssetId": "launchpad_TTWO_00",
+      "tier": "Tier3_Launchpad",
+      "category": "InstitutionalMonolith",
+      "districtLabel": "launchpad",
+      "sourceReferenceStatus": "GATE4_SPEC",
+      "sourceGate": "Gate4",
+      "deliveryStatus": "not-supplied",
+      "sourceCatalogue": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "proposedTriangleBudgets": {
+        "lod0": 75000,
+        "lod1": 16000,
+        "lod2": 2800
+      },
+      "evidence": "Proposed production item; source READY labels refer to references, not finished geometry or live qualification."
+    }
+  ]
+}

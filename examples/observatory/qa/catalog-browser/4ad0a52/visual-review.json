@@ -1,0 +1,81 @@
+{
+  "format": "spawn-catalog-visual-review-followup/v1",
+  "reviewer": "catalog_export_review independent subagent",
+  "sourceCommit": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+  "finding": "CATALOG-VISUAL-01",
+  "status": "RESOLVED_WITHIN_REVIEWED_SCOPE",
+  "authorship": {
+    "galleryUI": false,
+    "layoutFix": false,
+    "browserRunner": false,
+    "browserExecutionByThisReviewer": false
+  },
+  "method": "Direct view_image inspection of four unedited corrected hosted screenshots plus reading the source-pinned raw browser layout measurements. No additional tests or source edits.",
+  "provenance": {
+    "runId": 47754381992,
+    "jobId": 146414299129,
+    "artifactId": 16031018142,
+    "zipSha256ReportedByParent": "e721d3daefb80bbcd883734c4c368010cebbfa5a126a61bbc2a338a4ded13dce",
+    "browserReceiptSha256": "0c702908ce3d8a0447fc0735c125fd72734b89815200939893fda56de361c189",
+    "browserHead": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+    "browserFinishedHead": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6"
+  },
+  "before": "At 1440x720 the second proof-caption line collided with the fixed scene status above the camera toolbar.",
+  "after": "Caption and footer/status are visibly separated in the corrected 1440 \u00d7 720 capture. The raw browser receipt measures caption bottom 546 px and footer top 564 px, leaving 18 px clearance.",
+  "measuredLayout": {
+    "viewport": {
+      "width": 1440,
+      "height": 720
+    },
+    "captionBottom": 546,
+    "footerTop": 564,
+    "clearancePx": 18,
+    "proofImageHeight": 322.21875,
+    "caseStatus": "PASS"
+  },
+  "screenshots": [
+    {
+      "file": "catalog-short-desktop.png",
+      "sha256": "9781ed6026d595b86165b5af42e5139e848ba56a8132a9566230c17d10ba700d",
+      "pixels": [
+        1440,
+        720
+      ],
+      "observation": "The proof image, two-line explanatory caption, scene status and camera controls now occupy separate visible regions. The five-stage geometry, final list item, exact source and download remain visible."
+    },
+    {
+      "file": "catalog-explicit-proof.png",
+      "sha256": "d0d78dcd5c4e6e271d195ec4b8362ccde675714c61c3144d757d327f6ed0edb8",
+      "pixels": [
+        1440,
+        1000
+      ],
+      "observation": "The acoustic front proof remains visible above a separate caption, status and toolbar. The detailed-model proof versus selected Medium LOD1 measurement distinction is readable."
+    },
+    {
+      "file": "catalog-graphics-fallback.png",
+      "sha256": "a686c832215f506a5cfe7d9738f2a2c7d44791d898f835e26d6acd2c1bb5547e",
+      "pixels": [
+        1440,
+        1000
+      ],
+      "observation": "The GRAIN retained proof, explanation and graphics-unavailable status are visibly separate; exact measurements and candidate status remain present."
+    },
+    {
+      "file": "catalog-portrait-reduced-motion.png",
+      "sha256": "dc311d297b03aab34f5cf647e7f66e8c3430205f89815b2e2be3ea4909ab1dff",
+      "pixels": [
+        390,
+        2959
+      ],
+      "observation": "The portrait screenshot remains byte-identical to the earlier reviewed portrait; scene/list/inspector/source/download stacking is preserved."
+    }
+  ],
+  "newMaterialFindings": [],
+  "remainingLimits": [
+    "The four inspected screenshots do not establish every viewport or every detail-level appearance.",
+    "CPU proof images remain dark/noisy and small architectural labels remain insufficient for final reference/art acceptance.",
+    "Portrait top navigation is horizontally clipped in its initial view; static screenshots do not establish scrolling or keyboard reachability.",
+    "No formal production art, accessibility, physical-device, native-world or financial-meaning acceptance is claimed."
+  ]
+}

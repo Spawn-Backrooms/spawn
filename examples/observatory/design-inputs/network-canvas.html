@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SPAWN // BACKROOMS 3D — Decentralized Superintelligence Volume</title>
+  <style>
+    :root {
+      --void: #040706;
+      --panel: rgba(7, 13, 10, 0.82);
+      --border: rgba(82, 255, 176, 0.22);
+      --border-dim: rgba(143, 176, 160, 0.16);
+      --mint: #52ffb0;
+      --cyan: #7bf5ff;
+      --amber: #f0b45b;
+      --crimson: #ff4d63;
+      --slate: #647c72;
+      --text: #e6f4ed;
+      --muted: #7f9d8f;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--void);
+      color: var(--text);
+      font-family: var(--mono);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #webgl-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #webgl-root.dragging { cursor: grabbing; }
+    #webgl-root.hovering { cursor: pointer; }
+
+    /* Whisper-thin Top HUD */
+    .hud-top {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .hud-cluster {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 10px var(--mint);
+      animation: pulse 2s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.75); }
+    }
+
+    .brand-title { font-weight: 700; color: var(--text); }
+    .brand-title span { color: var(--mint); }
+
+    .telemetry {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-left: 12px;
+      border-left: 1px solid var(--border-dim);
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .telemetry b { color: var(--text); margin-left: 4px; font-weight: 600; }
+    .telemetry b.mint { color: var(--mint); }
+    .telemetry b.crimson { color: var(--crimson); }
+
+    .cam-pill {
+      appearance: none;
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-dim);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      padding: 8px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .cam-pill:hover, .cam-pill.active {
+      border-color: var(--mint);
+      color: var(--mint);
+      background: rgba(82, 255, 176, 0.09);
+      box-shadow: 0 0 14px rgba(82, 255, 176, 0.15);
+    }
+
+    /* Bottom Floating Action Dock */
+    .hud-dock {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+    }
+
+    .dock-btn {
+      appearance: none;
+      background: rgba(14, 24, 19, 0.85);
+      border: 1px solid var(--border-dim);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      padding: 8px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .dock-btn:hover {
+      border-color: var(--mint);
+      color: var(--mint);
+      background: rgba(82, 255, 176, 0.12);
+    }
+
+    .dock-btn.primary {
+      border-color: rgba(82, 255, 176, 0.5);
+      color: var(--mint);
+    }
+
+    .dock-btn.danger:hover {
+      border-color: var(--crimson);
+      color: var(--crimson);
+      background: rgba(255, 77, 99, 0.14);
+    }
+
+    .dock-btn.amber:hover {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: rgba(240, 180, 91, 0.14);
+    }
+
+    /* Right-Side Translucent Inspector */
+    .inspector {
+      position: fixed;
+      top: 66px;
+      right: 16px;
+      bottom: 74px;
+      width: 344px;
+      max-width: calc(100vw - 32px);
+      z-index: 25;
+      background: rgba(6, 11, 9, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+      transform: translateX(380px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    .inspector.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .insp-head {
+      padding: 14px 15px 12px;
+      border-bottom: 1px solid var(--border-dim);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .insp-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      border: 1px solid currentColor;
+      letter-spacing: 0.08em;
+    }
+
+    .badge-OWNED { color: var(--mint); background: rgba(82, 255, 176, 0.12); }
+    .badge-PUBLIC { color: var(--cyan); background: rgba(123, 245, 255, 0.12); }
+    .badge-PRIVATE { color: var(--crimson); background: rgba(255, 77, 99, 0.12); }
+    .badge-COLD { color: #8da69b; background: rgba(100, 124, 114, 0.2); }
+
+    .insp-sub {
+      margin-top: 4px;
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: 1px solid var(--border-dim);
+      color: var(--muted);
+      width: 26px;
+      height: 26px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+    }
+    .close-btn:hover { border-color: var(--mint); color: var(--text); }
+
+    .insp-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 15px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .insp-body::-webkit-scrollbar { width: 4px; }
+    .insp-body::-webkit-scrollbar-thumb { background: rgba(82, 255, 176, 0.22); border-radius: 4px; }
+
+    .sec-lbl {
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .status-box {
+      padding: 9px 11px;
+      border-radius: 6px;
+      background: rgba(12, 20, 16, 0.85);
+      border: 1px solid var(--border-dim);
+      font-size: 10px;
+      line-height: 1.5;
+      color: #c8e3d5;
+    }
+
+    .status-box.private {
+      border-color: rgba(255, 77, 99, 0.55);
+      background: rgba(38, 12, 16, 0.72);
+      color: #ffb8c0;
+    }
+
+    .status-box.cold {
+      border-color: rgba(130, 155, 145, 0.4);
+      background: rgba(18, 24, 22, 0.85);
+      color: #aebfb8;
+    }
+
+    .port-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .port-card {
+      padding: 8px 9px;
+      border-radius: 5px;
+      background: rgba(10, 17, 14, 0.9);
+      border: 1px solid var(--border-dim);
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .port-card:hover { border-color: var(--mint); }
+
+    .port-hdr {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .port-sub { font-size: 9px; color: var(--muted); }
+
+    .ledger-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .ledger-row:last-child { border-bottom: none; }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .insp-btn {
+      padding: 8px 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: rgba(16, 28, 22, 0.85);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .insp-btn:hover { border-color: var(--mint); color: var(--mint); background: rgba(82, 255, 176, 0.12); }
+    .insp-btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(123, 245, 255, 0.14); }
+    .insp-btn.full { grid-column: span 2; background: var(--mint); color: #05110b; font-weight: 700; border: none; }
+    .insp-btn.full:hover { background: #7dffbe; color: #05110b; }
+
+    .log-list {
+      background: rgba(4, 8, 6, 0.85);
+      border: 1px solid var(--border-dim);
+      border-radius: 5px;
+      padding: 8px;
+      font-size: 9.5px;
+      line-height: 1.5;
+      max-height: 145px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-item { color: #b5cfc2; }
+    .log-ts { color: var(--muted); margin-right: 5px; }
+    .c-mint { color: var(--mint); }
+    .c-cyan { color: var(--cyan); }
+    .c-amber { color: var(--amber); }
+    .c-crimson { color: var(--crimson); }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 30;
+      padding: 8px 16px;
+      background: rgba(12, 20, 16, 0.92);
+      border: 1px solid var(--mint);
+      border-radius: 6px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--mint);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.crimson { border-color: var(--crimson); color: var(--crimson); background: rgba(34, 10, 14, 0.92); }
+
+    @media (max-width: 860px) {
+      .telemetry { display: none; }
+      .hud-top { top: 10px; left: 10px; right: 10px; }
+      .cam-pill { padding: 6px 8px; font-size: 9px; }
+      .inspector { width: calc(100vw - 20px); right: 10px; top: 58px; bottom: 68px; }
+    }
+  </style>
+
+  <!-- Clean ES Module Importmap for Three.js 0.162.0 -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.162.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+
+  <div id="webgl-root"></div>
+
+  <!-- Top-Left Brand & Telemetry + Top-Right Camera Jump Pills -->
+  <header class="hud-top">
+    <div class="hud-cluster">
+      <div class="brand-bar">
+        <span class="pulse-dot"></span>
+        <span class="brand-title">SPAWN <span>// BACKROOMS 3D</span></span>
+        <div class="telemetry">
+          <span>ROOMS<b id="stat-rooms">271</b></span>
+          <span>ACTIVE P2P<b id="stat-links" class="mint">0</b></span>
+          <span>FIREWALL BLOCKS<b id="stat-blocks" class="crimson">0</b></span>
+          <span>SOLVENCY<b class="mint">3-LEDGER OK</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-cluster">
+      <button class="cam-pill active" data-cam="macro">POLYCENTRIC MACRO</button>
+      <button class="cam-pill" data-cam="myroom">MY ROOM CUTAWAY</button>
+      <button class="cam-pill" data-cam="cinema">PUBLIC CINEMA</button>
+      <button class="cam-pill" data-cam="firewall">FIREWALL ZONE</button>
+      <button class="cam-pill" data-cam="coldfork">COLD FORK</button>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Right-Side Inspector Drawer -->
+  <aside id="inspector" class="inspector" aria-label="Backroom Inspector">
+    <div class="insp-head">
+      <div>
+        <div class="insp-title">
+          <span id="insp-id">AL1C3-HOME</span>
+          <span id="insp-badge" class="badge badge-OWNED">OWNED</span>
+        </div>
+        <div id="insp-arch" class="insp-sub">ENGINEERING WORKSHOP · CLUSTER 01</div>
+      </div>
+      <button id="insp-close" class="close-btn" type="button" aria-label="Close">×</button>
+    </div>
+    <div class="insp-body">
+      <div>
+        <div class="sec-lbl">SOVEREIGNTY &amp; BOUNDARY STATE</div>
+        <div id="insp-status" class="status-box"></div>
+      </div>
+
+      <div>
+        <div class="sec-lbl">4-PORT EXCHANGE HARDWARE</div>
+        <div class="port-grid">
+          <div class="port-card" data-port="IN">
+            <div class="port-hdr" style="color:var(--cyan)"><span>IN AIRLOCK</span><span id="p-in">0</span></div>
+            <div class="port-sub">Scoped intake · cyan ring</div>
+          </div>
+          <div class="port-card" data-port="OUT">
+            <div class="port-hdr" style="color:var(--mint)"><span>OUT RAIL</span><span id="p-out">0</span></div>
+            <div class="port-sub">Verified artifact chute</div>
+          </div>
+          <div class="port-card" data-port="ECON">
+            <div class="port-hdr" style="color:var(--amber)"><span>ECON PIPES</span><span id="p-econ">$0</span></div>
+            <div class="port-sub">Triple copper settlement</div>
+          </div>
+          <div class="port-card" data-port="GOV">
+            <div class="port-hdr" id="p-gov-hdr" style="color:var(--mint)"><span>GOV CROWN</span><span id="p-gov">LIVE</span></div>
+            <div class="port-sub">Steward policy beacon</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-lbl">THREE-LEDGER SOLVENCY TELEMETRY</div>
+        <div class="status-box">
+          <div class="ledger-row"><span>Token Unit Ledger U(t)</span><b id="l-token" class="c-amber">142,800 U</b></div>
+          <div class="ledger-row"><span>Free Cash Custody F(t)</span><b id="l-cash" class="c-mint">$48,250</b></div>
+          <div class="ledger-row"><span>Outside Fiat Demand</span><b id="l-demand" class="c-cyan">+$12.4k / mo</b></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-lbl">ROOM ACTIONS</div>
+        <div class="btn-row">
+          <button id="btn-follow" class="insp-btn" type="button">FOLLOW ACTIVITY</button>
+          <button id="btn-dispatch" class="insp-btn" type="button">DISPATCH BRIEF</button>
+          <button id="btn-admit-one" class="insp-btn full" type="button" style="display:none;">STEWARD ADMIT (IGNITE A_live)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-lbl">LIVE INTERNAL ACTIVITY LOG</div>
+        <div id="insp-log" class="log-list"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom Floating Control Dock -->
+  <nav class="hud-dock" aria-label="Network Controls">
+    <button id="dock-brief" class="dock-btn primary" type="button">RUN LIVE BRIEF</button>
+    <button id="dock-firewall" class="dock-btn danger" type="button">TEST FIREWALL</button>
+    <button id="dock-fork" class="dock-btn amber" type="button">FORK COLD ROOM</button>
+    <button id="dock-admit" class="dock-btn primary" type="button">STEWARD ADMIT</button>
+    <button id="dock-add100" class="dock-btn" type="button">+100 ROOMS</button>
+    <button id="dock-add500" class="dock-btn" type="button">+500 SCALE</button>
+  </nav>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    // =========================================================================
+    // 1. RENDERER, SCENE, CAMERA & POST-PROCESSING (ZERO-GRAVITY ABYSS)
+    // =========================================================================
+    const container = document.getElementById('webgl-root');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x040706);
+    scene.fog = new THREE.FogExp2(0x040706, 0.0036);
+
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 900);
+    camera.position.set(14, 34, 152);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.88, // strength
+      0.42, // radius
+      0.58  // threshold
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 7;
+    controls.maxDistance = 320;
+    controls.target.set(0, 2, 0);
+
+    // Cinematic Cypherpunk Rim + Copper Fill Lighting
+    const hemiLight = new THREE.HemisphereLight(0x4b7f72, 0x1a120a, 0.85);
+    scene.add(hemiLight);
+
+    const rimLight = new THREE.DirectionalLight(0x52ffb0, 1.45);
+    rimLight.position.set(-80, 110, -70);
+    scene.add(rimLight);
+
+    const fillLight = new THREE.DirectionalLight(0xf0b45b, 0.95);
+    fillLight.position.set(95, -40, 85);
+    scene.add(fillLight);
+
+    const cyanAccent = new THREE.DirectionalLight(0x7bf5ff, 0.65);
+    cyanAccent.position.set(0, 60, 120);
+    scene.add(cyanAccent);
+
+    // =========================================================================
+    // 2. PROCEDURAL PBR CYPHERPUNK TEXTURES (CONCRETE, TITANIUM, RACKS, LOCK)
+    // =========================================================================
+    function createConcreteTextures() {
+      const size = 256;
+      const cAlbedo = document.createElement('canvas');
+      const cBump = document.createElement('canvas');
+      cAlbedo.width = cBump.width = size;
+      cAlbedo.height = cBump.height = size;
+      const ctxA = cAlbedo.getContext('2d');
+      const ctxB = cBump.getContext('2d');
+
+      ctxA.fillStyle = '#151b18';
+      ctxA.fillRect(0, 0, size, size);
+      ctxB.fillStyle = '#808080';
+      ctxB.fillRect(0, 0, size, size);
+
+      // Basalt concrete grain & weathering
+      for (let i = 0; i < 4200; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const v = 14 + Math.floor(Math.random() * 26);
+        ctxA.fillStyle = `rgb(${v},${v + 3},${v + 2})`;
+        ctxA.fillRect(x, y, 2, 2);
+        const bv = 90 + Math.floor(Math.random() * 80);
+        ctxB.fillStyle = `rgb(${bv},${bv},${bv})`;
+        ctxB.fillRect(x, y, 2, 2);
+      }
+
+      // Brutalist formwork seams
+      ctxA.strokeStyle = 'rgba(4, 8, 6, 0.7)';
+      ctxB.strokeStyle = '#303030';
+      ctxA.lineWidth = ctxB.lineWidth = 2;
+      for (let p = 64; p < size; p += 64) {
+        ctxA.beginPath(); ctxA.moveTo(0, p); ctxA.lineTo(size, p); ctxA.stroke();
+        ctxB.beginPath(); ctxB.moveTo(0, p); ctxB.lineTo(size, p); ctxB.stroke();
+        ctxA.beginPath(); ctxA.moveTo(p, 0); ctxA.lineTo(p, size); ctxA.stroke();
+        ctxB.beginPath(); ctxB.moveTo(p, 0); ctxB.lineTo(p, size); ctxB.stroke();
+      }
+
+      const map = new THREE.CanvasTexture(cAlbedo);
+      const bumpMap = new THREE.CanvasTexture(cBump);
+      map.wrapS = map.wrapT = bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      return { map, bumpMap };
+    }
+
+    function createTitaniumTexture() {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#26312d';
+      ctx.fillRect(0, 0, 128, 128);
+      for (let y = 0; y < 128; y += 2) {
+        const v = 32 + Math.floor(Math.random() * 18);
+        ctx.fillStyle = `rgb(${v},${v + 5},${v + 4})`;
+        ctx.fillRect(0, y, 128, 1);
+      }
+      ctx.strokeStyle = '#111815';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(4, 4, 120, 120);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createServerRackTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#090e0c';
+      ctx.fillRect(0, 0, 128, 256);
+      for (let y = 6; y < 250; y += 12) {
+        ctx.fillStyle = '#141f1a';
+        ctx.fillRect(6, y, 116, 8);
+        for (let x = 12; x < 114; x += 10) {
+          if (Math.random() > 0.32) {
+            ctx.fillStyle = Math.random() > 0.25 ? '#52ffb0' : (Math.random() > 0.5 ? '#7bf5ff' : '#f0b45b');
+            ctx.fillRect(x, y + 2, 5, 3);
+          }
+        }
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createTimelineTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 96;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#06120d';
+      ctx.fillRect(0, 0, 256, 96);
+      // Grid
+      ctx.strokeStyle = 'rgba(82,255,176,0.18)';
+      for (let x = 0; x < 256; x += 16) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 96); ctx.stroke();
+      }
+      // Waveform & cut tracks
+      for (let i = 0; i < 24; i++) {
+        const w = 10 + Math.random() * 24;
+        const x = (i * 19) % 240;
+        ctx.fillStyle = i % 3 === 0 ? '#7bf5ff' : (i % 4 === 0 ? '#f0b45b' : '#52ffb0');
+        ctx.fillRect(x, 16 + (i % 3) * 24, w, 12);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createPadlockTexture() {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#14080a';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = '#ff4d63';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(10, 10, 108, 108);
+      // Shackle
+      ctx.beginPath();
+      ctx.arc(64, 52, 18, Math.PI, 0);
+      ctx.stroke();
+      // Lock body
+      ctx.fillStyle = '#ff4d63';
+      ctx.fillRect(40, 52, 48, 38);
+      ctx.fillStyle = '#14080a';
+      ctx.beginPath();
+      ctx.arc(64, 68, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(61, 70, 6, 12);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const concreteTex = createConcreteTextures();
+    const titaniumTex = createTitaniumTexture();
+    const rackTex = createServerRackTexture();
+    const timelineTex = createTimelineTexture();
+    const padlockTex = createPadlockTexture();
+
+    // Shared PBR Materials
+    const MAT = {
+      concrete: new THREE.MeshStandardMaterial({
+        map: concreteTex.map,
+        bumpMap: concreteTex.bumpMap,
+        bumpScale: 0.16,
+        roughness: 0.84,
+        metalness: 0.18
+      }),
+      coldConcrete: new THREE.MeshStandardMaterial({
+        map: concreteTex.map,
+        color: 0x3b4440,
+        roughness: 0.92,
+        metalness: 0.1
+      }),
+      titanium: new THREE.MeshStandardMaterial({
+        map: titaniumTex,
+        roughness: 0.36,
+        metalness: 0.82
+      }),
+      darkGlass: new THREE.MeshPhysicalMaterial({
+        color: 0x0a1c17,
+        roughness: 0.15,
+        metalness: 0.1,
+        transmission: 0.45,
+        transparent: true,
+        opacity: 0.65
+      }),
+      mintGlow: new THREE.MeshStandardMaterial({
+        color: 0x52ffb0,
+        emissive: 0x52ffb0,
+        emissiveIntensity: 2.2,
+        roughness: 0.2
+      }),
+      cyanGlow: new THREE.MeshStandardMaterial({
+        color: 0x7bf5ff,
+        emissive: 0x7bf5ff,
+        emissiveIntensity: 2.2,
+        roughness: 0.2
+      }),
+      amberGlow: new THREE.MeshStandardMaterial({
+        color: 0xf0b45b,
+        emissive: 0xf0b45b,
+        emissiveIntensity: 1.9,
+        roughness: 0.25,
+        metalness: 0.7
+      }),
+      crimsonGlow: new THREE.MeshStandardMaterial({
+        color: 0xff4d63,
+        emissive: 0xff4d63,
+        emissiveIntensity: 2.4,
+        roughness: 0.2
+      }),
+      coldOff: new THREE.MeshStandardMaterial({
+        color: 0x1a221f,
+        emissive: 0x000000,
+        roughness: 0.85
+      }),
+      rack: new THREE.MeshStandardMaterial({
+        map: rackTex,
+        emissiveMap: rackTex,
+        emissive: 0xffffff,
+        emissiveIntensity: 1.25,
+        roughness: 0.4
+      }),
+      timeline: new THREE.MeshStandardMaterial({
+        map: timelineTex,
+        emissiveMap: timelineTex,
+        emissive: 0xffffff,
+        emissiveIntensity: 1.5,
+        roughness: 0.2
+      }),
+      padlock: new THREE.MeshStandardMaterial({
+        map: padlockTex,
+        emissiveMap: padlockTex,
+        emissive: 0xff4d63,
+        emissiveIntensity: 1.8,
+        roughness: 0.3
+      })
+    };
+
+    // =========================================================================
+    // 3. VOLUMETRIC DRIFTING ABYSS DUST PARTICLES
+    // =========================================================================
+    const dustCount = 1400;
+    const dustPos = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i++) {
+      dustPos[i * 3]     = (Math.random() - 0.5) * 420;
+      dustPos[i * 3 + 1] = (Math.random() - 0.5) * 280;
+      dustPos[i * 3 + 2] = (Math.random() - 0.5) * 420;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    const dustMat = new THREE.PointsMaterial({
+      color: 0x52ffb0,
+      size: 0.55,
+      transparent: true,
+      opacity: 0.35,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const dustField = new THREE.Points(dustGeo, dustMat);
+    scene.add(dustField);
+
+    // =========================================================================
+    // 4. BACKROOM FACTORY (6 ARCHETYPES + 4-PORT EXCHANGE HARDWARE)
+    // =========================================================================
+    const heroRooms = [];
+    const clickableMeshes = [];
+    const p2pLinks = [];
+    const econLinks = [];
+    const activePackets = [];
+    const firewalls = [];
+    const sparkParticles = [];
+    const recoilRings = [];
+
+    const state = {
+      selectedRoom: null,
+      followMode: false,
+      firewallBlocks: 0,
+      forkCounter: 2,
+      bgRoomCount: 0,
+      camAnim: null,
+      time: 0
+    };
+
+    function buildFourPorts(group, dims, isCold) {
+      const w = dims.w, h = dims.h, d = dims.d;
+      const inMat = isCold ? MAT.coldOff.clone() : MAT.cyanGlow.clone();
+      const outMat = isCold ? MAT.coldOff.clone() : MAT.mintGlow.clone();
+      const econMat = isCold ? MAT.coldOff.clone() : MAT.amberGlow.clone();
+      const govMat = isCold ? MAT.coldOff.clone() : MAT.mintGlow.clone();
+
+      // 1. IN PORT (Left Wall — Titanium Airlock + Rotating Cyan Ring)
+      const inGroup = new THREE.Group();
+      inGroup.position.set(-w * 0.5 - 0.55, 0, 0);
+      const inFrame = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 2.2), MAT.titanium);
+      const inCore = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.5, 1.5), inMat);
+      inCore.position.x = -0.45;
+      const inRing = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.06, 8, 28), inMat);
+      inRing.rotation.y = Math.PI / 2;
+      inRing.position.x = -0.7;
+      inGroup.add(inFrame, inCore, inRing);
+      group.add(inGroup);
+
+      // 2. OUT PORT (Right Wall — Armored Optical Dispatch Rail + Concentric Rings)
+      const outGroup = new THREE.Group();
+      outGroup.position.set(w * 0.5 + 0.65, 0, 0);
+      const outChute = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.6, 1.8), MAT.titanium);
+      const outCore = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.1, 1.2), outMat);
+      outCore.position.x = 0.6;
+      const outRing1 = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.05, 8, 24), outMat);
+      outRing1.rotation.y = Math.PI / 2;
+      outRing1.position.x = 0.95;
+      const outRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.04, 8, 20), outMat);
+      outRing2.rotation.y = Math.PI / 2;
+      outRing2.position.x = 1.45;
+      outGroup.add(outChute, outCore, outRing1, outRing2);
+      group.add(outGroup);
+
+      // 3. ECON PORT (Underside — Recessed Triple Braided Copper-Amber Pipes)
+      const econGroup = new THREE.Group();
+      econGroup.position.set(0, -h * 0.5 - 0.65, 0);
+      for (let i = -1; i <= 1; i++) {
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.5, 10), econMat);
+        pipe.position.set(i * 0.68, 0, 0);
+        econGroup.add(pipe);
+      }
+      group.add(econGroup);
+
+      // 4. GOV PORT (Roof Crown — Elevated Octagonal Beacon + Rotating Ring)
+      const govGroup = new THREE.Group();
+      govGroup.position.set(0, h * 0.5 + 0.65, 0);
+      const govBase = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.45, 0.75, 8), MAT.titanium);
+      const govCap = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 0.45, 8), govMat);
+      govCap.position.y = 0.55;
+      const govRing = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.05, 8, 32), govMat);
+      govRing.rotation.x = Math.PI / 2;
+      govRing.position.y = 0.65;
+      govGroup.add(govBase, govCap, govRing);
+      group.add(govGroup);
+
+      return {
+        inLocal: new THREE.Vector3(-w * 0.5 - 1.25, 0, 0),
+        outLocal: new THREE.Vector3(w * 0.5 + 1.45, 0, 0),
+        econLocal: new THREE.Vector3(0, -h * 0.5 - 1.25, 0),
+        govLocal: new THREE.Vector3(0, h * 0.5 + 1.2, 0),
+        inRing, outRing1, outRing2, govRing,
+        portMats: { inMat, outMat, econMat, govMat }
+      };
+    }
+
+    function createBackroom(cfg) {
+      const group = new THREE.Group();
+      group.position.set(cfg.x, cfg.y, cfg.z);
+      const isCold = cfg.tier === 'COLD';
+      const bodyMat = isCold ? MAT.coldConcrete : MAT.concrete;
+
+      let dims = { w: 9, h: 6, d: 7.5 };
+      let shutter = null;
+      let animParts = {};
+      let padlockMesh = null;
+
+      if (cfg.arch === 'workshop') {
+        dims = { w: 10.5, h: 6.4, d: 8.2 };
+        // Hollow U-shell + top/bottom slabs for cutaway interior
+        const back = new THREE.Mesh(new THREE.BoxGeometry(dims.w, dims.h, 0.8), bodyMat);
+        back.position.z = -dims.d * 0.5 + 0.4;
+        const left = new THREE.Mesh(new THREE.BoxGeometry(0.8, dims.h, dims.d), bodyMat);
+        left.position.x = -dims.w * 0.5 + 0.4;
+        const right = new THREE.Mesh(new THREE.BoxGeometry(0.8, dims.h, dims.d), bodyMat);
+        right.position.x = dims.w * 0.5 - 0.4;
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(dims.w, 0.7, dims.d), bodyMat);
+        floor.position.y = -dims.h * 0.5 + 0.35;
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(dims.w, 0.7, dims.d), bodyMat);
+        roof.position.y = dims.h * 0.5 - 0.35;
+        group.add(back, left, right, floor, roof);
+
+        // Interior glowing vertical memory server racks
+        for (let i = 0; i < 3; i++) {
+          const rack = new THREE.Mesh(new THREE.BoxGeometry(1.1, 4.2, 1.4), MAT.rack);
+          rack.position.set(-dims.w * 0.5 + 1.6 + i * 1.4, -0.3, -dims.d * 0.5 + 1.7);
+          group.add(rack);
+        }
+
+        // Overhead circular phosphor-mint light ring
+        const ceilRing = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.09, 10, 32), isCold ? MAT.coldOff : MAT.mintGlow);
+        ceilRing.rotation.x = Math.PI / 2;
+        ceilRing.position.set(0.4, dims.h * 0.5 - 0.9, 0);
+        group.add(ceilRing);
+
+        // Central glowing volumetric holographic workbench
+        const table = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 1.8), MAT.titanium);
+        table.position.set(0.6, -dims.h * 0.5 + 1.2, 0.2);
+        const holo = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.85, 1),
+          new THREE.MeshBasicMaterial({ color: 0x7bf5ff, wireframe: true })
+        );
+        holo.position.set(0.6, -dims.h * 0.5 + 2.6, 0.2);
+        group.add(table, holo);
+
+        // Animated mechanical scanner orb + spider agent
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 16), MAT.titanium);
+        const orbEye = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), MAT.cyanGlow);
+        orbEye.position.z = 0.45;
+        orb.add(orbEye);
+        orb.position.set(0.6, 0.8, 0.2);
+        group.add(orb);
+
+        const spider = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.1, 6), MAT.amberGlow);
+        spider.rotation.x = Math.PI;
+        spider.position.set(-2.2, -1.6, 1.2);
+        group.add(spider);
+
+        // Mechanically sliding front blast shutter
+        shutter = new THREE.Mesh(new THREE.BoxGeometry(dims.w - 1.4, dims.h - 1.3, 0.35), MAT.titanium);
+        shutter.position.set(0, 0, dims.d * 0.5 - 0.2);
+        group.add(shutter);
+
+        animParts = { holo, orb, spider, ceilRing };
+
+      } else if (cfg.arch === 'cinema') {
+        dims = { w: 13.0, h: 4.8, d: 6.2 };
+        const back = new THREE.Mesh(new THREE.BoxGeometry(dims.w, dims.h, 0.7), bodyMat);
+        back.position.z = -dims.d * 0.5 + 0.35;
+        const top = new THREE.Mesh(new THREE.BoxGeometry(dims.w, 0.65, dims.d), bodyMat);
+        top.position.y = dims.h * 0.5 - 0.32;
+        const bot = new THREE.Mesh(new THREE.BoxGeometry(dims.w, 0.65, dims.d), bodyMat);
+        bot.position.y = -dims.h * 0.5 + 0.32;
+        const left = new THREE.Mesh(new THREE.BoxGeometry(0.7, dims.h, dims.d), bodyMat);
+        left.position.x = -dims.w * 0.5 + 0.35;
+        const right = new THREE.Mesh(new THREE.BoxGeometry(0.7, dims.h, dims.d), bodyMat);
+        right.position.x = dims.w * 0.5 - 0.35;
+        group.add(back, top, bot, left, right);
+
+        // Widescreen phosphor-mint timeline display wall
+        const screen = new THREE.Mesh(new THREE.PlaneGeometry(dims.w - 2.2, dims.h - 1.8), MAT.timeline);
+        screen.position.set(0, 0, -dims.d * 0.5 + 0.85);
+        group.add(screen);
+
+        // Rail-mounted optical bot
+        const botUnit = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 0.9), MAT.titanium);
+        const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.5, 10), MAT.mintGlow);
+        lens.rotation.x = Math.PI / 2;
+        lens.position.z = -0.45;
+        botUnit.add(lens);
+        botUnit.position.set(0, -1.1, 1.1);
+        group.add(botUnit);
+
+        shutter = new THREE.Mesh(new THREE.BoxGeometry(dims.w - 1.4, dims.h - 1.3, 0.3), MAT.titanium);
+        shutter.position.set(0, 0, dims.d * 0.5 - 0.15);
+        group.add(shutter);
+
+        animParts = { botUnit };
+
+      } else if (cfg.arch === 'vault') {
+        dims = { w: 9.6, h: 7.4, d: 9.6 };
+        // Stepped brutalist pyramid ribbed with copper-amber conduits
+        for (let t = 0; t < 4; t++) {
+          const s = dims.w - t * 1.9;
+          const tier = new THREE.Mesh(new THREE.BoxGeometry(s, 1.75, s), bodyMat);
+          tier.position.y = -dims.h * 0.5 + 0.9 + t * 1.75;
+          group.add(tier);
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(s + 0.16, 0.16, s + 0.16), MAT.amberGlow);
+          rib.position.y = tier.position.y - 0.55;
+          group.add(rib);
+        }
+        // Internal mint custody core visible through front arch
+        const core = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.6, 2.2), MAT.mintGlow);
+        core.position.set(0, -1.8, dims.d * 0.5 - 0.8);
+        group.add(core);
+        animParts = { core };
+
+      } else if (cfg.arch === 'rotunda') {
+        dims = { w: 9.2, h: 7.6, d: 9.2 };
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.1, 1.6, 8), bodyMat);
+        base.position.y = -dims.h * 0.5 + 0.8;
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.4, 1.4, 8), bodyMat);
+        cap.position.y = dims.h * 0.5 - 0.7;
+        group.add(base, cap);
+
+        // 4 Structural pillars
+        for (let i = 0; i < 4; i++) {
+          const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
+          const pil = new THREE.Mesh(new THREE.BoxGeometry(1.1, dims.h - 2.4, 1.1), bodyMat);
+          pil.position.set(Math.cos(ang) * 3.4, 0, Math.sin(ang) * 3.4);
+          group.add(pil);
+        }
+
+        // Rotating wireframe cyan holographic sphere
+        const sphere = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(2.05, 1),
+          new THREE.MeshBasicMaterial({ color: 0x7bf5ff, wireframe: true })
+        );
+        group.add(sphere);
+        animParts = { sphere };
+
+      } else if (cfg.arch === 'dome') {
+        dims = { w: 9.4, h: 6.8, d: 9.4 };
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.9, 2.1, 8), bodyMat);
+        base.position.y = -dims.h * 0.5 + 1.05;
+        const dome = new THREE.Mesh(
+          new THREE.SphereGeometry(4.4, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.52),
+          isCold ? MAT.coldConcrete : MAT.darkGlass
+        );
+        dome.position.y = -dims.h * 0.5 + 2.0;
+        group.add(base, dome);
+
+        // Undulating phosphor-mint 3D wireframe terrain mesh inside
+        const terrGeo = new THREE.PlaneGeometry(6.2, 6.2, 12, 12);
+        terrGeo.rotateX(-Math.PI / 2);
+        const terrain = new THREE.Mesh(
+          terrGeo,
+          new THREE.MeshBasicMaterial({ color: isCold ? 0x26322d : 0x52ffb0, wireframe: true })
+        );
+        terrain.position.y = -0.7;
+        group.add(terrain);
+        animParts = { terrain, dome };
+
+      } else {
+        // SEALED PRIVATE MONOLITH VAULT
+        dims = { w: 7.4, h: 9.2, d: 7.4 };
+        const monolith = new THREE.Mesh(new THREE.BoxGeometry(dims.w, dims.h, dims.d), bodyMat);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(dims.w + 0.3, 0.7, dims.d + 0.3), MAT.titanium);
+        trim.position.y = dims.h * 0.32;
+        group.add(monolith, trim);
+
+        // Glowing crimson biometric padlock emblem on front door
+        padlockMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.5), MAT.padlock.clone());
+        padlockMesh.position.set(0, 0, dims.d * 0.5 + 0.08);
+        group.add(padlockMesh);
+      }
+
+      // Attach intentional 4-Port Physical Exchange Hardware
+      const ports = buildFourPorts(group, dims, isCold);
+
+      // Invisible hit-box for smooth raycasting
+      const hitBox = new THREE.Mesh(
+        new THREE.BoxGeometry(dims.w + 2.2, dims.h + 2.2, dims.d + 2.2),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      group.add(hitBox);
+
+      scene.add(group);
+
+      const roomObj = {
+        id: cfg.id,
+        arch: cfg.arch,
+        cluster: cfg.cluster,
+        tier: cfg.tier,
+        group,
+        dims,
+        ports,
+        shutter,
+        shutterOpen: cfg.tier === 'OWNED' ? 1 : 0,
+        targetShutter: cfg.tier === 'OWNED' ? 1 : 0,
+        animParts,
+        padlockMesh,
+        inCount: Math.floor(Math.random() * 14) + 3,
+        outCount: Math.floor(Math.random() * 16) + 4,
+        econVol: isCold ? 0 : Math.floor(Math.random() * 48000 + 18000),
+        tokenU: isCold ? 0 : Math.floor(Math.random() * 160000 + 45000),
+        demandMo: isCold ? 0 : +(Math.random() * 14 + 6).toFixed(1),
+        logs: []
+      };
+
+      if (cfg.tier === 'OWNED') {
+        roomObj.logs.push({ cls: 'c-mint', msg: 'Sovereign room online · blast shutter retracted' });
+      } else if (cfg.tier === 'PRIVATE') {
+        roomObj.logs.push({ cls: 'c-crimson', msg: 'Interior sealed · non-transitive firewall active' });
+      } else if (cfg.tier === 'COLD') {
+        roomObj.logs.push({ cls: '', msg: 'Cold-boot fork (A_live = ∅) · awaiting Steward Admit' });
+      } else {
+        roomObj.logs.push({ cls: 'c-cyan', msg: 'Public room active · accepting scoped IN briefs' });
+      }
+
+      hitBox.userData.room = roomObj;
+      clickableMeshes.push(hitBox);
+      heroRooms.push(roomObj);
+      return roomObj;
+    }
+
+    function getPortWorld(room, which) {
+      const local = which === 'IN' ? room.ports.inLocal
+        : which === 'OUT' ? room.ports.outLocal
+        : which === 'ECON' ? room.ports.econLocal
+        : room.ports.govLocal;
+      return local.clone().applyMatrix4(room.group.matrixWorld);
+    }
+
+    // =========================================================================
+    // 5. POPULATE 5 POLYCENTRIC NEIGHBORHOODS (OPEN DARK CENTER)
+    // =========================================================================
+    const HERO_LAYOUT = [
+      // Neighborhood 1: Mid-Left Foreground
+      { id: 'AL1C3-HOME',    arch: 'workshop', tier: 'OWNED',   cluster: 'CLUSTER 01', x: -46, y:  8,  z:  36 },
+      { id: 'SPLICE-01',     arch: 'cinema',   tier: 'PUBLIC',  cluster: 'CLUSTER 01', x: -24, y: 18,  z:  46 },
+      { id: 'VAULT-04',      arch: 'vault',    tier: 'PUBLIC',  cluster: 'CLUSTER 01', x: -58, y: -8,  z:  44 },
+      { id: 'PRIV-VAULT-11', arch: 'private',  tier: 'PRIVATE', cluster: 'CLUSTER 01', x: -34, y: -4,  z:  20 },
+      { id: 'FORK-CHILD-01', arch: 'dome',     tier: 'COLD',    cluster: 'CLUSTER 01', x: -44, y: -22, z:  54 },
+
+      // Neighborhood 2: Upper-Left
+      { id: 'RESEARCH-07',   arch: 'rotunda',  tier: 'PUBLIC',  cluster: 'CLUSTER 02', x: -64, y: 46,  z: -24 },
+      { id: 'SIM-08',        arch: 'dome',     tier: 'PUBLIC',  cluster: 'CLUSTER 02', x: -42, y: 54,  z: -36 },
+      { id: 'LEDGER-02',     arch: 'vault',    tier: 'PUBLIC',  cluster: 'CLUSTER 02', x: -78, y: 32,  z: -10 },
+      { id: 'DARK-OPS-03',   arch: 'private',  tier: 'PRIVATE', cluster: 'CLUSTER 02', x: -52, y: 34,  z: -42 },
+
+      // Neighborhood 3: Far Upper-Right
+      { id: 'CODEX-09',      arch: 'rotunda',  tier: 'PUBLIC',  cluster: 'CLUSTER 03', x:  62, y: 44,  z: -36 },
+      { id: 'CLIPS-00',      arch: 'cinema',   tier: 'PUBLIC',  cluster: 'CLUSTER 03', x:  40, y: 52,  z: -20 },
+      { id: 'YOUR-ROOM',     arch: 'workshop', tier: 'OWNED',   cluster: 'CLUSTER 03', x:  78, y: 34,  z: -16 },
+      { id: 'PRIV-NODE-19',  arch: 'private',  tier: 'PRIVATE', cluster: 'CLUSTER 03', x:  58, y: 26,  z: -48 },
+
+      // Neighborhood 4: Deep Lower-Center Abyss
+      { id: 'ARENA-05',      arch: 'dome',     tier: 'PUBLIC',  cluster: 'CLUSTER 04', x:  -6, y: -46, z: -22 },
+      { id: 'VAULT-09',      arch: 'vault',    tier: 'PUBLIC',  cluster: 'CLUSTER 04', x:  16, y: -52, z: -12 },
+      { id: 'LAB-14',        arch: 'workshop', tier: 'PUBLIC',  cluster: 'CLUSTER 04', x: -24, y: -42, z: -34 },
+      { id: 'SEAL-07',       arch: 'private',  tier: 'PRIVATE', cluster: 'CLUSTER 04', x:   6, y: -34, z: -38 },
+
+      // Neighborhood 5: Lower-Right
+      { id: 'RENDER-06',     arch: 'cinema',   tier: 'PUBLIC',  cluster: 'CLUSTER 05', x:  56, y: -18, z:  34 },
+      { id: 'SYNTH-12',      arch: 'dome',     tier: 'PUBLIC',  cluster: 'CLUSTER 05', x:  74, y: -8,  z:  20 },
+      { id: 'TREASURY-08',   arch: 'vault',    tier: 'PUBLIC',  cluster: 'CLUSTER 05', x:  44, y: -32, z:  46 },
+      { id: 'BLACKBOX-02',   arch: 'private',  tier: 'PRIVATE', cluster: 'CLUSTER 05', x:  66, y: -30, z:  16 }
+    ];
+
+    HERO_LAYOUT.forEach(createBackroom);
+    scene.updateMatrixWorld(true);
+
+    function findRoom(id) { return heroRooms.find(r => r.id === id); }
+
+    // =========================================================================
+    // 6. PEER-TO-PEER DATA LINKS (OUT -> IN) & CATENARY ECON LINKS (ECON -> ECON)
+    // =========================================================================
+    function createP2PLink(fromId, toId) {
+      const a = findRoom(fromId), b = findRoom(toId);
+      if (!a || !b) return null;
+      const p0 = getPortWorld(a, 'OUT');
+      const p1 = getPortWorld(b, 'IN');
+      const mid = p0.clone().add(p1).multiplyScalar(0.5);
+      mid.y += p0.distanceTo(p1) * 0.12;
+      const curve = new THREE.QuadraticBezierCurve3(p0, mid, p1);
+      const geo = new THREE.TubeGeometry(curve, 24, 0.11, 6, false);
+      const isCold = a.tier === 'COLD' || b.tier === 'COLD';
+      const mat = new THREE.MeshBasicMaterial({
+        color: isCold ? 0xf0b45b : 0x52ffb0,
+        transparent: true,
+        opacity: isCold ? 0.25 : 0.45
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      scene.add(mesh);
+      const link = { from: a, to: b, curve, mesh, mat, isCold };
+      p2pLinks.push(link);
+      return link;
+    }
+
+    function createEconLink(fromId, toId) {
+      const a = findRoom(fromId), b = findRoom(toId);
+      if (!a || !b) return null;
+      const p0 = getPortWorld(a, 'ECON');
+      const p1 = getPortWorld(b, 'ECON');
+      const mid = p0.clone().add(p1).multiplyScalar(0.5);
+      // Catenary sag downward in 3D volume
+      mid.y -= Math.min(18, p0.distanceTo(p1) * 0.24);
+      const curve = new THREE.QuadraticBezierCurve3(p0, mid, p1);
+      const geo = new THREE.TubeGeometry(curve, 24, 0.14, 6, false);
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xf0b45b,
+        emissive: 0xd98a2b,
+        emissiveIntensity: 0.9,
+        roughness: 0.35,
+        metalness: 0.8,
+        transparent: true,
+        opacity: 0.72
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      scene.add(mesh);
+      const link = { from: a, to: b, curve, mesh, mat };
+      econLinks.push(link);
+      return link;
+    }
+
+    // Local neighborhood P2P edges + sparse cross-cluster diagonal bridges
+    const P2P_PAIRS = [
+      // Cluster 01
+      ['AL1C3-HOME', 'SPLICE-01'], ['SPLICE-01', 'VAULT-04'], ['VAULT-04', 'AL1C3-HOME'], ['AL1C3-HOME', 'FORK-CHILD-01'],
+      // Cluster 02
+      ['RESEARCH-07', 'SIM-08'], ['SIM-08', 'LEDGER-02'], ['LEDGER-02', 'RESEARCH-07'],
+      // Cluster 03
+      ['CODEX-09', 'CLIPS-00'], ['CLIPS-00', 'YOUR-ROOM'], ['YOUR-ROOM', 'CODEX-09'],
+      // Cluster 04
+      ['ARENA-05', 'VAULT-09'], ['VAULT-09', 'LAB-14'], ['LAB-14', 'ARENA-05'],
+      // Cluster 05
+      ['RENDER-06', 'SYNTH-12'], ['SYNTH-12', 'TREASURY-08'], ['TREASURY-08', 'RENDER-06'],
+      // Sparse cross-cluster diagonal bridges across the open void
+      ['SPLICE-01', 'CLIPS-00'],
+      ['AL1C3-HOME', 'RESEARCH-07'],
+      ['CODEX-09', 'SYNTH-12'],
+      ['VAULT-04', 'LAB-14'],
+      ['VAULT-09', 'TREASURY-08']
+    ];
+    P2P_PAIRS.forEach(([a, b]) => createP2PLink(a, b));
+
+    const ECON_PAIRS = [
+      ['AL1C3-HOME', 'VAULT-04'], ['SPLICE-01', 'VAULT-04'],
+      ['RESEARCH-07', 'LEDGER-02'], ['CODEX-09', 'YOUR-ROOM'],
+      ['ARENA-05', 'VAULT-09'], ['RENDER-06', 'TREASURY-08'],
+      ['VAULT-04', 'LEDGER-02'], ['VAULT-09', 'TREASURY-08']
+    ];
+    ECON_PAIRS.forEach(([a, b]) => createEconLink(a, b));
+
+    document.getElementById('stat-links').textContent = p2pLinks.length + econLinks.length;
+
+    // =========================================================================
+    // 7. LOCAL NON-TRANSITIVE CRIMSON FIREWALLS + 3D SPARK PHYSICS
+    // =========================================================================
+    function createFirewall(roomAId, roomBId) {
+      const a = findRoom(roomAId), b = findRoom(roomBId);
+      if (!a || !b) return;
+      const pA = a.group.position.clone();
+      const pB = b.group.position.clone();
+      const mid = pA.clone().add(pB).multiplyScalar(0.5);
+
+      const group = new THREE.Group();
+      group.position.copy(mid);
+      group.lookAt(pB);
+
+      const planeGeo = new THREE.PlaneGeometry(9.5, 6.8);
+      const planeMat = new THREE.MeshBasicMaterial({
+        color: 0xff3b52,
+        transparent: true,
+        opacity: 0.24,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const plane = new THREE.Mesh(planeGeo, planeMat);
+
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(planeGeo),
+        new THREE.LineBasicMaterial({ color: 0xff5c6c })
+      );
+      group.add(plane, edges);
+      scene.add(group);
+
+      firewalls.push({ a, b, group, planeMat, mid, hitGlow: 0 });
+    }
+
+    createFirewall('AL1C3-HOME', 'PRIV-VAULT-11');
+    createFirewall('RESEARCH-07', 'DARK-OPS-03');
+    createFirewall('CODEX-09', 'PRIV-NODE-19');
+    createFirewall('RENDER-06', 'BLACKBOX-02');
+
+    function spawnSparkBurst(origin, normalDir, count = 28) {
+      const sparkGeo = new THREE.BoxGeometry(0.22, 0.22, 0.65);
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: Math.random() > 0.35 ? 0xff4d63 : 0xf0b45b,
+          transparent: true,
+          opacity: 1
+        });
+        const mesh = new THREE.Mesh(sparkGeo, mat);
+        mesh.position.copy(origin);
+        const vel = normalDir.clone().multiplyScalar(12 + Math.random() * 18);
+        vel.x += (Math.random() - 0.5) * 18;
+        vel.y += (Math.random() - 0.5) * 18;
+        vel.z += (Math.random() - 0.5) * 18;
+        scene.add(mesh);
+        sparkParticles.push({ mesh, vel, life: 0.5 + Math.random() * 0.45, maxLife: 0.95 });
+      }
+
+      // Recoil shockwave ring
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.6, 1.0, 24),
+        new THREE.MeshBasicMaterial({ color: 0xff4d63, side: THREE.DoubleSide, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending })
+      );
+      ring.position.copy(origin);
+      ring.lookAt(origin.clone().add(normalDir));
+      scene.add(ring);
+      recoilRings.push({ mesh: ring, scale: 1, life: 0.6 });
+    }
+
+    function fireFirewallLaser(fw) {
+      const start = fw.a.group.position.clone();
+      const end = fw.mid.clone();
+      const dir = start.clone().sub(end).normalize();
+      const pts = [start, end];
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({ color: 0xff4d63, transparent: true, opacity: 1 });
+      const line = new THREE.Line(geo, mat);
+      scene.add(line);
+
+      fw.hitGlow = 1.0;
+      state.firewallBlocks++;
+      document.getElementById('stat-blocks').textContent = state.firewallBlocks;
+      spawnSparkBurst(end, dir, 30);
+
+      // Fade laser beam out quickly
+      recoilRings.push({ mesh: line, isLine: true, life: 0.38 });
+    }
+
+    // =========================================================================
+    // 8. INSTANCED INFINITE BACKGROUND FIELD (250+ -> 2,500+ ROOMS AT 60FPS)
+    // =========================================================================
+    const MAX_BG = 2600;
+    const bgGeos = [
+      new THREE.BoxGeometry(5.5, 9.5, 5.5),       // Monolith
+      new THREE.ConeGeometry(5.2, 6.2, 4),        // Stepped Pyramid silhouette
+      new THREE.SphereGeometry(4.2, 8, 6),        // Geodesic Dome
+      new THREE.CylinderGeometry(3.2, 3.6, 11, 8) // Tower
+    ];
+    const bgMat = new THREE.MeshStandardMaterial({
+      map: concreteTex.map,
+      color: 0x16201c,
+      roughness: 0.88,
+      metalness: 0.25
+    });
+    const bgInstanced = bgGeos.map(g => {
+      const im = new THREE.InstancedMesh(g, bgMat, Math.ceil(MAX_BG / 4));
+      im.count = 0;
+      scene.add(im);
+      return im;
+    });
+
+    const dummy = new THREE.Object3D();
+    function addBackgroundRooms(count) {
+      for (let i = 0; i < count; i++) {
+        if (state.bgRoomCount >= MAX_BG) break;
+        const bucket = state.bgRoomCount % 4;
+        const im = bgInstanced[bucket];
+        if (im.count >= Math.ceil(MAX_BG / 4)) continue;
+
+        // Place in spherical 3D shell outside the open center
+        const r = 95 + Math.random() * 210;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        dummy.position.set(
+          r * Math.sin(phi) * Math.cos(theta),
+          r * Math.cos(phi) * 0.72,
+          r * Math.sin(phi) * Math.sin(theta)
+        );
+        dummy.rotation.set(0, Math.random() * Math.PI * 2, 0);
+        const s = 0.75 + Math.random() * 1.15;
+        dummy.scale.set(s, s, s);
+        dummy.updateMatrix();
+        im.setMatrixAt(im.count, dummy.matrix);
+        im.count++;
+        im.instanceMatrix.needsUpdate = true;
+        state.bgRoomCount++;
+      }
+      document.getElementById('stat-rooms').textContent = heroRooms.length + state.bgRoomCount;
+    }
+    addBackgroundRooms(250);
+
+    // =========================================================================
+    // 9. TRAVELING PHOTON & GOLDEN VALUE PACKETS
+    // =========================================================================
+    const pktGeo = new THREE.SphereGeometry(0.42, 10, 10);
+    function spawnPacket(link, kind = 'p2p') {
+      if (!link || link.isCold) return;
+      const mat = kind === 'econ' ? MAT.amberGlow : MAT.cyanGlow;
+      const mesh = new THREE.Mesh(pktGeo, mat);
+      scene.add(mesh);
+      activePackets.push({ link, kind, t: 0, speed: kind === 'econ' ? 0.38 : 0.65, mesh });
+      link.from.outCount++;
+    }
+
+    // =========================================================================
+    // 10. CAMERA FLY-TO, RAYCASTING & INSPECTOR UI
+    // =========================================================================
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg, isCrimson = false) {
+      toastEl.textContent = msg;
+      toastEl.className = 'toast show' + (isCrimson ? ' crimson' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+    }
+
+    function flyCameraTo(pos, target, duration = 1.05) {
+      state.camAnim = {
+        startPos: camera.position.clone(),
+        endPos: pos.clone(),
+        startTgt: controls.target.clone(),
+        endTgt: target.clone(),
+        t: 0,
+        dur: duration
+      };
+    }
+
+    const inspectorEl = document.getElementById('inspector');
+    function updateInspector(room) {
+      if (!room) {
+        inspectorEl.classList.remove('open');
+        // Restore all link opacities
+        p2pLinks.forEach(l => l.mat.opacity = l.isCold ? 0.25 : 0.45);
+        econLinks.forEach(l => l.mat.opacity = 0.72);
+        return;
+      }
+
+      document.getElementById('insp-id').textContent = room.id;
+      const badge = document.getElementById('insp-badge');
+      badge.textContent = room.tier === 'COLD' ? 'COLD-BOOT A_live=∅' : (room.tier === 'PRIVATE' ? 'SEALED PRIVATE' : room.tier);
+      badge.className = 'badge badge-' + room.tier;
+      document.getElementById('insp-arch').textContent = `${room.arch.toUpperCase()} ARCHETYPE · ${room.cluster}`;
+
+      const statusEl = document.getElementById('insp-status');
+      const admitBtn = document.getElementById('btn-admit-one');
+      admitBtn.style.display = 'none';
+
+      if (room.tier === 'PRIVATE') {
+        statusEl.className = 'status-box private';
+        statusEl.textContent = 'ROOM STAYS PRIVATE — INTERNAL STATE SEALED (NON-TRANSITIVE BOUNDARY). Port telemetry only.';
+      } else if (room.tier === 'COLD') {
+        statusEl.className = 'status-box cold';
+        statusEl.textContent = 'COLD-BOOT FORK INVARIANT (A_live = ∅). Zero inherited live authority until Steward Admission.';
+        admitBtn.style.display = 'block';
+      } else if (room.tier === 'OWNED') {
+        statusEl.className = 'status-box';
+        statusEl.textContent = 'SOVEREIGN CUTAWAY ACTIVE. Blast shutter retracted — live mechanical agents & memory racks visible.';
+      } else {
+        statusEl.className = 'status-box';
+        statusEl.textContent = 'PUBLIC BACKROOM ACTIVE. Scoped IN/OUT exchange open; internal private prompts remain confined.';
+      }
+
+      document.getElementById('p-in').textContent = room.inCount;
+      document.getElementById('p-out').textContent = room.outCount;
+      document.getElementById('p-econ').textContent = '$' + (room.econVol / 1000).toFixed(1) + 'k';
+      const govHdr = document.getElementById('p-gov-hdr');
+      document.getElementById('p-gov').textContent = room.tier === 'COLD' ? 'OFF' : (room.tier === 'PRIVATE' ? 'SEALED' : 'LIVE');
+      govHdr.style.color = room.tier === 'COLD' ? 'var(--slate)' : (room.tier === 'PRIVATE' ? 'var(--crimson)' : 'var(--mint)');
+
+      document.getElementById('l-token').textContent = room.tokenU.toLocaleString() + ' U';
+      document.getElementById('l-cash').textContent = '$' + room.econVol.toLocaleString();
+      document.getElementById('l-demand').textContent = `+$${room.demandMo}k / mo`;
+
+      const logEl = document.getElementById('insp-log');
+      logEl.innerHTML = room.logs.map(l => `<div class="log-item"><span class="${l.cls}">${l.msg}</span></div>`).join('');
+
+      document.getElementById('btn-follow').classList.toggle('active', state.followMode);
+      inspectorEl.classList.add('open');
+    }
+
+    function selectRoom(room) {
+      // Close previously selected non-owned shutter
+      if (state.selectedRoom && state.selectedRoom.tier !== 'OWNED') {
+        state.selectedRoom.targetShutter = 0;
+      }
+      state.selectedRoom = room;
+      if (!room) {
+        state.followMode = false;
+        updateInspector(null);
+        return;
+      }
+
+      // Open shutter on OWNED or PUBLIC rooms
+      if (room.tier === 'OWNED' || room.tier === 'PUBLIC') {
+        room.targetShutter = 1;
+      }
+
+      // Highlight direct 1-hop links, dim non-connected links (non-transitivity)
+      p2pLinks.forEach(l => {
+        const connected = l.from === room || l.to === room;
+        l.mat.opacity = connected ? 0.92 : 0.08;
+      });
+      econLinks.forEach(l => {
+        const connected = l.from === room || l.to === room;
+        l.mat.opacity = connected ? 0.95 : 0.12;
+      });
+
+      // Fly camera smoothly close to room front
+      const target = room.group.position.clone();
+      const offset = new THREE.Vector3(room.dims.w * 0.45, room.dims.h * 0.35, room.dims.d * 2.15);
+      flyCameraTo(target.clone().add(offset), target, 1.0);
+
+      if (room.tier === 'PRIVATE') {
+        showToast('ROOM STAYS PRIVATE — INTERNAL STATE SEALED (NON-TRANSITIVE BOUNDARY)', true);
+        if (room.padlockMesh) room.padlockMesh.material.emissiveIntensity = 5.5;
+      }
+
+      updateInspector(room);
+    }
+
+    function admitColdRoom(room) {
+      if (!room || room.tier !== 'COLD') return;
+      room.tier = 'PUBLIC';
+      room.econVol = 24500;
+      room.tokenU = 64000;
+      room.demandMo = 8.2;
+      // Power up all 4 ports
+      room.ports.portMats.inMat.color.setHex(0x7bf5ff);
+      room.ports.portMats.inMat.emissive.setHex(0x7bf5ff);
+      room.ports.portMats.inMat.emissiveIntensity = 2.2;
+      room.ports.portMats.outMat.color.setHex(0x52ffb0);
+      room.ports.portMats.outMat.emissive.setHex(0x52ffb0);
+      room.ports.portMats.outMat.emissiveIntensity = 2.2;
+      room.ports.portMats.econMat.color.setHex(0xf0b45b);
+      room.ports.portMats.econMat.emissive.setHex(0xf0b45b);
+      room.ports.portMats.econMat.emissiveIntensity = 1.9;
+      room.ports.portMats.govMat.color.setHex(0x52ffb0);
+      room.ports.portMats.govMat.emissive.setHex(0x52ffb0);
+      room.ports.portMats.govMat.emissiveIntensity = 2.4;
+
+      if (room.animParts.terrain) room.animParts.terrain.material.color.setHex(0x52ffb0);
+      if (room.animParts.dome) room.animParts.dome.material = MAT.darkGlass;
+
+      p2pLinks.forEach(l => {
+        if (l.from === room || l.to === room) {
+          l.isCold = false;
+          l.mat.color.setHex(0x52ffb0);
+          l.mat.opacity = 0.7;
+        }
+      });
+
+      room.logs.unshift({ cls: 'c-mint', msg: 'GOV -> Steward admitted room · A_live ignited' });
+      spawnSparkBurst(room.group.position.clone(), new THREE.Vector3(0, 1, 0), 22);
+      showToast(`STEWARD ADMITTED ${room.id} — A_live ONLINE`);
+      if (state.selectedRoom === room) updateInspector(room);
+    }
+
+    // Raycaster pointer handling
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', e => {
+      downPos = { x: e.clientX, y: e.clientY };
+      container.classList.add('dragging');
+      state.camAnim = null;
+    });
+
+    renderer.domElement.addEventListener('pointermove', e => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      container.classList.toggle('hovering', hits.length > 0);
+    });
+
+    renderer.domElement.addEventListener('pointerup', e => {
+      container.classList.remove('dragging');
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      if (hits.length > 0) {
+        selectRoom(hits[0].object.userData.room);
+      } else {
+        selectRoom(null);
+      }
+    });
+
+    // =========================================================================
+    // 11. HUD BUTTON BINDINGS
+    // =========================================================================
+    document.querySelectorAll('.cam-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.cam-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const mode = btn.dataset.cam;
+        if (mode === 'macro') {
+          selectRoom(null);
+          flyCameraTo(new THREE.Vector3(14, 34, 152), new THREE.Vector3(0, 2, 0), 1.1);
+        } else if (mode === 'myroom') {
+          selectRoom(findRoom('AL1C3-HOME'));
+        } else if (mode === 'cinema') {
+          selectRoom(findRoom('SPLICE-01'));
+        } else if (mode === 'firewall') {
+          selectRoom(null);
+          const fw = firewalls[0];
+          flyCameraTo(fw.mid.clone().add(new THREE.Vector3(14, 8, 22)), fw.mid, 1.0);
+          fireFirewallLaser(fw);
+        } else if (mode === 'coldfork') {
+          const cold = heroRooms.find(r => r.tier === 'COLD') || findRoom('FORK-CHILD-01');
+          selectRoom(cold);
+        }
+      });
+    });
+
+    document.getElementById('insp-close').addEventListener('click', () => selectRoom(null));
+    document.getElementById('btn-admit-one').addEventListener('click', () => admitColdRoom(state.selectedRoom));
+    document.getElementById('btn-follow').addEventListener('click', () => {
+      state.followMode = !state.followMode;
+      document.getElementById('btn-follow').classList.toggle('active', state.followMode);
+    });
+    document.getElementById('btn-dispatch').addEventListener('click', () => {
+      const r = state.selectedRoom || findRoom('AL1C3-HOME');
+      const outLinks = p2pLinks.filter(l => l.from === r && !l.isCold);
+      const eLinks = econLinks.filter(l => l.from === r || l.to === r);
+      outLinks.forEach(l => spawnPacket(l, 'p2p'));
+      eLinks.forEach(l => spawnPacket(l, 'econ'));
+      r.logs.unshift({ cls: 'c-mint', msg: `OUT -> Dispatched scoped brief (${outLinks.length} hops)` });
+      updateInspector(r);
+      showToast(`DISPATCHED LIVE BRIEF FROM ${r.id}`);
+    });
+
+    document.getElementById('dock-brief').addEventListener('click', () => {
+      p2pLinks.filter(l => !l.isCold).slice(0, 6).forEach(l => spawnPacket(l, 'p2p'));
+      econLinks.slice(0, 4).forEach(l => spawnPacket(l, 'econ'));
+      showToast('MULTI-HOP SCOPED BRIEF + ECON SETTLEMENT DISPATCHED');
+    });
+
+    document.getElementById('dock-firewall').addEventListener('click', () => {
+      firewalls.forEach(fireFirewallLaser);
+      showToast('NON-TRANSITIVE FIREWALLS BLOCKED UNAUTHORIZED A->C SHORTCUTS', true);
+    });
+
+    document.getElementById('dock-fork').addEventListener('click', () => {
+      const parent = state.selectedRoom || findRoom('AL1C3-HOME');
+      const id = `FORK-CHILD-0${state.forkCounter++}`;
+      const offset = new THREE.Vector3((Math.random() - 0.5) * 28, -16 - Math.random() * 10, (Math.random() - 0.5) * 28);
+      const pos = parent.group.position.clone().add(offset);
+      const child = createBackroom({
+        id, arch: 'dome', tier: 'COLD', cluster: parent.cluster,
+        x: pos.x, y: pos.y, z: pos.z
+      });
+      scene.updateMatrixWorld(true);
+      createP2PLink(parent.id, child.id);
+      document.getElementById('stat-rooms').textContent = heroRooms.length + state.bgRoomCount;
+      document.getElementById('stat-links').textContent = p2pLinks.length + econLinks.length;
+      selectRoom(child);
+      showToast(`FORKED COLD ROOM ${id} (A_live = ∅)`);
+    });
+
+    document.getElementById('dock-admit').addEventListener('click', () => {
+      const colds = heroRooms.filter(r => r.tier === 'COLD');
+      if (!colds.length) { showToast('ALL FORKED ROOMS ALREADY ADMITTED'); return; }
+      colds.forEach(admitColdRoom);
+    });
+
+    document.getElementById('dock-add100').addEventListener('click', () => {
+      addBackgroundRooms(100);
+      showToast(`NETWORK EXPANDED TO ${heroRooms.length + state.bgRoomCount} BACKROOMS`);
+    });
+
+    document.getElementById('dock-add500').addEventListener('click', () => {
+      addBackgroundRooms(500);
+      showToast(`HYPER-SCALE ACTIVE: ${heroRooms.length + state.bgRoomCount} BACKROOMS`);
+    });
+
+    // =========================================================================
+    // 12. 60FPS ANIMATION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+    let autoPacketTimer = 0;
+    let autoFirewallTimer = 3.2;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      state.time += dt;
+      const t = state.time;
+
+      // Smooth camera fly-to interpolation
+      if (state.camAnim) {
+        state.camAnim.t += dt / state.camAnim.dur;
+        const k = Math.min(1, state.camAnim.t);
+        const ease = 1 - Math.pow(1 - k, 3);
+        camera.position.lerpVectors(state.camAnim.startPos, state.camAnim.endPos, ease);
+        controls.target.lerpVectors(state.camAnim.startTgt, state.camAnim.endTgt, ease);
+        if (k >= 1) state.camAnim = null;
+      }
+
+      if (state.followMode && state.selectedRoom) {
+        const p = state.selectedRoom.group.position;
+        controls.target.lerp(p, 0.08);
+      }
+
+      controls.update();
+
+      // Gentle volumetric dust drift
+      dustField.rotation.y = t * 0.008;
+      timelineTex.offset.x = (t * 0.14) % 1;
+
+      // Animate every hero Backroom's ports, shutters & internal agents
+      for (const r of heroRooms) {
+        const isCold = r.tier === 'COLD';
+        if (!isCold) {
+          r.ports.inRing.rotation.x = t * 1.4;
+          r.ports.outRing1.rotation.x = -t * 1.6;
+          r.ports.govRing.rotation.z = t * 0.8;
+        }
+
+        // Smooth blast shutter retraction
+        if (r.shutter) {
+          r.shutterOpen += (r.targetShutter - r.shutterOpen) * Math.min(1, dt * 6);
+          r.shutter.position.y = r.shutterOpen * (r.dims.h * 0.85);
+          r.shutter.scale.y = Math.max(0.05, 1 - r.shutterOpen * 0.92);
+        }
+
+        // Archetype interior animations
+        if (r.animParts.holo) {
+          r.animParts.holo.rotation.y = t * 1.2;
+          r.animParts.holo.rotation.x = t * 0.6;
+        }
+        if (r.animParts.orb) {
+          r.animParts.orb.position.x = 0.6 + Math.sin(t * 1.3) * 1.4;
+          r.animParts.orb.position.y = 0.7 + Math.cos(t * 2.1) * 0.35;
+        }
+        if (r.animParts.spider) {
+          r.animParts.spider.position.x = -2.2 + Math.cos(t * 1.8) * 1.1;
+          r.animParts.spider.rotation.y = t * 1.5;
+        }
+        if (r.animParts.botUnit) {
+          r.animParts.botUnit.position.x = Math.sin(t * 0.9) * 4.2;
+        }
+        if (r.animParts.sphere) {
+          r.animParts.sphere.rotation.y = t * 0.55;
+          r.animParts.sphere.rotation.x = t * 0.25;
+        }
+        if (r.animParts.terrain && !isCold) {
+          const pos = r.animParts.terrain.geometry.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const vx = pos.getX(i), vz = pos.getZ(i);
+            pos.setY(i, Math.sin(vx * 0.8 + t * 2.2) * Math.cos(vz * 0.8 + t * 1.6) * 0.55);
+          }
+          pos.needsUpdate = true;
+        }
+        if (r.padlockMesh && r.padlockMesh.material.emissiveIntensity > 1.8) {
+          r.padlockMesh.material.emissiveIntensity = Math.max(1.8, r.padlockMesh.material.emissiveIntensity - dt * 5);
+        }
+      }
+
+      // Ambient P2P & Econ packet traffic
+      autoPacketTimer -= dt;
+      if (autoPacketTimer <= 0) {
+        autoPacketTimer = 0.45;
+        const liveP2P = p2pLinks.filter(l => !l.isCold);
+        if (liveP2P.length) spawnPacket(liveP2P[Math.floor(Math.random() * liveP2P.length)], 'p2p');
+        if (Math.random() > 0.45 && econLinks.length) {
+          spawnPacket(econLinks[Math.floor(Math.random() * econLinks.length)], 'econ');
+        }
+      }
+
+      // Periodic firewall shortcut test
+      autoFirewallTimer -= dt;
+      if (autoFirewallTimer <= 0) {
+        autoFirewallTimer = 5.5;
+        fireFirewallLaser(firewalls[Math.floor(Math.random() * firewalls.length)]);
+      }
+
+      // Update traveling packets
+      for (let i = activePackets.length - 1; i >= 0; i--) {
+        const p = activePackets[i];
+        p.t += p.speed * dt;
+        if (p.t >= 1) {
+          p.link.to.inCount++;
+          scene.remove(p.mesh);
+          activePackets.splice(i, 1);
+        } else {
+          p.mesh.position.copy(p.link.curve.getPointAt(p.t));
+        }
+      }
+
+      // Update firewall glow
+      for (const fw of firewalls) {
+        fw.hitGlow = Math.max(0, fw.hitGlow - dt * 2.2);
+        fw.planeMat.opacity = 0.2 + fw.hitGlow * 0.45;
+      }
+
+      // Update 3D spark particles
+      for (let i = sparkParticles.length - 1; i >= 0; i--) {
+        const sp = sparkParticles[i];
+        sp.life -= dt;
+        sp.mesh.position.addScaledVector(sp.vel, dt);
+        sp.vel.multiplyScalar(0.95);
+        sp.mesh.material.opacity = Math.max(0, sp.life / sp.maxLife);
+        if (sp.life <= 0) {
+          scene.remove(sp.mesh);
+          sp.mesh.material.dispose();
+          sparkParticles.splice(i, 1);
+        }
+      }
+
+      // Update recoil rings & fading lasers
+      for (let i = recoilRings.length - 1; i >= 0; i--) {
+        const rr = recoilRings[i];
+        rr.life -= dt;
+        if (rr.isLine) {
+          rr.mesh.material.opacity = Math.max(0, rr.life / 0.38);
+        } else {
+          rr.scale += dt * 11;
+          rr.mesh.scale.setScalar(rr.scale);
+          rr.mesh.material.opacity = Math.max(0, rr.life / 0.6);
+        }
+        if (rr.life <= 0) {
+          scene.remove(rr.mesh);
+          rr.mesh.geometry.dispose();
+          rr.mesh.material.dispose();
+          recoilRings.splice(i, 1);
+        }
+      }
+
+      composer.render();
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>

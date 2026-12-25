@@ -1,0 +1,364 @@
+{
+  "format": "observatory-journey-browser/v1",
+  "status": "PASS",
+  "scope": "Actual headless Chromium; synthetic local fixture; software WebGL and responsive viewport emulation",
+  "started_at": "2026-12-07T00:49:29.858Z",
+  "node": "v24.22.3",
+  "head": "12fba107b05f2e464490af48172fa799775e734f",
+  "working_tree_changed": false,
+  "browser_started": true,
+  "physical_device": false,
+  "hardware_gpu": false,
+  "native_sources": false,
+  "live_actions": false,
+  "formal_accessibility_conformance": false,
+  "inputs": {
+    "web/journey/app.js": "1b6b96842c1d34b928ecd69a23bf24945d821f250cf6fccd7303702f69ad2e3d",
+    "web/journey/atlas.js": "deaa3eadb64263c7c5979b05685f07d9ce26e6616e25a3412376d13ca08eab1b",
+    "web/journey/fixture.js": "64e337bca9677580f15937632ee9e7c918371c4c422efe710d1f98eabff5dff7",
+    "web/journey/journey.css": "c46558fd46143392dea535e270665d323e53116a6135b6eb27f9fbe09c33953e",
+    "web/journey/layout.js": "6e1619a41b16895fa80a52ac59cf1c37e3e2f9bc3fd7f7dfa90ea0efa6d2babb",
+    "web/journey/media.js": "ad657c21045fd442682ccbce6b2fc7aeb7f2759372111a5e0478a4a1223ec299",
+    "web/journey/scene.js": "f162b459ba7879a43d3035c26ddef9931accb22a5525b7e9d5a0e7a501f0bb1b",
+    "web/contracts/index.js": "74eed7d5eeca30edbcf016b8e75a2ebef48f567d16c44a8bfd694ccea20a9fdc",
+    "web/contracts/sha256.js": "0f431cd1d3d3986788c33776e3e424bb09b8c4bca8af96adf14f7a351028a879",
+    "web/contracts/types.d.ts": "1b7cea9b5a4de2e0c15c296ea7da39bd461a34398ab81207247f48faf37adc80",
+    "web/contracts/world-contract.js": "251542e110ac27ecd352b9f2ec34c730a95ba7ed0e10ed713b99f2c3c3b2b759",
+    "web/contracts/world-event.schema.json": "22c09c3d8938ad309ebf94f5f3f83a62adaaf2b404a6abe008c09e680dd6503f",
+    "web/contracts/world-selectors.js": "ced2273ffb2d49e312d4711023eb278c81dd77cb93b3adaaa198ca285f5a31e8",
+    "web/contracts/world-snapshot.schema.json": "ba713301d85cb029d21021500e1ee9eb8e6e3a6b87cb3b82625ac1fcec59369e",
+    "web/contracts/world-state.js": "94ab71566edb35f5b967f4e85bf6ca050e750b33b405fee2d2dfbd670045c657",
+    "web/fixtures/bull-atlas.v1.json": "d082d0d3ba70e628c5e2f91ac42e6ecbf506febd22d2bb6ebd719afc0993ad0c",
+    "web/fixtures/creative-work-v1/artifacts/accounting.json": "18b62284795af84f6118faa37789acb3e973cadc0e1dd6cfaba843990975673c",
+    "web/fixtures/creative-work-v1/artifacts/animatic.webm": "625b266769254e1d20d2cc48c9ffd8ed07c7b48b6c4f4627edfec69a0b058280",
+    "web/fixtures/creative-work-v1/artifacts/brief.json": "3f726c6d5386ce8302a36f386a5787168bfb96cbf4f3360a02fdb4612b934878",
+    "web/fixtures/creative-work-v1/artifacts/candidate-1.png": "c9a503161ce853539846cdebc6bc3327f2903469c3c6399c344953e4589aa0f0",
+    "web/fixtures/creative-work-v1/artifacts/corrected-master.png": "5a1370a0bd7b7920c09740bf97cf10bdf9c1b27a61474837381abc85a3453ccd",
+    "web/fixtures/creative-work-v1/artifacts/coverage-audit.json": "d8b20981740e9c9b87b24891658dd0e74470ac8c4ce4693f30b7ba20daf0bf7f",
+    "web/fixtures/creative-work-v1/artifacts/edit-mask.png": "fd0002352fd4c20f22f22d2d05de6af7483c6840fa9added8b1eed192c5d597f",
+    "web/fixtures/creative-work-v1/artifacts/evaluation.json": "464c2e16fcf71d2f30962372e098825e005e0e0a730d7e16c50f2fde16fb6b4b",
+    "web/fixtures/creative-work-v1/artifacts/final-review.json": "e2e8e12a7e596bc8498728f3c6b5f8a3ec6a8993a69f5ad9ad56a1751756893c",
+    "web/fixtures/creative-work-v1/artifacts/footage-selection.json": "d6f35e57c75c8baf2c6354668f8686697d53aabc881b6de62c9790b16b64623f",
+    "web/fixtures/creative-work-v1/artifacts/method-release.json": "5e43458696ac47111ca846419b4550a25a0cb899dc203ff99312656c4531dfb0",
+    "web/fixtures/creative-work-v1/artifacts/restoration-contribution.json": "c41916e1871ddeb12e03d5bbb1ee151127e54216e406730963d484a933173f5a",
+    "web/fixtures/creative-work-v1/artifacts/review-1.json": "9210ed8c646b631487f6c4689a2ac3e791029bf79532768370e2076913ce8afd",
+    "web/fixtures/creative-work-v1/artifacts/review-2.json": "778eebb555d65d49e1a4ab85b879b2e7cb0bf230b661d862ea2a17fae64bb3de",
+    "web/fixtures/creative-work-v1/artifacts/shot-board.json": "bafc0af8a925499f01f54281328ae3009873ce4870a0653829c37b3b01e71310",
+    "web/fixtures/creative-work-v1/artifacts/source-footage.webm": "20f50fd2f0350e0272b0900905055aebbdb5edc47d1dc9428a228527d5211681",
+    "web/fixtures/creative-work-v1/artifacts/source-frame.png": "88bd40bd3ec7b6ba3168d814f47306c6a3d5a33b1b8395430248ad9b30fec5d8",
+    "web/fixtures/creative-work-v1/artifacts/teaser.vtt": "6850bef1fa842c932ba2b9c22238dead8da4a3321aab46b8239cfbd8bad188ff",
+    "web/fixtures/creative-work-v1/artifacts/teaser.webm": "6c2e9452c4afc47e51e39c5da0563a91ad6d1b18c38abde580c366036b8ca736",
+    "web/fixtures/creative-work-v1/corpus.json": "24171933694851ad1a4020863636ebcf8247a20da1541a7b27bbb9c8695c4203",
+    "web/fixtures/creative-work-v1/pins.js": "515015881ff5697b530418cfd5298e51541013336bca0992606ca991cf96a6e2",
+    "web/fixtures/creative-work-v1/scenarios.json": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29",
+    "web/vendor/BufferGeometryUtils.js": "248b3e8420bd3de805ca01845c1b0cc62aa2766f3c56bdcead265e306f8e715c",
+    "web/vendor/GLTFLoader.js": "2904f2823e23d5bc1d64512bf4c0d777ac44d728d47c34a9e3d48ce8ef6b761d",
+    "web/vendor/MESHOPT-LICENSE.txt": "d1bc307ff896c7fc65e3ff4823cc478194f7a5bc6436f99534ebede4d9e2017a",
+    "web/vendor/OrbitControls.js": "06864a0fcb647730bfbc690b6c25a121199d716a3e299a40158509cbd247c3bf",
+    "web/vendor/RoomEnvironment.js": "faf5469bea1b9961e4b82d1da6a1671ec16137b6cc5b482a6d75a64a05bdc903",
+    "web/vendor/THREE-LICENSE.txt": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601",
+    "web/vendor/meshopt_decoder.module.js": "784315b6959c85459eab77f51776158cc381d7e7d77b919ff7c4935f088a7c5c",
+    "web/vendor/three.core.js": "eb077d2417f61d3e6d9264c317cabc4ea35769ed6b0ab533067292a550784c20",
+    "web/vendor/three.module.js": "c8211c69345d2e9949dc7a8ac969380497aa0600a5a8ac6a459c8cd02dd9cb8a",
+    "web/journey.html": "42b4aa8fb4507e38be80aad03c0834d3c963b73f79c363cad9e9aa32b89870e3",
+    "web/style.css": "0c155bd3d61a612a97dea6df0741ef4c0a74807213ad6525bfa4cb2653fb8d33",
+    "scripts/serve.mjs": "eeb5ac7940763c0e11d54b93b00621c2b3ba02e42061885f3bd3fe62eed15d57",
+    "scripts/check-journey-browser.mjs": "985af5e2286f6c40793d42cc6881ce27eae720cd16212a5ea3ec2976f2374009",
+    "fixtures/creative-work-v1/scenarios.json": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29",
+    "fixtures/creative-work-v1/corpus.json": "24171933694851ad1a4020863636ebcf8247a20da1541a7b27bbb9c8695c4203"
+  },
+  "cases": [
+    {
+      "name": "desktop actual WebGL and initial inputs",
+      "status": "PASS",
+      "duration_ms": 992,
+      "detail": {
+        "renderer": {
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "renderer": "WebKit WebGL",
+          "vendor": "WebKit",
+          "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "unmaskedVendor": "Google Inc. (Google)"
+        },
+        "actual_render_count": 1
+      }
+    },
+    {
+      "name": "all eight scenarios and all replay checkpoints match shared state",
+      "status": "PASS",
+      "duration_ms": 9973,
+      "detail": {
+        "scenarios": 8,
+        "checkpoints": 81
+      }
+    },
+    {
+      "name": "restoration comparison preserves source mask and candidate identity",
+      "status": "PASS",
+      "duration_ms": 1690
+    },
+    {
+      "name": "mismatched comparison deep link preserves the requested older candidate",
+      "status": "PASS",
+      "duration_ms": 600
+    },
+    {
+      "name": "accepted coverage audit exposes its exact task artifact link",
+      "status": "PASS",
+      "duration_ms": 923
+    },
+    {
+      "name": "method destination displays the severed source channel independently of release requirements",
+      "status": "PASS",
+      "duration_ms": 907
+    },
+    {
+      "name": "contribution integration and CLIPS output retain separate identities",
+      "status": "PASS",
+      "duration_ms": 3070,
+      "detail": {
+        "duration": 3,
+        "tracks": 1,
+        "autoplay": false
+      }
+    },
+    {
+      "name": "cancelled failed refused queued and unknown remain distinct in the inspector",
+      "status": "PASS",
+      "duration_ms": 1410
+    },
+    {
+      "name": "keyboard room selection history and interior return preserve context",
+      "status": "PASS",
+      "duration_ms": 4297
+    },
+    {
+      "name": "room local ports select the shared exchange context",
+      "status": "PASS",
+      "duration_ms": 501
+    },
+    {
+      "name": "atlas exposes all workflow lengths and both exact five-stage definitions",
+      "status": "PASS",
+      "duration_ms": 921
+    },
+    {
+      "name": "diagram switch preserves selection cursor and semantic evidence",
+      "status": "PASS",
+      "duration_ms": 1070,
+      "detail": {
+        "rendered_exchanges": 3,
+        "endpoint_clearances_svg": [
+          7.649582537948069,
+          7.649582537948069,
+          7.5816802978515625,
+          5.582183837890625,
+          7.5816802978515625,
+          5.582183837890625
+        ],
+        "reciprocal_midpoint_separations_svg": [
+          42.32398134424857
+        ]
+      }
+    },
+    {
+      "name": "explicit diagram route avoids WebGL modules and preserves direct task selection",
+      "status": "PASS",
+      "duration_ms": 868
+    },
+    {
+      "name": "future artifact deep link cannot fetch or reveal a later output",
+      "status": "PASS",
+      "duration_ms": 390
+    },
+    {
+      "name": "WebGL failure leaves the full semantic journey usable",
+      "status": "PASS",
+      "duration_ms": 1285
+    },
+    {
+      "name": "malformed and denied artifact previews retain permitted metadata",
+      "status": "PASS",
+      "duration_ms": 1575
+    },
+    {
+      "name": "dismissed delayed preview cannot repopulate a rewound cursor",
+      "status": "PASS",
+      "duration_ms": 1099
+    },
+    {
+      "name": "downloaded state retains fixture provenance and current projection",
+      "status": "PASS",
+      "duration_ms": 387
+    },
+    {
+      "name": "portrait and reduced motion retain readable keyboard controls",
+      "status": "PASS",
+      "duration_ms": 1514,
+      "detail": {
+        "visible_room_labels": 5,
+        "minimum_label_gap_css": 9.3984375,
+        "label_bounds": {
+          "layer": {
+            "left": 0,
+            "top": -287.046875,
+            "right": 390,
+            "bottom": 66.421875
+          },
+          "labels": [
+            {
+              "name": "Select Commissioner",
+              "font_size_css": "12px",
+              "left": 7.7890625,
+              "top": -110.609375,
+              "right": 114.2109375,
+              "bottom": -76.609375
+            },
+            {
+              "name": "Select SPLICE-01",
+              "font_size_css": "12px",
+              "left": 123.609375,
+              "top": -102.609375,
+              "right": 208.421875,
+              "bottom": -68.609375
+            },
+            {
+              "name": "Select GRAIN-02",
+              "font_size_css": "12px",
+              "left": 244.6953125,
+              "top": -101.734375,
+              "right": 322.3046875,
+              "bottom": -67.734375
+            },
+            {
+              "name": "Select CLIPS-00",
+              "font_size_css": "12px",
+              "left": 179.6328125,
+              "top": -38.625,
+              "right": 257.2421875,
+              "bottom": -4.625
+            },
+            {
+              "name": "Select Method workspace",
+              "font_size_css": "12px",
+              "left": 107.859375,
+              "top": -233,
+              "right": 243.078125,
+              "bottom": -199
+            }
+          ]
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844
+        }
+      }
+    },
+    {
+      "name": "no unhandled page errors or outbound service requests",
+      "status": "PASS",
+      "duration_ms": 0
+    }
+  ],
+  "screenshots": [
+    "journey-desktop.png",
+    "journey-restoration-comparison.png",
+    "journey-clips-output.png",
+    "journey-grain-interior.png",
+    "journey-diagram.png",
+    "journey-semantic-comparison.png",
+    "journey-graphics-fallback.png",
+    "journey-portrait-reduced-motion.png"
+  ],
+  "page_errors": [],
+  "external_requests": [],
+  "parity_checkpoints": 81,
+  "viewports": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "reducedMotion": "no-preference",
+      "isMobile": false,
+      "hasTouch": false
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "reducedMotion": "reduce",
+      "isMobile": true,
+      "hasTouch": true
+    }
+  ],
+  "software_webgl": {
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "renderer": "WebKit WebGL",
+    "vendor": "WebKit",
+    "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "unmaskedVendor": "Google Inc. (Google)"
+  },
+  "playwright": "1.62.1",
+  "browser": "151.0.7922.34",
+  "export_artifact": "journey-fixture-export.json",
+  "finished_at": "2026-12-07T00:50:06.758Z",
+  "passed": 20,
+  "failed": 0,
+  "fatal_failures": 0
+}

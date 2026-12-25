@@ -1,0 +1,97 @@
+{
+  "format": "spawn-native-checkpoint-validation/v1",
+  "blender": "4.3.2",
+  "registered_area_manifest_placements": 97,
+  "native_files": [
+    {
+      "file": "Observatory-first-pass.blend",
+      "bytes": 26923232,
+      "sha256": "d6141184e600989e5a08516cb7485de056ac4c60fde7368f89864d5f04be4555",
+      "bindings": "world-bindings.json",
+      "source_sha256": "33a78a8702ef91242fdddb5309429e3ace192e20ad28c27f5f08c4db586a6c11",
+      "geometry": {
+        "curve_paths_text_bodies_sha256": "1b219d55eb43653c35239b95386b13d20419d56b3074420fd4fced906f84a28a",
+        "curve_data_count": 92,
+        "authored_lights_sha256": "0bcdbdae63d3c6b807b2ff34d442b5442f0b9ee89ae519f1b98a112af927bf2d",
+        "light_count": 19,
+        "object_data_assignments_sha256": "7a5850ab5b6710fe7b014e3c30fc35150ed6c70d35f1e997b53b72e9cb7b0fa4",
+        "mesh_count": 1239,
+        "object_count": 2523,
+        "scene_count": 1,
+        "vertices_on_unique_meshes": 1407197,
+        "scene_names": [
+          "Scene"
+        ],
+        "camera_names": [
+          "GRAIN-02 | Furnished interior",
+          "GRAIN-02 | In-world review",
+          "REVIEW_CAMERA_world"
+        ],
+        "mesh_geometry_slots_sha256": "3ceba7c2a30f4678cefad9be2018ce7f3597dd2b29d6fe3792dcaa70239c6e3f",
+        "object_transforms_visibility_modifiers_sha256": "1b68b824dfd7fa8cfe3061f5d1aed01b8d9b4186a86c5f18f020b8bc6fba282e",
+        "cameras_sha256": "6457d91a6ec72830da16886cc6e17e663d3afedeb0fe0280d946e43d81258ea6",
+        "scene_occupancy_camera_world_sha256": "fdc9c1c89d41e95e175ab59f27d22dd6a9f2c8f9f3c01af9c7c8cedf0063134c",
+        "collection_tree_sha256": "931dd043e27db4ccb3a9632c757b2bd585a9184a084c900135450affae02d50b"
+      },
+      "image_data_blocks": 0,
+      "save_file_thumbnail_blocks": 0,
+      "asset_previews_with_pixels": 0,
+      "non_builtin_fonts": 0,
+      "packed_files": 0,
+      "external_dependencies": 0,
+      "packed_image_container_marker_matches": 0,
+      "workspace_path_marker_matches": 0,
+      "image_node_bindings_round_trip_verified": 23,
+      "original_image_datablocks_round_trip_verified": 18,
+      "owner_font_assignments_round_trip_verified": 18,
+      "fresh_offline_reopen": true,
+      "source_geometry_equality": true,
+      "local_rebind_verified_in_memory": true
+    },
+    {
+      "file": "master-studies/SPLICE-01/SPLICE-01-original-master.blend",
+      "bytes": 10799449,
+      "sha256": "9225ebc9a0d4158e65bbbe878babd0649341c4b8e55ba8f7b86715d0891fc3a2",
+      "bindings": "master-studies/SPLICE-01/splice-bindings.json",
+      "source_sha256": "a9c3c69e8c4c24cf22ca903bc21ae68a527464a1e58382f995c5f00736e0a53b",
+      "geometry": {
+        "curve_paths_text_bodies_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "curve_data_count": 0,
+        "authored_lights_sha256": "739c516ffbcea8a589df70e9a6554fbe18fe5ba8eaf7f11d5ab34cb0a460f10c",
+        "light_count": 8,
+        "object_data_assignments_sha256": "d070a7451916c511cc5dc6d42b9ba2558f5d68807be97649becb7e03c53ea09c",
+        "mesh_count": 47,
+        "object_count": 68,
+        "scene_count": 2,
+        "vertices_on_unique_meshes": 516410,
+        "scene_names": [
+          "01 | Conserved original",
+          "02 | Original and removable continuity kit"
+        ],
+        "camera_names": [
+          "Camera | complete original exterior",
+          "Camera | original bay and continuity apparatus"
+        ],
+        "mesh_geometry_slots_sha256": "ec6dc96d6ffe6813baaf1e388ef2769989ff21d4c00ecbf92e20a6e3b26f230d",
+        "object_transforms_visibility_modifiers_sha256": "2ad9a6f5ac9005fafa4d219d9ffcdf02a0eca5558d101cdc339e1f356f323b23",
+        "cameras_sha256": "97b139003938852174a2083e8213c3e25fedd9a18b186656b30138b8ebaa293d",
+        "scene_occupancy_camera_world_sha256": "983b5dbdd09cb59bb2e7be5aec1b34d425fd1b540d52ba6bb157e8379302b95c",
+        "collection_tree_sha256": "26c766be5c08f41f0ee405be8791ad5833611be71b7d472c8070b14736e6b132"
+      },
+      "image_data_blocks": 0,
+      "save_file_thumbnail_blocks": 0,
+      "asset_previews_with_pixels": 0,
+      "non_builtin_fonts": 0,
+      "packed_files": 0,
+      "external_dependencies": 0,
+      "packed_image_container_marker_matches": 0,
+      "workspace_path_marker_matches": 0,
+      "image_node_bindings_round_trip_verified": 7,
+      "original_image_datablocks_round_trip_verified": 7,
+      "owner_font_assignments_round_trip_verified": 0,
+      "fresh_offline_reopen": true,
+      "source_geometry_equality": true,
+      "local_rebind_verified_in_memory": true
+    }
+  ]
+}

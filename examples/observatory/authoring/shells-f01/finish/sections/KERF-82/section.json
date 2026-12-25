@@ -1,0 +1,81 @@
+{
+  "room": "KERF-82",
+  "site": "F01-10-05",
+  "campus": "Engineering & making",
+  "proxy_sha256": "c0db24fd660d6fc7ebb7e0f7546716123830dc7152a15987595a9fd0feadf732",
+  "survey_sha256": "1f6e479ff955616f58fd075a63f17698087dbe2bf562b5bd66dccb3c15bf6eda",
+  "placement_receipt_sha256": "747bcab6f016e18c02e0fdca9b49b7769f9db98e8f8f523a3c11bb8a0a7d703d",
+  "installed_scale_m_per_proxy_unit": 5.4881843221513185,
+  "axis_basis": {
+    "axes_in_proxy_blender_world": [
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        -1.0,
+        -0.0,
+        -0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "projected_front_left_bottom_origin": [
+      -0.4907379150390625,
+      -0.3694305419921875,
+      0.0
+    ],
+    "order": [
+      "right",
+      "toward rear",
+      "up"
+    ]
+  },
+  "facade_axis": "+X",
+  "dimensions_m": {
+    "width": 5.384007971797982,
+    "outer_depth": 4.058523025340905,
+    "height": 3.0113999668054414
+  },
+  "plan_height_m": 1.2949019857263397,
+  "longitudinal_station_m": 2.692003985898991,
+  "longitudinal_station_fraction": 0.5,
+  "selected_clear_run": {
+    "start_m": 0.11389725623817387,
+    "end_m": 3.8737606686933335,
+    "length_m": 3.7598634124551595,
+    "sample_pitch_m": 0.04882939496695013,
+    "minimum_headroom_m": 1.1082901576335364
+  },
+  "projected_width_across_depth_m": {
+    "0": 0.0,
+    "0.05": 5.314740889045669,
+    "0.95": 5.344033868412815,
+    "1": 0.0
+  },
+  "exterior_edges_on_selected_lane_m": [
+    0.08948255875469881,
+    4.044663551077659
+  ],
+  "triangle_count": 73020,
+  "cut_triangles": {
+    "plan": 944,
+    "longitudinal": 966
+  },
+  "closed_contours": [
+    3,
+    11
+  ],
+  "geometry_method": "Transformed triangles of the evaluated Blender shell collection intersected at both stated planes. Coordinates transformed by measured survey axes and uniform installed scale. Display line simplification tolerance 1.4 mm.",
+  "measurement": "Maximum verified run among sampled lanes and heights. Values reference the envelope front plane. Widths at 5% and 95% include all projected exterior features, irrespective of plan cut height.",
+  "svg_stroke_order_sha256": [
+    "11a376a67fdfdd2356310ccf688078913840b45aa8791078134963b0c1c299cf",
+    "e29f588107543b30efe4ff0acfa06b73a85efe3217421de06066067fbb821f87",
+    "6e50ad02e72ce506e206c6d6bfdb0bc9b216e2746dbff3a3e064b5ca1c94d0ae"
+  ],
+  "svg_sha256": "70b9588114991eae2bd2d2d65d1951eb8df60f3a67f633b9ab4c861eb3e53827"
+}

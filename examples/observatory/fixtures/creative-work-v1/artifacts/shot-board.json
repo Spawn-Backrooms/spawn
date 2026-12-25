@@ -1,0 +1,47 @@
+{
+  "mode": "fixture",
+  "artifact_id": "creative:integrated:shot-board",
+  "contribution_refs": [
+    {
+      "artifact_id": "creative:restoration-contribution",
+      "revision": "1",
+      "sha256": "sha256:c41916e1871ddeb12e03d5bbb1ee151127e54216e406730963d484a933173f5a"
+    },
+    {
+      "artifact_id": "creative:coverage-audit",
+      "revision": "1",
+      "sha256": "sha256:d8b20981740e9c9b87b24891658dd0e74470ac8c4ce4693f30b7ba20daf0bf7f"
+    }
+  ],
+  "shots": [
+    {
+      "id": "shot-01",
+      "take_id": "take-01",
+      "start_ms": 0,
+      "end_ms": 5000,
+      "edit_reason": "Establish the corrected material and frame.",
+      "reference": {
+        "artifact_id": "creative:corrected-master",
+        "revision": "2",
+        "sha256": "sha256:5a1370a0bd7b7920c09740bf97cf10bdf9c1b27a61474837381abc85a3453ccd"
+      }
+    },
+    {
+      "id": "shot-02",
+      "take_id": "take-02",
+      "start_ms": 5000,
+      "end_ms": 10000,
+      "edit_reason": "Continue the moving marker across the test cut.",
+      "reference": {
+        "artifact_id": "creative:corrected-master",
+        "revision": "2",
+        "sha256": "sha256:5a1370a0bd7b7920c09740bf97cf10bdf9c1b27a61474837381abc85a3453ccd"
+      }
+    }
+  ],
+  "test_cut": {
+    "at_ms": 5000,
+    "before_shot": "shot-01",
+    "after_shot": "shot-02"
+  }
+}

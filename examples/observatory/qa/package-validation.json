@@ -1,0 +1,802 @@
+{
+  "status": "PASS",
+  "scope": "Committed distribution; no browser or GPU verification",
+  "syntax": {
+    "modulesChecked": 87
+  },
+  "localReferences": {
+    "htmlIds": 60,
+    "appControlReferences": 84,
+    "optionalControls": [
+      "demo-detail",
+      "play-label"
+    ],
+    "moduleImports": 83,
+    "assets": 10
+  },
+  "asset": {
+    "bytes": 21328124,
+    "sha256": "e1257bc0e571653500bdd73780999f016aea67b9ac9d79499137be7c64f6d0b0",
+    "deliveryParts": 3,
+    "partChecksumsVerified": true,
+    "triangles": 624394,
+    "buildings": 4,
+    "anchors": 16,
+    "workRoutes": 3,
+    "economicLinks": 3,
+    "copperCables": 9,
+    "canonicalGreen": "#4CFFA9",
+    "copperEmissive": false
+  },
+  "playback": {
+    "durationSeconds": 24,
+    "stageCount": 7,
+    "routeWindowsMatch": true,
+    "illustrativeDisclosure": true
+  },
+  "decoder": {
+    "compressedBufferViews": 178,
+    "decodedBytes": 33016136,
+    "decodedViewsSHA256": "29ef56c15e23491815879c093a0031471717dc608b96a31c1be0a1684c8072c5",
+    "source": "Committed vendor/meshopt_decoder.module.js"
+  },
+  "productionPack": {
+    "scope": "Reference byte preservation and geometry-only asset bindings; no production gate or renderer qualification",
+    "preservedFiles": 66,
+    "excludedBytecodeFiles": 2,
+    "sourceChecksumEntries": 67,
+    "archiveSHA256": "12bda69c46c555cb7c5cc3e3b22017987639e0a29068d30a4dc7402cdef2ea9f",
+    "referencePNGs": 47,
+    "proposedAssets": 37,
+    "deliveredMasters": 4,
+    "sourceFixtureRooms": 5,
+    "unavailableReferencedLODs": 15,
+    "assetResults": [
+      {
+        "assetId": "observatory-master/splice-01",
+        "bytes": 21328124,
+        "chunks": 2,
+        "meshoptBufferViews": 178,
+        "sceneIndex": 0,
+        "activeNodes": 49,
+        "rootNode": 39,
+        "rootName": "INSTANCE_splice-01",
+        "scopedNodes": 10,
+        "coordinateSpace": "scene-world",
+        "anchors": [
+          {
+            "node": 32,
+            "name": "splice-01::Anchor_IN",
+            "position": [
+              -13.586000766434253,
+              1.7200000286102295,
+              10.343947376014347
+            ],
+            "drift": 0
+          },
+          {
+            "node": 33,
+            "name": "splice-01::Anchor_OUT",
+            "position": [
+              0.5151300570889772,
+              2,
+              11.17610879368381
+            ],
+            "drift": 0
+          },
+          {
+            "node": 30,
+            "name": "splice-01::Anchor_ECON",
+            "position": [
+              -5.775450947083751,
+              -0.7900000214576721,
+              11.940760113535845
+            ],
+            "drift": 0
+          },
+          {
+            "node": 31,
+            "name": "splice-01::Anchor_GOV",
+            "position": [
+              -5.657564508937448,
+              6.110000133514404,
+              8.528046911338114
+            ],
+            "drift": 0
+          }
+        ],
+        "meshInstances": 1,
+        "triangles": 295698
+      },
+      {
+        "assetId": "observatory-master/dome-01",
+        "bytes": 21328124,
+        "chunks": 2,
+        "meshoptBufferViews": 178,
+        "sceneIndex": 0,
+        "activeNodes": 49,
+        "rootNode": 21,
+        "rootName": "INSTANCE_dome-01",
+        "scopedNodes": 9,
+        "coordinateSpace": "scene-world",
+        "anchors": [
+          {
+            "node": 15,
+            "name": "dome-01::Anchor_IN",
+            "position": [
+              -2.790503477245568,
+              5.75,
+              0.6247233861885197
+            ],
+            "drift": 0
+          },
+          {
+            "node": 16,
+            "name": "dome-01::Anchor_OUT",
+            "position": [
+              2.7620117666193327,
+              4.920000076293945,
+              -3.6036661514540826
+            ],
+            "drift": 0
+          },
+          {
+            "node": 13,
+            "name": "dome-01::Anchor_ECON",
+            "position": [
+              -6.876775678885941,
+              3.3499999046325684,
+              -5.867154449794501
+            ],
+            "drift": 0
+          },
+          {
+            "node": 14,
+            "name": "dome-01::Anchor_GOV",
+            "position": [
+              -1.3264019717132278,
+              5.079999923706055,
+              -9.792898060103155
+            ],
+            "drift": 0
+          }
+        ],
+        "meshInstances": 1,
+        "triangles": 112808
+      },
+      {
+        "assetId": "observatory-master/pyramid-01",
+        "bytes": 21328124,
+        "chunks": 2,
+        "meshoptBufferViews": 178,
+        "sceneIndex": 0,
+        "activeNodes": 49,
+        "rootNode": 29,
+        "rootName": "INSTANCE_pyramid-01",
+        "scopedNodes": 8,
+        "coordinateSpace": "scene-world",
+        "anchors": [
+          {
+            "node": 24,
+            "name": "pyramid-01::Anchor_IN",
+            "position": [
+              5.890374313960514,
+              5.939999103546143,
+              -8.78092824481986
+            ],
+            "drift": 0
+          },
+          {
+            "node": 25,
+            "name": "pyramid-01::Anchor_OUT",
+            "position": [
+              16.1166821401846,
+              6.419999122619629,
+              -9.04309911253974
+            ],
+            "drift": 0
+          },
+          {
+            "node": 22,
+            "name": "pyramid-01::Anchor_ECON",
+            "position": [
+              14.78941510728923,
+              5.859999179840088,
+              -13.633018054101784
+            ],
+            "drift": 0
+          },
+          {
+            "node": 23,
+            "name": "pyramid-01::Anchor_GOV",
+            "position": [
+              11.773868826966494,
+              10.089999675750732,
+              -12.888117526885445
+            ],
+            "drift": 0
+          }
+        ],
+        "meshInstances": 1,
+        "triangles": 145228
+      },
+      {
+        "assetId": "observatory-master/tower-01",
+        "bytes": 21328124,
+        "chunks": 2,
+        "meshoptBufferViews": 178,
+        "sceneIndex": 0,
+        "activeNodes": 49,
+        "rootNode": 47,
+        "rootName": "INSTANCE_tower-01",
+        "scopedNodes": 8,
+        "coordinateSpace": "scene-world",
+        "anchors": [
+          {
+            "node": 42,
+            "name": "tower-01::Anchor_IN",
+            "position": [
+              -17.14358754801201,
+              7.669999122619629,
+              -13.322098889728476
+            ],
+            "drift": 0
+          },
+          {
+            "node": 43,
+            "name": "tower-01::Anchor_OUT",
+            "position": [
+              -12.793057032050667,
+              12.209998607635498,
+              -14.48781840274287
+            ],
+            "drift": 0
+          },
+          {
+            "node": 40,
+            "name": "tower-01::Anchor_ECON",
+            "position": [
+              -16.311747781671958,
+              7.97999906539917,
+              -15.495449859983797
+            ],
+            "drift": 0
+          },
+          {
+            "node": 41,
+            "name": "tower-01::Anchor_GOV",
+            "position": [
+              -13.889891451461668,
+              13.360000133514404,
+              -13.488899895374397
+            ],
+            "drift": 0
+          }
+        ],
+        "meshInstances": 1,
+        "triangles": 53188
+      }
+    ]
+  },
+  "worldCoverage": {
+    "format": "spawn-world-coverage-check/v1",
+    "status": "pass",
+    "sourceFiles": 16,
+    "records": 1688,
+    "relations": 2714,
+    "denominators": {
+      "blueprints": 100,
+      "stages": 325,
+      "requests": 101,
+      "blueprintTargetRequests": 78,
+      "nativeTargetRequests": 23,
+      "nativeReferences": 8,
+      "platformSeeds": 6,
+      "subjectDistricts": 10,
+      "displayGroupings": 2,
+      "shellFamilies": 10,
+      "privateVariants": 1,
+      "sharedKits": 12,
+      "nativeArtProposals": 11,
+      "launchpadTemplates": 3,
+      "sourceFixtures": 5,
+      "deliveredMasters": 4,
+      "historicalRooms": 21,
+      "historicalGroups": 5,
+      "historicalP2PPairs": 21,
+      "historicalEconomicPairs": 8,
+      "historicalFirewallPairs": 4,
+      "creativeFixturePlaces": 5,
+      "creativeFixtureScenarios": 8,
+      "creativeFixtureWorkflows": 2,
+      "creativeFixtureStageReferences": 8,
+      "creativeFixtureEvents": 73,
+      "diagnosticSubregisters": 1,
+      "workflowsByStageCount": {
+        "3": 77,
+        "4": 21,
+        "5": 2
+      },
+      "catalogDistricts": 10,
+      "catalogDefinitions": 100,
+      "proposedAgentRoles": 184,
+      "proposedHumanRoles": 97,
+      "proposedStageRoleBindings": 325,
+      "sourceCandidateModels": 37,
+      "derivativeCandidateModels": 3,
+      "candidateModels": 40,
+      "candidateLODs": 120,
+      "blueprintAssetProposals": 100,
+      "proposedStageTrackBindings": 325,
+      "proposedNativeAssetBindings": 8,
+      "publicNativeDisplayRecords": 11,
+      "candidateSocketModels": 11,
+      "candidateSocketDefinitions": 17,
+      "namedCampuses": {
+        "status": "unknown",
+        "gapId": "campus-roster",
+        "count": null
+      },
+      "namedSharedFacilities": {
+        "status": "unknown",
+        "gapId": "shared-facility-topology",
+        "count": null
+      },
+      "topics": {
+        "status": "source-defined-blueprint-taxonomy",
+        "count": 31,
+        "sourceId": "catalogMetadata",
+        "scope": "public-blueprint-definitions"
+      },
+      "installedRooms": {
+        "status": "unknown",
+        "gapId": "live-directory-and-service",
+        "count": null
+      },
+      "interpretation": "Cohorts overlap by explicit relation; never sum them into a total room count. Registered-source completeness is not intended-world completion."
+    },
+    "openGaps": [
+      {
+        "id": "campus-roster",
+        "ownerIssue": 826,
+        "status": "unavailable"
+      },
+      {
+        "id": "resident-role-bindings",
+        "ownerIssue": 832,
+        "status": "partial"
+      },
+      {
+        "id": "blueprint-asset-mapping",
+        "ownerIssue": 843,
+        "status": "partial"
+      },
+      {
+        "id": "live-directory-and-service",
+        "ownerIssue": 405,
+        "status": "unavailable"
+      },
+      {
+        "id": "shared-facility-topology",
+        "ownerIssue": 844,
+        "status": "unavailable"
+      },
+      {
+        "id": "commissioning-place",
+        "ownerIssue": 842,
+        "status": "unavailable"
+      },
+      {
+        "id": "display-groupings",
+        "ownerIssue": 844,
+        "status": "partial"
+      },
+      {
+        "id": "source-scope",
+        "ownerIssue": 826,
+        "status": "partial"
+      }
+    ],
+    "resolvedGaps": [
+      {
+        "id": "district-membership",
+        "ownerIssue": 830,
+        "status": "resolved-blueprint-scope",
+        "resolutionScope": "public-blueprint-definitions"
+      },
+      {
+        "id": "topic-taxonomy",
+        "ownerIssue": 826,
+        "status": "resolved-blueprint-scope",
+        "resolutionScope": "public-blueprint-definitions"
+      }
+    ],
+    "evidence": "Local source consistency and ownership only; no live-world, service or rendering qualification."
+  },
+  "ownership": {
+    "classified_files": 668,
+    "path_rules": 27,
+    "decisions": 36,
+    "unresolved": 9,
+    "baseline_files": 148,
+    "baseline_commit": "edb8cf250ac7003b630d1f606ce3bcce4937f767",
+    "canonical_proposal": "pending-coordinator-acceptance"
+  },
+  "worldContract": {
+    "status": "PASS",
+    "scope": "Local presentation contracts and synthetic fixtures; no native authority or live source qualification",
+    "schemaVersion": "spawn-observatory.world/v1",
+    "eventVersion": "spawn-observatory.event/v1",
+    "inputsPinned": 3,
+    "preservedAssets": 4,
+    "preservedPorts": 16,
+    "syntheticEntities": 19,
+    "syntheticRelationships": 6,
+    "syntheticRepresentations": 2,
+    "modes": [
+      "illustrative",
+      "fixture"
+    ],
+    "legacyCanonicalSHA256": "d19dd4f2079f2ba7c0912619b796475f7f5885a24ed91c1a15e9408c07e8ba9d",
+    "syntheticCanonicalSHA256": "3609c79be0249b941b2189ce080b269de0d70722f04eadf4e0dc871367f25b5f"
+  },
+  "creativeFixture": {
+    "mode": "fixture",
+    "passed": true,
+    "scenarios": [
+      {
+        "variant": "success",
+        "mode": "fixture",
+        "events": 17,
+        "entities": 57,
+        "edges": 8,
+        "projection_sha256": "sha256:fb048d28649c573f53495ba03d86530f622e7ca71860677df954bbdc7fbabe2b",
+        "replay_cursors": 18,
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "accepted",
+          "final_output": "creative:teaser",
+          "method_imported": true,
+          "payment_settled": false,
+          "retained_obligation_atomic": "15",
+          "completed_journey": true,
+          "no_new_original_on_recovery": true
+        }
+      },
+      {
+        "variant": "receiver-offline",
+        "mode": "fixture",
+        "events": 3,
+        "entities": 34,
+        "edges": 4,
+        "projection_sha256": "sha256:959c71bc40bcb7bff73c6ebaf12b3717ab243e555777d518d35301e44049cc87",
+        "replay_cursors": 4,
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "queued",
+          "final_output": null,
+          "method_imported": false,
+          "payment_settled": false,
+          "retained_obligation_atomic": "0",
+          "completed_journey": false,
+          "no_new_original_on_recovery": true
+        }
+      },
+      {
+        "variant": "use-time-refusal",
+        "mode": "fixture",
+        "events": 3,
+        "entities": 34,
+        "edges": 4,
+        "projection_sha256": "sha256:3b9e582c1d5fe096c87e9de792a1f3cbaaf5598d1b3c5178e48acc9d852fc257",
+        "replay_cursors": 4,
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "refused",
+          "final_output": null,
+          "method_imported": false,
+          "payment_settled": false,
+          "retained_obligation_atomic": "0",
+          "completed_journey": false,
+          "no_new_original_on_recovery": true
+        }
+      },
+      {
+        "variant": "cancelled-obligation",
+        "mode": "fixture",
+        "events": 5,
+        "entities": 35,
+        "edges": 4,
+        "projection_sha256": "sha256:9f18495b9cb5e1a0968540145cad0ecedfa35203f645494d27b82d2c6f1914de",
+        "replay_cursors": 6,
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "cancelled",
+          "final_output": null,
+          "method_imported": false,
+          "payment_settled": false,
+          "retained_obligation_atomic": "3",
+          "completed_journey": false,
+          "no_new_original_on_recovery": true
+        }
+      },
+      {
+        "variant": "corrupted-return",
+        "mode": "fixture",
+        "events": 4,
+        "entities": 34,
+        "edges": 5,
+        "projection_sha256": "sha256:390fd69cc3ca20a6be5a3f541e9b272258e10a7ac9eff0f723c9e8be4fa6f9cf",
+        "replay_cursors": 5,
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "failed",
+          "final_output": null,
+          "method_imported": false,
+          "payment_settled": false,
+          "retained_obligation_atomic": "0",
+          "completed_journey": false,
+          "no_new_original_on_recovery": true
+        }
+      },
+      {
+        "variant": "lost-response",
+        "mode": "fixture",
+        "events": 19,
+        "entities": 57,
+        "edges": 8,
+        "projection_sha256": "sha256:88dc47404fe2556e5a70a26f231cfd498eb25046719cd71e4441318280907b4f",
+        "replay_cursors": 20,
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "accepted",
+          "final_output": "creative:teaser",
+          "method_imported": true,
+          "payment_settled": false,
+          "retained_obligation_atomic": "15",
+          "completed_journey": true,
+          "no_new_original_on_recovery": true
+        }
+      },
+      {
+        "variant": "unknown-reconciliation",
+        "mode": "fixture",
+        "events": 5,
+        "entities": 34,
+        "edges": 4,
+        "projection_sha256": "sha256:81aff7447b9375df131336eefb99bc59bbcbe209511f5b960cf9983b91f07200",
+        "replay_cursors": 6,
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "unknown",
+          "final_output": null,
+          "method_imported": false,
+          "payment_settled": false,
+          "retained_obligation_atomic": "0",
+          "completed_journey": false,
+          "no_new_original_on_recovery": true
+        }
+      },
+      {
+        "variant": "method-import-severed",
+        "mode": "fixture",
+        "events": 17,
+        "entities": 57,
+        "edges": 8,
+        "projection_sha256": "sha256:0a1bd8a1c78a1b953457b062f5749eb6364f29bee428f5b31573c2a87f46233f",
+        "replay_cursors": 18,
+        "expected": {
+          "mode": "fixture",
+          "places": 5,
+          "max_attempts": 2,
+          "max_review_cycles": 2,
+          "original_id": "creative:original:restoration",
+          "restoration_status": "accepted",
+          "final_output": "creative:teaser",
+          "method_imported": true,
+          "payment_settled": false,
+          "retained_obligation_atomic": "15",
+          "completed_journey": true,
+          "no_new_original_on_recovery": true
+        }
+      }
+    ],
+    "artifact_count": 19,
+    "artifact_bytes": 42864,
+    "method_evaluation": {
+      "mode": "fixture",
+      "source_live_access": "severed",
+      "output_sha256": "sha256:5a1370a0bd7b7920c09740bf97cf10bdf9c1b27a61474837381abc85a3453ccd",
+      "passed": true
+    }
+  },
+  "journey": {
+    "fixture": {
+      "mode": "fixture",
+      "files": 22,
+      "artifact_count": 19,
+      "scenario_count": 8,
+      "bytes": 1310541
+    },
+    "atlas": {
+      "blueprints": 100,
+      "stages": 325,
+      "requests": 101,
+      "bytes": 77598
+    },
+    "places": 5,
+    "representation": "proposed-fixture-architecture",
+    "browser": "Separate real-browser qualification required"
+  },
+  "catalogGeometry": {
+    "status": "PASS",
+    "candidates": 40,
+    "lodFiles": 120,
+    "sourcePins": 8,
+    "bytes": 40519964,
+    "socketDefinitions": 17,
+    "socketFramesAcrossLODs": 51,
+    "scope": "Independent binary payload, transform, footprint, budget and exact output validation; authored candidates only"
+  },
+  "catalogMapping": {
+    "status": "PASS",
+    "scope": "Exact source-to-proposed-asset mapping; candidate delivery is separately measured and never implies production approval.",
+    "blueprints": 100,
+    "stages": 325,
+    "requests": 101,
+    "nativeReferences": 8,
+    "sourceProposals": 37,
+    "authoredDerivatives": 3,
+    "taskOverrides": 10,
+    "workflowsByStageCount": {
+      "3": 77,
+      "4": 21,
+      "5": 2
+    },
+    "actualCandidateManifestChecked": true,
+    "deliveredCandidates": 40,
+    "lodFiles": 120,
+    "productionApproved": false,
+    "installed": false,
+    "browserProjectionChecked": true,
+    "browserBlueprintRows": 100,
+    "browserNativeReferences": 8
+  },
+  "catalogTests": {
+    "tests": 35,
+    "result": "PASS",
+    "scope": "Actual binary geometry and exact source-to-candidate mappings; browser and visual qualification recorded separately"
+  },
+  "journeyTests": {
+    "tests": 34,
+    "result": "PASS",
+    "scope": "Pinned browser delivery, current-cursor media access, complete atlas and proposed layout; browser interaction qualified separately"
+  },
+  "atlasWorldTests": {
+    "tests": 27,
+    "result": "PASS",
+    "scope": "Exact public source joins, typed definitions/native references/request declarations, fixed proposed placement and directed diagram geometry; browser interaction qualified separately"
+  },
+  "worldContractTests": {
+    "tests": 81,
+    "result": "PASS",
+    "scope": "Shared projection, atomic scope/revision handling, public ownership guard and deterministic creative artifacts/events"
+  },
+  "worldCoverageTests": {
+    "tests": 55,
+    "result": "PASS",
+    "scope": "Registered source coverage, identity separation, issue ownership and drift rejection; no installation or live qualification claim"
+  },
+  "assetContractTests": {
+    "tests": 36,
+    "result": "PASS",
+    "scope": "Source preservation, scene graph, geometric sockets and triangle metadata; no renderer or production gate claim"
+  },
+  "referenceAssets": {
+    "result": "PASS",
+    "models": 2,
+    "sockets": 22,
+    "checkerSHA256": "d8d4c56c8f533397cd2158a185bbb62fa0eac2a7d4c2c31afb35a31c846437d5",
+    "scope": "Exact model/builder/metadata bindings, identity roots, finite full ancestor transforms, declared sockets, embedded resource ranges, root mesh/material totals and selected glass/copper/green material values. Not a complete glTF, image-codec, collision, renderer-performance or visual-acceptance validation."
+  },
+  "referencePackage": {
+    "status": "PASS",
+    "scope": "Exact immutable source and evidence bindings; no browser/GPU/visual approval implied",
+    "id": "grain-cluster-r3",
+    "renderInputDigest": "8ed963c96327865f7c5bab320a588051b2e0193598079228cda5f7a22b4fd08e",
+    "browserInputDigest": "0f464b0c546ec559b2a1e25f11a612ef16eebeb0c173f0d230cec7ad638ce45f",
+    "cameraDigests": {
+      "world": "82abd339ef5bd28af718177c73ba69faa6a70a4dd04a8d8cf1b43622e78c89a8",
+      "room": "5b5eb9a820f1ac0f15462e039edd5e6da41fce1ccc92bb5d66b0ac647806d7f8",
+      "interior": "856cd8b70204060e9c235de73809ec3f9a887ee98d1e9fec1057c7d27784bf27",
+      "neutral": "7c2cc8f01e46d04120c0399bbed4ea6d8a04b8b813559a305f248e28c558a30a"
+    },
+    "verifiedFiles": 8,
+    "verifiedAssets": [
+      "grain",
+      "kit",
+      "masters"
+    ],
+    "proofViews": [
+      "interior",
+      "neutral",
+      "room",
+      "world"
+    ],
+    "browserFiles": 24,
+    "entrySourceVerified": true,
+    "hostDocumentVerified": false,
+    "verifiedRenderSources": {
+      "render-scene.py": {
+        "bytes": 14072,
+        "sha256": "726ca9e32464f90f26f4209da3e53e044a9481125fb4432b1bcd84c30a8769e6"
+      },
+      "decode-masters.mjs": {
+        "bytes": 2654,
+        "sha256": "d961f74a8082ddb5bbb388b3d490b26a26f524071c19c15100238b29f135bbca"
+      },
+      "png-render-copy.py": {
+        "bytes": 2146,
+        "sha256": "b355c4f1fd30706b75c685dc23d7118d1770f933d63bbf56964cbdcac33829dc"
+      },
+      "master-render-adaptation.json": {
+        "bytes": 1556,
+        "sha256": "05a4bfd199f7b55c38c9183f6648a03fe2263591d34492ef6b589a59e03e181f"
+      }
+    },
+    "decodedMastersSHA256": "7aff5cb86ca6068c19b40b0ed1730af1539fea26850c3087f484588955ec5a85",
+    "visualStatus": "pending",
+    "productionApproved": false,
+    "installed": false,
+    "currentRenderEvidence": 4,
+    "currentBrowserEvidence": 1
+  },
+  "referenceTests": {
+    "tests": 68,
+    "result": "PASS",
+    "scope": "Exact scene/asset/camera hashes, retained originals, independent render/browser evidence and no production approval"
+  },
+  "httpPreview": {
+    "tests": 5,
+    "result": "PASS",
+    "checks": [
+      "real assets and MIME",
+      "HEAD metadata",
+      "malformed paths",
+      "traversal rejection",
+      "method rejection",
+      "directory isolation",
+      "symlink confinement",
+      "runtime model reassembly",
+      "corrupted part rejection"
+    ]
+  }
+}

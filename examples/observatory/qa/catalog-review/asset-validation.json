@@ -1,0 +1,2342 @@
+{
+  "format": "spawn-catalog-assets-check/v1",
+  "status": "PASS",
+  "sourceAssets": 37,
+  "derivedCandidates": 3,
+  "candidates": 40,
+  "lodFiles": 120,
+  "sourcePins": 8,
+  "assets": [
+    {
+      "sourceAssetId": "PORT_IN_ReceiptAirlock",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 772,
+          "triangleBudget": 8000,
+          "bytes": 73716,
+          "meshNodes": 17,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Mount",
+              "position": [
+                0,
+                0.949999988079071,
+                -0.41999998688697815
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Receipt",
+              "position": [
+                0,
+                0.949999988079071,
+                0.4300000071525574
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 1,
+          "triangles": 496,
+          "triangleBudget": 2500,
+          "bytes": 46328,
+          "meshNodes": 14,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Mount",
+              "position": [
+                0,
+                0.949999988079071,
+                -0.41999998688697815
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Receipt",
+              "position": [
+                0,
+                0.949999988079071,
+                0.4300000071525574
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "triangles": 164,
+          "triangleBudget": 500,
+          "bytes": 14096,
+          "meshNodes": 5,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Mount",
+              "position": [
+                0,
+                0.949999988079071,
+                -0.41999998688697815
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Receipt",
+              "position": [
+                0,
+                0.949999988079071,
+                0.4300000071525574
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "PORT_OUT_ReverseIris",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 870,
+          "triangleBudget": 9000,
+          "bytes": 83156,
+          "meshNodes": 16,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Dispatch",
+              "position": [
+                0,
+                0.2800000011920929,
+                1.0800000429153442
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Mount",
+              "position": [
+                0,
+                0.7599999904632568,
+                -1.0299999713897705
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 1,
+          "triangles": 550,
+          "triangleBudget": 2800,
+          "bytes": 50056,
+          "meshNodes": 16,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Dispatch",
+              "position": [
+                0,
+                0.2800000011920929,
+                1.0800000429153442
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Mount",
+              "position": [
+                0,
+                0.7599999904632568,
+                -1.0299999713897705
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "triangles": 188,
+          "triangleBudget": 600,
+          "bytes": 17544,
+          "meshNodes": 7,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Dispatch",
+              "position": [
+                0,
+                0.2800000011920929,
+                1.0800000429153442
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Mount",
+              "position": [
+                0,
+                0.7599999904632568,
+                -1.0299999713897705
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "PORT_ECON_ThreeLedger",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 2556,
+          "triangleBudget": 10000,
+          "bytes": 153680,
+          "meshNodes": 44,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Ledger_1",
+              "position": [
+                -0.7200000286102295,
+                0.05999999865889549,
+                0.2199999988079071
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Ledger_2",
+              "position": [
+                0,
+                0.05999999865889549,
+                0.2199999988079071
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Ledger_3",
+              "position": [
+                0.7200000286102295,
+                0.05999999865889549,
+                0.2199999988079071
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Mount",
+              "position": [
+                0,
+                1.1299999952316284,
+                -0.3499999940395355
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 1,
+          "triangles": 1856,
+          "triangleBudget": 3000,
+          "bytes": 106800,
+          "meshNodes": 35,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Ledger_1",
+              "position": [
+                -0.7200000286102295,
+                0.05999999865889549,
+                0.2199999988079071
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Ledger_2",
+              "position": [
+                0,
+                0.05999999865889549,
+                0.2199999988079071
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Ledger_3",
+              "position": [
+                0.7200000286102295,
+                0.05999999865889549,
+                0.2199999988079071
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Mount",
+              "position": [
+                0,
+                1.1299999952316284,
+                -0.3499999940395355
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "triangles": 288,
+          "triangleBudget": 650,
+          "bytes": 31536,
+          "meshNodes": 14,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Ledger_1",
+              "position": [
+                -0.7200000286102295,
+                0.05999999865889549,
+                0.2199999988079071
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Ledger_2",
+              "position": [
+                0,
+                0.05999999865889549,
+                0.2199999988079071
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Ledger_3",
+              "position": [
+                0.7200000286102295,
+                0.05999999865889549,
+                0.2199999988079071
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Mount",
+              "position": [
+                0,
+                1.1299999952316284,
+                -0.3499999940395355
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "PORT_GOV_StewardCrown",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 452,
+          "triangleBudget": 6000,
+          "bytes": 38396,
+          "meshNodes": 9,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Mount",
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Wallet_Tether",
+              "position": [
+                0,
+                1.0299999713897705,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 1,
+          "triangles": 388,
+          "triangleBudget": 1800,
+          "bytes": 31836,
+          "meshNodes": 9,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Mount",
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Wallet_Tether",
+              "position": [
+                0,
+                1.0299999713897705,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "triangles": 184,
+          "triangleBudget": 400,
+          "bytes": 20020,
+          "meshNodes": 8,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Mount",
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            },
+            {
+              "name": "Socket_Wallet_Tether",
+              "position": [
+                0,
+                1.0299999713897705,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "ART_ExchangeBriefCapsule",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 788,
+          "triangleBudget": 2500,
+          "bytes": 28292,
+          "meshNodes": 5,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Brief",
+              "position": [
+                0,
+                0.07000000029802322,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 1,
+          "triangles": 404,
+          "triangleBudget": 800,
+          "bytes": 18276,
+          "meshNodes": 5,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Brief",
+              "position": [
+                0,
+                0.07000000029802322,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "triangles": 164,
+          "triangleBudget": 200,
+          "bytes": 12096,
+          "meshNodes": 5,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Brief",
+              "position": [
+                0,
+                0.07000000029802322,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "ART_MethodCartridge",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 392,
+          "triangleBudget": 3500,
+          "bytes": 40564,
+          "meshNodes": 18,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Method",
+              "position": [
+                0.2549999952316284,
+                0.14000000059604645,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 1,
+          "triangles": 112,
+          "triangleBudget": 1000,
+          "bytes": 12224,
+          "meshNodes": 4,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Method",
+              "position": [
+                0.2549999952316284,
+                0.14000000059604645,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "triangles": 80,
+          "triangleBudget": 250,
+          "bytes": 10540,
+          "meshNodes": 4,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Method",
+              "position": [
+                0.2549999952316284,
+                0.14000000059604645,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "PROP_ThreeStateStasisPod",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 1104,
+          "triangleBudget": 7000,
+          "bytes": 52436,
+          "meshNodes": 13,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Quarantine",
+              "position": [
+                0,
+                1.0499999523162842,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 1,
+          "triangles": 816,
+          "triangleBudget": 2000,
+          "bytes": 46080,
+          "meshNodes": 13,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Quarantine",
+              "position": [
+                0,
+                1.0499999523162842,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "triangles": 372,
+          "triangleBudget": 450,
+          "bytes": 28288,
+          "meshNodes": 12,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Quarantine",
+              "position": [
+                0,
+                1.0499999523162842,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "PROP_FirewallEmitter",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 500,
+          "triangleBudget": 3000,
+          "bytes": 54556,
+          "meshNodes": 7,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Field_Origin",
+              "position": [
+                0,
+                1.1399999856948853,
+                0.18000000715255737
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 1,
+          "triangles": 244,
+          "triangleBudget": 900,
+          "bytes": 28436,
+          "meshNodes": 7,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Field_Origin",
+              "position": [
+                0,
+                1.1399999856948853,
+                0.18000000715255737
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "triangles": 80,
+          "triangleBudget": 200,
+          "bytes": 10376,
+          "meshNodes": 4,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Field_Origin",
+              "position": [
+                0,
+                1.1399999856948853,
+                0.18000000715255737
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "INT_StewardConsole",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 764,
+          "triangleBudget": 5500,
+          "bytes": 67600,
+          "meshNodes": 7,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Review",
+              "position": [
+                0,
+                1.190000057220459,
+                -0.10000000149011612
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 1,
+          "triangles": 508,
+          "triangleBudget": 1500,
+          "bytes": 40744,
+          "meshNodes": 7,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Review",
+              "position": [
+                0,
+                1.190000057220459,
+                -0.10000000149011612
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "triangles": 88,
+          "triangleBudget": 300,
+          "bytes": 13396,
+          "meshNodes": 6,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Review",
+              "position": [
+                0,
+                1.190000057220459,
+                -0.10000000149011612
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "INT_StageTrack_4Step",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 1492,
+          "triangleBudget": 6500,
+          "bytes": 123768,
+          "meshNodes": 18,
+          "colliderTriangles": 0,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 1044,
+          "triangleBudget": 1800,
+          "bytes": 78160,
+          "meshNodes": 18,
+          "colliderTriangles": 0,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 168,
+          "triangleBudget": 350,
+          "bytes": 25072,
+          "meshNodes": 14,
+          "colliderTriangles": 0,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "PROP_BountyPylon",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 752,
+          "triangleBudget": 3000,
+          "bytes": 44520,
+          "meshNodes": 6,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Declaration",
+              "position": [
+                0,
+                1.6799999475479126,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 1,
+          "triangles": 656,
+          "triangleBudget": 900,
+          "bytes": 37544,
+          "meshNodes": 6,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Declaration",
+              "position": [
+                0,
+                1.6799999475479126,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "triangles": 160,
+          "triangleBudget": 200,
+          "bytes": 14056,
+          "meshNodes": 5,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Declaration",
+              "position": [
+                0,
+                1.6799999475479126,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "AGENT_Rig_Pack_3Bots",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 948,
+          "triangleBudget": 18000,
+          "bytes": 87772,
+          "meshNodes": 26,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Rig_Origin",
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 1,
+          "triangles": 652,
+          "triangleBudget": 5000,
+          "bytes": 65312,
+          "meshNodes": 26,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Rig_Origin",
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "triangles": 484,
+          "triangleBudget": 900,
+          "bytes": 52840,
+          "meshNodes": 26,
+          "colliderTriangles": 0,
+          "sockets": [
+            {
+              "name": "Socket_Rig_Origin",
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "rotation": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "scale": [
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "backroom_01_workshop",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 12440,
+          "triangleBudget": 55000,
+          "bytes": 1050152,
+          "meshNodes": 120,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3848,
+          "triangleBudget": 12000,
+          "bytes": 373700,
+          "meshNodes": 95,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 844,
+          "triangleBudget": 2200,
+          "bytes": 92740,
+          "meshNodes": 50,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "backroom_02_commerce",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 14512,
+          "triangleBudget": 48000,
+          "bytes": 1291088,
+          "meshNodes": 146,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 4500,
+          "triangleBudget": 11000,
+          "bytes": 463004,
+          "meshNodes": 115,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 1132,
+          "triangleBudget": 2000,
+          "bytes": 139496,
+          "meshNodes": 81,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "backroom_03_cinema",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 11588,
+          "triangleBudget": 52000,
+          "bytes": 1007876,
+          "meshNodes": 124,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3636,
+          "triangleBudget": 11500,
+          "bytes": 367000,
+          "meshNodes": 99,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 712,
+          "triangleBudget": 2100,
+          "bytes": 83780,
+          "meshNodes": 46,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "backroom_04_research",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 11226,
+          "triangleBudget": 54000,
+          "bytes": 927776,
+          "meshNodes": 107,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3526,
+          "triangleBudget": 12000,
+          "bytes": 323452,
+          "meshNodes": 82,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 1014,
+          "triangleBudget": 2200,
+          "bytes": 96332,
+          "meshNodes": 46,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "backroom_05_simulation",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 12314,
+          "triangleBudget": 50000,
+          "bytes": 1004008,
+          "meshNodes": 118,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3800,
+          "triangleBudget": 11000,
+          "bytes": 352472,
+          "meshNodes": 93,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 1094,
+          "triangleBudget": 2000,
+          "bytes": 116288,
+          "meshNodes": 60,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "backroom_06_vault",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 8976,
+          "triangleBudget": 32000,
+          "bytes": 694108,
+          "meshNodes": 78,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3028,
+          "triangleBudget": 8000,
+          "bytes": 280284,
+          "meshNodes": 68,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 812,
+          "triangleBudget": 1500,
+          "bytes": 85772,
+          "meshNodes": 46,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "backroom_07_acoustic",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 12506,
+          "triangleBudget": 48000,
+          "bytes": 1102664,
+          "meshNodes": 137,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3734,
+          "triangleBudget": 11000,
+          "bytes": 376728,
+          "meshNodes": 99,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 766,
+          "triangleBudget": 2000,
+          "bytes": 92544,
+          "meshNodes": 52,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "backroom_08_amphitheater",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 9532,
+          "triangleBudget": 50000,
+          "bytes": 721508,
+          "meshNodes": 82,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3412,
+          "triangleBudget": 11000,
+          "bytes": 299916,
+          "meshNodes": 73,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 860,
+          "triangleBudget": 2000,
+          "bytes": 87156,
+          "meshNodes": 45,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "backroom_09_galley",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 10956,
+          "triangleBudget": 46000,
+          "bytes": 942252,
+          "meshNodes": 110,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3372,
+          "triangleBudget": 10500,
+          "bytes": 329808,
+          "meshNodes": 85,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 776,
+          "triangleBudget": 1900,
+          "bytes": 87332,
+          "meshNodes": 46,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "backroom_10_observatory",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 12240,
+          "triangleBudget": 52000,
+          "bytes": 941484,
+          "meshNodes": 105,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3572,
+          "triangleBudget": 11500,
+          "bytes": 315152,
+          "meshNodes": 80,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 944,
+          "triangleBudget": 2100,
+          "bytes": 92868,
+          "meshNodes": 47,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "backroom_11_arena",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 11612,
+          "triangleBudget": 50000,
+          "bytes": 971664,
+          "meshNodes": 114,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3500,
+          "triangleBudget": 11000,
+          "bytes": 334528,
+          "meshNodes": 85,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 856,
+          "triangleBudget": 2000,
+          "bytes": 95404,
+          "meshNodes": 50,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "native_CLIPS_00",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 11676,
+          "triangleBudget": 65000,
+          "bytes": 1014400,
+          "meshNodes": 126,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3724,
+          "triangleBudget": 14000,
+          "bytes": 373296,
+          "meshNodes": 101,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 800,
+          "triangleBudget": 2400,
+          "bytes": 90376,
+          "meshNodes": 48,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "native_VESPER_04",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 12040,
+          "triangleBudget": 65000,
+          "bytes": 1052932,
+          "meshNodes": 120,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3660,
+          "triangleBudget": 14000,
+          "bytes": 366624,
+          "meshNodes": 93,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 788,
+          "triangleBudget": 2400,
+          "bytes": 92288,
+          "meshNodes": 51,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "native_RAVEL_12",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 12556,
+          "triangleBudget": 65000,
+          "bytes": 1005712,
+          "meshNodes": 113,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3992,
+          "triangleBudget": 14000,
+          "bytes": 358200,
+          "meshNodes": 88,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 1144,
+          "triangleBudget": 2400,
+          "bytes": 106812,
+          "meshNodes": 52,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "native_INDEX_09",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 12260,
+          "triangleBudget": 62000,
+          "bytes": 1053828,
+          "meshNodes": 118,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3912,
+          "triangleBudget": 13000,
+          "bytes": 366380,
+          "meshNodes": 90,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 1072,
+          "triangleBudget": 2300,
+          "bytes": 104508,
+          "meshNodes": 52,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "native_LATCH_03",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 12804,
+          "triangleBudget": 65000,
+          "bytes": 1138748,
+          "meshNodes": 128,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 4100,
+          "triangleBudget": 14000,
+          "bytes": 416188,
+          "meshNodes": 103,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 796,
+          "triangleBudget": 2400,
+          "bytes": 94480,
+          "meshNodes": 53,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "native_MOTH_07",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 11556,
+          "triangleBudget": 62000,
+          "bytes": 1003888,
+          "meshNodes": 121,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3608,
+          "triangleBudget": 13000,
+          "bytes": 357712,
+          "meshNodes": 94,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 824,
+          "triangleBudget": 2300,
+          "bytes": 93052,
+          "meshNodes": 50,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "native_ECHO_19",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 12546,
+          "triangleBudget": 60000,
+          "bytes": 1112436,
+          "meshNodes": 123,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3822,
+          "triangleBudget": 13000,
+          "bytes": 382784,
+          "meshNodes": 93,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 782,
+          "triangleBudget": 2200,
+          "bytes": 93008,
+          "meshNodes": 52,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "native_AL1C3_00",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 11924,
+          "triangleBudget": 65000,
+          "bytes": 1043760,
+          "meshNodes": 120,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3732,
+          "triangleBudget": 14000,
+          "bytes": 374168,
+          "meshNodes": 95,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 788,
+          "triangleBudget": 2400,
+          "bytes": 91968,
+          "meshNodes": 51,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "native_CHAR_67",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 12250,
+          "triangleBudget": 60000,
+          "bytes": 1084292,
+          "meshNodes": 120,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3602,
+          "triangleBudget": 13000,
+          "bytes": 359408,
+          "meshNodes": 88,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 718,
+          "triangleBudget": 2200,
+          "bytes": 86184,
+          "meshNodes": 48,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "native_CATGPT_00",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 11852,
+          "triangleBudget": 60000,
+          "bytes": 973800,
+          "meshNodes": 122,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3764,
+          "triangleBudget": 13000,
+          "bytes": 350760,
+          "meshNodes": 97,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 1144,
+          "triangleBudget": 2200,
+          "bytes": 122204,
+          "meshNodes": 64,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "native_THE_BACKROOMS",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 11204,
+          "triangleBudget": 70000,
+          "bytes": 939888,
+          "meshNodes": 108,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3396,
+          "triangleBudget": 15000,
+          "bytes": 322420,
+          "meshNodes": 81,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 896,
+          "triangleBudget": 2600,
+          "bytes": 92348,
+          "meshNodes": 46,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "launchpad_META_00",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 12692,
+          "triangleBudget": 75000,
+          "bytes": 1065620,
+          "meshNodes": 115,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 4016,
+          "triangleBudget": 16000,
+          "bytes": 381024,
+          "meshNodes": 90,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 956,
+          "triangleBudget": 2800,
+          "bytes": 102248,
+          "meshNodes": 55,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "launchpad_ANTHROPIC_00",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 12760,
+          "triangleBudget": 75000,
+          "bytes": 1105380,
+          "meshNodes": 119,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3960,
+          "triangleBudget": 16000,
+          "bytes": 395428,
+          "meshNodes": 94,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 932,
+          "triangleBudget": 2800,
+          "bytes": 108496,
+          "meshNodes": 59,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "launchpad_TTWO_00",
+      "derivedFrom": null,
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 12274,
+          "triangleBudget": 75000,
+          "bytes": 1078624,
+          "meshNodes": 115,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 3844,
+          "triangleBudget": 16000,
+          "bytes": 383124,
+          "meshNodes": 90,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 858,
+          "triangleBudget": 2800,
+          "bytes": 100840,
+          "meshNodes": 55,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "derived_GRAIN_02_restoration",
+      "derivedFrom": "backroom_01_workshop",
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 13396,
+          "triangleBudget": 55000,
+          "bytes": 1110544,
+          "meshNodes": 127,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 4056,
+          "triangleBudget": 12000,
+          "bytes": 395332,
+          "meshNodes": 102,
+          "colliderTriangles": 12,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 1080,
+          "triangleBudget": 2200,
+          "bytes": 115480,
+          "meshNodes": 58,
+          "colliderTriangles": 12,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "derived_INT_StageTrack_3Step",
+      "derivedFrom": "INT_StageTrack_4Step",
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 1228,
+          "triangleBudget": 6500,
+          "bytes": 104040,
+          "meshNodes": 15,
+          "colliderTriangles": 0,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 844,
+          "triangleBudget": 1800,
+          "bytes": 64960,
+          "meshNodes": 15,
+          "colliderTriangles": 0,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 144,
+          "triangleBudget": 300,
+          "bytes": 21912,
+          "meshNodes": 12,
+          "colliderTriangles": 0,
+          "sockets": []
+        }
+      ]
+    },
+    {
+      "sourceAssetId": "derived_INT_StageTrack_5Step",
+      "derivedFrom": "INT_StageTrack_4Step",
+      "lods": [
+        {
+          "level": 0,
+          "triangles": 1788,
+          "triangleBudget": 6500,
+          "bytes": 145328,
+          "meshNodes": 21,
+          "colliderTriangles": 0,
+          "sockets": []
+        },
+        {
+          "level": 1,
+          "triangles": 1276,
+          "triangleBudget": 1800,
+          "bytes": 93504,
+          "meshNodes": 21,
+          "colliderTriangles": 0,
+          "sockets": []
+        },
+        {
+          "level": 2,
+          "triangles": 192,
+          "triangleBudget": 450,
+          "bytes": 28780,
+          "meshNodes": 16,
+          "colliderTriangles": 0,
+          "sockets": []
+        }
+      ]
+    }
+  ],
+  "socketDefinitions": 17,
+  "socketFramesAcrossLODs": 51,
+  "socketContract": {
+    "path": "authoring/catalog_work/kit-socket-contract.v1.json",
+    "bytes": 14070,
+    "sha256": "9ffbda898205e408666fe335222fdc47cc6bc2dffc4e1a4cd0cdb042201f7245"
+  },
+  "bytes": 40519964,
+  "scope": "Actual static GLB container, hierarchy, binary attributes/indices, bounds, geometry budgets, sockets and material factors; no production, texture-codec, physical-device or live-world acceptance"
+}

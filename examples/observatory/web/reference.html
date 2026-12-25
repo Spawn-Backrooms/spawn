@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080e11">
+  <meta name="description" content="Compare the rebuilt GRAIN restoration room and its surrounding cluster against SPAWN’s unchanged approved references.">
+  <title>GRAIN / Reference review — SPAWN Observatory</title>
+  <link rel="stylesheet" href="./reference/review.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='8' fill='%23080e11'/%3E%3Cpath d='M13 14h22v7H20v6h15v7H13v-7h15v-6H13z' fill='%234CFFA9'/%3E%3C/svg%3E">
+</head>
+<body>
+  <a class="skip-link" href="#comparison-controls">Skip to comparison controls</a>
+  <header class="site-header">
+    <a class="brand" href="./index.html" aria-label="SPAWN Observatory architecture"><span class="brand-word">SPAWN</span><span class="brand-divider" aria-hidden="true">//</span><span class="brand-section">Observatory</span></a>
+    <nav class="site-nav" aria-label="Observatory views">
+      <a href="./reference.html" aria-current="page">Reference review</a>
+      <a href="./index.html">Architecture</a>
+      <a href="./catalog.html">Model workshop</a>
+      <a href="./journey.html">Creative journey</a>
+      <a href="./atlas.html">Blueprint world</a>
+    </nav>
+  </header>
+
+  <main class="review-page" id="review-main" data-ready="false" data-renderer="loading">
+    <section class="review-heading" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">GRAIN-02 / Restoration room</p>
+        <h1 id="page-title">Reference review.</h1>
+        <p class="intro">One occupied room. Its surrounding world. The original references.</p>
+      </div>
+      <div class="review-state"><span class="candidate-tag">Rebuilt candidate</span><p id="approval-status">Visual acceptance pending</p></div>
+    </section>
+
+    <section class="comparison-controls" id="comparison-controls" aria-label="Comparison controls" tabindex="-1">
+      <div class="control-block"><span class="control-label" id="view-label">View</span><div class="segmented" role="group" aria-labelledby="view-label">
+        <button type="button" data-view="world" aria-pressed="true">World</button>
+        <button type="button" data-view="room" aria-pressed="false">Room</button>
+        <button type="button" data-view="interior" aria-pressed="false">Interior</button>
+        <button type="button" data-view="neutral" aria-pressed="false">Neutral</button>
+      </div></div>
+      <div class="control-block"><span class="control-label" id="mode-label">Compare</span><div class="segmented" role="group" aria-labelledby="mode-label">
+        <button type="button" data-mode="compare" aria-pressed="true">Side by side</button>
+        <button type="button" data-mode="candidate" aria-pressed="false">Candidate</button>
+        <button type="button" data-mode="reference" aria-pressed="false">Reference</button>
+      </div></div>
+    </section>
+
+    <section class="comparison" id="comparison" data-mode="compare" aria-label="Approved reference and rebuilt candidate">
+      <figure class="comparison-pane reference-pane" id="reference-pane">
+        <figcaption class="pane-heading"><div><span class="pane-eyebrow">Approved direction</span><h2 id="reference-title">World reference</h2></div><span class="immutable-tag">Unchanged original</span></figcaption>
+        <div class="image-stage" id="reference-stage" aria-busy="true"><img id="reference-image" alt="" hidden><p class="stage-message" id="reference-message">Verifying the approved reference…</p></div>
+        <div class="pane-foot"><p id="reference-caption">The approved world composition.</p><a id="reference-download" download hidden>Open original</a></div>
+      </figure>
+      <figure class="comparison-pane candidate-pane" id="candidate-pane">
+        <figcaption class="pane-heading"><div><span class="pane-eyebrow">Rebuilt candidate</span><h2 id="candidate-title">Surrounding cluster</h2></div><span class="render-kind" id="render-kind">Verifying source</span></figcaption>
+        <div class="image-stage candidate-stage" id="candidate-stage" aria-busy="true">
+          <img id="candidate-image" alt="" hidden>
+          <div id="reference-world" hidden></div>
+          <p class="stage-message" id="candidate-message">Verifying the scene package…</p>
+        </div>
+        <div class="pane-foot"><p id="candidate-caption">Authored geometry, fixed review camera.</p><a id="proof-download" download hidden>Open render</a></div>
+      </figure>
+    </section>
+
+    <section class="scene-tools" aria-label="Candidate display controls">
+      <div class="control-block"><span class="control-label" id="display-label">Candidate</span><div class="segmented" role="group" aria-labelledby="display-label">
+        <button id="show-scene" type="button" data-renderer="scene" aria-pressed="true">3D scene</button>
+        <button id="show-proof" type="button" data-renderer="proof" aria-pressed="false">Exported render</button>
+      </div></div>
+      <div class="live-tools" id="live-tools" hidden>
+        <button id="reset-camera" type="button">Reset camera</button>
+        <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+        <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+        <label><input id="layer-work" type="checkbox" checked> Work links</label>
+        <label><input id="layer-economy" type="checkbox" checked> Copper bundles</label>
+      </div>
+      <p class="display-note" id="display-note">Models and images are verified before display.</p>
+    </section>
+
+    <section class="review-focus" aria-labelledby="focus-title">
+      <h2 id="focus-title">Look closely.</h2>
+      <p id="view-focus">Compare the depth, irregular masses and separation between work links and copper connections.</p>
+    </section>
+    <div class="review-actions">
+      <button id="copy-view" type="button">Copy view link</button>
+      <a class="action-link" id="grain-download" download="grain-room-r3.glb" hidden>Download GRAIN model</a>
+      <a class="action-link" href="https://github.com/Spawn-Backrooms/spawn/pull/802">Source &amp; review</a>
+      <a class="action-link" href="./index.html">Inspect original masters</a>
+    </div>
+
+    <details class="source-details" id="source-details">
+      <summary>Source, evidence &amp; acceptance</summary>
+      <div class="source-grid">
+        <div><h3>Immutable scene</h3><p>Model bytes, placement, materials, connections and fixed cameras belong to the same verified scene package.</p><p class="digest-line"><span>Render input</span><code id="render-digest">Verifying…</code></p><p class="digest-line"><span>Current camera</span><code id="camera-digest">Verifying…</code></p><p>The frozen entry source, styles and scripts are verified by their hashes. Scripts added to the document by the hosting platform fall outside that verification.</p><p><a href="./reference/entry-source.txt" target="_blank" rel="noopener">Open frozen entry source</a></p></div>
+        <div><h3>Separate visual decision</h3><p>This candidate is awaiting review. Functional checks and matching hashes do not establish visual approval or native installation.</p><p>Recording a review does not change the frozen geometry or invalidate unchanged render evidence.</p></div>
+      </div>
+      <p class="source-scope">The existing workshop, blueprint atlas, creative journey and four original architectural masters retain their separate source identities.</p>
+    </details>
+    <section class="error-notice" id="package-error" aria-labelledby="error-title" hidden><h2 id="error-title">The scene could not be verified.</h2><p id="error-message"></p><button id="retry-package" type="button">Retry package</button><a href="./index.html">Open architecture</a></section>
+    <p class="sr-only" id="review-announcement" role="status" aria-live="polite" aria-atomic="true"></p>
+  </main>
+  <footer class="review-footer"><p>SPAWN Observatory <span aria-hidden="true">/</span> Architectural review</p><p>Candidate status. No live work or financial activity.</p></footer>
+  <script type="module" src="./reference/app.js"></script>
+</body>
+</html>

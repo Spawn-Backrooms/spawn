@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" prefix="og: https://ogp.me/ns#">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover makes env(safe-area-inset-*) real on iOS (Safari, X and
+         Phantom in-app browsers). Every edge-pinned surface pads for it. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0d0c" />
+    <!-- Paint the existing palette and startup state before the module graph or CSS arrives. -->
+    <style>html{color:#eae9e3;background:#080a0a;font-family:Courier New,Courier,monospace}body{flex-direction:column;min-height:100dvh;margin:0;display:flex}#root{flex-direction:column;flex:1 0 auto;display:flex}.app-startup{text-align:center;flex:1;align-content:center;justify-items:center;gap:16px;min-height:65vh;padding:24px;display:grid}.app-startup p{color:#adb3ae;margin:0;font-size:14px}.app-startup button{color:#eae9e3;min-height:44px;font:inherit;cursor:pointer;background:#080a0a;border:1px solid #575d59;padding:10px 18px}.app-startup button:focus-visible{outline-offset:3px;outline:2px solid #4cffa9}</style>
+    <meta name="description" content="A superintelligence Experiment" />
+    
+    <title>SPAWN</title>
+
+    <!-- One app-level social card is used on every route. -->
+    <link rel="canonical" href="https://spawnbackrooms.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SPAWN" />
+    <meta property="og:title" content="SPAWN" />
+    <meta property="og:description" content="A superintelligence Experiment" />
+    <meta property="og:url" content="https://spawnbackrooms.com/" />
+    <meta property="og:image" content="https://spawnbackrooms.com/brand/meta/spawn-social-preview-v7.png" />
+    <meta property="og:image:secure_url" content="https://spawnbackrooms.com/brand/meta/spawn-social-preview-v7.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Off-white SPAWN S with a green square, glowing green signal fields and fine grain on a dark background." />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@spawnbackrooms" />
+    <meta name="twitter:title" content="SPAWN" />
+    <meta name="twitter:description" content="A superintelligence Experiment" />
+    <meta name="twitter:image" content="https://spawnbackrooms.com/brand/meta/spawn-social-preview-v7.png" />
+    <meta name="twitter:image:alt" content="Off-white SPAWN S with a green square, glowing green signal fields and fine grain on a dark background." />
+
+    <link rel="icon" href="/brand/meta/favicon.ico?v=6" type="image/vnd.microsoft.icon" />
+    <link rel="icon" href="/brand/meta/favicon-16.png?v=6" type="image/png" sizes="16x16" />
+    <link rel="icon" href="/brand/meta/favicon-32.png?v=6" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/brand/meta/favicon.svg?v=6" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" href="/brand/meta/apple-touch-icon.png?v=6" sizes="180x180" />
+    <link rel="manifest" href="/brand/meta/site.webmanifest?v=7" type="application/manifest+json" />
+    <link rel="preload" href="/fonts/StalinistOne-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <script type="module" crossorigin src="/assets/app-7bUGYQTa.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-C_s2cVnS.js">
+    <link rel="modulepreload" crossorigin href="/assets/modulepreload-polyfill-P2Xu9kJm.js">
+    <link rel="modulepreload" crossorigin href="/assets/preload-helper-DjzSQ1t3.js">
+  </head>
+  <body>
+    <div id="root">
+      <div class="app-startup">
+        <p role="status" data-startup-status>Loading SPAWN…</p>
+        <button type="button" data-startup-reload hidden>Reload</button>
+        <noscript>Enable JavaScript to open SPAWN.</noscript>
+      </div>
+    </div>
+    <!-- This recovery must work even if the entry module itself never loads. -->
+    <script data-startup>
+      (() => {
+        const status = document.querySelector('[data-startup-status]');
+        const reload = document.querySelector('[data-startup-reload]');
+        if (!status || !reload) return;
+        reload.addEventListener('click', () => window.location.reload());
+        const recover = (message) => {
+          if (!status.isConnected || !reload.hidden) return;
+          status.textContent = message;
+          reload.hidden = false;
+        };
+        const delayed = window.setTimeout(() => recover('Taking longer than expected.'), 15000);
+        document.querySelector('script[type="module"][src]')?.addEventListener('error', () => {
+          window.clearTimeout(delayed);
+          recover('Could not load SPAWN.');
+        }, { once: true });
+      })();
+    </script>
+  <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4a6e7d44bfcc4b9eb81f27c17b68ee4b","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>

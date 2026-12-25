@@ -1,0 +1,57 @@
+{
+  "description": "Preserved procedural source and pinned nonprocedural inputs for the SPAWN Observatory architectural family. Paths are relative to authoring/. Build outputs are not expected to be byte-identical across Blender versions or environments.",
+  "files": {
+    "asset_work/build_master.py": {
+      "bytes": 28241,
+      "sha256": "372b49aae990db1d7a5f74d81a58a0dac842d802e5cb01f4280dadee659642ce"
+    },
+    "asset_work/interior.py": {
+      "bytes": 40210,
+      "sha256": "64ba66be4d83d83bbb11add5a7da89c668a40de01351de741713cec36a7ffbcf"
+    },
+    "asset_work/ports.py": {
+      "bytes": 26604,
+      "sha256": "21aefe439d98585daeb6204f19a8129553ec2602c7b3a79bc364be671fe14eb1"
+    },
+    "asset_work/validate_asset.py": {
+      "bytes": 39839,
+      "sha256": "2900488b4941eb9019372ffb1521a9861843b3e8ce50e58bcc30c681b5a14432"
+    },
+    "family_work/build_family.py": {
+      "bytes": 9962,
+      "sha256": "f42f2c95b02622e3fbfdb1d54b88419dcf76f6f9fc283eb519072f838b71783d"
+    },
+    "family_work/build_cluster.py": {
+      "bytes": 9502,
+      "sha256": "1b20626a78c77c0332ca4605ab8e426661acec135ff455ec56b727fed4bc094f"
+    },
+    "family_work/dome.py": {
+      "bytes": 30375,
+      "sha256": "9d632a6b3b518a40fd138dbd3ef8bd3b0a5d4bb879e3d0284628bdfd4d0cd0a4"
+    },
+    "family_work/pyramid.py": {
+      "bytes": 25191,
+      "sha256": "626ab20cb242e7d761d2b6cd684d8149bffab9e36228d21adb3eeeb34904d9c6"
+    },
+    "family_work/tower.py": {
+      "bytes": 30083,
+      "sha256": "fb8416d45f5ea1c517289fcf7bcdc4478114a2eae2aea70d9187d14931c5fffc"
+    },
+    "family_work/validate_family.py": {
+      "bytes": 11470,
+      "sha256": "c3c5675ffac55b6598463aeaaa5ad93b496f8fa8e20564c8b88eee97a13c91d3"
+    },
+    "asset_work/reference/splice-reference.png": {
+      "bytes": 2140858,
+      "sha256": "df0df140cd988b7f2404f2ab9ddaffb121318f6aa23215e16f5413fe843fb799"
+    },
+    "asset_work/fonts/DejaVuSansMono.ttf": {
+      "bytes": 343140,
+      "sha256": "54bf827eb99404e8f430c330ad30f063334f637eba0109b6a18d4f566a8e9dd8"
+    },
+    "asset_work/fonts/DejaVu-LICENSE.txt": {
+      "bytes": 3859,
+      "sha256": "63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9"
+    }
+  }
+}

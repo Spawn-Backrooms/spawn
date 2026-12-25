@@ -1,0 +1,716 @@
+{
+  "format": "spawn-native-surface-bindings/v1",
+  "source_name": "Observatory-first-pass.blend",
+  "source_sha256": "33a78a8702ef91242fdddb5309429e3ace192e20ad28c27f5f08c4db586a6c11",
+  "images": {
+    "ash_timber_base": {
+      "sha256": "03192ee7f1fa60ee2b27fa2927509dc2fcbce58a5bd12e108c2b1136cf69a7f4",
+      "size_px": [
+        1536,
+        1536
+      ],
+      "colorspace": "sRGB"
+    },
+    "Authored-concrete-normal": {
+      "sha256": "707d2ec8909b3656c73a13777ed184b1536337c6913d816e86e9485ac8a2493e",
+      "size_px": [
+        512,
+        512
+      ],
+      "colorspace": "Non-Color"
+    },
+    "Authored-dark-concrete-seed-72634": {
+      "sha256": "a4976d614df4d6e2db0c046b385dddff7389492fed6ea7564ca4fda430b8916f",
+      "size_px": [
+        512,
+        512
+      ],
+      "colorspace": "sRGB"
+    },
+    "Authored-neutral-concrete-seed-72634": {
+      "sha256": "2d978188a0a7a3ffeafc22c3ab9ee73a1d4a9f35fb2abca2d3a9338ef77e289c",
+      "size_px": [
+        512,
+        512
+      ],
+      "colorspace": "sRGB"
+    },
+    "concrete-dark-r3": {
+      "sha256": "a4976d614df4d6e2db0c046b385dddff7389492fed6ea7564ca4fda430b8916f",
+      "size_px": [
+        512,
+        512
+      ],
+      "colorspace": "sRGB"
+    },
+    "concrete-dark-r3.001": {
+      "sha256": "a4976d614df4d6e2db0c046b385dddff7389492fed6ea7564ca4fda430b8916f",
+      "size_px": [
+        512,
+        512
+      ],
+      "colorspace": "sRGB"
+    },
+    "concrete-neutral-r3": {
+      "sha256": "2d978188a0a7a3ffeafc22c3ab9ee73a1d4a9f35fb2abca2d3a9338ef77e289c",
+      "size_px": [
+        512,
+        512
+      ],
+      "colorspace": "sRGB"
+    },
+    "concrete-neutral-r3.001": {
+      "sha256": "2d978188a0a7a3ffeafc22c3ab9ee73a1d4a9f35fb2abca2d3a9338ef77e289c",
+      "size_px": [
+        512,
+        512
+      ],
+      "colorspace": "sRGB"
+    },
+    "concrete-normal-r3": {
+      "sha256": "707d2ec8909b3656c73a13777ed184b1536337c6913d816e86e9485ac8a2493e",
+      "size_px": [
+        512,
+        512
+      ],
+      "colorspace": "Non-Color"
+    },
+    "concrete-normal-r3.001": {
+      "sha256": "707d2ec8909b3656c73a13777ed184b1536337c6913d816e86e9485ac8a2493e",
+      "size_px": [
+        512,
+        512
+      ],
+      "colorspace": "Non-Color"
+    },
+    "concrete_base": {
+      "sha256": "9f6396bf64fa6cd048e7056f665e5bfd6383480f01f6c46dab0b2d69c92221ac",
+      "size_px": [
+        1536,
+        1536
+      ],
+      "colorspace": "sRGB"
+    },
+    "concrete_normal": {
+      "sha256": "e5149f3ead33a21032ca779055ab131c7331e88d8cdc842b6ee838d4651f63ea",
+      "size_px": [
+        1536,
+        1536
+      ],
+      "colorspace": "Non-Color"
+    },
+    "concrete_rough": {
+      "sha256": "96de7e4123440a5a47d1f2af082584ebcef0ee4dd29eb4e7c684704921a3e414",
+      "size_px": [
+        1536,
+        1536
+      ],
+      "colorspace": "Non-Color"
+    },
+    "GRAIN-02 | Selected sill and jamb mineral sample": {
+      "sha256": "7ea09a6f041c645e632e57504a55110e70305bdbe438d0b6210b90d45d2f0407",
+      "size_px": [
+        640,
+        640
+      ],
+      "colorspace": "sRGB"
+    },
+    "grain-02-archival-plate.png": {
+      "sha256": "35313b156968f2273b571f23be6ed1712c9a33371d958879396bfcf9b2f21b26",
+      "size_px": [
+        280,
+        220
+      ],
+      "colorspace": "sRGB"
+    },
+    "grain-02-edit-interface.png": {
+      "sha256": "383a94678fb40181137b6ee7e6ae8b679a80645a13b9dd9c60149149585783f1",
+      "size_px": [
+        1180,
+        414
+      ],
+      "colorspace": "sRGB"
+    },
+    "Shared_neutral_reflection_environment": {
+      "sha256": "e33ead0088cc407819faad9b3e3be06e220aa3eb625a36a75a816e8523114cdc",
+      "size_px": [
+        256,
+        128
+      ],
+      "colorspace": "Linear Rec.709"
+    },
+    "splice-reference": {
+      "sha256": "2148c4ed08b07d3b2a4109ad2ded3ff12ae132eac7b9c616141fba68691042e4",
+      "size_px": [
+        1672,
+        941
+      ],
+      "colorspace": "sRGB"
+    }
+  },
+  "fonts": {
+    "G02 | label": {
+      "sha256": "6de96c09bf752e3774583eea6bc3fb0b60f1733c595f22a926c89219ba8ade43"
+    },
+    "G02 | mono": {
+      "sha256": "54bf827eb99404e8f430c330ad30f063334f637eba0109b6a18d4f566a8e9dd8"
+    }
+  },
+  "bindings": [
+    {
+      "owner_kind": "materials",
+      "owner": "Concrete_dark_service_recess",
+      "image_node": "Image Texture",
+      "image": "concrete-dark-r3",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 000",
+          "targets": [
+            [
+              "Principled BSDF",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "Concrete_dark_service_recess",
+      "image_node": "Image Texture.001",
+      "image": "concrete-normal-r3",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 001",
+          "targets": [
+            [
+              "Normal Map",
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "Concrete_dark_service_recess.001",
+      "image_node": "Image Texture",
+      "image": "concrete-dark-r3.001",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 002",
+          "targets": [
+            [
+              "Principled BSDF",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "Concrete_dark_service_recess.001",
+      "image_node": "Image Texture.001",
+      "image": "concrete-normal-r3.001",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 003",
+          "targets": [
+            [
+              "Normal Map",
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "Concrete_dark_service_recess.002",
+      "image_node": "Image Texture",
+      "image": "Authored-dark-concrete-seed-72634",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 004",
+          "targets": [
+            [
+              "Mix (Legacy)",
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "Concrete_dark_service_recess.002",
+      "image_node": "Image Texture.001",
+      "image": "Authored-concrete-normal",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 005",
+          "targets": [
+            [
+              "Normal Map",
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "Concrete_dark_service_recess.002",
+      "image_node": "Image Texture.002",
+      "image": "GRAIN-02 | Selected sill and jamb mineral sample",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 006",
+          "targets": [
+            [
+              "Vector Math.002",
+              0
+            ],
+            [
+              "Bump",
+              2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "Concrete_neutral_formwork",
+      "image_node": "Image Texture",
+      "image": "concrete-neutral-r3",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 007",
+          "targets": [
+            [
+              "Principled BSDF",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "Concrete_neutral_formwork",
+      "image_node": "Image Texture.001",
+      "image": "concrete-normal-r3",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 008",
+          "targets": [
+            [
+              "Normal Map",
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "Concrete_neutral_formwork.001",
+      "image_node": "Image Texture",
+      "image": "concrete-neutral-r3.001",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 009",
+          "targets": [
+            [
+              "Principled BSDF",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "Concrete_neutral_formwork.001",
+      "image_node": "Image Texture.001",
+      "image": "concrete-normal-r3.001",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 010",
+          "targets": [
+            [
+              "Normal Map",
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "Concrete_neutral_formwork.002",
+      "image_node": "Image Texture",
+      "image": "Authored-neutral-concrete-seed-72634",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 011",
+          "targets": [
+            [
+              "Mix (Legacy)",
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "Concrete_neutral_formwork.002",
+      "image_node": "Image Texture.001",
+      "image": "Authored-concrete-normal",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 012",
+          "targets": [
+            [
+              "Normal Map",
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "Concrete_neutral_formwork.002",
+      "image_node": "Image Texture.002",
+      "image": "GRAIN-02 | Selected sill and jamb mineral sample",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 013",
+          "targets": [
+            [
+              "Vector Math.002",
+              0
+            ],
+            [
+              "Bump",
+              2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "Floor_graphite_aggregate.002",
+      "image_node": "Image Texture",
+      "image": "GRAIN-02 | Selected sill and jamb mineral sample",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 014",
+          "targets": [
+            [
+              "Vector Math.002",
+              0
+            ],
+            [
+              "Bump",
+              2
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "G02 \u2022 Co-registered archival landscape",
+      "image_node": "Image Texture",
+      "image": "grain-02-archival-plate.png",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 015",
+          "targets": [
+            [
+              "Principled BSDF",
+              27
+            ],
+            [
+              "Vector Math",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "G02 \u2022 Mask editing display",
+      "image_node": "Image Texture",
+      "image": "grain-02-edit-interface.png",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 016",
+          "targets": [
+            [
+              "Principled BSDF",
+              27
+            ],
+            [
+              "Principled BSDF",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "INT_MAT_ReferenceStill_NonEmissive",
+      "image_node": "Image Texture",
+      "image": "splice-reference",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 017",
+          "targets": [
+            [
+              "Principled BSDF",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "MAT_AshTimber.001",
+      "image_node": "Image Texture",
+      "image": "ash_timber_base",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 018",
+          "targets": [
+            [
+              "Principled BSDF",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "MAT_Concrete_Natural.001",
+      "image_node": "Image Texture",
+      "image": "concrete_base",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 019",
+          "targets": [
+            [
+              "Principled BSDF",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "MAT_Concrete_Natural.001",
+      "image_node": "Image Texture.001",
+      "image": "concrete_rough",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 020",
+          "targets": [
+            [
+              "Separate Color",
+              0
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "materials",
+      "owner": "MAT_Concrete_Natural.001",
+      "image_node": "Image Texture.002",
+      "image": "concrete_normal",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 021",
+          "targets": [
+            [
+              "Normal Map",
+              1
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "owner_kind": "worlds",
+      "owner": "Shared_reference_atmosphere",
+      "image_node": "Environment Texture",
+      "image": "Shared_neutral_reflection_environment",
+      "outputs": [
+        {
+          "index": 0,
+          "fallback_node": "Checkpoint surface fallback 022",
+          "targets": [
+            [
+              "Background",
+              0
+            ]
+          ]
+        }
+      ]
+    }
+  ],
+  "font_bindings": [
+    [
+      "M01 | 01",
+      "font",
+      "G02 | mono"
+    ],
+    [
+      "M01 | 02",
+      "font",
+      "G02 | mono"
+    ],
+    [
+      "M01 | 03",
+      "font",
+      "G02 | mono"
+    ],
+    [
+      "M01 | 9F4E7C6D3B0A2D5C\u2026",
+      "font",
+      "G02 | mono"
+    ],
+    [
+      "M01 | SHA-256",
+      "font",
+      "G02 | mono"
+    ],
+    [
+      "M04 | 0.18",
+      "font",
+      "G02 | mono"
+    ],
+    [
+      "M04 | 0.42",
+      "font",
+      "G02 | mono"
+    ],
+    [
+      "M04 | DE-SCRATCH",
+      "font",
+      "G02 | mono"
+    ],
+    [
+      "M04 | GRAIN MATCH",
+      "font",
+      "G02 | mono"
+    ],
+    [
+      "M04 | LOSSLESS / MASTER",
+      "font",
+      "G02 | mono"
+    ],
+    [
+      "M04 | MASTER  (LOSSLESS)",
+      "font",
+      "G02 | mono"
+    ],
+    [
+      "M04 | ON",
+      "font",
+      "G02 | mono"
+    ],
+    [
+      "M04 | PATCH   01  /  B",
+      "font",
+      "G02 | mono"
+    ],
+    [
+      "M04 | PATCH SETTINGS",
+      "font",
+      "G02 | mono"
+    ],
+    [
+      "M04 | RETURN",
+      "font",
+      "G02 | label"
+    ],
+    [
+      "M04 | TONE LOCK",
+      "font",
+      "G02 | mono"
+    ],
+    [
+      "M04 | \u203a",
+      "font",
+      "G02 | mono"
+    ],
+    [
+      "M04 | \u25bc",
+      "font",
+      "G02 | label"
+    ]
+  ],
+  "saved_camera_backgrounds": [],
+  "original_image_graph_sha256": "695118dfd0896df844b3c243e717363ef94431a8941c870a7504f51d100670fa",
+  "geometry": {
+    "curve_paths_text_bodies_sha256": "1b219d55eb43653c35239b95386b13d20419d56b3074420fd4fced906f84a28a",
+    "curve_data_count": 92,
+    "authored_lights_sha256": "0bcdbdae63d3c6b807b2ff34d442b5442f0b9ee89ae519f1b98a112af927bf2d",
+    "light_count": 19,
+    "object_data_assignments_sha256": "7a5850ab5b6710fe7b014e3c30fc35150ed6c70d35f1e997b53b72e9cb7b0fa4",
+    "mesh_count": 1239,
+    "object_count": 2523,
+    "scene_count": 1,
+    "vertices_on_unique_meshes": 1407197,
+    "scene_names": [
+      "Scene"
+    ],
+    "camera_names": [
+      "GRAIN-02 | Furnished interior",
+      "GRAIN-02 | In-world review",
+      "REVIEW_CAMERA_world"
+    ],
+    "mesh_geometry_slots_sha256": "3ceba7c2a30f4678cefad9be2018ce7f3597dd2b29d6fe3792dcaa70239c6e3f",
+    "object_transforms_visibility_modifiers_sha256": "1b68b824dfd7fa8cfe3061f5d1aed01b8d9b4186a86c5f18f020b8bc6fba282e",
+    "cameras_sha256": "6457d91a6ec72830da16886cc6e17e663d3afedeb0fe0280d946e43d81258ea6",
+    "scene_occupancy_camera_world_sha256": "fdc9c1c89d41e95e175ab59f27d22dd6a9f2c8f9f3c01af9c7c8cedf0063134c",
+    "collection_tree_sha256": "931dd043e27db4ccb3a9632c757b2bd585a9184a084c900135450affae02d50b"
+  },
+  "removed_text_block_count": 0,
+  "removed_external_append_provenance_ids": 0,
+  "offline_native_sha256": "d6141184e600989e5a08516cb7485de056ac4c60fde7368f89864d5f04be4555"
+}

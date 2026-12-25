@@ -1,0 +1,19 @@
+{
+  "format": "observatory-contract-pins/v1",
+  "baseline_commit": "edb8cf250ac7003b630d1f606ce3bcce4937f767",
+  "inputs": [
+    {
+      "path": "web/assets/world.json",
+      "sha256": "3b2c6e41eca96bd055c26c18bcfe4baa806e4637166ec963f41279c3aa747152"
+    },
+    {
+      "path": "web/assets/diagram-projection.json",
+      "sha256": "7b060194a4f0c6451d888bb96489f0619b896567049010e4ed26af578402fec5"
+    },
+    {
+      "path": "fixtures/world-contract-v1/synthetic-initial.json",
+      "sha256": "ea2bb20e591388c032400f14627f27e019cac93d175719f7a18106eaf27b1793"
+    }
+  ],
+  "synthetic_canonical_sha256": "3609c79be0249b941b2189ce080b269de0d70722f04eadf4e0dc871367f25b5f"
+}

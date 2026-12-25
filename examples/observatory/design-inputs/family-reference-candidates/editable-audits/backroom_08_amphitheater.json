@@ -1,0 +1,46 @@
+{
+  "family": "backroom_08_amphitheater",
+  "root": "Root_backroom_08_amphitheater",
+  "blender": "4.3.2",
+  "sourceSHA256": "54646dbd408a72cdb3e205888dc94abee243d8733bb5a49ef371206e694a9d16",
+  "fileSHA256": "19abe17ed5ae9396a9243ce6967128095ccd30dec373f38ae619e73b217ea0cf",
+  "ports": {
+    "Anchor_ECON": {
+      "blenderMetres": [
+        0.0,
+        -3.4579999446868896,
+        0.7020000219345093
+      ],
+      "maxTransformError": 0.0,
+      "positionErrorMetres": 0.0
+    },
+    "Anchor_GOV": {
+      "blenderMetres": [
+        0.0,
+        0.9120000004768372,
+        4.940999984741211
+      ],
+      "maxTransformError": 0.0,
+      "positionErrorMetres": 0.0
+    },
+    "Anchor_IN": {
+      "blenderMetres": [
+        -3.9600000381469727,
+        -0.6079999804496765,
+        2.1059999465942383
+      ],
+      "maxTransformError": 0.0,
+      "positionErrorMetres": 0.0
+    },
+    "Anchor_OUT": {
+      "blenderMetres": [
+        3.9600000381469727,
+        -0.6079999804496765,
+        2.1059999465942383
+      ],
+      "maxTransformError": 0.0,
+      "positionErrorMetres": 0.0
+    }
+  },
+  "meshObjects": 138
+}

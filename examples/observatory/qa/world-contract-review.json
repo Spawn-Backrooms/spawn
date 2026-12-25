@@ -1,0 +1,274 @@
+{
+  "schema_version": "observatory-world-contract-review/v1",
+  "date": "2026-12-06",
+  "status": "pass",
+  "reviewer": "independent world-contract review agent",
+  "reviewedBaseline": "edb8cf250ac7003b630d1f606ce3bcce4937f767",
+  "evidence_level": "independent-local-source-and-executed-fixture-review",
+  "scope": [
+    "Normalized identities, evidence cohorts, source revisions/cursors, atomic state updates, scope replacement, retained-event redaction and exact amounts.",
+    "Illustrative compatibility adapter and shared selector integration for DOM, WebGL and diagram consumers, including source and geometry provenance.",
+    "Creative fixture artifact/candidate/review causality, bounded work/recovery/obligation semantics and frozen method input resolution.",
+    "Ownership classification, explicit pending authority transfer and immutable historical retention comparator.",
+    "Creative and diagnostic coverage integration, historical source-pin and record preservation, typed relations, event summaries and retained owned gaps."
+  ],
+  "open_findings": [],
+  "resolved_findings": [
+    {
+      "id": "contract-snapshot-source-watermark",
+      "observed_before_fix": "A replacement snapshot could change a source-owned record while retaining the same source revision and cursor.",
+      "correction": "An unchanged source watermark now requires exact source metadata, capabilities and all source-owned entity, edge and binding records.",
+      "independent_verification": "The original same-watermark snapshot rewrite now rejects with WORLD_REVISION."
+    },
+    {
+      "id": "contract-immutable-edge-binding-revisions",
+      "observed_before_fix": "Immutable revision checks covered entities but permitted an edge or asset binding to change under the same record revision.",
+      "correction": "The immutable record revision rule now applies to entities, edges and asset bindings.",
+      "independent_verification": "A pending-to-satisfied edge rewrite at the existing revision now rejects; regression coverage includes bindings."
+    },
+    {
+      "id": "contract-cursor-source-revision",
+      "observed_before_fix": "A source could advance its cursor sequence and token while retaining the previous source revision.",
+      "correction": "An advancing cursor requires a changed source revision and cursor token.",
+      "independent_verification": "The original same-revision cursor advancement now rejects."
+    },
+    {
+      "id": "contract-scope-cohort-promotion",
+      "observed_before_fix": "Removing a synthetic source during a scope replacement erased the history needed to reject its later source-observed promotion.",
+      "correction": "Bounded source evidence-cohort history survives scope replacements using hashed canonical source identities.",
+      "independent_verification": "The three-scope remove-and-reintroduce promotion now rejects. The suite also distinguishes different lone-surrogate source IDs."
+    },
+    {
+      "id": "contract-invalid-event-prefix",
+      "observed_before_fix": "A later event in an atomic batch could repair an invalid intermediate record, leaving full-batch acceptance inconsistent with prefix replay.",
+      "correction": "Every event produces a validated complete graph before the atomic batch can publish; each event must also change unique record references.",
+      "independent_verification": "An invalid economic amount followed by a valid replacement now rejects with WORLD_AMOUNT and publishes no batch state."
+    },
+    {
+      "id": "contract-redacted-event-history",
+      "observed_before_fix": "Duplicate-event fingerprints retained complete earlier event JSON, including payloads subsequently redacted from current records.",
+      "correction": "Retained event keys and fingerprints use compact SHA-256 digests rather than event payload text.",
+      "independent_verification": "After the original secret-payload event and redaction, serialized retained state contains neither the secret label nor private payload."
+    },
+    {
+      "id": "contract-cross-cohort-semantic-join",
+      "observed_before_fix": "A source-observed relationship could attach an accepted semantic claim to synthetic endpoint records in a mixed snapshot.",
+      "correction": "Semantic links and relationships enforce compatible evidence cohorts; asset bindings permit only the explicitly supported illustrative asset-side exception.",
+      "independent_verification": "The original observed accepted exchange between synthetic rooms now rejects."
+    },
+    {
+      "id": "contract-legacy-pin-attribution",
+      "observed_before_fix": "Altered legacy model or port data could retain attribution to the original immutable source pin.",
+      "correction": "The legacy adapter verifies canonical input SHA-256 before assigning source provenance.",
+      "independent_verification": "Both a forged model node and a changed port coordinate reject with WORLD_SOURCE."
+    },
+    {
+      "id": "contract-diagram-identity-join",
+      "observed_before_fix": "Diagram geometry could retain a route ID while substituting different directed endpoints.",
+      "correction": "The diagram join checks identities, endpoints and ports, then the complete canonical geometry digest.",
+      "independent_verification": "The original endpoint reversal rejects with WORLD_REFERENCE; an unchanged-endpoint coordinate mutation separately rejects with WORLD_SOURCE."
+    },
+    {
+      "id": "fixture-accepted-candidate-identity",
+      "observed_before_fix": "An accepted job could point its candidate ID at a different artifact while retaining the accepted revision, digest and review fields.",
+      "correction": "Accepted candidate ID, revision and digest must identify the exact artifact and selected review document together.",
+      "independent_verification": "The original source-frame candidate substitution rejects with FIXTURE_CANDIDATE_BINDING with compiler equality checking disabled."
+    },
+    {
+      "id": "fixture-causal-room-endpoints",
+      "observed_before_fix": "Replacing SPLICE with the commissioner on restoration request endpoints still passed the independent domain checker.",
+      "correction": "Requests, returns and method lineage are checked against their declared causal room pairs.",
+      "independent_verification": "The original restoration-request endpoint replacement rejects with FIXTURE_CAUSAL_ENDPOINT with compiler equality checking disabled."
+    },
+    {
+      "id": "fixture-human-review-actor",
+      "observed_before_fix": "Replacing the retained human review actor and participant link with a software agent still passed the independent domain checker.",
+      "correction": "Review payloads bind to pinned review JSON and to a participant with the required human kind and role.",
+      "independent_verification": "The original agent-for-human substitution rejects with FIXTURE_REVIEW_DOCUMENT with compiler equality checking disabled."
+    },
+    {
+      "id": "fixture-frozen-bundle-execution",
+      "observed_before_fix": "A rehashed empty release with an unsupported algorithm still passed evaluation because the evaluator used hard-coded inputs outside the declared bundle.",
+      "correction": "Evaluation requires a supported algorithm, exact mask and patch roles and object references, and method/input/output bindings; execution resolves only released objects and the declared evaluation input.",
+      "independent_verification": "The original empty/unknown release reproduction rejects with FIXTURE_METHOD_BUNDLE after updating fixture digests and causal inputs."
+    },
+    {
+      "id": "contract-authority-source-cohort",
+      "reported_by": "implementation agent during final freeze",
+      "observed_before_fix": "A source-observed relationship could cite a synthetic source record as its known authority interval provenance.",
+      "correction": "Known authority_interval.source_record now must share the owning edge source evidence cohort; the rule covers both permitted_contact and observed_exchange.",
+      "independent_verification": "Reviewed the common authority validator and both call sites. A paired independent probe accepted a same-cohort grant and rejected the otherwise identical synthetic grant with WORLD_EVIDENCE. The final 37-case contract suite passes."
+    }
+  ],
+  "executed_tests": {
+    "runtime": "Node.js v24.22.3",
+    "suites": [
+      {
+        "command": "node --test examples/observatory/scripts/check-world-contract.test.mjs",
+        "passed": 37,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "command": "node --test examples/observatory/scripts/check-creative-fixture.test.mjs",
+        "passed": 28,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "command": "node --test examples/observatory/scripts/check-ownership.test.mjs",
+        "passed": 16,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "command": "node --test examples/observatory/scripts/check-world-coverage.test.mjs",
+        "passed": 37,
+        "failed": 0,
+        "skipped": 0
+      }
+    ],
+    "final_exact_source_rerun": {
+      "command": "node --test examples/observatory/scripts/check-world-contract.test.mjs examples/observatory/scripts/check-creative-fixture.test.mjs examples/observatory/scripts/check-ownership.test.mjs",
+      "passed": 81,
+      "failed": 0,
+      "skipped": 0
+    },
+    "unique_suite_test_total": 118,
+    "coverage_checker": {
+      "command": "node examples/observatory/scripts/check-world-coverage.mjs",
+      "exit_code": 0,
+      "status": "PASS"
+    },
+    "additional_independent_probes": [
+      {
+        "scope": "Original contract false-acceptance reproductions",
+        "cases": 9,
+        "result": "All rejected or verified corrected after fixes."
+      },
+      {
+        "scope": "Original creative domain false-acceptance reproductions",
+        "cases": 4,
+        "result": "All rejected after fixes, independently of compiler-equality checking where applicable."
+      },
+      {
+        "scope": "SHA-256 differential checks against node:crypto and WebCrypto",
+        "cases": 62,
+        "result": "All match, including Unicode, isolated surrogates and padding boundaries."
+      },
+      {
+        "scope": "Complete canonical diagram projection digest",
+        "cases": 2,
+        "result": "Original projection accepted; coordinate substitution with unchanged endpoints rejected."
+      },
+      {
+        "scope": "Coverage integration independent assertions",
+        "result": "Historical pin objects, baseline, all 657 pre-existing records and 35 pre-existing relations preserved; all 73 event summaries match their source events."
+      },
+      {
+        "scope": "Known authority source evidence-cohort compatibility",
+        "cases": 2,
+        "result": "Matching-cohort provenance accepted; synthetic grant provenance on an observed edge rejected with WORLD_EVIDENCE."
+      }
+    ]
+  },
+  "coverage_review": {
+    "source_files": 9,
+    "typed_records": 681,
+    "typed_relations": 47,
+    "implementation_profiles": 14,
+    "open_owned_gaps": 10,
+    "historical_source_pins_preserved": 7,
+    "historical_records_preserved": 657,
+    "historical_relations_preserved": 35,
+    "preserved_source_lock_baseline": "172331532817e1c0954b97fe589f0c026f03e518",
+    "new_creative_places": 5,
+    "new_creative_scenarios": 8,
+    "new_creative_workflow_references": 2,
+    "new_creative_stage_references": 8,
+    "preserved_creative_events": 73,
+    "diagnostic_subregisters": 1,
+    "diagnostic_excluded_from_world_place_census": true,
+    "diagnostic_owner_issue": 828,
+    "comparison": "Independent Node assertions compared parsed current files with git show edb8cf250ac7003b630d1f606ce3bcce4937f767 versions. Event IDs, sequence, occurrence/recording times and SHA-256 values were independently recomputed from all scenario events.",
+    "qualification": "The five creative places remain synthetic fixture instances with unresolved production membership and asset mappings; commissioning, campus roster and live directory gaps remain unavailable. Cohorts are not summed into an installed-room census."
+  },
+  "ownership_review": {
+    "baseline_files": 148,
+    "baseline_commit": "edb8cf250ac7003b630d1f606ce3bcce4937f767",
+    "current_classification": "Existing managed-export contribution; proposed public-canonical transfer remains pending coordinator acceptance.",
+    "retention_scope": "Source-reviewed immutable Git blob/mode comparator and disposable local candidate audit. Unit tests independently demonstrated deletion, content, mode and symlink failures.",
+    "native_exporter_executed_by_reviewer": false,
+    "native_adoption_verified": false,
+    "coordinator_acceptance_claimed": false
+  },
+  "creative_review": {
+    "artifacts": 19,
+    "scenarios": 8,
+    "events": 73,
+    "cursor_projections": 81,
+    "recovery": "Original-operation identity survives lost-response recovery and restart; fixture acceptance does not manufacture settlement.",
+    "method_scope": "Bounded local frozen-patch evaluation on bundled synthetic input under a fresh evaluation identity; no claim of generalization to a different image.",
+    "media_review_scope": "Read the generator, parsers, range/digest guards and retained decoded-frame receipt. The 28-case suite exercises range/source substitutions. This reviewer did not independently invoke FFmpeg or ffprobe."
+  },
+  "input_sha256": {
+    "examples/observatory/web/contracts/world-contract.js": "251542e110ac27ecd352b9f2ec34c730a95ba7ed0e10ed713b99f2c3c3b2b759",
+    "examples/observatory/web/contracts/world-state.js": "94ab71566edb35f5b967f4e85bf6ca050e750b33b405fee2d2dfbd670045c657",
+    "examples/observatory/web/contracts/world-selectors.js": "ced2273ffb2d49e312d4711023eb278c81dd77cb93b3adaaa198ca285f5a31e8",
+    "examples/observatory/web/contracts/sha256.js": "0f431cd1d3d3986788c33776e3e424bb09b8c4bca8af96adf14f7a351028a879",
+    "examples/observatory/web/contracts/index.js": "74eed7d5eeca30edbcf016b8e75a2ebef48f567d16c44a8bfd694ccea20a9fdc",
+    "examples/observatory/web/adapters/illustrative.js": "4f020af8a7ca506e322dbdce999ccaacc544daff31feb91589ffd7d4b9f4b1f9",
+    "examples/observatory/web/adapters/synthetic.js": "97a8ee8a08ed7fc909588ba412a464c52ea656ab991b1b680df90109d0c8c243",
+    "examples/observatory/web/app.js": "5faa5380844469a26ba4200c5bf30a8dcf241cdb24a54c91ead1b4d21142ca3a",
+    "examples/observatory/web/diagram.js": "d4bb2db3fa44c26a93c74f7c939df5d7a9a65ffa38f16bcadc5a881fe09d944f",
+    "examples/observatory/scripts/check-world-contract.mjs": "64407eeda50f7e8304ec4621d037ffab23840bcc7ed1027d999a2559f34dad61",
+    "examples/observatory/scripts/check-world-contract.test.mjs": "4e504d4d4414259f9588096cd8f1985401373a2f38c89841ee64b938af8732c7",
+    "examples/observatory/fixtures/world-contract-v1/pins.json": "49a79bd95649625c0633979e49e6aa2187d7cb925d21499764795da6be9b9147",
+    "examples/observatory/fixtures/world-contract-v1/synthetic-initial.json": "ea2bb20e591388c032400f14627f27e019cac93d175719f7a18106eaf27b1793",
+    "examples/observatory/fixtures/creative-work-v1/generate-corpus.mjs": "e177fdc7052c0d3073900939470553ec97421e511e0e79a0332ae9d57a7185e0",
+    "examples/observatory/fixtures/creative-work-v1/scenario.mjs": "9a02fbc5bdac5306457f5a027a2432f1c8bbd62879efb3ba1d8d21028ba9e997",
+    "examples/observatory/fixtures/creative-work-v1/media.mjs": "183c80fccbb21d52eeed0b472c03df8a43b41cd1254fd3b166b7e5d99cec8ceb",
+    "examples/observatory/scripts/check-creative-fixture.mjs": "403ba54eb0f4c928a9effb25e29069d34331824105aeee553b3668d5af5c2a60",
+    "examples/observatory/scripts/check-creative-fixture.test.mjs": "aed99187b591935ee75820c9e3d17879854c49944d2c10dbc5ba871e03aea558",
+    "examples/observatory/fixtures/creative-work-v1/corpus.json": "24171933694851ad1a4020863636ebcf8247a20da1541a7b27bbb9c8695c4203",
+    "examples/observatory/fixtures/creative-work-v1/scenarios.json": "922a1f12ee3f15d33c2f43e6ffc498caaf7dacbdf72cff130a741836266bfb29",
+    "examples/observatory/fixtures/creative-work-v1/expected-projections.json": "df07089c8dfc08724dc91b291fff19f85cbcf559538e2206186be7d1476b955e",
+    "examples/observatory/fixtures/creative-work-v1/media-verification.json": "a4e49031bb36a63374fbdab4a45365568b6202f00a56f782383236144f9c68b3",
+    "examples/observatory/fixtures/creative-work-v1/README.md": "a5d8ea4cca471c82dbca25316394682eaccf0b0e1b830a219dc67cc2419ac760",
+    "examples/observatory/OWNERSHIP.md": "32d40e51268e1785a53b74dcdfc0b4ef03caf903fea1e8d23dafd15fd8fd753f",
+    "examples/observatory/DECISIONS.md": "f6ee9e2a2b19555ab0367da1578c303468db391c8918fd1c88045cf699caf0b8",
+    "examples/observatory/ownership/paths.v1.json": "38c68b6cf54a9980c6a39ad42a8ed870ac15a7e46195fe810aa691a9005606e9",
+    "examples/observatory/ownership/decisions.v1.json": "21d49f204e1a6366ad3c0644f25a0926da5d3f78327cbd63a0a2baaf79a9f190",
+    "examples/observatory/ownership/baseline.edb8cf2.json": "87b97e370110c442d6e09250c550d6e8ba8fa97951998eefc437a53814d59997",
+    "examples/observatory/ownership/retention-check.json": "051b4be861d1c8d60074edcbd23d06061c7631f9ff3541ee00934e73655bd087",
+    "examples/observatory/ownership/verify-baseline-retention.mjs": "267d6f8e806692b5242f03ddf89f844a167ac91942fa7fbc5b2cc7cf5a920a20",
+    "examples/observatory/scripts/check-ownership.mjs": "e6ac3f70700f7336a8462f820509bfb86b58a6950e0dba5b36def74860c58324",
+    "examples/observatory/scripts/check-ownership.test.mjs": "5953610a93d405b392fd6d8be4594c53b571b1eb1767216a703f6076454df083",
+    "examples/observatory/coverage/generate-world-coverage.mjs": "d13544880e0fdc35f9acfcc6ba2429e9327ab98553b81b3918707eb945f15160",
+    "examples/observatory/coverage/sources.json": "ffc2c6499324c05f02177efbd980aadda448d479cf6583262157f80f56dc3666",
+    "examples/observatory/coverage/world-coverage.json": "34af9c56283318a58e825c25ad3d6af51d80d5e7aff9b2451560354f625341d7",
+    "examples/observatory/WORLD-COVERAGE.md": "7eba4dd063bf1715a1153ca75e8d5bcb339da4d0dd86689e80cbce9791cab4f6",
+    "examples/observatory/scripts/check-world-coverage.mjs": "81b94ffc6a47787442be9c903e9e883f1f3d4c8f3626b692572349e7f9c6f5b5",
+    "examples/observatory/scripts/check-world-coverage.test.mjs": "752636181de545058dab94a256fb1b100751fc28fa37bf1ec8d4a996c1cd1443"
+  },
+  "limitations": [
+    "This receipt records local source review and executed local regression evidence. It is not a GitHub approval, maintainer approval, ownership transfer acceptance or approval to merge/deploy.",
+    "No browser, device, GPU, native service, provider, production workflow, authority grant or financial effect was executed or qualified by this reviewer.",
+    "JSON Schema and TypeScript conformance have a separate receipt; this reviewer does not claim to have independently executed that validation.",
+    "No native exporter or adoption path was invoked. The retention comparison proves only the specified immutable baseline files and modes in the disposable local comparison.",
+    "The complete intended-world roster remains open outside the nine pinned sources; local coverage does not establish production completeness.",
+    "These hashes identify the reviewed working-tree bytes, not an uncreated final publication commit. Any subsequent source change requires revalidation of the affected scope."
+  ],
+  "follow_up_validation": {
+    "reason": "Final authority source-record cohort fix after the initial receipt.",
+    "changed_review_inputs": [
+      "examples/observatory/web/contracts/world-contract.js",
+      "examples/observatory/scripts/check-world-contract.test.mjs"
+    ],
+    "independent_contract_tests_passed": 37,
+    "final_combined_contract_creative_ownership_tests_passed": 81,
+    "coverage_tests_unchanged": 37,
+    "current_unique_suite_tests": 118,
+    "no_open_findings": true
+  }
+}

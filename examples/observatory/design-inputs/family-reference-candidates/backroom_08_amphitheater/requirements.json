@@ -1,0 +1,648 @@
+{
+  "sourceBase": "34a793d0c86a8439881d630681f5a8f15e880fe1",
+  "sourceAssetId": "backroom_08_amphitheater",
+  "candidateAssetId": "catalog-v1/backroom_08_amphitheater",
+  "status": "replacement-schematic-not-installed",
+  "sourceReference": "source-prompt-only",
+  "rootNode": "Root_backroom_08_amphitheater",
+  "dimensionsM": {
+    "width": 8.8,
+    "height": 5.4,
+    "depth": 7.6
+  },
+  "lodTriangleBudgets": [
+    50000,
+    11000,
+    2000
+  ],
+  "installed": false,
+  "productionApproved": false,
+  "nativeActionsEnabled": false,
+  "sourcePins": [
+    {
+      "path": "authoring/blueprint-assets.v1.json",
+      "bytes": 861444,
+      "sha256": "d6e03ec2604af00ac8ed1c8bb2f43913a639b51c7e16f1e535fc6e8aa4ccc8ed"
+    },
+    {
+      "path": "web/assets/catalog-v1/catalog.json",
+      "bytes": 178058,
+      "sha256": "3f3127642b0c004790f18978bf48c76621b128529eef6709276957551149ebbf"
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/asset-catalog.csv",
+      "bytes": 4586,
+      "sha256": "309d354a9f46fa2aac4600bda1d999d41262932e5033621841b7b69ee9c1e1bc"
+    },
+    {
+      "path": "authoring/catalog-plan.v1.json",
+      "bytes": 86406,
+      "sha256": "32bc64c0f10734aeea2b06db95bf93b23ff75f485c4be3b4d62fee5d1fc4c4e8"
+    },
+    {
+      "path": "production-pack/v2.0/source/01-3D-ART-AND-MODELING/neural-3d-generation-prompts.json",
+      "bytes": 5666,
+      "sha256": "a1920fe2f26e43af3550c5543ef00d2109e03638bf36d2110063921133771c13"
+    }
+  ],
+  "portFrames": [
+    {
+      "name": "Anchor_ECON",
+      "position": [
+        0.0,
+        0.7020000219345093,
+        3.4579999446868896
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Anchor_GOV",
+      "position": [
+        0.0,
+        4.940999984741211,
+        -0.9120000004768372
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Anchor_IN",
+      "position": [
+        -3.9600000381469727,
+        2.1059999465942383,
+        0.6079999804496765
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Anchor_OUT",
+      "position": [
+        3.9600000381469727,
+        2.1059999465942383,
+        0.6079999804496765
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  ],
+  "anchorCoordinateSystem": "unchanged glTF XYZ metres; quaternion XYZW",
+  "zones": [
+    {
+      "role": "memory",
+      "proposedSurface": "Minority-position retention and separate precedent drawers"
+    },
+    {
+      "role": "stewardship",
+      "proposedSurface": "Rear steward monitor governing the shared moderated meeting"
+    },
+    {
+      "role": "work",
+      "proposedSurface": "Lectern and separate disagreement and hearing benches"
+    },
+    {
+      "role": "exchange",
+      "proposedSurface": "Unchanged side IN/OUT frames flanking the chamber"
+    },
+    {
+      "role": "resources",
+      "proposedSurface": "Rear maintenance access; ECON anchor under the stage edge"
+    }
+  ],
+  "circulationAndSightlines": "Paired stepped audience wings separate at the axial aisle; cutaway omits shell to expose seated sightlines to shared lectern. Screening at intake is a physical cue, not a privacy guarantee.",
+  "blueprints": [
+    {
+      "id": "blueprint:CONTRARY-33",
+      "blueprintId": "CONTRARY-33",
+      "definitionHash": "sha256:c62494a999f583d6823b0813645b18389544c1c96a3d0bd4aebf4a1ec556a608",
+      "sourcePointer": "/rooms/15",
+      "source": {
+        "districtId": "learning",
+        "topicId": "reflection",
+        "capability": "Argument testing",
+        "workspaceKind": "research",
+        "input": "Bring a decision you favor and ask a dissenter to identify the assumption that would undo it.",
+        "deliverable": "A disagreement map showing assumptions, replies and the test each side would accept.",
+        "acceptance": "Both positions survive their authors' review and the deciding observation is concrete enough to check.",
+        "requirements": "Structured argument board, evidence attachments and a private option for sensitive decisions."
+      },
+      "architecture": {
+        "status": "proposed-blueprint-family-mapping",
+        "familyAssetId": "backroom_08_amphitheater",
+        "geometryAssetId": "backroom_08_amphitheater",
+        "candidateAssetId": "catalog-v1/backroom_08_amphitheater",
+        "districtDefaultAssetId": "backroom_08_amphitheater",
+        "selectionBasis": "authored-topic-task-profile",
+        "profile": "deliberation",
+        "rationale": "A deliberation surface supports distinct viewpoints, reasons and later observations; privacy requires separate disclosure controls.",
+        "sourceDistrictChanged": false
+      },
+      "interior": {
+        "status": "blueprint-specific-adaptation-required",
+        "workSurface": "Disagreement table",
+        "requiredFeatures": [
+          "separate assumptions/replies",
+          "acceptable-test board",
+          "minority-position retention"
+        ],
+        "zones": [
+          {
+            "id": "zone:CONTRARY-33/memory",
+            "role": "memory",
+            "status": "proposed-functional-zone"
+          },
+          {
+            "id": "zone:CONTRARY-33/stewardship",
+            "role": "stewardship",
+            "status": "proposed-functional-zone"
+          },
+          {
+            "id": "zone:CONTRARY-33/work",
+            "role": "work",
+            "status": "proposed-functional-zone"
+          },
+          {
+            "id": "zone:CONTRARY-33/exchange",
+            "role": "exchange",
+            "status": "proposed-functional-zone"
+          },
+          {
+            "id": "zone:CONTRARY-33/resources",
+            "role": "resources",
+            "status": "proposed-functional-zone"
+          }
+        ],
+        "orderedStageSlots": 3,
+        "sourceTrackKit": "INT_StageTrack_4Step",
+        "candidateTrackAssetId": "derived_INT_StageTrack_3Step",
+        "candidateTrackSlots": 3,
+        "usesDerivedStageTrack": true,
+        "stagePlacementStatus": "candidate-unit-available-through-manifest; exact-stage-placement-and-interaction-pending",
+        "assignedParticipants": false,
+        "workflow": [
+          {
+            "id": "stage:CONTRARY-33/step-01",
+            "sourceStageId": "step-01",
+            "order": 1,
+            "contributor": "human",
+            "evidence": "text",
+            "roleId": "visitor-as-decision-owner",
+            "roleName": "Visitor as decision owner",
+            "roleKind": "human",
+            "action": "State the decision, constraints and reason the proposal matters.",
+            "proposedStationId": "station:CONTRARY-33/step-01",
+            "assignmentStatus": "unassigned-source-definition"
+          },
+          {
+            "id": "stage:CONTRARY-33/step-02",
+            "sourceStageId": "step-02",
+            "order": 2,
+            "contributor": "agent",
+            "evidence": "text",
+            "roleId": "dissenter",
+            "roleName": "Dissenter",
+            "roleKind": "agent",
+            "action": "Present the strongest evidence-based objection to the proposal.",
+            "proposedStationId": "station:CONTRARY-33/step-02",
+            "assignmentStatus": "unassigned-source-definition"
+          },
+          {
+            "id": "stage:CONTRARY-33/step-03",
+            "sourceStageId": "step-03",
+            "order": 3,
+            "contributor": "agent",
+            "evidence": "text",
+            "roleId": "moderator",
+            "roleName": "Moderator",
+            "roleKind": "agent",
+            "action": "Record the parties' assumptions and one observation that could change either position.",
+            "proposedStationId": "station:CONTRARY-33/step-03",
+            "assignmentStatus": "unassigned-source-definition"
+          }
+        ]
+      },
+      "requiredAssets": [
+        {
+          "sourceAssetId": "backroom_08_amphitheater",
+          "candidateAssetId": "catalog-v1/backroom_08_amphitheater",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "PORT_IN_ReceiptAirlock",
+          "candidateAssetId": "catalog-v1/PORT_IN_ReceiptAirlock",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "PORT_OUT_ReverseIris",
+          "candidateAssetId": "catalog-v1/PORT_OUT_ReverseIris",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "PORT_ECON_ThreeLedger",
+          "candidateAssetId": "catalog-v1/PORT_ECON_ThreeLedger",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "PORT_GOV_StewardCrown",
+          "candidateAssetId": "catalog-v1/PORT_GOV_StewardCrown",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "INT_StewardConsole",
+          "candidateAssetId": "catalog-v1/INT_StewardConsole",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "derived_INT_StageTrack_3Step",
+          "candidateAssetId": "catalog-v1/derived_INT_StageTrack_3Step",
+          "derivedFrom": "INT_StageTrack_4Step",
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "ART_ExchangeBriefCapsule",
+          "candidateAssetId": "catalog-v1/ART_ExchangeBriefCapsule",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        }
+      ],
+      "ports": [
+        {
+          "role": "IN",
+          "sourceAssetId": "PORT_IN_ReceiptAirlock",
+          "anchor": "Anchor_IN",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "OUT",
+          "sourceAssetId": "PORT_OUT_ReverseIris",
+          "anchor": "Anchor_OUT",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "ECON",
+          "sourceAssetId": "PORT_ECON_ThreeLedger",
+          "anchor": "Anchor_ECON",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "GOV",
+          "sourceAssetId": "PORT_GOV_StewardCrown",
+          "anchor": "Anchor_GOV",
+          "status": "required-architectural-interface; no native authority"
+        }
+      ],
+      "requests": [
+        {
+          "id": "request:CONTRARY-33/1",
+          "sourceId": "blueprint:CONTRARY-33",
+          "targetId": "blueprint:FIELDNOTE-26",
+          "targetKind": "blueprint",
+          "request": "Ask FIELDNOTE-26 for evidence on a contested premise, sharing only the research question.",
+          "geometryRequirement": "Directed declaration between exact typed source identities; no observed transfer or acceptance claim."
+        }
+      ],
+      "authority": {
+        "installed": false,
+        "campusId": null,
+        "installationId": null,
+        "ownerId": null,
+        "productionApproved": false,
+        "nativeActionsEnabled": false
+      },
+      "issues": {
+        "mapping": 843,
+        "interiors": 849,
+        "coverage": 868,
+        "campus": 826,
+        "liveDirectory": 830,
+        "participants": 832
+      },
+      "remainingAcceptance": [
+        "Exact blueprint interior and stage-station placement",
+        "Visual acceptance of chosen family/variant",
+        "Measured delivery/performance on supported devices",
+        "Authoritative campus/installation/participant bindings where applicable"
+      ]
+    },
+    {
+      "id": "blueprint:PETTY-25",
+      "blueprintId": "PETTY-25",
+      "definitionHash": "sha256:f1c08c3c78e8989ed1119e39bbe4e54edfb6e59a5355ed809d5c71b0bdd040e6",
+      "sourcePointer": "/rooms/68",
+      "source": {
+        "districtId": "stage",
+        "topicId": "stagecraft",
+        "capability": "Comedy court",
+        "workspaceKind": "research",
+        "input": "Put the case of the perpetually stolen fridge shelf on tonight’s docket.",
+        "deliverable": "Opt-in case card, ruling, vote tally and original recurring comic precedents.",
+        "acceptance": "Both sides appear in the case card and any clip traces to the exact version they cleared.",
+        "requirements": "Moderated audience voting, pseudonymous submissions and a preview before public release."
+      },
+      "architecture": {
+        "status": "proposed-blueprint-family-mapping",
+        "familyAssetId": "backroom_08_amphitheater",
+        "geometryAssetId": "backroom_08_amphitheater",
+        "candidateAssetId": "catalog-v1/backroom_08_amphitheater",
+        "districtDefaultAssetId": "backroom_07_acoustic",
+        "selectionBasis": "explicit-task-override",
+        "profile": "moderated-hearing",
+        "rationale": "Five ordered hearing stages need participant/vote/ruling separation and an audience arrangement, not an acoustic mixing desk.",
+        "sourceDistrictChanged": false
+      },
+      "interior": {
+        "status": "blueprint-specific-adaptation-required",
+        "workSurface": "Five-stage moderated hearing",
+        "requiredFeatures": [
+          "opt-in case card",
+          "separate participant/vote records",
+          "ruling and precedent archive"
+        ],
+        "zones": [
+          {
+            "id": "zone:PETTY-25/memory",
+            "role": "memory",
+            "status": "proposed-functional-zone"
+          },
+          {
+            "id": "zone:PETTY-25/stewardship",
+            "role": "stewardship",
+            "status": "proposed-functional-zone"
+          },
+          {
+            "id": "zone:PETTY-25/work",
+            "role": "work",
+            "status": "proposed-functional-zone"
+          },
+          {
+            "id": "zone:PETTY-25/exchange",
+            "role": "exchange",
+            "status": "proposed-functional-zone"
+          },
+          {
+            "id": "zone:PETTY-25/resources",
+            "role": "resources",
+            "status": "proposed-functional-zone"
+          }
+        ],
+        "orderedStageSlots": 5,
+        "sourceTrackKit": "INT_StageTrack_4Step",
+        "candidateTrackAssetId": "derived_INT_StageTrack_5Step",
+        "candidateTrackSlots": 5,
+        "usesDerivedStageTrack": true,
+        "stagePlacementStatus": "candidate-unit-available-through-manifest; exact-stage-placement-and-interaction-pending",
+        "assignedParticipants": false,
+        "workflow": [
+          {
+            "id": "stage:PETTY-25/step-01",
+            "sourceStageId": "step-01",
+            "order": 1,
+            "contributor": "human",
+            "evidence": "record",
+            "roleId": "moderator",
+            "roleName": "Moderator",
+            "roleKind": "human",
+            "action": "Obtain opt-in submissions and remove identifying details for both advocates.",
+            "manualEvidence": "record",
+            "proposedStationId": "station:PETTY-25/step-01",
+            "assignmentStatus": "unassigned-source-definition"
+          },
+          {
+            "id": "stage:PETTY-25/step-02",
+            "sourceStageId": "step-02",
+            "order": 2,
+            "contributor": "agent",
+            "evidence": "text",
+            "roleId": "claimants-advocate",
+            "roleName": "Claimant’s advocate",
+            "roleKind": "agent",
+            "action": "Write a short comic plea for the claimant using the anonymized case.",
+            "proposedStationId": "station:PETTY-25/step-02",
+            "assignmentStatus": "unassigned-source-definition"
+          },
+          {
+            "id": "stage:PETTY-25/step-03",
+            "sourceStageId": "step-03",
+            "order": 3,
+            "contributor": "agent",
+            "evidence": "text",
+            "roleId": "respondents-advocate",
+            "roleName": "Respondent’s advocate",
+            "roleKind": "agent",
+            "action": "Write the respondent’s plea from the same case with separate instructions.",
+            "inputStepIds": [
+              "step-01"
+            ],
+            "proposedStationId": "station:PETTY-25/step-03",
+            "assignmentStatus": "unassigned-source-definition"
+          },
+          {
+            "id": "stage:PETTY-25/step-04",
+            "sourceStageId": "step-04",
+            "order": 4,
+            "contributor": "human",
+            "evidence": "record",
+            "roleId": "moderator",
+            "roleName": "Moderator",
+            "roleKind": "human",
+            "action": "Moderate the audience vote after both pleas have been heard.",
+            "manualEvidence": "record",
+            "inputStepIds": [
+              "step-02",
+              "step-03"
+            ],
+            "proposedStationId": "station:PETTY-25/step-04",
+            "assignmentStatus": "unassigned-source-definition"
+          },
+          {
+            "id": "stage:PETTY-25/step-05",
+            "sourceStageId": "step-05",
+            "order": 5,
+            "contributor": "agent",
+            "evidence": "record",
+            "roleId": "comic-magistrate",
+            "roleName": "Comic magistrate",
+            "roleKind": "agent",
+            "action": "Return a theatrical ruling and record the counted vote as part of the performance.",
+            "manualEvidence": "record",
+            "inputStepIds": [
+              "step-02",
+              "step-03",
+              "step-04"
+            ],
+            "proposedStationId": "station:PETTY-25/step-05",
+            "assignmentStatus": "unassigned-source-definition"
+          }
+        ]
+      },
+      "requiredAssets": [
+        {
+          "sourceAssetId": "backroom_08_amphitheater",
+          "candidateAssetId": "catalog-v1/backroom_08_amphitheater",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "PORT_IN_ReceiptAirlock",
+          "candidateAssetId": "catalog-v1/PORT_IN_ReceiptAirlock",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "PORT_OUT_ReverseIris",
+          "candidateAssetId": "catalog-v1/PORT_OUT_ReverseIris",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "PORT_ECON_ThreeLedger",
+          "candidateAssetId": "catalog-v1/PORT_ECON_ThreeLedger",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "PORT_GOV_StewardCrown",
+          "candidateAssetId": "catalog-v1/PORT_GOV_StewardCrown",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "INT_StewardConsole",
+          "candidateAssetId": "catalog-v1/INT_StewardConsole",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "derived_INT_StageTrack_5Step",
+          "candidateAssetId": "catalog-v1/derived_INT_StageTrack_5Step",
+          "derivedFrom": "INT_StageTrack_4Step",
+          "status": "proposed-dependency"
+        },
+        {
+          "sourceAssetId": "ART_ExchangeBriefCapsule",
+          "candidateAssetId": "catalog-v1/ART_ExchangeBriefCapsule",
+          "derivedFrom": null,
+          "status": "proposed-dependency"
+        }
+      ],
+      "ports": [
+        {
+          "role": "IN",
+          "sourceAssetId": "PORT_IN_ReceiptAirlock",
+          "anchor": "Anchor_IN",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "OUT",
+          "sourceAssetId": "PORT_OUT_ReverseIris",
+          "anchor": "Anchor_OUT",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "ECON",
+          "sourceAssetId": "PORT_ECON_ThreeLedger",
+          "anchor": "Anchor_ECON",
+          "status": "required-architectural-interface; no native authority"
+        },
+        {
+          "role": "GOV",
+          "sourceAssetId": "PORT_GOV_StewardCrown",
+          "anchor": "Anchor_GOV",
+          "status": "required-architectural-interface; no native authority"
+        }
+      ],
+      "requests": [
+        {
+          "id": "request:PETTY-25/1",
+          "sourceId": "blueprint:PETTY-25",
+          "targetId": "native:CLIPS-00",
+          "targetKind": "native-reference",
+          "request": "Offer CLIPS-00 a cleared recording with the punchline marked when the participating storytellers approve the excerpt.",
+          "geometryRequirement": "Directed declaration between exact typed source identities; no observed transfer or acceptance claim."
+        }
+      ],
+      "authority": {
+        "installed": false,
+        "campusId": null,
+        "installationId": null,
+        "ownerId": null,
+        "productionApproved": false,
+        "nativeActionsEnabled": false
+      },
+      "issues": {
+        "mapping": 843,
+        "interiors": 849,
+        "coverage": 868,
+        "campus": 826,
+        "liveDirectory": 830,
+        "participants": 832
+      },
+      "remainingAcceptance": [
+        "Exact blueprint interior and stage-station placement",
+        "Visual acceptance of chosen family/variant",
+        "Measured delivery/performance on supported devices",
+        "Authoritative campus/installation/participant bindings where applicable"
+      ]
+    }
+  ],
+  "proposedStageSurfaces": {
+    "CONTRARY-33": {
+      "step-01": [
+        "Disagreement_table",
+        "Assumptions_panel"
+      ],
+      "step-02": [
+        "Replies_panel",
+        "Plea_station_-1"
+      ],
+      "step-03": [
+        "Acceptable_test_board",
+        "Minority_position_retention"
+      ]
+    },
+    "PETTY-25": {
+      "step-01": [
+        "Opt_in_case_card",
+        "Case_card_disclosure_baffle",
+        "Separate_participant_record"
+      ],
+      "step-02": [
+        "Plea_station_-1"
+      ],
+      "step-03": [
+        "Plea_station_1"
+      ],
+      "step-04": [
+        "Central_moderator_lectern_surface",
+        "Separate_vote_record"
+      ],
+      "step-05": [
+        "Ruling_display",
+        "Precedent_archive"
+      ]
+    }
+  }
+}

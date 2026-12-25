@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workshop texture specimen · SPAWN Observatory</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">SPAWN OBSERVATORY · MATERIAL QUALIFICATION</p>
+      <h1>Workshop texture specimen</h1>
+      <p>One copied workshop, three original geometry levels and two texture deliveries. Candidate review; production approval and installation remain pending.</p>
+    </header>
+    <section class="controls" aria-label="Specimen controls">
+      <label>Texture delivery <select id="variant"><option value="png">Uncompressed source PNG</option><option value="ktx2">KTX2 · UASTC / Zstd</option></select></label>
+      <label>Geometry <select id="lod"><option value="0">LOD 0</option><option value="1">LOD 1</option><option value="2">LOD 2</option></select></label>
+      <label>Inspection distance <select id="distance"><option value="1">Near</option><option value="1.6">Far · 1.6×</option></select></label>
+      <button id="reload" type="button">Reload verified specimen</button>
+    </section>
+    <p id="status" role="status" aria-live="polite">Verifying specimen inputs…</p>
+    <div id="viewport" aria-label="Workshop material specimen"></div>
+    <section class="measurements" aria-label="Current specimen measurements">
+      <h2>Measured delivery</h2>
+      <dl id="metrics"></dl>
+      <p id="environment">Graphics environment not initialized.</p>
+    </section>
+    <footer>
+      <p>The same pinned Three.js 0.180.0 core and GLTFLoader used by the catalog render this isolated specimen. Concrete, nonemissive copper, SPAWN green and panel maps are applied only to the declared UV-capable primitives. Lettering and excluded architectural surfaces retain their original factors.</p>
+      <p><a href="../assets/texture-specimen-v1/specimen.json">Material and texture manifest</a> · <a href="../catalog.html">Delivered catalog</a></p>
+    </footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

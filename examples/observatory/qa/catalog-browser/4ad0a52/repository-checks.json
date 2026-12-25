@@ -1,0 +1,180 @@
+{
+  "format": "spawn-observatory-repository-checks/v1",
+  "sourceHead": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+  "status": "PASS",
+  "checksPassed": 16,
+  "checks": [
+    {
+      "name": "signal-below",
+      "id": 146417298039,
+      "head_sha": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754382154/job/146417298039",
+      "started_at": "2026-12-07T05:11:06Z",
+      "completed_at": "2026-12-07T05:11:24Z"
+    },
+    {
+      "name": "workbench-export",
+      "id": 146417294486,
+      "head_sha": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754382154/job/146417294486",
+      "started_at": "2026-12-07T05:11:05Z",
+      "completed_at": "2026-12-07T05:11:40Z"
+    },
+    {
+      "name": "backrooms",
+      "id": 146417294119,
+      "head_sha": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754382154/job/146417294119",
+      "started_at": "2026-12-07T05:11:06Z",
+      "completed_at": "2026-12-07T05:11:22Z"
+    },
+    {
+      "name": "backroom-runtime",
+      "id": 146417288891,
+      "head_sha": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754382154/job/146417288891",
+      "started_at": "2026-12-07T05:11:06Z",
+      "completed_at": "2026-12-07T05:11:53Z"
+    },
+    {
+      "name": "q01",
+      "id": 146417284605,
+      "head_sha": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754382154/job/146417284605",
+      "started_at": "2026-12-07T05:11:06Z",
+      "completed_at": "2026-12-07T05:11:21Z"
+    },
+    {
+      "name": "clipper",
+      "id": 146417275776,
+      "head_sha": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754382154/job/146417275776",
+      "started_at": "2026-12-07T05:11:05Z",
+      "completed_at": "2026-12-07T05:12:02Z"
+    },
+    {
+      "name": "connectors",
+      "id": 146417241155,
+      "head_sha": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754382154/job/146417241155",
+      "started_at": "2026-12-07T05:11:05Z",
+      "completed_at": "2026-12-07T05:11:19Z"
+    },
+    {
+      "name": "spawn-token",
+      "id": 146417241081,
+      "head_sha": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754382154/job/146417241081",
+      "started_at": "2026-12-07T05:11:06Z",
+      "completed_at": "2026-12-07T05:11:56Z"
+    },
+    {
+      "name": "knowledge-release-preview",
+      "id": 146417240778,
+      "head_sha": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754382154/job/146417240778",
+      "started_at": "2026-12-07T05:11:06Z",
+      "completed_at": "2026-12-07T05:11:21Z"
+    },
+    {
+      "name": "mods",
+      "id": 146417240258,
+      "head_sha": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754382154/job/146417240258",
+      "started_at": "2026-12-07T05:11:06Z",
+      "completed_at": "2026-12-07T05:11:19Z"
+    },
+    {
+      "name": "protocol",
+      "id": 146417238810,
+      "head_sha": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754382154/job/146417238810",
+      "started_at": "2026-12-07T05:18:42Z",
+      "completed_at": "2026-12-07T05:20:11Z"
+    },
+    {
+      "name": "catalog-browser",
+      "id": 146414299129,
+      "head_sha": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754381992/job/146414299129",
+      "started_at": "2026-12-07T05:11:05Z",
+      "completed_at": "2026-12-07T05:14:36Z"
+    },
+    {
+      "name": "journey-browser",
+      "id": 146414298868,
+      "head_sha": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754381992/job/146414298868",
+      "started_at": "2026-12-07T05:11:05Z",
+      "completed_at": "2026-12-07T05:12:41Z"
+    },
+    {
+      "name": "delivery",
+      "id": 146414298866,
+      "head_sha": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754381992/job/146414298866",
+      "started_at": "2026-12-07T05:11:06Z",
+      "completed_at": "2026-12-07T05:11:49Z"
+    },
+    {
+      "name": "atlas-browser",
+      "id": 146414298532,
+      "head_sha": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754381992/job/146414298532",
+      "started_at": "2026-12-07T05:11:05Z",
+      "completed_at": "2026-12-07T05:12:07Z"
+    },
+    {
+      "name": "sign-off",
+      "id": 146414297833,
+      "head_sha": "4ad0a52354514a99a55f59d18f81c0d24f6f33f6",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754382018/job/146414297833",
+      "started_at": "2026-12-07T05:11:05Z",
+      "completed_at": "2026-12-07T05:11:18Z"
+    }
+  ],
+  "protocolRetry": {
+    "firstJob": 146414299585,
+    "rerunJob": 146417238810,
+    "workflowRun": 47754382154,
+    "firstAttempt": "Two existing tests exceeded their 5000ms limit; 1715 passed, two timed out, 11 skipped. No assertion mismatch was reported.",
+    "firstAttemptUrl": "https://github.com/Spawn-Backrooms/spawn/actions/runs/47754382154/job/146414299585",
+    "rerunResult": "PASS, including all downstream protocol checks skipped by the first attempt.",
+    "testsOrTimeoutsChanged": false,
+    "sourceComparison": "Independent read-only review verified identical protocol source and general checks workflow in the passing baseline and failed actual CI merge checkouts.",
+    "inference": "The timing pattern supports transient runner/storage slowdown; the cause was not established."
+  },
+  "scope": "Exact candidate source qualification. A later documentation/evidence descendant must retain runtime input hashes and pass its own CI."
+}

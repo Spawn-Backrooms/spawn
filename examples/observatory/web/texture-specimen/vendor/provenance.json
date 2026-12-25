@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "scope": "Texture specimen only; the shared web/vendor runtime is unchanged.",
+  "three": {
+    "version": "0.180.0",
+    "resolved": "https://registry.npmjs.org/three/-/three-0.180.0.tgz",
+    "integrity": "sha512-o+qycAMZrh+TsE01GqWUxUIKR1AL0S8pq7zDkYOQw8GqfX8b8VoCKYUoHbhiX5j+7hr8XsuHDVU6+gkQJQKg9w=="
+  },
+  "dependencies": [
+    {
+      "name": "Three.js",
+      "version": "0.180.0",
+      "license": "MIT",
+      "notice": "THREE-LICENSE.txt"
+    },
+    {
+      "name": "Basis Universal",
+      "version": "1.50 as bundled by Three r180",
+      "license": "Apache-2.0",
+      "notice": "BASIS-UNIVERSAL-LICENSE.txt",
+      "integration": "https://github.com/mrdoob/three.js/commit/302240259d4ae8ae54557f7be6f0515a662f256d"
+    },
+    {
+      "name": "ktx-parse",
+      "version": "1.1 as bundled by Three r180",
+      "license": "MIT",
+      "notice": "KTX-PARSE-LICENSE.txt",
+      "integration": "https://github.com/mrdoob/three.js/commit/c06699ee2549ba0bc73f9007f985f8ac742cecc9"
+    },
+    {
+      "name": "zstddec and embedded Zstandard",
+      "version": "Three r180 bundled bytes",
+      "license": "MIT AND BSD-3-Clause",
+      "notice": "ZSTDDEC-LICENSE.txt",
+      "integration": "https://github.com/mrdoob/three.js/commit/b7143ee77ed2f9534cf4585a55894b73da013c5e"
+    }
+  ],
+  "files": [
+    {
+      "path": "loaders/KTX2Loader.js",
+      "upstream": "https://github.com/mrdoob/three.js/blob/r180/examples/jsm/loaders/KTX2Loader.js",
+      "sourceBytes": 34635,
+      "sourceSha256": "c43052b95310199d50935bdc41fcd0fc347f25eac3b4f0245e6e4de1ef6e1d93",
+      "bytes": 34661,
+      "sha256": "a526546b5b5d90b024fe952b8fa5d483277afd3100c8857360b30f5220282431",
+      "adaptation": "from 'three' -> from '../../../vendor/three.module.js'"
+    },
+    {
+      "path": "utils/WorkerPool.js",
+      "upstream": "https://github.com/mrdoob/three.js/blob/r180/examples/jsm/utils/WorkerPool.js",
+      "sourceBytes": 3110,
+      "sourceSha256": "5ac7095fd566bc9ae48376055fd66edf27cb9ebbf9e1269dc206bfd4933ae9eb",
+      "bytes": 3110,
+      "sha256": "5ac7095fd566bc9ae48376055fd66edf27cb9ebbf9e1269dc206bfd4933ae9eb",
+      "adaptation": null
+    },
+    {
+      "path": "math/ColorSpaces.js",
+      "upstream": "https://github.com/mrdoob/three.js/blob/r180/examples/jsm/math/ColorSpaces.js",
+      "sourceBytes": 4290,
+      "sourceSha256": "cc35c01c793cd17ccded7bc8142abffd3ce0d60dd6de8d5d216983bd05aee262",
+      "bytes": 4316,
+      "sha256": "8f2c3664ad94efea1e25467fa50d5e211990e7618b68f06c8532d5e3d95a4a76",
+      "adaptation": "from 'three' -> from '../../../vendor/three.module.js'"
+    },
+    {
+      "path": "libs/ktx-parse.module.js",
+      "upstream": "https://github.com/mrdoob/three.js/blob/r180/examples/jsm/libs/ktx-parse.module.js",
+      "sourceBytes": 19932,
+      "sourceSha256": "f40c491f6c44dde511268121f778a0050e73b1a15fd844c1ae2c78c73213eafc",
+      "bytes": 19932,
+      "sha256": "f40c491f6c44dde511268121f778a0050e73b1a15fd844c1ae2c78c73213eafc",
+      "adaptation": null
+    },
+    {
+      "path": "libs/zstddec.module.js",
+      "upstream": "https://github.com/mrdoob/three.js/blob/r180/examples/jsm/libs/zstddec.module.js",
+      "sourceBytes": 39754,
+      "sourceSha256": "5cbf818e842628a4464e748594a6deae18ceddda3c2f541e7b3a0ff5fc7611e2",
+      "bytes": 39754,
+      "sha256": "5cbf818e842628a4464e748594a6deae18ceddda3c2f541e7b3a0ff5fc7611e2",
+      "adaptation": null
+    },
+    {
+      "path": "libs/basis/basis_transcoder.js",
+      "upstream": "https://github.com/mrdoob/three.js/blob/r180/examples/jsm/libs/basis/basis_transcoder.js",
+      "sourceBytes": 57529,
+      "sourceSha256": "8478b5b6d6b74e7d3082b89f6417321d8d1dc0307f2b30d4484bb11b441696a1",
+      "bytes": 57529,
+      "sha256": "8478b5b6d6b74e7d3082b89f6417321d8d1dc0307f2b30d4484bb11b441696a1",
+      "adaptation": null
+    },
+    {
+      "path": "libs/basis/basis_transcoder.wasm",
+      "upstream": "https://github.com/mrdoob/three.js/blob/r180/examples/jsm/libs/basis/basis_transcoder.wasm",
+      "sourceBytes": 527333,
+      "sourceSha256": "6cf17dc889352c42e9acf8897107978d127005fe3386c36a0e3845e27967630a",
+      "bytes": 527333,
+      "sha256": "6cf17dc889352c42e9acf8897107978d127005fe3386c36a0e3845e27967630a",
+      "adaptation": null
+    },
+    {
+      "path": "THREE-LICENSE.txt",
+      "upstream": "https://github.com/mrdoob/three.js/blob/r180/LICENSE",
+      "bytes": 1081,
+      "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601"
+    },
+    {
+      "path": "BASIS-UNIVERSAL-LICENSE.txt",
+      "upstream": "https://github.com/BinomialLLC/basis_universal/blob/051ad6d8a64bb95a79e8601c317055fd1782ad3e/LICENSE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "KTX-PARSE-LICENSE.txt",
+      "upstream": "https://www.npmjs.com/package/ktx-parse/v/1.1.0",
+      "bytes": 1078,
+      "sha256": "79847431f9ecef9cf399085cb863452e71a6dab99738f4f0c1ea06c6484b5692"
+    },
+    {
+      "path": "ZSTDDEC-LICENSE.txt",
+      "upstream": "https://github.com/donmccurdy/zstddec-wasm/blob/06a6f6b30f7052bdf5d2b887a6b0916f9a9ba45e/LICENSE",
+      "bytes": 2617,
+      "sha256": "8d078b49fc02bd63c1beaf4ddc629a8b48e4ba6a435415408c8209e2a5c3aacf"
+    }
+  ]
+}

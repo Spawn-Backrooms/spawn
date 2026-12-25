@@ -1,0 +1,197 @@
+{
+  "format": "observatory-texture-mip-filter-probe/v1",
+  "status": "PASS",
+  "scope": "Small offline filter comparison; no browser or production approval claim. Uncompressed RGBA8 isolates resampling from lossy UASTC encoding.",
+  "tool": {
+    "path": "/workspace/scratch/b3e88b97904d/texture-tools/KTX-Software-4.4.2-Linux-x86_64/bin/ktx",
+    "bytes": 2489680,
+    "sha256": "2028e023a18e827e66362a9e184052f40192566b10f92655a337e2eb8ea0829b",
+    "version": "ktx version: v4.4.2",
+    "packagedLibrary": {
+      "path": "/workspace/scratch/b3e88b97904d/texture-tools/KTX-Software-4.4.2-Linux-x86_64/lib/libktx.so.4.4.2",
+      "bytes": 3409648,
+      "sha256": "0792dd32ce7d2a101d614a3d1dc1f2b4297869d9cab5d7f0bb4fee304c4c9bcc"
+    }
+  },
+  "source": {
+    "path": "/workspace/scratch/b3e88b97904d/texture-build-01/payload/textures/png/panel-emissive.png",
+    "bytes": 1390,
+    "sha256": "d007d6d48cd7380024462f660487d9eec81a1b445c24be53cfc3f1b2509cf642",
+    "width": 256,
+    "height": 256,
+    "transfer": "sRGB RGB; linear straight alpha"
+  },
+  "independentMean": {
+    "method": "Decode each source RGB texel from sRGB to linear light (c/12.92 for c<=0.04045; ((c+0.055)/1.055)^2.4 otherwise), average all 65536 texels per channel, encode the mean to sRGB, and round to nearest RGBA8 integer. Alpha is averaged directly.",
+    "linearRgbMean": [
+      0.0076929997308336886,
+      0.1064453125,
+      0.04223273452060296
+    ],
+    "encodedRgbMeanCodeValues": [
+      21.3746679964373,
+      91.76112255196881,
+      57.944166731994635
+    ],
+    "expectedMip8Rgba": [
+      21,
+      92,
+      58,
+      255
+    ],
+    "litPixelFraction": 0.1064453125
+  },
+  "comparisons": [
+    {
+      "filter": "lanczos4",
+      "codec": "uncompressed RGBA8",
+      "create": {
+        "argv": [
+          "/workspace/scratch/b3e88b97904d/texture-tools/KTX-Software-4.4.2-Linux-x86_64/bin/ktx",
+          "create",
+          "--format",
+          "R8G8B8A8_SRGB",
+          "--assign-tf",
+          "srgb",
+          "--assign-primaries",
+          "bt709",
+          "--assign-texcoord-origin",
+          "top-left",
+          "--generate-mipmap",
+          "--mipmap-filter",
+          "lanczos4",
+          "--mipmap-wrap",
+          "wrap",
+          "/workspace/scratch/b3e88b97904d/texture-build-01/payload/textures/png/panel-emissive.png",
+          "/workspace/scratch/b3e88b97904d/texture-tools/panel-emissive-lanczos4-uncompressed.ktx2"
+        ],
+        "exit": 0
+      },
+      "extract": {
+        "argv": [
+          "/workspace/scratch/b3e88b97904d/texture-tools/KTX-Software-4.4.2-Linux-x86_64/bin/ktx",
+          "extract",
+          "--level",
+          "8",
+          "/workspace/scratch/b3e88b97904d/texture-tools/panel-emissive-lanczos4-uncompressed.ktx2",
+          "/workspace/scratch/b3e88b97904d/texture-tools/panel-emissive-lanczos4-uncompressed-mip8.png"
+        ],
+        "exit": 0
+      },
+      "ktx2": {
+        "path": "/workspace/scratch/b3e88b97904d/texture-tools/panel-emissive-lanczos4-uncompressed.ktx2",
+        "bytes": 349984,
+        "sha256": "c434477fedadf64d8a38c78c80d38ce4017c604525465dfd592a343c656423e6"
+      },
+      "extractedPng": {
+        "path": "/workspace/scratch/b3e88b97904d/texture-tools/panel-emissive-lanczos4-uncompressed-mip8.png",
+        "bytes": 138,
+        "sha256": "143bcbf5c601ce1962fda2a930dae8e8773dddf1553ed3cb796927a91c97e52c"
+      },
+      "mip8Rgba": [
+        25,
+        102,
+        65,
+        255
+      ],
+      "signedDifferenceFromExpected": [
+        4,
+        10,
+        7,
+        0
+      ]
+    },
+    {
+      "filter": "box",
+      "codec": "uncompressed RGBA8",
+      "create": {
+        "argv": [
+          "/workspace/scratch/b3e88b97904d/texture-tools/KTX-Software-4.4.2-Linux-x86_64/bin/ktx",
+          "create",
+          "--format",
+          "R8G8B8A8_SRGB",
+          "--assign-tf",
+          "srgb",
+          "--assign-primaries",
+          "bt709",
+          "--assign-texcoord-origin",
+          "top-left",
+          "--generate-mipmap",
+          "--mipmap-filter",
+          "box",
+          "--mipmap-wrap",
+          "wrap",
+          "/workspace/scratch/b3e88b97904d/texture-build-01/payload/textures/png/panel-emissive.png",
+          "/workspace/scratch/b3e88b97904d/texture-tools/panel-emissive-box-uncompressed.ktx2"
+        ],
+        "exit": 0
+      },
+      "extract": {
+        "argv": [
+          "/workspace/scratch/b3e88b97904d/texture-tools/KTX-Software-4.4.2-Linux-x86_64/bin/ktx",
+          "extract",
+          "--level",
+          "8",
+          "/workspace/scratch/b3e88b97904d/texture-tools/panel-emissive-box-uncompressed.ktx2",
+          "/workspace/scratch/b3e88b97904d/texture-tools/panel-emissive-box-uncompressed-mip8.png"
+        ],
+        "exit": 0
+      },
+      "ktx2": {
+        "path": "/workspace/scratch/b3e88b97904d/texture-tools/panel-emissive-box-uncompressed.ktx2",
+        "bytes": 349984,
+        "sha256": "02b4d9c5148868169c5908e72db3fbbc159367bfc34066c3bab8421a483b67a7"
+      },
+      "extractedPng": {
+        "path": "/workspace/scratch/b3e88b97904d/texture-tools/panel-emissive-box-uncompressed-mip8.png",
+        "bytes": 138,
+        "sha256": "030e4124d4295c19ebe2e985a6186564199a4baf542facf6f1ae98c9ed92f6e3"
+      },
+      "mip8Rgba": [
+        21,
+        92,
+        58,
+        255
+      ],
+      "signedDifferenceFromExpected": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "priorUastcOutput": {
+    "source": {
+      "path": "/workspace/scratch/b3e88b97904d/texture-build-01/payload/textures/ktx2/panel-emissive.ktx2",
+      "bytes": 1278,
+      "sha256": "bf7030e34ceed95d25dd4f867894527c6eb03db1f7144f700039f300cd4d9ab3"
+    },
+    "filter": "lanczos4",
+    "extract": {
+      "argv": [
+        "/workspace/scratch/b3e88b97904d/texture-tools/KTX-Software-4.4.2-Linux-x86_64/bin/ktx",
+        "extract",
+        "--transcode",
+        "rgba8",
+        "--level",
+        "8",
+        "/workspace/scratch/b3e88b97904d/texture-build-01/payload/textures/ktx2/panel-emissive.ktx2",
+        "/workspace/scratch/b3e88b97904d/texture-tools/panel-emissive-lanczos-mip8.png"
+      ],
+      "exit": 0
+    },
+    "extractedPng": {
+      "path": "/workspace/scratch/b3e88b97904d/texture-tools/panel-emissive-lanczos-mip8.png",
+      "bytes": 138,
+      "sha256": "143bcbf5c601ce1962fda2a930dae8e8773dddf1553ed3cb796927a91c97e52c"
+    },
+    "mip8Rgba": [
+      25,
+      102,
+      65,
+      255
+    ]
+  },
+  "conclusion": "Lanczos4 yields [25,102,65,255] with and without UASTC, so the +4/+10/+7 RGB mip-mean bias is caused by resampling rather than lossy compression. Box yields [21,92,58,255], matching the independent linear-light source mean. Select box and retain the existing error thresholds."
+}

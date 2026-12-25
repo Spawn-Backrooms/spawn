@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "upstream_branch": "feat/spawn-observatory",
+  "upstream_commit": "7075c6edc88a46877e5f714c6f951f21034dc7be",
+  "blender": "4.3.2",
+  "private_handoff": {
+    "file": "SPAWN-Observatory-furnished-first-pass.zip",
+    "archive_sha256": "c24c6bf8903158b79edd429a8ee2cf469843b72652f62a2a0a066a763de65b93",
+    "bytes": 1239443836,
+    "CRC_and_SHA256_streamed_members": 3433,
+    "registered_world_sha256": "33a78a8702ef91242fdddb5309429e3ace192e20ad28c27f5f08c4db586a6c11"
+  },
+  "editorial_campus_count": 11,
+  "campus_room_counts": {
+    "Commerce & finance": 12,
+    "Engineering & making": 11,
+    "Film & visual art": 14,
+    "Food & kitchens": 8,
+    "Games & worlds": 10,
+    "Learning & reflection": 10,
+    "Native Backrooms": 11,
+    "Research & public life": 9,
+    "Sport & clubs": 5,
+    "Travel & places": 9,
+    "Writing & music": 12
+  },
+  "native_room_count": 111,
+  "source_resolution_private_renders": 111,
+  "equipment_library_collections": 469,
+  "private_equipment_views": 1876,
+  "workflow_records": 537,
+  "workflow_insertable_assets": 536,
+  "unpictured_workflow_carriers": [
+    "native/char-67/handoff-output"
+  ],
+  "canonical_machines": 497,
+  "source_located_machines": 466,
+  "unlocated_machines": 31,
+  "rooms_with_unlocated_machines": 25,
+  "existing_world": {
+    "placements": 97,
+    "spatial_groups": 9,
+    "routes": 57,
+    "route_points": 1383,
+    "furnished_rooms": [
+      "GRAIN-02"
+    ],
+    "original_splice_instances": [
+      "original-splice-01",
+      "upper-right-splice"
+    ]
+  },
+  "projection_residuals_native_pixels": {
+    "plaque": {
+      "median_px": 55.07,
+      "largest_px": 335.47,
+      "largest_room": "CHALKMARK-65"
+    },
+    "entry": {
+      "median_px": 41.13,
+      "largest_px": 113.55,
+      "largest_room": "PARVALUE-94"
+    }
+  },
+  "portraits_without_unique_exterior_entrance": [
+    "BLINDSTAIR-42",
+    "RAVEL-12"
+  ]
+}

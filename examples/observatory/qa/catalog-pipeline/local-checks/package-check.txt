@@ -1,0 +1,13 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @spawn/observatory@0.5.0 check
+> node scripts/check.mjs
+
+PASS: 624,394 triangles, 16 anchors, 178 Meshopt views, 85 modules and 5 HTTP/asset smoke tests.
+PASS: 66 preserved production-pack files, 37 asset proposals, 4 delivered master bindings and 36 reference/geometry regression tests.
+PASS: source-pinned whole-world coverage and 55 coverage regression tests.
+PASS: shared world contract, package ownership and complete creative fixture with 81 regression tests.
+PASS: five-place journey delivery, media boundaries, full atlas and proposed layout with 34 regression tests.
+PASS: district-aware atlas projection, fixed anchors and directed navigation with 27 regression tests.
+PASS: 40 authored model candidates, 120 actual GLBs, 100 source-preserving mappings and 35 catalog regression tests.
+No browser, GPU, touch-device or live-economic behavior is asserted by these checks.

@@ -1,0 +1,9 @@
+{
+  "name": "observatory-constellation-assets",
+  "private": true,
+  "description": "Offline overview geometry reduction and texture atlas generation",
+  "dependencies": {
+    "meshoptimizer": "1.2.0",
+    "watlas": "1.0.1"
+  }
+}

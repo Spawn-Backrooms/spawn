@@ -1,0 +1,100 @@
+{
+  "format": "SPAWN F01 public geometry atlas browser verification",
+  "status": "passed",
+  "browser": "Chromium 156.0.8078.79",
+  "transport": "Loopback serving the checked-out files. Managed Chromium rejects file URLs before loading.",
+  "world_views": 3,
+  "campus_views": 11,
+  "room_detail_views": 111,
+  "room_geometry_renders": 222,
+  "desktop_px": [
+    1440,
+    960
+  ],
+  "mobile_px": [
+    390,
+    844
+  ],
+  "distinct_local_targets": 379,
+  "room_native_sources": "Verified 111 assets against the sibling world-checkpoint-v1 room-register.csv and SHA256SUMS.",
+  "marker_basis": "World-space centers projected using the public rendering camera matrices and intrinsics. Pixel masks and source photos are not inputs.",
+  "world_markers": {
+    "Overview": 11,
+    "Oblique": 11,
+    "Reverse": 11
+  },
+  "native_projection_roundtrip": {
+    "checked": 477,
+    "max_px": 0.0004,
+    "cameras": {
+      "views/world-hero.png": {
+        "points": 122,
+        "max_delta_px": 0.0004
+      },
+      "views/world-oblique.png": {
+        "points": 122,
+        "max_delta_px": 0.00026
+      },
+      "views/world-reverse.png": {
+        "points": 122,
+        "max_delta_px": 0.00021
+      },
+      "views/campus-01.png": {
+        "points": 11,
+        "max_delta_px": 0.0004
+      },
+      "views/campus-02.png": {
+        "points": 14,
+        "max_delta_px": 0.00022
+      },
+      "views/campus-03.png": {
+        "points": 12,
+        "max_delta_px": 0.00015
+      },
+      "views/campus-04.png": {
+        "points": 9,
+        "max_delta_px": 0.00022
+      },
+      "views/campus-05.png": {
+        "points": 10,
+        "max_delta_px": 0.00023
+      },
+      "views/campus-06.png": {
+        "points": 10,
+        "max_delta_px": 0.00029
+      },
+      "views/campus-07.png": {
+        "points": 8,
+        "max_delta_px": 0.00029
+      },
+      "views/campus-08.png": {
+        "points": 9,
+        "max_delta_px": 0.00027
+      },
+      "views/campus-09.png": {
+        "points": 5,
+        "max_delta_px": 0.00028
+      },
+      "views/campus-10.png": {
+        "points": 11,
+        "max_delta_px": 0.00024
+      },
+      "views/campus-11.png": {
+        "points": 12,
+        "max_delta_px": 0.00013
+      }
+    }
+  },
+  "source_hashes": {
+    "index.html": "3d2356b644f1405deb0ae9a53185b8aaa14ccd61423a7a39e383a1fb8a42c2e3",
+    "atlas/formation.js": "1745364a5a292cdb6ae470dbab91dac2d71f64a48f0674e0fa5cd7c442be05c2",
+    "atlas/formation.css": "f8138fe6e7e62909951016a22ee730a30195770903362a2c9e540ece3f7dd56e",
+    "atlas/formation-data.js": "e73c2221b767c5b195d9148d37f79e1acae933b01d518404eb3d9911d4f7bbcb",
+    "layout/formation.json": "44547942156098a304f6a45d0117c5d76bf480d479b097d959e2348cc4cf556b",
+    "checks/public-room-views.json": "0d12ba9448f86b45b4167b61f4f59dc9850b03c2bb77c6e9791e2d35cc25cf46",
+    "views/verification.json": "808822ef2bfff4c17a02fdb98e7969e03787065c1c50d7dcc76b95875bd3ea7d"
+  },
+  "external_requests": [],
+  "script_errors": [],
+  "failed_local_requests": []
+}
