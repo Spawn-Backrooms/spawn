@@ -225,5 +225,5 @@ const roomById = new Map(discoveryRooms.map((room) => [room.id, room]));
 export const discoveryRoomById: ReadonlyMap<string, DiscoveryRoom> = new Map(roomById);
 
 export function getDiscoveryRoom(id: string): DiscoveryRoom | undefined {
-  return roomById.get(id);
+  return roomById.get(id.trim());
 }
