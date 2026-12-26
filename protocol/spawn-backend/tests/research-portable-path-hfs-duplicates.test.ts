@@ -24,12 +24,17 @@ const COLLIDING_PAIRS: [string, string][] = [
   ["a\u200d\u206fb.txt", "ab.txt"],
   ["x/\u200cnotes.txt", "x/notes.txt"],
 ];
-// U+200B and U+00AD are not in the HFS+ ignorable set, and a different
-// letter stays a different name, so these pairs are two files on HFS+ too.
+// U+00AD is not in the HFS+ ignorable set, and a different letter stays a
+// different name, so these pairs are two files on HFS+ too. U+200B is also
+// outside the HFS+ ignorable set, but freshPath now refuses it directly to
+// prevent visually identical duplicates (retained reads still accept it).
 const NEAR_MISS_PAIRS: [string, string][] = [
-  ["a\u200bb.txt", "ab.txt"],
   ["a\u00adb.txt", "ab.txt"],
   ["a\u200cb.txt", "acb.txt"],
+  ["a\u200cb.txt", "a\u00adb.txt"],
+];
+const REFUSED_ZERO_WIDTH_PAIRS: [string, string][] = [
+  ["a\u200bb.txt", "ab.txt"],
   ["a\u200cb.txt", "a\u200bb.txt"],
 ];
 
@@ -98,6 +103,15 @@ describe("portable selected paths refuse HFS+ ignorable collisions", () => {
       expect(() => wire.parseEnvelope(envelope(pair)), pair.join(" / ")).not.toThrow();
     }
     expect(() => wire.parseEnvelope(envelope(["a\u200cb.txt"]))).not.toThrow();
+  });
+
+  it("refuses U+200B pairs on fresh admission while keeping retained reads working", () => {
+    for (const pair of REFUSED_ZERO_WIDTH_PAIRS) {
+      expect(() => wire.parseEnvelope(envelope(pair)), pair.join(" / ")).toThrow(
+        "RESEARCH_INVALID",
+      );
+      expect(() => wire.parseRetainedEnvelope(envelope(pair)), pair.join(" / ")).not.toThrow();
+    }
   });
 
   it("still reads a stored envelope with an ignorable pair under the retained grammar", () => {

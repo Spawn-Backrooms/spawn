@@ -27,15 +27,19 @@ const HFS_DOTGIT = [
   ".g\u206fit",
 ];
 const NEAR_MISS = [
-  ".g\u200bit/config",
   ".g\u00adit/config",
   ".g\u200citx/config",
   "git\u200c/config",
   ".gita/config",
   ".gitignore",
-  ".g\u200bit.txt",
   ".g\u200cıt/config",
   "notes.txt",
+];
+// U+200B is outside the HFS+ ignorable set, but freshPath now refuses it
+// directly to prevent visually identical filenames; retained reads keep it.
+const REFUSED_ZERO_WIDTH = [
+  ".g\u200bit/config",
+  ".g\u200bit.txt",
 ];
 
 function gitSource(paths: string[]) {
@@ -97,6 +101,13 @@ describe("portable selected paths refuse HFS+ ignorable spellings of .git", () =
 
   it("still accepts near-miss names that do not read as .git on HFS+", () => {
     expect(() => wire.parseEnvelope(envelope(NEAR_MISS))).not.toThrow();
+  });
+
+  it("refuses U+200B near-miss names on fresh admission while keeping retained reads working", () => {
+    for (const path of REFUSED_ZERO_WIDTH) {
+      expect(() => wire.parseEnvelope(envelope([path])), path).toThrow("RESEARCH_INVALID");
+      expect(() => wire.parseRetainedEnvelope(envelope([path])), path).not.toThrow();
+    }
   });
 
   it("still reads a stored envelope with an ignorable .git segment under the retained grammar", () => {

@@ -72,12 +72,14 @@ const path = v => {
 // are one file on NTFS/APFS yet lowercased to distinct keys, so the key
 // folds through uppercase as well. Retained reads keep the exact-spelling
 // key below.
-// Bidi controls, C1 controls and line separators let a selected file pass as
-// another name (extension spoofing). Fresh admission refuses them; retained
-// reads keep the old grammar, and other ignorable characters are only compared.
+// Bidi controls, zero-width/format characters (U+200B, U+2060-U+206F, U+FEFF),
+// C1 controls and line separators let a selected file pass as another name
+// (extension spoofing, visually identical duplicates) or corrupt logs. Fresh
+// admission refuses them; retained reads keep the old grammar, and ZWJ/ZWNJ
+// stay allowed for script shaping and emoji.
 const freshPath = v => {
   path(v);
-  check(!/[\u0080-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(v));
+  check(!/[\u0080-\u009f\u061c\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\ufeff]/u.test(v));
 };
 const portablePaths = {validate:freshPath,key:v=>v.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g,"").normalize("NFC").toLowerCase().toUpperCase().toLowerCase().normalize("NFC")};
 const retainedPaths = {validate:retainedPath,key:v=>v};

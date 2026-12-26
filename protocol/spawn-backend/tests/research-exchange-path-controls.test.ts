@@ -14,10 +14,16 @@ const SPOOFING = [
   "notes/a\u202Ab.txt", // bidi embedding
   "notes/a\u2066b.txt", // bidi isolate
   "notes/a\u061Cb.txt", // arabic letter mark
+  "notes/a\u200Bb.txt", // zero-width space
   "notes/a\u200Eb.txt", // left-to-right mark
   "notes/a\u200Fb.txt", // right-to-left mark
   "notes/a\u2028b.txt", // line separator
   "notes/a\u2029b.txt", // paragraph separator
+  "notes/a\u2060b.txt", // word joiner
+  "notes/a\u2065b.txt", // invisible format slot
+  "notes/a\u206Ab.txt", // deprecated format control
+  "notes/a\u206Fb.txt", // deprecated format control
+  "notes/a\uFEFFb.txt", // byte order mark
   "notes/a\u0085b.txt", // C1 control (NEL)
   "notes/a\u009Fb.txt", // C1 control
 ];
@@ -88,6 +94,16 @@ describe("research exchange selected path controls", () => {
         "RESEARCH_INVALID",
       );
     }
+  });
+
+  it("refuses visually identical zero-width duplicate pairs on fresh admission", () => {
+    const pair = ["notes/report.txt", "notes/report\u200B.txt"];
+    expect(() => api.parseEnvelope(envelopeWithPaths(pair))).toThrow(
+      "RESEARCH_INVALID",
+    );
+    expect(
+      api.parseRetainedEnvelope(envelopeWithPaths(pair)).payload,
+    ).toBeTruthy();
   });
 
   it("keeps retained reads and ordinary fresh names working", () => {
