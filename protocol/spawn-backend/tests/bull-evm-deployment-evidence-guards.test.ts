@@ -63,16 +63,20 @@ describe("bull-evm-deployment-evidence input and rpc port guards", () => {
       observeBullEvmDeployment(throwingInput as never, rpcA, rpcB),
     );
 
+    let requestedBlock = false;
+    let readNumber = false;
     const hostileHeaderRpc: BullDeploymentRpc = async (method) => {
-      if (method === "eth_chainId") return "0xb626";
+      if (method === "eth_chainId") return "0x1237";
+      if (method === "eth_getBlockByNumber") requestedBlock = true;
       return {
         get number() {
+          readNumber = true;
           throw new Error("hostile header getter");
         },
       };
     };
     const okChainRpc: BullDeploymentRpc = async (method) => {
-      if (method === "eth_chainId") return "0xb626";
+      if (method === "eth_chainId") return "0x1237";
       return {
         number: "0x0",
         hash: "0x" + "11".repeat(32),
@@ -86,5 +90,7 @@ describe("bull-evm-deployment-evidence input and rpc port guards", () => {
         okChainRpc,
       ),
     );
+    expect(requestedBlock).toBe(true);
+    expect(readNumber).toBe(true);
   });
 });
