@@ -14,7 +14,6 @@ const SPOOFING = [
   "notes/a\u202Ab.txt", // bidi embedding
   "notes/a\u2066b.txt", // bidi isolate
   "notes/a\u061Cb.txt", // arabic letter mark
-  "notes/a\u200Bb.txt", // zero-width space
   "notes/a\u200Eb.txt", // left-to-right mark
   "notes/a\u200Fb.txt", // right-to-left mark
   "notes/a\u2028b.txt", // line separator
@@ -116,6 +115,7 @@ describe("research exchange selected path controls", () => {
       "notes/report.txt",
       "notes/family-\u{1F468}\u200D\u{1F469}.txt", // ZWJ emoji
       "notes/\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645.txt", // ZWNJ shaping
+      "notes/\u0E1A\u0E17\u200B\u0E2A\u0E23\u0E38\u0E1B.md", // Thai U+200B word separator
     ]) {
       expect(api.parseEnvelope(envelopeWithPaths([path])).payload).toBeTruthy();
     }
