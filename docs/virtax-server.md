@@ -251,19 +251,22 @@ It gives a lease of four minutes at `new` and `wake`. `$D leases` in a second te
 
 Remove what you made: `$D remove lobby`, `$D remove inner`.
 
-**Look for a key,** the third of the [ten checks](backroom-computers.md#tests). A room gets a made-up key, and a program in it uses the key through the gateway. Then the computer sleeps, so that its memory lies on the disk too, and everything there is searched for the key, also in Base64 and hex.
+**Look for a key,** the third of the [ten checks](backroom-computers.md#tests). A room gets a made-up key, and a program in it uses the key through the gateway. Then the computer sleeps, so that its memory lies on the disk too, and everything there is searched for the key, also in Base64 and hex. Logs that are packed are unpacked first, and the journal is read with `journalctl`, because it packs what is longer than 512 bytes.
 
 ```sh
-sudo /opt/spawn/node/bin/node src/planted.ts $HOME/drive --look /var/lib/virtax --look /var/lib/spawn-host --look /var/log --look /run/log
+# This program knows the key too, so its own memory may not go to the server's swap.
+sudo systemd-run --pipe --wait --quiet -p MemorySwapMax=0 -p WorkingDirectory=$PWD \
+  /opt/spawn/node/bin/node src/planted.ts $HOME/drive --look /var/lib/virtax --look /var/lib/spawn-host --look /var/log
 ```
 
-Add `--look` for virtax's pool when it isn't under `/var/lib/virtax`, and for the server's swap when it has one. A pool of 400 GiB takes a while, and it says every 20 GiB how far it is.
+Add `--look` for virtax's pool when it isn't under `/var/lib/virtax`. The server's swap is searched by itself. A pool of 400 GiB takes a while, and it says every 20 GiB how far it is.
 
 | It says | It means |
 | --- | --- |
-| `"passed":true` | The key is nowhere. The program had left two marks, one in a file and one only in its memory, and both were found |
+| `"passed":true` | The key is nowhere. There were three marks, one only on the computer's disk, one only in its memory and one in a long line of the server's log, and each was found where it belongs |
 | `the key is in …` | **This stops everything.** The file and the place in it say who wrote it down |
-| `… wasn't found either` | The search can't see what is in a computer, because virtax packs or encrypts it, or because its disk is elsewhere. It shows nothing about the key |
+| `… wasn't found`, or `both marks are only in …` | The search can't see what is on a computer's disk or in its memory, because virtax packs or encrypts it, or because it lies elsewhere. It shows nothing about the key |
+| `"links_not_followed":[…]` | Links that lead out of what was searched. Add `--look` for each that leads to logs or disks |
 
 The site gets the made-up key in a header, `x-made-up-key`, twice.
 
