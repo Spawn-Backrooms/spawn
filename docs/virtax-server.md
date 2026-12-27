@@ -262,18 +262,31 @@ printf '[Service]\nEnvironment=NODE_EXTRA_CA_CERTS=/etc/spawn/copies-cert.pem\n'
 sudo systemctl daemon-reload && sudo systemctl restart spawn-host
 P="sudo /opt/spawn/node/bin/node src/cuts.ts $HOME/drive --endpoint $ADDRESS --api-key-file $HOME/virtax/.virtax-state/api-key --copies-key /root/copies-key.pem --copies-cert /etc/spawn/copies-cert.pem"
 $P --minutes 5              # does it work at all?
-$P --cut sleep              # THE SERVER RESTARTS AT ONCE, in the middle of putting a room to sleep. Then the same with another step
+```
+
+The next line is on its own on purpose. **The server restarts at once,** in the middle of putting a room to sleep, and nothing is written out first:
+
+```sh
+$P --cut sleep
+```
+
+When it is back, the same line looks at everything, works on, and cuts again. Do the same with the other steps. At the end:
+
+```sh
 $P --minutes 1              # looks after the last cut
-$P --minutes 0 --end        # takes all of it away
+$P --minutes 0 --end        # takes all of it away, also after a failure
 ```
 
 | It says | It means |
 | --- | --- |
-| `"right_after_a_cut_in":["sleep","note",…]` | What each room was in the middle of. Every note that the disk was said to have is there once, each room has exactly one computer, and who slept went on where it was |
+| `"right_after_a_cut_in":["sleep","note",…]` | What each room was in the middle of. Every note that the disk was said to have is there once, each room has exactly one machine and one workspace, and who slept went on where it was |
 | `"so_far":{"sleep":3,…}` | How many cuts each step has behind it. **Three in each of `make`, `save`, `sleep`, `store` and `restore` are the least** |
-| `"passed":false` | What is lost or doubled, and in which room. Its computers stay, so that you can look at them |
+| `"passed":false` | What is lost or doubled, and in which room. Its computers stay, so that you can look at them. **It stays failed:** the check goes no further with these rooms, whatever a second look would find |
+| `"restarted":"in the ordinary way…"` | Somebody restarted the server. Then everything was written out, so it doesn't count |
 
-`--cut` tells Linux to restart without writing anything out first. It refuses on a server with computers that aren't its own. A disk can also lie about what it has written, and only a real plug shows that. Where you can switch the server off from outside, do so for some of the cuts. Cuts in the middle of publishing come with [C25](backroom-computers.md#tickets).
+It looks right before each cut whether the server is alone with this check. It cuts nothing where the host or virtax knows any other computer, where the host's journal isn't on this very server, or where virtax doesn't know the check's rooms.
+
+A disk can also lie about what it has written, and only a real plug shows that. Where you can switch the server off from outside, do so for some of the cuts, and add `--plug-was-pulled` to the first line after it. Cuts in the middle of publishing come with [C25](backroom-computers.md#tickets).
 
 Before a room comes, delete `~/drive`, `copies.conf` and the two files of the copies' certificate, and restart the host.
 

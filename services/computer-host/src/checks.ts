@@ -199,7 +199,7 @@ export async function crowd(all: Computers, set: Toolset, say: Say, { rounds = 1
         tail = text.slice(-200);
       }
     })().catch(() => {});
-    void reading.then(() => stream.ended).then((end) => { ended = JSON.stringify(end); byLinux = ("signal" in end && /KILL$/.test(end.signal)) || ("code" in end && end.code === 137); }, () => { ended = "a lost connection"; });
+    void reading.then(() => stream.ended).then((end) => { ended = JSON.stringify(end); byLinux = ("signal" in end && /KILL$/.test(end.signal)) || ("code" in end && end.code === 137); }, () => { ended = "a lost connection"; byLinux = true; });
     const did = () => used !== null ? `used up ${what} ${has} ${used}` : ended === null ? `goes on, and has ${has}` : `ended with ${ended}, and had ${has}`;
     // Beside one that took nothing, a neighbour shows nothing.
     await soon(`${what}: taking ${enough}`, patience, async () => {
@@ -210,7 +210,7 @@ export async function crowd(all: Computers, set: Toolset, say: Say, { rounds = 1
     // It is measured while the other one takes more and more, or tries to, not only when it has it all.
     for (const until = performance.now() + settle; used === null && ended === null && performance.now() < until;) await new Promise((resolve) => setTimeout(resolve, 20));
     await measure(what, () => ({ hog: did(), ...(ended === null ? {} : { ended }) }));
-    // When memory runs out, Linux may end all of it. Nothing else ends that one, and nothing at all the others.
+    // When memory runs out, Linux may end all of it, and what carries its words too. Nothing else ends that one, and nothing at all the others.
     hold(ended === null || (what === "memory" && byLinux), `${what}: it ended with ${ended}, and its neighbour was alone`);
     await all.remove(hog);
     await reading;

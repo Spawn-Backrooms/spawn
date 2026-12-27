@@ -1,19 +1,23 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { Commands } from "../src/commands.ts";
 import { ComputerRefusal } from "../src/contract.ts";
 import { Copies } from "../src/copies.ts";
-import { Cuts, shelf, STEPS, type CutOptions } from "../src/cuts.ts";
-import { MemoryProvider } from "../src/providers/memory.ts";
+import { Cuts, inJournal, shelf, STEPS, type CutOptions } from "../src/cuts.ts";
+import type { OnServer } from "../src/provider.ts";
 import { commandRoutes, computerRoutes, type Route } from "../src/server.ts";
+import { wirePlane } from "../src/testing/virtax-wire.ts";
+import { VirtaxProvider } from "../src/providers/virtax.ts";
+import { machineSpec } from "../src/conformance.ts";
 import { HostBench, TOOLSET } from "../src/testing/host-bench.ts";
 import { HttpsTransfer, type Transfer } from "../src/transfer.ts";
 
+const installed = await import("virtax/testing").then(() => true, () => false);
 /* The power goes at every step of a real host, beside a server that only is in memory. */
 class Plug {
   readonly folder = mkdtempSync(join(tmpdir(), "cuts-"));
@@ -45,7 +49,6 @@ class Plug {
     let mine = true;
     const { routes } = this;
     this.gone = () => { mine = false; };
-    const provider = new MemoryProvider(this.bench.server);
     return new Cuts({ call: async (method, path, value) => {
       const nobody = () => new Promise<never>(() => {});
       if (!mine) return nobody();
@@ -59,9 +62,17 @@ class Plug {
         if (error instanceof ComputerRefusal) throw new Error(`${error.code}: ${error.message}`);
         throw error;
       }
-    } }, () => provider.list(), this.ledger, { toolset: TOOLSET, server_boot: `boot ${this.cuts}`, store: (id) => ({ put_address: `https://shelf/${id}`, get_address: `https://shelf/${id}` }), patience: 20_000, pace: 1, say: (line) => this.lines.push(line), ...options });
+    } }, () => Promise.resolve(this.there()), this.ledger, { toolset: TOOLSET, server_boot: `boot ${this.cuts}`, pulled: true, is_here: (command_id) => inJournal(join(this.bench.dir, "journal.db"), command_id), store: (id) => ({ put_address: `https://shelf/${id}`, get_address: `https://shelf/${id}` }), patience: 20_000, pace: 1, say: (line) => this.lines.push(line), ...options });
   }
-  private gone = () => {};
+  gone = () => {};
+  /** All that is on the server, as virtax would list it. */
+  there(): OnServer[] {
+    const { machines, disks } = this.bench.server, own = (label: { computer_id: string; generation: number } | null) => ({ computer_id: label?.computer_id ?? "", generation: label?.generation ?? 0 });
+    return [
+      ...[...machines].map(([id, one]): OnServer => ({ kind: "machine", id, ...own(one.label), state: one.state, worked_in: false })),
+      ...[...disks].filter(([, one]) => one.kind === "workspace").map(([id, one]): OnServer => ({ kind: "workspace", id, ...own(one.label), state: "there", worked_in: one.files.size > 0 })),
+    ];
+  }
   cuts = 0;
   /** Everything stops where it is. Memory is lost, but not that of who sleeps. */
   async cut(): Promise<void> {
@@ -69,6 +80,12 @@ class Plug {
     for (const machine of this.bench.server.machines.values()) if (machine.state === "running") { machine.boot(); machine.state = "stopped"; }
     await this.bench.restart();
   }
+  /** What it asked for last, going by its ledger. */
+  last(): { step: string } | undefined { return this.written().findLast((line) => "ask" in line)?.ask as { step: string } | undefined; }
+  first(): string { return (this.written().find((line) => "ask" in line)!.ask as { computer_id: string }).computer_id; }
+  asked(step: string): boolean { return this.written().some((line) => (line.ask as { step: string } | undefined)?.step === step); }
+  aimed(): boolean { return this.written().some((line) => "cutting" in line); }
+  private written(): Record<string, any>[] { return readFileSync(this.ledger, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as Record<string, any>); }
   async died(or = () => false): Promise<void> { while (!this.bench.died && !or()) if (this.lines.some((line) => "failed" in line)) throw new Error(JSON.stringify(this.lines.at(-1))); else await new Promise((resolve) => setTimeout(resolve, 1)); }
   notes(computer: string) { return [...this.bench.server.disks.values()].find((disk) => disk.kind === "workspace" && disk.label?.computer_id === computer)!.files; }
 }
@@ -124,7 +141,10 @@ test("what a cut can do to a computer is noticed", async (t) => {
     plug.bench.server.machines.set(name, Object.assign(Object.create(Object.getPrototypeOf(machine) as object), machine, { name, label: { ...machine.label, computer_id }, state: "running" }));
   };
   await found(t, (plug, one) => { plug.onAnswer = (path, answer) => { if (path.endsWith("/commands") && plug.bench.server.machines.size === 1) twin(plug, "mch_twin", one); return answer; }; }, /has 2 machines/);
-  await found(t, (plug, one) => { plug.onAnswer = (path, answer) => { if (path.endsWith("/commands") && plug.bench.server.machines.size === 1) twin(plug, "mch_other", one.replace(/.$/, "x")); return answer; }; }, /the server has 2 machines for 1 rooms/);
+  await found(t, (plug, one) => { const { disks } = plug.bench.server; disks.set("dsk_twin", { ...[...disks.values()].find((disk) => disk.kind === "workspace" && disk.label?.computer_id === one)! }); }, /has 2 workspaces/);
+  // The first life is over, and in the second its computer is back.
+  await found(t, (plug, one) => { const first = plug.first(); assert.notEqual(first, one); const all = plug.there.bind(plug); plug.there = () => [...all(), { kind: "machine", id: "mch_back", computer_id: first, generation: 1, state: "stopped", worked_in: false }]; }, /was removed, and is there again/, 14);
+  await found(t, (plug, one) => { plug.onAnswer = (path, answer) => { if (path.endsWith("/commands") && plug.bench.server.machines.size === 1) twin(plug, "mch_other", one.replace(/.$/, "x")); return answer; }; }, /computers that aren't of this check: cmp_\w+x$/);
   await found(t, (plug) => { plug.onAnswer = (path, answer) => { if (path.endsWith("/commands")) for (const machine of plug.bench.server.machines.values()) machine.state = "asleep"; return answer; }; }, /is asleep, generation 1 in place of 1/);
   await found(t, (plug) => { plug.onAnswer = (path, answer) => { if (path.endsWith("/commands")) for (const machine of plug.bench.server.machines.values()) machine.label = { ...machine.label, generation: 2 }; return answer; }; }, /is running, generation 2 in place of 1/);
   await found(t, (plug) => { plug.onAnswer = (path, answer) => { if (path.endsWith("/commands")) plug.bench.server.machines.clear(); return answer; }; }, /has 0 machines/);
@@ -175,16 +195,130 @@ test("many rooms and many cuts, one after another", { timeout: 120_000 }, async 
   assert.equal(plug.bench.server.machines.size, 0);
 });
 
-test("it cuts the power itself, in the step that it is told", async (t) => {
+test("it cuts the power itself, in the step that it is told, and never where somebody else has a computer", async (t) => {
   for (const step of ["sleep", "restore"] as const) {
     const plug = new Plug(t);
-    let cut = false;
-    await plug.run({ rooms: 1, until: () => cut, cut: { step, now: () => { cut = true; } } }).work();
+    let open: unknown;
+    const one = plug.run({ rooms: 1, cut: { step, now: () => { open = plug.last(); plug.gone(); return new Promise(() => {}); } } });
+    void one.work();
+    while (open === undefined) await new Promise((resolve) => setTimeout(resolve, 1));
+    assert.deepEqual([...plug.lines], [{ check: "cuts", cutting_in: step }]);
     // Not the first time, since nobody knows yet how long that step takes.
-    assert.deepEqual(plug.lines, [{ check: "cuts", cutting_in: step }]);
     const asked = readFileSync(plug.ledger, "utf8").split("\n").filter((line) => line.includes(`"step":"${step}"`));
     assert.ok(asked.length >= 2, `${asked.length}`);
+    // It is told apart from a restart that somebody asked for.
+    await plug.cut();
+    await plug.run({ pulled: false }).look();
+    assert.ok("right_after_a_cut_in" in plug.lines.at(-1)!, JSON.stringify(plug.lines.at(-1)));
+    // The next restart is an ordinary one again.
+    const last = () => plug.lines.at(-1)! as Record<string, unknown>, counted = last()["so_far"];
+    await plug.cut();
+    await plug.run({ pulled: false }).look();
+    assert.deepEqual([last()["cut"], last()["so_far"]], [false, counted]);
   }
+  const never = async (options: Partial<CutOptions>, why: RegExp, before: (plug: Plug) => void = () => {}) => {
+    const plug = new Plug(t); let cuts = 0;
+    before(plug);
+    await assert.rejects(async () => { await plug.run({ rooms: 1, cut: { step: "wake", now: () => { cuts++; }, still_on_ms: 0 }, ...options }).work(); }, why);
+    return cuts;
+  };
+  assert.equal(await never({}, /still on, though it was told/), 1);
+  assert.equal(await never({ is_here: () => false }, /isn't on this server/), 0);
+  assert.equal(await never({ until: () => true }, /ended before it could cut/), 0);
+  assert.equal(await never({ cut: { step: "save", now: () => {} }, store: null }, /without copies there is no save/), 0);
+  // Its rooms are on another virtax than the one that it was told of.
+  assert.equal(await never({}, /virtax at this address doesn't know these rooms/, (plug) => { plug.there = () => []; }), 0);
+  // Somebody comes while it works: one that only virtax knows, one that nobody labelled, and one that only the host knows.
+  const stranger = (computer_id: string): OnServer => ({ kind: "machine", id: "mch_new", computer_id, generation: 1, state: "running", worked_in: false });
+  for (const who of ["cmp_" + "f".repeat(24), ""]) assert.equal(await never({}, /aren't of this check/, (plug) => { const all = plug.there.bind(plug); plug.there = () => all().length > 0 && plug.asked("sleep") ? [...all(), stranger(who)] : all(); }), 0);
+  assert.equal(await never({}, /aren't of this check: cmp_f+$/, (plug) => {
+    let last: Record<string, unknown>;
+    plug.onAnswer = (path, answer) => { if ("seen" in answer) last = answer; return path === "/v1/computers" && plug.asked("sleep") ? { ...answer, computers: [...answer["computers"] as object[], { ...last, computer_id: "cmp_" + "f".repeat(24), seen: "awake", problem: null }] } : answer; };
+  }), 0);
+  // One that comes after the first look, and before the cut.
+  let looks = 0;
+  assert.equal(await never({}, /aren't of this check/, (plug) => { const all = plug.there.bind(plug); plug.there = () => plug.aimed() && ++looks > 0 ? [...all(), stranger("")] : all(); }), 0);
+  assert.equal(looks, 1);
+});
+
+test("what was wrong once stays wrong, and nothing is cut after it", async (t) => {
+  const plug = new Plug(t);
+  let left = 5;
+  await plug.run({ rooms: 1, until: () => left-- <= 0 }).work();
+  await plug.cut();
+  for (const machine of plug.bench.server.machines.values()) machine.boots++;
+  await assert.rejects(plug.run().look(), /started anew, though it was only asleep/);
+  const lines = plug.lines.length;
+  await assert.rejects(plug.run().look(), /failed before, and that stands: room 1, .*started anew/);
+  await assert.rejects(plug.run().work(), /failed before/);
+  assert.equal(plug.lines.length, lines, "it counted a cut that failed");
+  // The rooms can still be taken away.
+  await plug.run().clear();
+  assert.deepEqual(plug.there(), []);
+
+  // A room fails while the time until the cut is running.
+  const other = new Plug(t);
+  let cuts = 0;
+  other.onAnswer = (path, answer) => (!other.aimed() ? answer : path === "/v1/computers" ? new Promise((resolve) => setTimeout(resolve, 200, answer)) : "seen" in answer ? { ...answer, generation: 9 } : answer);
+  await assert.rejects(other.run({ rooms: 3, cut: { step: "note", now: () => { cuts++; }, still_on_ms: 0 } }).work(), /generation 9/);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(cuts, 0);
+});
+
+test("only a power cut counts, and not a restart in the ordinary way", async (t) => {
+  const plug = new Plug(t);
+  let left = 4;
+  await plug.run({ rooms: 1, until: () => left-- <= 0 }).work();
+  await plug.cut();
+  await plug.run({ pulled: false }).look();
+  assert.deepEqual(plug.lines.at(-1), { check: "cuts", right: true, cut: false, restarted: "in the ordinary way, which doesn't count", so_far: {} });
+  // It was told to cut, and the server stayed on. A restart after that is an ordinary one too.
+  await assert.rejects(plug.run({ cut: { step: "any", now: () => {}, still_on_ms: 0 } }).work(), /still on/);
+  await plug.cut();
+  await plug.run({ pulled: false }).look();
+  assert.deepEqual(plug.lines.at(-1)!["so_far"], {});
+  // It was about to cut, and was ended itself before that.
+  appendFileSync(plug.ledger, '{"at":"now","cutting":"note"}\n');
+  await plug.run({ pulled: false }).look();
+  await plug.cut();
+  await plug.run({ pulled: false }).look();
+  assert.deepEqual(plug.lines.at(-1)!["so_far"], {});
+});
+
+test("rooms can be taken away in the middle of any step", async (t) => {
+  for (const step of STEPS) {
+    const plug = new Plug(t);
+    plug.onAnswer = (_path, answer) => (plug.last()?.step === step ? new Promise(() => {}) : answer);
+    void plug.run({ rooms: 1 }).work();
+    while (plug.last()?.step !== step) await new Promise((resolve) => setTimeout(resolve, 1));
+    plug.gone(); plug.onAnswer = (_path, answer) => answer;
+    await plug.run().clear();
+    assert.deepEqual(plug.there(), [], step);
+    await plug.run().look();
+  }
+});
+
+test("what the host can't take away is told", async (t) => {
+  const plug = new Plug(t), all = plug.there.bind(plug);
+  let left = 2;
+  await plug.run({ rooms: 1, until: () => left-- <= 0 }).work();
+  const mine = plug.first();
+  plug.there = () => [...all(), { kind: "machine", id: "mch_twin", computer_id: mine, generation: 1, state: "stopped", worked_in: false }];
+  await assert.rejects(plug.run().clear(), /still on the server: machine mch_twin of cmp_/);
+});
+
+test("a second machine of the same computer is seen on virtax itself", { skip: installed || process.env["CI"] ? false : "virtax isn't installed (npm ci)" }, async (t) => {
+  const { client, now, close } = await wirePlane(), provider = new VirtaxProvider(client, { now }), spec = machineSpec();
+  t.after(close);
+  await provider.ensure(spec, "op_1");
+  const one = (await provider.onServer()).map(({ kind, computer_id, generation, state, worked_in }) => ({ kind, computer_id, generation, state, worked_in }));
+  assert.deepEqual(one, [{ kind: "machine", computer_id: spec.computer_id, generation: 1, state: "running", worked_in: false }, { kind: "workspace", computer_id: spec.computer_id, generation: 1, state: "there", worked_in: true }]);
+  const [machine] = await client.machine.list(), [network] = await client.network.list();
+  const boot = await client.waitForReady(await client.disk.fromImage(spec.image, { labels: { ...machine!.labels, "spawn.part": "boot" } }));
+  await client.machine.create({ from: await client.image.oci(boot as never), labels: machine!.labels, devices: [client.machine.device.net({ name: "main", network: network!, egress: false })] } as never);
+  // What the host goes by shows one. What is counted here shows both.
+  assert.equal((await provider.list()).length, 1);
+  assert.equal((await provider.onServer()).filter((one) => one.kind === "machine" && one.computer_id === spec.computer_id).length, 2);
 });
 
 test("its ledger survives a cut in the middle of a line, and nobody else's computers are touched", async (t) => {
@@ -197,7 +331,7 @@ test("its ledger survives a cut in the middle of a line, and nobody else's compu
   assert.ok(readFileSync(plug.ledger, "utf8").startsWith(whole + '{"at":'));
   assert.throws(() => plug.run({ store: null }), /made with copies/);
   rmSync(plug.ledger);
-  await assert.rejects(plug.run().look(), /computers that aren't of this check: 1/);
+  await assert.rejects(plug.run().look(), /computers that aren't of this check: cmp_/);
   assert.equal(plug.bench.server.machines.size, 1);
 });
 
