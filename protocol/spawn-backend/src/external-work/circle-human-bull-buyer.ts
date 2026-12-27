@@ -16,7 +16,7 @@ function parseOrderStep(orderId:unknown,step:unknown):{orderId:string;step:BullB
   return {orderId,step};
 }
 function parseGrantId(grantId:unknown):string{
-  check(typeof grantId==="string"&&idSchema.safeParse(grantId).success);
+  check(typeof grantId==="string"&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,159}$/.test(grantId));
   return grantId;
 }
 function ownString(obj:unknown,key:string):string{

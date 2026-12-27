@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { DomainError, type SqlLike } from "../src/common";
 import { BullFundedOrderStore } from "../src/external-work/bull-funded-order";
 import { BullBaseBuyerWalletJournal } from "../src/external-work/bull-base-buyer-wallet";
@@ -35,9 +35,22 @@ it("rejects non-bindable orderId, step, revoked Proxy, and malformed grantId bef
     (e: unknown) => e instanceof DomainError && e.code === "BULL_ORIGINAL_WALLET_REQUEST_REQUIRED" && e.status === 409,
   );
 
-  await expect(human.create("s", "order-1", "approve", {} as any)).rejects.toSatisfy(
-    (e: unknown) => e instanceof DomainError && e.code === "BULL_CIRCLE_COMPOSED_AUTHORITY_REQUIRED" && e.status === 409,
-  );
+  for (const grantId of [{}, "", "_grant", "grant 1", "g".repeat(161)]) {
+    await expect(human.create("s", "order-1", "approve", grantId as any)).rejects.toSatisfy(
+      (e: unknown) => e instanceof DomainError && e.code === "BULL_CIRCLE_COMPOSED_AUTHORITY_REQUIRED" && e.status === 409,
+    );
+  }
+});
+
+it.each(["grant:1", "g.1", "g".repeat(160)])("passes valid grant %s unchanged to mandate verification", async grantId => {
+  const request = {};
+  const buyer = { read: () => ({ request }) } as any;
+  const verifiedScope = vi.fn(() => null);
+  const human = new CircleHumanBullBuyer(makeMemorySql(), fn => fn(), buyer, {} as any, { verifiedScope } as any);
+  await expect(human.create("s", "order-1", "approve", grantId)).rejects.toMatchObject({
+    code: "BULL_CIRCLE_COMPOSED_AUTHORITY_REQUIRED",
+  });
+  expect(verifiedScope).toHaveBeenCalledWith("s", grantId, request);
 });
 
 it("fails closed with 409 DomainError when bound.credentials is null, revoked Proxy, Array-backed, or prototype-inherited", async () => {
