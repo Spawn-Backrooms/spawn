@@ -462,6 +462,19 @@ it.each([
       })).rejects.toThrow("BULL_PEER_BOUNDED_INPUT_REQUIRED");
 
       const policy = req.selected_input_policy;
+      let preflightCancelled = false;
+      await expect(parent.releaseBoundedInput(id, recipient, readOrder, async () => {
+        inputGrant = false;
+        return {
+          media_type: policy.media_type,
+          byte_length: policy.byte_length,
+          body: new ReadableStream<Uint8Array>({
+            cancel() { preflightCancelled = true; },
+          }),
+        };
+      })).rejects.toThrow("BULL_PEER_INPUT_DENIED");
+      expect(preflightCancelled).toBe(true);
+      inputGrant = true;
       await expect(release(recipient, async () =>
         new Uint8Array(policy.byte_length + 1),
       )).rejects.toThrow("BULL_PEER_ARTIFACT_MISMATCH");

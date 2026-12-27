@@ -44,11 +44,11 @@ function makeTerms(overrides: Record<string, unknown> = {}) {
   } as any;
 }
 
-function makeCommissions() {
+function makeCommissions(observed: string[] = []) {
   const sql = new TestSql();
   const comm = new BullPeerCommissions(sql, (fn) => fn(), {
-    canCommission: () => true,
-    reserveBudget: () => true,
+    canCommission: (_, terms) => { observed.push(terms.amount_micro); return true; },
+    reserveBudget: (_, terms) => { observed.push(terms.amount_micro); return true; },
     canReleaseInput: () => true,
     canReceive: () => true,
     canReconcileRefund: () => true,
@@ -59,6 +59,20 @@ function makeCommissions() {
 }
 
 describe("BullPeerCommissions terms, childOrderId, and artifact source guards", () => {
+  it("uses the validated amount for authorization, reservation and the replay digest", () => {
+    const observed: string[] = [];
+    const comm = makeCommissions(observed);
+    let reads = 0;
+    const terms = {
+      ...makeTerms(),
+      get amount_micro() { return ++reads === 1 ? "1000" : "99999999"; },
+    };
+    expect(comm.bind(validRequest, terms)).toBe("child-order-1");
+    expect(observed).toEqual(["1000", "1000"]);
+    expect(reads).toBe(1);
+    expect(comm.bind(validRequest, makeTerms())).toBe("child-order-1");
+  });
+
   it("bind rejects null, non-object, revoked Proxy, non-canonical amount_micro (hex/whitespace/invalid), and invalid order_id with 409 BULL_PEER_TERMS_MISMATCH", () => {
     const comm = makeCommissions();
     const { proxy: revoked, revoke } = Proxy.revocable(makeTerms(), {});

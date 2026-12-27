@@ -116,7 +116,6 @@ async function boundedPeerArtifact(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let complete = false;
   try {
-    if (preflight) await preflight();
     let sourceMediaType: unknown;
     let byteLength: unknown;
     let rawBody: unknown;
@@ -132,6 +131,7 @@ async function boundedPeerArtifact(
     if (isPlainRecord(rawBody)) {
       body = rawBody as unknown as ReadableStream<Uint8Array>;
     }
+    if (preflight) await preflight();
     assert(
       sourceMediaType === mediaType &&
         typeof byteLength === "number" &&
@@ -315,41 +315,30 @@ export class BullPeerCommissions {
       PRIMARY KEY(source_project,source_room,parent_order,stage,revision))`);
   }
 
-  bind(rawRequest: PeerCommissionRequest, terms: BullFundedTerms) {
+  bind(rawRequest: PeerCommissionRequest, rawTerms: BullFundedTerms) {
     const parsed = peerCommissionRequest.safeParse(rawRequest);
     assert(parsed.success, "BULL_PEER_COMMISSION_INVALID", 422);
     const request = parsed.data;
-    assert(isPlainRecord(terms), "BULL_PEER_TERMS_MISMATCH", 409);
-    let orderId: unknown;
-    let buyerInstallation: unknown;
-    let sellerInstallation: unknown;
-    let serviceRevision: unknown;
-    let peerRequestDigest: unknown;
-    let chain: unknown;
-    let currency: unknown;
-    let amountMicro: unknown;
-    let orderDigest: string;
+    assert(isPlainRecord(rawTerms), "BULL_PEER_TERMS_MISMATCH", 409);
+    let terms: BullFundedTerms;
     try {
-      orderId = terms.order_id;
-      buyerInstallation = terms.buyer_installation;
-      sellerInstallation = terms.seller_installation;
-      serviceRevision = terms.service_revision;
-      peerRequestDigest = terms.peer_request_digest;
-      chain = terms.chain;
-      currency = terms.currency;
-      amountMicro = terms.amount_micro;
-      orderDigest = hash(terms);
+      terms = Object.freeze({ ...rawTerms });
     } catch {
       throw new DomainError("BULL_PEER_TERMS_MISMATCH", 409);
     }
+    const {
+      order_id: childOrderId, buyer_installation: buyerInstallation,
+      seller_installation: sellerInstallation, service_revision: serviceRevision,
+      peer_request_digest: peerRequestDigest, chain, currency, amount_micro: amountMicro,
+    } = terms;
     assert(
       (request.buyer.project_id !== request.provider.project_id ||
         request.buyer.room_id !== request.provider.room_id) &&
         request.buyer.installation_id !== request.provider.installation_id &&
-        idSchema.safeParse(orderId).success &&
+        idSchema.safeParse(childOrderId).success &&
         request.buyer.installation_id === buyerInstallation &&
         request.provider.installation_id === sellerInstallation &&
-        request.parent_order_id !== orderId &&
+        request.parent_order_id !== childOrderId &&
         request.service_revision === serviceRevision &&
         peerRequestDigest === hash(request) &&
         chain === "base" &&
@@ -361,7 +350,12 @@ export class BullPeerCommissions {
       "BULL_PEER_TERMS_MISMATCH",
       409,
     );
-    const childOrderId = orderId as string;
+    let orderDigest: string;
+    try {
+      orderDigest = hash(terms);
+    } catch {
+      throw new DomainError("BULL_PEER_TERMS_MISMATCH", 409);
+    }
     const slot = [
       request.buyer.project_id,
       request.buyer.room_id,
