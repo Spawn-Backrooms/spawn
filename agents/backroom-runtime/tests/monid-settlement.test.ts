@@ -347,3 +347,18 @@ test('overrun reflects post-settlement corrections and refunds against the origi
   const afterRefund = await refunded.desk.refund(refunded.w.principal, refunded.id, 'refund-01');
   assert.deepEqual([afterRefund.netMinor, afterRefund.overrunMinor, refunded.desk.openObligations()], ['10000', '0', []]);
 });
+
+test('a changed ending status is flagged even after the billing rule expires or if the run looks running again, and clears when the original bill returns', async () => {
+  for (const status of ['FAILED', 'RUNNING', 'STOPPING'] as const) {
+    const b = await bench();
+    const charged = await settle(b);
+    b.rules.validUntilMs = b.w.now;
+    bill(b, { status, cost: { value: 0.01, currency: 'USD' } });
+    const flipped = await settle(b);
+    assert.deepEqual([flipped.unsettled, b.desk.openObligations().length, room(b)], ['ending-changed', 1, ['0', '10000']], status);
+
+    bill(b);
+    const restored = await settle(b);
+    assert.deepEqual([restored.unsettled, b.desk.openObligations().length, room(b)], [charged.unsettled, 0, ['0', '10000']], status);
+  }
+});

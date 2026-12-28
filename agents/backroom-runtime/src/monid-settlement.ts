@@ -136,7 +136,7 @@ export class MonidSettlementDesk {
       this.sql.exec('INSERT INTO monid_bills VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (bill_ref) DO NOTHING', billRef, originalId, bill.runId, bill.status, costJson, bill.replyDigest, bill.auditRef, nowMs);
       const known = this.settlement(originalId);
       if (!isMonidRunTerminal(bill.status)) {
-        if (known?.['ended_ms'] == null) this.note(originalId, 'still-running', null);
+        this.note(originalId, known?.['ended_ms'] == null ? 'still-running' : 'ending-changed', null);
         return this.liability(originalId);
       }
       this.sql.exec(`INSERT INTO monid_settlements (original_id, ended_ms, ended_status) VALUES (?, ?, ?)
@@ -148,7 +148,7 @@ export class MonidSettlementDesk {
         // A charge stands after its rule expires or is replaced. Only a different bill is a new question.
         const same = last !== null && last === (bill.cost.kind === 'reported' ? bill.cost.minor : bill.cost.kind === 'absent' ? '0' : null);
         if (same && (decided.unsettled === 'billing-not-qualified' || decided.unsettled === 'provisional')) {
-          this.sql.exec(`UPDATE monid_settlements SET unsettled = NULL, last_code = NULL WHERE original_id = ? AND unsettled = 'read-failed'`, originalId);
+          this.sql.exec(`UPDATE monid_settlements SET unsettled = NULL, last_code = NULL WHERE original_id = ? AND unsettled IN ('read-failed', 'ending-changed')`, originalId);
         } else this.note(originalId, decided.unsettled, null);
         return this.liability(originalId);
       }
@@ -181,9 +181,9 @@ export class MonidSettlementDesk {
   }
 
   private finalCost(bill: MonidBillReading, rules: MonidBillingQualification | undefined, row: Record<string, unknown>, nowMs: number): { minor: string } | { unsettled: MonidUnsettled } {
+    if (row['ended_status'] !== bill.status) return { unsettled: 'ending-changed' };
     if (rules === undefined) return { unsettled: 'billing-not-qualified' };
     if (bill.providerId !== rules.providerId || bill.endpointId !== rules.endpointId) return { unsettled: 'endpoint-mismatch' };
-    if (row['ended_status'] !== bill.status) return { unsettled: 'ending-changed' };
     const how = rules.final[bill.status as Extract<MonidRunStatus, keyof MonidBillingQualification['final']>];
     if (how === 'unknown') return { unsettled: 'final-cost-unknown' };
     if (bill.cost.kind === 'unreadable') return { unsettled: 'cost-unreadable' };
