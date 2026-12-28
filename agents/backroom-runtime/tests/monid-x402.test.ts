@@ -395,3 +395,42 @@ test('what the chain has shown once does not change, and a run may be readable w
   assert.equal((await lease.transport({ method: 'GET', path: `/v1/runs/${RUN_ID}`, headers: {}, timeoutMs: 1000 })).status, 200);
   assert.equal(b.signIns.length, before);
 });
+
+test('an approved payment left open by a crash releases its hold once expired unpaid, without clashing with a refused start', async () => {
+  const b = await bench();
+  b.ports.authority.authorizePayment = (terms) => { b.signed.push(terms); return new Promise(() => {}); };
+  void b.start();
+  while (b.signed.length === 0) await new Promise((done) => setImmediate(done));
+  const id = b.original();
+  assert.deepEqual([b.x.payment(id)!.state, b.h.w.originals.get(id).state, b.h.w.ledger.balance('room-01').heldMinor], ['approved', 'claimed', '10000']);
+  b.h.w.now += 65_000;
+  b.restart();
+  assert.equal(await b.x.reconcile(id), 'unpaid');
+  assert.deepEqual([b.x.payment(id)!.state, b.h.w.ledger.balance('room-01').heldMinor], ['unpaid', '0']);
+
+  const refused = await bench();
+  refused.ports.authority.authorizePayment = async () => { throw new Error('no'); };
+  assert.equal((await refused.start()).status, 'refused');
+  const refusedId = refused.original();
+  refused.h.w.now += 65_000;
+  assert.equal(await refused.x.reconcile(refusedId), 'unpaid');
+  assert.deepEqual([refused.x.payment(refusedId)!.state, refused.h.w.ledger.balance('room-01').heldMinor], ['unpaid', '0']);
+});
+
+test('an expired signer finishing after reconciliation still resolves as refused without conflicting on the zero hold', async () => {
+  const b = await bench();
+  let finishSigning!: (value: string) => void;
+  b.ports.authority.authorizePayment = (terms) => {
+    b.signed.push(terms);
+    return new Promise<string>((resolve) => { finishSigning = resolve; });
+  };
+  const start = b.start();
+  while (b.signed.length === 0) await new Promise((done) => setImmediate(done));
+  const id = b.original();
+  b.h.w.now += 65_000;
+  assert.equal(await b.x.reconcile(id), 'unpaid');
+  finishSigning(SIGNATURE);
+  assert.equal((await start).status, 'refused');
+  assert.equal(paidCalls(b), 0);
+  assert.equal(b.h.w.ledger.balance('room-01').heldMinor, '0');
+});

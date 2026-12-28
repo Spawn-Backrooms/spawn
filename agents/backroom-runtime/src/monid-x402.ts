@@ -306,9 +306,14 @@ export class MonidX402Payments implements MonidCredentialPort {
       const current = this.payment(originalId)!;
       if (current.state !== 'approved' && current.state !== 'sent') return current.state;
       this.sql.exec('UPDATE monid_x402_payments SET state = ?, tx = ? WHERE original_id = ?', next, next === 'paid' && /^0x[0-9a-f]{64}$/.test(seen!.transaction ?? '') ? seen!.transaction : null, originalId);
-      if (next === 'unpaid' && current.runId === null && current.state === 'sent') {
-        const [row] = this.rows('SELECT scope_json FROM monid_originals WHERE original_id = ?', originalId);
-        this.ports.ledger.settle((JSON.parse(row!['scope_json'] as string) as MonidRetainedScope).reservationRef, { actualMinor: '0', evidenceRef: `x402-unpaid-${originalId}` });
+      if (next === 'unpaid' && current.runId === null) {
+        const [row] = this.rows('SELECT state, scope_json FROM monid_originals WHERE original_id = ?', originalId);
+        if (row !== undefined && row['state'] !== 'rejected') {
+          this.ports.ledger.settle((JSON.parse(row['scope_json'] as string) as MonidRetainedScope).reservationRef, {
+            actualMinor: '0',
+            evidenceRef: current.state === 'approved' ? `rejected-${originalId}` : `x402-unpaid-${originalId}`,
+          });
+        }
       }
       return next;
     });
