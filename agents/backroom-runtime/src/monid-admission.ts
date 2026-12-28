@@ -345,13 +345,22 @@ interface Sent { count: number }
 /** One send, to one known path, always carrying the derived tenant. */
 function boundTransport(lease: MonidCredentialLease, purpose: MonidCredentialPurpose, tenantRef: string,
   sent: Sent, expectedDigest?: string): MonidTransport {
-  return (request) => {
+  return async (request) => {
     if (sent.count > 0 || !PATHS[purpose].test(request.path) ||
         (expectedDigest !== undefined && wireDigest(request) !== expectedDigest)) {
-      return Promise.reject(new MonidAdapterError('MONID_REQUEST_CHANGED', 'MONID_REQUEST_CHANGED'));
+      throw new MonidAdapterError('MONID_REQUEST_CHANGED', 'MONID_REQUEST_CHANGED');
     }
     sent.count++;
-    return lease.transport({ ...request, headers: { ...request.headers, [MONID_TENANT_HEADER]: tenantRef } });
+    try {
+      return await lease.transport({ ...request, headers: { ...request.headers, [MONID_TENANT_HEADER]: tenantRef } });
+    } catch (error) {
+      const refusal = error as { effect?: unknown; code?: unknown } | null;
+      if (error instanceof Error && refusal?.effect === 'none' && typeof refusal.code === 'string') {
+        sent.count--;
+        throw new MonidAdapterError(refusal.code, refusal.code);
+      }
+      throw error;
+    }
   };
 }
 

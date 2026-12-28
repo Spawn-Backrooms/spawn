@@ -357,3 +357,51 @@ test('the owner’s costs and the platform’s costs are never one number', asyn
   const stored = JSON.stringify(Array.from(b.h.w.sql.exec('SELECT * FROM monid_owner_accounts')));
   assert.ok(!/bearer|access_token|refresh_token/i.test(stored) && D('1') !== stored);
 });
+
+test('a new-work lease opened before room removal, owner change or disconnect cannot send', async () => {
+  const b = await bench(), accountRef = await b.connect();
+  b.a.setRoom(b.me, accountRef, 'room-01', true);
+  b.use(accountRef);
+  const base = { credentialRef: 'any', workspaceRef: 'org_mine', accountRef, tenantRef: tenantOf('owner-01', 'room-01', accountRef) };
+  const startReq = { method: 'POST' as const, path: '/v1/run', headers: {}, body: {}, timeoutMs: 1000 };
+  const readReq = { method: 'GET' as const, path: '/v1/runs/x', headers: {}, timeoutMs: 1000 };
+
+  const earlyRun = await b.a.open({ ...base, purpose: 'run' });
+  const earlyRead = await b.a.open({ ...base, purpose: 'read-run' });
+  b.a.setRoom(b.me, accountRef, 'room-01', false);
+  await assert.rejects(earlyRun.transport(startReq), code('MONID_OWNER_ROOM_DENIED'));
+  await earlyRead.transport(readReq);
+
+  b.a.setRoom(b.me, accountRef, 'room-01', true);
+  b.a.roomChangedOwner('room-01');
+  await assert.rejects(earlyRun.transport(startReq), code('MONID_OWNER_ROOM_DENIED'));
+
+  b.a.setRoom(b.me, accountRef, 'room-01', true);
+  b.h.w.response = answering(null, 'RUNNING');
+  await b.run();
+  const beforeDisconnect = await b.a.open({ ...base, purpose: 'run' });
+  await b.a.disconnect(b.me, accountRef, 'when-finished');
+  const sentBefore = b.sent.length;
+  await assert.rejects(beforeDisconnect.transport(startReq), code('MONID_OWNER_RECONNECT_NEEDED'));
+  assert.equal(b.sent.length, sentBefore);
+  await earlyRead.transport(readReq);
+  assert.equal(b.sent.length, sentBefore + 1);
+});
+
+test('an owner disabling a room after claim and before dispatch releases the unused budget hold', async () => {
+  const b = await bench(), accountRef = await b.connect();
+  b.use(accountRef);
+  b.a.setRoom(b.me, accountRef, 'room-01', true);
+  const originals = b.h.w.ports.originals;
+  const claim = originals.claim.bind(originals);
+  originals.claim = async (scope, request) => {
+    const result = await claim(scope, request);
+    if (result.status === 'claimed') b.a.setRoom(b.me, accountRef, 'room-01', false);
+    return result;
+  };
+  const reply = await b.run();
+  assert.deepEqual([reply.kind, reply.status, reply.code], ['operation', 'refused', 'MONID_OWNER_ROOM_DENIED']);
+  assert.equal(b.sent.length, 0, 'the provider transport was never invoked');
+  assert.equal(b.h.w.originals.size, 1, 'the run was claimed before the room was disabled');
+  assert.equal(b.h.w.ledger.balance('room-01').heldMinor, '0', 'an unsent run should leave no hold');
+});

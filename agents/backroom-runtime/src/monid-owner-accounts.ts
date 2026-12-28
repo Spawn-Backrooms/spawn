@@ -26,6 +26,7 @@ const NEW_WORK: readonly MonidCredentialPurpose[] = ['discover', 'inspect', 'run
 
 export class MonidOwnerAccountError extends Error {
   readonly code: string;
+  readonly effect = 'none' as const;
   constructor(code: string) { super(code); this.name = 'MonidOwnerAccountError'; this.code = code; }
 }
 const refuse = (code: string): never => { throw new MonidOwnerAccountError(code); };
@@ -226,21 +227,22 @@ export class MonidOwnerAccounts implements MonidCredentialPort {
 
   // -- using it ----------------------------------------------------------------------
 
-  /** `MonidAdmissionPorts.credentials` for owner accounts. New work needs a room that is on. Following a paid run does not. */
-  async open(request: Parameters<MonidCredentialPort['open']>[0]): Promise<MonidCredentialLease> {
-    await this.fresh(request.accountRef);
+  private access(request: Parameters<MonidCredentialPort['open']>[0]): { account: Account; workspaceId: string; credentialRef: string; purposes: MonidCredentialLease['purposes'] } {
     const account = this.find(request.accountRef);
     if (account === undefined || account.workspace === null || account.workspace.id !== request.workspaceRef) return refuse('MONID_OWNER_ACCOUNT_UNKNOWN');
     const [room] = this.rows('SELECT on_now FROM monid_owner_rooms WHERE account_ref = ? AND tenant_ref = ?', request.accountRef, request.tenantRef);
     if (room === undefined) return refuse('MONID_OWNER_ROOM_DENIED');
     const purposes = account.state === 'connected' && room['on_now'] === 1 ? [...NEW_WORK, ...FOLLOW_UP] : account.state === 'connected' || account.state === 'disconnecting' ? [...FOLLOW_UP] : [];
     if (!purposes.includes(request.purpose) || account.credentialRef === null) return refuse(account.state === 'connected' ? 'MONID_OWNER_ROOM_DENIED' : 'MONID_OWNER_RECONNECT_NEEDED');
-    const workspaceId = account.workspace.id;
-    // Looked up when it is used: a renewal in between has deleted the token that was current here.
-    const send: MonidTransport = async (outgoing) => {
-      const credentialRef = this.find(request.accountRef)?.credentialRef ?? null;
-      return credentialRef === null ? refuse('MONID_OWNER_RECONNECT_NEEDED') : this.ports.send(credentialRef)(outgoing);
-    };
+    return { account, workspaceId: account.workspace.id, credentialRef: account.credentialRef, purposes };
+  }
+
+  /** `MonidAdmissionPorts.credentials` for owner accounts. New work needs a room that is on. Following a paid run does not. */
+  async open(request: Parameters<MonidCredentialPort['open']>[0]): Promise<MonidCredentialLease> {
+    await this.fresh(request.accountRef);
+    const { account, workspaceId, purposes } = this.access(request);
+    // Looked up when it is used: a renewal, room change or disconnect in between takes effect here.
+    const send: MonidTransport = async (outgoing) => this.ports.send(this.access(request).credentialRef)(outgoing);
     return {
       // Rooms name the account, not the token behind it, so renewing a token changes no approval.
       credentialRef: request.credentialRef, workspaceRef: workspaceId, accountRef: account.ref, tenantRef: null, purposes,
