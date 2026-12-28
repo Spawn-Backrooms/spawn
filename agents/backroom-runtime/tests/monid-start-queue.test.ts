@@ -328,3 +328,59 @@ test('through the real gate: a run that was sent is started, whatever happens to
   await queue.work();
   assert.deepEqual([queue.find(entryRef)!.state, h.w.store.standing(originalId)!.lost, h.w.ledger.balance('room-01').heldMinor], ['lost', true, '10000']);
 });
+
+test('a stale worker whose lease expired cannot overwrite a newer try with a refusal or retry', async () => {
+  const b = bench({ running: { account: 1, provider: 1, owner: 1, room: 1 } });
+  const first = b.add('owner-a', 'room-1', 'one');
+  b.add('owner-a', 'room-1', 'two');
+  const pending: Array<(outcome: MonidStartOutcome) => void> = [];
+  b.answer = () => new Promise<MonidStartOutcome>((resolve) => { pending.push(resolve); });
+
+  const worker1 = b.queue.work();
+  assert.equal(pending.length, 1);
+  b.now += 5000;
+  const worker2 = b.queue.work();
+  assert.deepEqual([pending.length, b.queue.find(first.entryRef)!.state, b.queue.find(first.entryRef)!.tries], [2, 'starting', 2]);
+
+  // Worker 1 returns late with a refusal while worker 2 still holds try 2.
+  pending[0]!({ kind: 'refused', code: 'ROOM_STAGE_NOT_HELD' });
+  await worker1;
+  assert.deepEqual([b.queue.find(first.entryRef)!.state, b.queue.find(first.entryRef)!.tries, b.queue.find(first.entryRef)!.code], ['starting', 2, null]);
+  await b.queue.work();
+  assert.deepEqual(b.started, ['one', 'one'], 'the second entry cannot take the slot while try 2 is still starting');
+
+  pending[1]!({ kind: 'started', originalId: 'original-one' });
+  await worker2;
+  assert.deepEqual([b.queue.find(first.entryRef)!.state, b.queue.find(first.entryRef)!.originalId], ['started', 'original-one']);
+});
+
+test('withdraw and re-enqueue cannot let an expired worker finish the new claim', async () => {
+  const b = bench();
+  const original = b.add('owner-a', 'room-1', 'one');
+  const pending: Array<(outcome: MonidStartOutcome) => void> = [];
+  b.answer = () => new Promise<MonidStartOutcome>((resolve) => { pending.push(resolve); });
+
+  const older = b.queue.work();
+  assert.equal(pending.length, 1);
+  b.queue.pause('account-01', 6000);
+  b.now += 5000;
+  await b.queue.work();
+  assert.equal(b.queue.find(original.entryRef)!.state, 'waiting');
+  assert.equal(b.queue.withdraw('owner-a', original.entryRef), true);
+
+  const replacement = b.add('owner-a', 'room-1', 'one');
+  assert.equal(replacement.entryRef, original.entryRef);
+  b.now += 1000;
+  const newer = b.queue.work();
+  assert.equal(pending.length, 2);
+  assert.equal(b.queue.find(replacement.entryRef)!.state, 'starting');
+
+  pending[0]!({ kind: 'refused', code: 'ROOM_STAGE_NOT_HELD' });
+  await older;
+  const entry = b.queue.find(replacement.entryRef)!;
+  assert.deepEqual([entry.state, entry.code], ['starting', null]);
+
+  pending[1]!({ kind: 'started', originalId: 'original-one' });
+  await newer;
+  assert.deepEqual([b.queue.find(replacement.entryRef)!.state, b.queue.find(replacement.entryRef)!.originalId], ['started', 'original-one']);
+});

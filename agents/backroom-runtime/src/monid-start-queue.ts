@@ -127,6 +127,7 @@ export class MonidStartQueue {
     sql.exec(`CREATE TABLE IF NOT EXISTS monid_queue_turns (kind TEXT NOT NULL, ref TEXT NOT NULL, turn INTEGER NOT NULL, PRIMARY KEY (kind, ref))`);
     sql.exec(`CREATE TABLE IF NOT EXISTS monid_queue_pauses (account_ref TEXT PRIMARY KEY, until_ms INTEGER NOT NULL)`);
     sql.exec(`CREATE TABLE IF NOT EXISTS monid_queue_starts (account_ref TEXT NOT NULL, at_ms INTEGER NOT NULL)`);
+    sql.exec(`CREATE TABLE IF NOT EXISTS monid_queue_claims (entry_ref TEXT PRIMARY KEY, generation INTEGER NOT NULL)`);
   }
   private rows(query: string, ...bindings: Array<string | number | null>) { return Array.from(this.sql.exec(query, ...bindings)); }
 
@@ -177,13 +178,13 @@ export class MonidStartQueue {
       // An error says nothing about whether the request left. The lease runs out and the
       // same operation is asked for again, which finds the first one if there was one.
       try { outcome = await this.ports.start(entry.start); } catch { outcome = null; }
-      this.finish(entry.ref, entry.accountRef, outcome);
+      this.finish(entry.ref, entry.accountRef, entry.generation, outcome);
       return outcome?.kind === 'started';
     }));
     return { started: outcomes.filter(Boolean).length, nextMs: this.nextMs() };
   }
 
-  private take(most: number): Array<{ ref: string; accountRef: string; start: MonidQueuedStart }> {
+  private take(most: number): Array<{ ref: string; accountRef: string; generation: number; start: MonidQueuedStart }> {
     return this.sql.transaction(() => {
       this.sweep();
       const nowMs = this.now(), { running, startsPerWindow, windowMs } = this.limits;
@@ -212,7 +213,7 @@ export class MonidStartQueue {
         const line = canonicalJson([key.room, key.provider, key.account]);
         if (lines.has(line)) lines.get(line)!.push(row); else lines.set(line, [row]);
       }
-      const taken: Array<{ ref: string; accountRef: string; start: MonidQueuedStart }> = [];
+      const taken: Array<{ ref: string; accountRef: string; generation: number; start: MonidQueuedStart }> = [];
       while (taken.length < most) {
         const able = [...lines.values()].filter(([row]) => {
           if (row === undefined) return false;
@@ -235,7 +236,9 @@ export class MonidStartQueue {
         recent.set(key.account, (recent.get(key.account) ?? 0) + 1);
         this.sql.exec('INSERT INTO monid_queue_starts VALUES (?, ?)', key.account, nowMs);
         this.sql.exec(`UPDATE monid_start_queue SET state = 'starting', tries = tries + 1, ready_ms = ?, code = NULL WHERE entry_ref = ?`, nowMs + this.limits.leaseMs, ref);
-        taken.push({ ref, accountRef: key.account, start: JSON.parse(this.rows('SELECT start_json FROM monid_start_queue WHERE entry_ref = ?', ref)[0]!['start_json'] as string) as MonidQueuedStart });
+        this.sql.exec('INSERT INTO monid_queue_claims VALUES (?, 1) ON CONFLICT (entry_ref) DO UPDATE SET generation = generation + 1', ref);
+        const generation = this.rows('SELECT generation FROM monid_queue_claims WHERE entry_ref = ?', ref)[0]!['generation'] as number;
+        taken.push({ ref, accountRef: key.account, generation, start: JSON.parse(this.rows('SELECT start_json FROM monid_start_queue WHERE entry_ref = ?', ref)[0]!['start_json'] as string) as MonidQueuedStart });
       }
       return taken;
     });
@@ -260,12 +263,13 @@ export class MonidStartQueue {
     }
   }
 
-  private finish(ref: string, accountRef: string, outcome: MonidStartOutcome | null): void {
+  private finish(ref: string, accountRef: string, generation: number, outcome: MonidStartOutcome | null): void {
     if (outcome === null) return;
     this.sql.transaction(() => {
       const entry = this.find(ref);
-      // A slow worker whose lease ran out may still report. What it learned is true either way.
-      if (entry === null || entry.originalId !== null || (entry.state !== 'starting' && outcome.kind !== 'started')) return;
+      const currentGen = this.rows('SELECT generation FROM monid_queue_claims WHERE entry_ref = ?', ref)[0]?.['generation'] as number | undefined;
+      // A slow worker whose lease ran out may still report that it started; anything else belongs only to the current claim.
+      if (entry === null || entry.originalId !== null || (outcome.kind !== 'started' && (entry.state !== 'starting' || currentGen !== generation))) return;
       if (outcome.kind === 'started') {
         this.sql.exec(`UPDATE monid_start_queue SET state = 'started', started_ms = ?, original_id = ?, code = NULL, start_json = NULL WHERE entry_ref = ?`, this.now(), v.parse(identifier, outcome.originalId), ref);
       } else if (outcome.kind === 'refused') this.close(ref, 'refused', outcome.code);
