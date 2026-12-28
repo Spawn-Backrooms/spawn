@@ -375,3 +375,21 @@ test('expired disclosure evidence and an expired route each stop a planned run',
   await assert.rejects(w.gate.run(w.principal, admission), code('MONID_AUTHORITY_EXPIRED'));
   assert.equal(w.sent.length, 0);
 });
+
+test('a binding expiry, cost bound revocation, or registry invalidation during final disclosure review stops the run', async () => {
+  const cases: Array<[string, (w: World) => void, string]> = [
+    ['binding expired during review', (w) => { w.now += 10_000; }, 'MONID_BINDING_EXPIRED'],
+    ['cost bound removed during review', (w) => { w.bound = undefined as unknown as World['bound']; }, 'MONID_COST_BOUND_MISSING'],
+    ['cost bound changed during review', (w) => { w.bound.evidenceRef = 'evidence-bound-02'; }, 'MONID_AUTHORITY_CHANGED'],
+  ];
+  for (const [label, mutate, expected] of cases) {
+    const w = await world();
+    w.binding.expiresAt = new Date(w.now + 5_000).toISOString();
+    const admission = await w.gate.admit(w.principal, RUN);
+    let reviews = 0;
+    w.at = (point) => { if (point === 'review' && ++reviews === 2) mutate(w); };
+    await assert.rejects(w.gate.run(w.principal, admission), code(expected), label);
+    assert.equal(w.sent.length, 0, label);
+    assert.equal(w.ledger.balance('room-01').heldMinor, '0', label);
+  }
+});

@@ -519,3 +519,17 @@ test('endpoints of another resource contract on the same provider cannot target 
   const own = b.desk.admit({ ...base, endpointId: '/numbers-release' });
   assert.ok('use' in own && own.use?.role === 'release');
 });
+
+test('a lasting resource survives the last review, and one that changes during it sends nothing', async () => {
+  const b = await bench(), ref = await b.provision();
+  grant(b, ref, { times: 2 });
+  const sent = () => b.w.sent.filter((item) => item.path === '/v1/run').length, before = sent();
+  await b.call('renew', { id: NUMBER });
+  await b.poll();
+  assert.equal(sent(), before + 1);
+  let reviews = 0;
+  // One review to admit and two to run. The grant ends during the last one.
+  b.w.at = (point) => { if (point === 'review' && ++reviews === 3) b.desk.revokeRenewal(b.w.principal, ref); };
+  await assert.rejects(b.call('renew', { id: NUMBER }), code('MONID_RENEWAL_NOT_GRANTED'));
+  assert.deepEqual([reviews, sent()], [3, before + 1]);
+});
