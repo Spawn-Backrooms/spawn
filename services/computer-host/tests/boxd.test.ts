@@ -36,7 +36,6 @@ const blocked = new Set([
   "files that are gone are said to be, and no empty ones take their place",
   "a sweep never takes the files of a computer whose replacement is unfinished",
   "a sweep takes a second boot disk that nothing uses",
-  "a full server says so and is left as it was",
   "a template is kept only if its check passes, and its machine never is",
   "a template counts only after two copies of it were compared",
   "a lost answer while building a template leaves nothing half built",
@@ -76,6 +75,67 @@ test("no SDK requests without qualification, no mutation without a fresh scoped 
   flags.allowed = false;
   await assert.rejects(provider.ensure(machineSpec(), op()), fault("refused"));
   assert.ok(!calls.some(c => c.method === "CreateVmFromSnapshot"));
+});
+
+test("a host capacity refusal precedes create, start and wake, including implicit resumes", { skip }, async t => {
+  const b = await fixture(t, true);
+  const sleeper = machineSpec(), stopped = machineSpec(), fresh = machineSpec();
+  const original = await b.provider.ensure(sleeper, op());
+  await b.provider.ensure(stopped, op());
+  await b.provider.sleep(sleeper, op());
+  await b.provider.stop(stopped, op());
+  const available = b.server.memoryBytes;
+  await b.fill();
+  const pendingCreate = op(), pendingWake = op();
+  const mutations = () => b.calls.filter(c => ["CreateVmFromSnapshot", "StartVm", "WakeVm"].includes(c.method)).length;
+  const before = mutations();
+  b.flags.allowed = false;
+  await assert.rejects(b.provider.wake(sleeper, pendingWake), fault("refused"));
+  await assert.rejects(b.provider.ensure(fresh, pendingCreate), fault("refused"));
+  b.flags.allowed = true;
+  b.server.memoryBytes = Number.NaN;
+  await assert.rejects(b.provider.wake(sleeper, pendingWake), fault("refused"));
+  await b.fill();
+  await assert.rejects(b.provider.wake(sleeper, pendingWake), fault("no_space"));
+  await assert.rejects(b.provider.start(stopped, op()), fault("no_space"));
+  for (const spec of [sleeper, stopped, fresh])
+    await assert.rejects(b.provider.ensure(spec, spec === fresh ? pendingCreate : op()), fault("no_space"));
+  assert.equal(mutations(), before);
+  const next = b.restart();
+  assert.equal((await next.observe(sleeper.computer_id))?.state, "asleep");
+  assert.equal((await next.observe(stopped.computer_id))?.state, "stopped");
+  assert.equal(await next.observe(fresh.computer_id), null);
+  b.server.memoryBytes = available;
+  assert.equal((await next.wake(sleeper, pendingWake)).machine, original.machine);
+  assert.equal((await next.ensure(fresh, pendingCreate)).state, "running");
+  assert.equal(mutations(), before + 2);
+});
+
+test("a capacity verdict for a non-allocation never grants or misclassifies a mutation", { skip }, async t => {
+  const b = await fixture(t), spec = machineSpec();
+  const original = await b.provider.ensure(spec, op());
+  b.guard.authorize = () => "no_space";
+  await assert.rejects(b.provider.ensure(spec, op()), fault("refused"));
+  await assert.rejects(b.provider.sleep(spec, op()), fault("refused"));
+  await assert.rejects(b.provider.remove(spec, op()), fault("refused"));
+  assert.equal(b.calls.some(c => ["HibernateVm", "DestroyVm"].includes(c.method)), false);
+  assert.equal((await b.provider.observe(spec.computer_id))?.machine, original.machine);
+});
+
+test("a possibly sent delete without an exact receipt stays fenced across restart", { skip }, async t => {
+  const b = await fixture(t, true), spec = machineSpec(), id = op();
+  const original = await b.provider.ensure(spec, op());
+  b.flags.loseBefore = "DestroyVm";
+  await assert.rejects(b.provider.remove(spec, id), fault("unclear"));
+  b.flags.loseBefore = "";
+  const next = b.restart();
+  await assert.rejects(next.remove(spec, id), fault("unclear"));
+  b.guard.recover = async () => "unrelated-machine";
+  await assert.rejects(next.remove(spec, id), fault("unclear"));
+  await assert.rejects(next.remove(spec, op()), fault("unclear"));
+  await assert.rejects(next.ensure(spec, op()), fault("unclear"));
+  assert.ok(b.rows.has(original.machine));
+  assert.equal(b.calls.filter(c => c.method === "DestroyVm").length, 1);
 });
 
 test("a lost create receipt stays fenced across restart and different operation IDs", { skip }, async t => {

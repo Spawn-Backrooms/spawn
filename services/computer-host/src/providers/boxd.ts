@@ -38,7 +38,10 @@ export type BoxdPin = {
  * evidence. The observation path cannot exec, connect to or wake the guest. */
 export interface BoxdGuard {
   qualified(pin: BoxdPin): boolean;
-  authorize(claim: Claim): boolean;
+  /** A true permit must already reserve any required physical resources.
+   * Only an explicit capacity denial for an allocation is safe to report as
+   * no_space. A failed grant or unknown availability remains a refusal. */
+  authorize(claim: Claim, allocation: "create" | "start" | "wake" | null): boolean | "no_space";
   // Only an independent original receipt can resolve a lost create or delete.
   recover(claim: Claim): Promise<string | null>;
   inspect(target: Target, machine: string): Promise<{
@@ -275,7 +278,12 @@ export class BoxdProvider implements ComputerProvider {
           }
         }
         await this.check();
-        if (this.guard.authorize({ ...claim }) !== true) fail();
+        // An ensure may resume an existing VM. Give the guard the actual
+        // allocation alongside the unchanged logical operation and digest.
+        const allocation = creating ? "create" : rpc === "wake" || rpc === "start" ? rpc : null;
+        const permit = this.guard.authorize({ ...claim }, allocation);
+        if (allocation && permit === "no_space") throw new ProviderError("no_space");
+        if (permit !== true) fail();
         this.journal.claim(row, previous, digest, capacity);
         if (creating) {
           row.machine = await this.create(row);

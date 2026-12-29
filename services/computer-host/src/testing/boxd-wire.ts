@@ -84,7 +84,16 @@ export async function boxdBench(path = ":memory:") {
   const client = { machines: new Machines(transport), snapshots: new Snapshots(transport), orgs: new Orgs(transport) };
   const guard: BoxdGuard = {
     qualified: () => flags.qualified,
-    authorize: () => flags.allowed,
+    authorize: (_claim, allocation) => {
+      if (!flags.allowed) return false;
+      // Synthetic host evidence, separate from the SDK's machine quota. A
+      // sleeping VM still holds a slot but needs physical memory to wake.
+      if (!allocation) return true;
+      const total = guest.server.memoryBytes;
+      if (!Number.isSafeInteger(total) || total < 0) return false;
+      const running = [...rows.values()].filter(vm => vm.status === "running").length;
+      return (running + 1) * size.memoryBytes > total ? "no_space" : true;
+    },
     recover: async ({ op, action, machine }) => {
       if (!flags.recover) return null;
       if (action === "delete") return machine && deleted.has(machine) ? machine : null;
