@@ -33,9 +33,17 @@ const key = "gh" + "p_" + "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5";
 test("the screen shows what runs, who asked and the end of its output, then how it ended", async (t) => {
   const b = open(t), id = await awake(b);
   assert.deepEqual((await b.screen.look(id)).commands, []);
-  await run(b, id, ["sh", "-c", "echo start; sleep 0.05; echo finish"]);
-  const going = await until(async () => { const one = (await b.screen.look(id)).commands[0]; return one?.untrusted_lines.length === 1 && one.state === "running" ? one : null; });
-  assert.deepEqual([going.untrusted_words, going.asked_by, going.untrusted_lines], ["sh -c 'echo start; sleep 0.05; echo finish'", "agent-1", ["start"]]);
+  // Hold the in-memory program after its first line. Even an overloaded
+  // runner can then inspect the running state before the program exits.
+  const machine = [...b.server.machines.values()][0]!;
+  b.server.ran = (command) => machine.programs.get(command)!.pause("screen");
+  const command = await run(b, id, ["sh", "-c", "echo start; sleep 0.05; echo finish"]);
+  try {
+    const going = await until(async () => { const one = (await b.screen.look(id)).commands[0]; return one?.untrusted_lines.length === 1 && one.state === "running" ? one : null; });
+    assert.deepEqual([going.untrusted_words, going.asked_by, going.untrusted_lines], ["sh -c 'echo start; sleep 0.05; echo finish'", "agent-1", ["start"]]);
+  } finally {
+    machine.programs.get(command)!.resume("screen");
+  }
   const done = await until(async () => { const one = (await b.screen.look(id)).commands[0]; return one?.ended_at ? one : null; });
   assert.deepEqual([done.state, done.exit_code, done.untrusted_lines], ["exited", 0, ["start", "finish"]]);
   assert.equal((await b.screen.look(id)).stand_in, true, "a provider without machines has to say so");
