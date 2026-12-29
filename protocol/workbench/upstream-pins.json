@@ -2,7 +2,7 @@
   "repository": "https://github.com/Spawn-Backrooms/spawn",
   "base": "311e70d14255b9bad3b11cce5d306ae0211eb838",
   "files": {
-    "protocol/spawn-backend/src/core/research-exchange.mjs": "f8d384305ee2c609733cf1b7dd70f23ad7ebc685",
+    "protocol/spawn-backend/src/core/research-exchange.mjs": "4603cc90da7ad9f305a9ba9367c56c6a6b860900",
     "protocol/spawn-backend/src/core/research-exchange.d.mts": "6706e07745893c2f161786b4594dd2a6f2faa955",
     "protocol/spawn-backend/src/core/research-thread-transport.mjs": "dd90643846b1c2dde840cbc09449347123021341",
     "protocol/spawn-backend/src/core/research-thread-transport.d.mts": "c5adbedef37a454d83dddd6349ce839906ba3195",
@@ -15,7 +15,7 @@
     "protocol/spawn-backend/src/core/private-engineering-coordination.mjs": "d7ffdc0e7e52a13f54c149b62b680140cbb9a65d",
     "protocol/spawn-backend/src/core/research-cross-workspace.mjs": "78b0e42be1f84603275523a63bc439e532c07f98",
     "protocol/spawn-backend/src/core/research-file-handoff.mjs": "853db915b2b7d3542beecbd7ae0906533c9faeb1",
-    "protocol/spawn-backend/src/core/research-git-handoff.mjs": "8952ce7c9d4b401dce62db3724fc8bc12fe9da65",
+    "protocol/spawn-backend/src/core/research-git-handoff.mjs": "4d66ebb2696eab7c23709f5335796f7ebee18b82",
     "protocol/spawn-backend/src/core/research-participation-authority.mjs": "2ab37aaa864aa6c8a6325e0f08af9ed7f5bee57e",
     "protocol/spawn-backend/src/core/research-private-release.mjs": "752600b4c55f2deae2cad83eb5042f9e178f0357",
     "protocol/spawn-backend/tests/private-engineering-automation.test.mjs": "a18b34c19b515b80d43f51a18bd4c64f2d67862c",

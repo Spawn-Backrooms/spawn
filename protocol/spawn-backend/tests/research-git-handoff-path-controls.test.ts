@@ -32,6 +32,8 @@ const SPOOFING = [
   "notes/a\u206Ab.txt",
   "notes/a\u206Fb.txt",
   "notes/a\uFEFFb.txt",
+  "notes/a\u034Fb.txt",
+  "notes/a\u180Eb.txt",
   "notes/a\u0085b.txt",
   "notes/a\u009Fb.txt",
 ];
@@ -208,6 +210,18 @@ describe("research-git-handoff fresh selected path controls", () => {
     const f = makeFixture(paths);
     await expect(makeHandoff(f).capture(f.selection.ref, 1, {})).resolves.toMatchObject({
       candidate_sha256: f.selection.candidate_sha256,
+    });
+  });
+
+  it("refuses U+200B .git segments across candidate admission, fresh capture, and consent offer while keeping retained reads working", async () => {
+    const paths = [".g\u200Bit/config"];
+    expect(() => wire.parseEnvelope(candidateEnvelope(paths))).toThrow("RESEARCH_INVALID");
+    expect(wire.parseRetainedEnvelope(candidateEnvelope(paths)).payload).toBeTruthy();
+    const f = makeFixture(paths);
+    await expect(makeHandoff(f).capture(f.selection.ref, 1, {})).rejects.toThrow("RESEARCH_GIT_SOURCE");
+    const retainedHandoff = makeHandoff(f, { manifest: f.manifest, files: f.files });
+    await expect(retainedHandoff.read(f.selection.ref, 1, {})).resolves.toMatchObject({
+      snapshot_sha256: f.snapshot,
     });
   });
 

@@ -23,6 +23,8 @@ const SPOOFING = [
   "notes/a\u206Ab.txt", // deprecated format control
   "notes/a\u206Fb.txt", // deprecated format control
   "notes/a\uFEFFb.txt", // byte order mark
+  "notes/a\u034Fb.txt", // combining grapheme joiner
+  "notes/a\u180Eb.txt", // mongolian vowel separator
   "notes/a\u0085b.txt", // C1 control (NEL)
   "notes/a\u009Fb.txt", // C1 control
 ];
@@ -95,7 +97,7 @@ describe("research exchange selected path controls", () => {
     }
   });
 
-  it("refuses visually identical zero-width duplicate pairs on fresh admission", () => {
+  it("refuses visually identical zero-width duplicate pairs and .git with U+200B on fresh admission", () => {
     const pair = ["notes/report.txt", "notes/report\u200B.txt"];
     expect(() => api.parseEnvelope(envelopeWithPaths(pair))).toThrow(
       "RESEARCH_INVALID",
@@ -103,6 +105,9 @@ describe("research exchange selected path controls", () => {
     expect(
       api.parseRetainedEnvelope(envelopeWithPaths(pair)).payload,
     ).toBeTruthy();
+    expect(() => api.parseEnvelope(envelopeWithPaths([".g\u200Bit/config"]))).toThrow(
+      "RESEARCH_INVALID",
+    );
   });
 
   it("keeps retained reads and ordinary fresh names working", () => {

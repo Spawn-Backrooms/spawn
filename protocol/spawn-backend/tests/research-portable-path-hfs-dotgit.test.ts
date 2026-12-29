@@ -25,9 +25,9 @@ const HFS_DOTGIT = [
   ".\u200dgit/config",
   ".g\ufeffit/config",
   ".g\u206fit",
+  ".g\u200bit/config",
 ];
 const NEAR_MISS = [
-  ".g\u200bit/config",
   ".g\u00adit/config",
   ".g\u200citx/config",
   "git\u200c/config",
