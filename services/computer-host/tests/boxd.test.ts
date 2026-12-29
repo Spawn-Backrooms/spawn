@@ -23,24 +23,7 @@ async function fixture(t: TestContext, disk = false) {
   return bench;
 }
 
-// Only shared contracts the managed transport can implement today. The guest
-// cases verify delegation into the same fixture as the memory suite. Unsupported
-// cases stay visible and keep production support disabled.
-const blocked = new Set([
-  "a lost answer to any change while making one leaves exactly one",
-  "a new generation takes the old one's place, with or without its files",
-  "a machine that is thrown away comes back with its files and nothing else",
-  "a lost answer while replacing one never loses its files",
-  "a lost answer while removing one is finished by asking again",
-  "a sweep takes only SPAWN's own old strays",
-  "files that are gone are said to be, and no empty ones take their place",
-  "a sweep never takes the files of a computer whose replacement is unfinished",
-  "a sweep takes a second boot disk that nothing uses",
-  "a template is kept only if its check passes, and its machine never is",
-  "a template counts only after two copies of it were compared",
-  "a lost answer while building a template leaves nothing half built",
-]);
-for (const one of CONFORMANCE) test("boxd wire: " + one.name, { skip: skip || (blocked.has(one.name) && "C26 release blocker") }, async () => {
+for (const one of CONFORMANCE) test("boxd wire: " + one.name, { skip }, async () => {
   const open: Bench[] = [];
   try { await one.run(async () => { const b = await boxdBench(); open.push(b); return b; }); }
   finally { for (const bench of open) await bench.close(); }
@@ -254,7 +237,7 @@ test("the host disables and restores auto-hibernate, and observation cannot wake
   await provider.sleep(spec, op());
   const n = calls.length;
   assert.equal((await provider.observe(spec.computer_id))?.state, "asleep");
-  assert.deepEqual(calls.slice(n).map(c => c.method), ["GetVm"]);
+  assert.deepEqual(calls.slice(n).map(c => c.method), ["ListDisks", "GetVm"]);
 });
 
 test("restore automation contamination survives restart even when GetVm drops the count", { skip }, async t => {
@@ -281,4 +264,113 @@ test("ensure resumes only the pinned machine and refuses a replacement with a mi
   assert.equal(restarted.machine, first.machine);
   assert.notEqual(restarted.boot, first.boot);
   assert.equal(calls.filter(c => c.method === "CreateVmFromSnapshot").length, 1);
+});
+
+test("a retained disk never reaches a replacement before its isolation proof", { skip }, async t => {
+  const b = await fixture(t, true), spec = machineSpec();
+  await b.provider.ensure(spec, op());
+  await b.provider.files.write(spec, "/workspace/private", Buffer.from("tenant"));
+  await b.provider.discard(spec, op());
+  const n = b.calls.length, retry = op();
+  b.flags.privateIngress = false;
+  await assert.rejects(b.provider.ensure(spec, retry), fault("refused"));
+  assert.equal(b.calls.slice(n).some(c => c.method === "AttachDisk"), false);
+  assert.equal([...b.disks.values()][0]!.attachments.length, 0);
+  b.flags.privateIngress = true;
+  const next = b.restart();
+  await next.ensure(spec, retry);
+  assert.equal(Buffer.from(await next.files.read(spec, "/workspace/private", 0, 10)).toString(), "tenant");
+});
+
+test("retry before an unsent allocation rechecks the physical reservation", { skip }, async t => {
+  const b = await fixture(t, true), spec = machineSpec(), id = op();
+  const lost = b.loseAnswer(1, "before");
+  await assert.rejects(b.provider.ensure(spec, id), fault("unreachable"));
+  assert.equal(lost(), true);
+  const available = b.server.memoryBytes;
+  await b.fill();
+  const next = b.restart();
+  await assert.rejects(next.ensure(spec, id), fault("no_space"));
+  assert.equal(b.calls.some(c => c.method === "CreateVmFromSnapshot"), false);
+  b.server.memoryBytes = available;
+  await next.ensure(spec, id);
+  assert.equal(b.calls.filter(c => c.method === "CreateVmFromSnapshot").length, 1);
+});
+
+test("replacement recovery rejects an operation ID used by another machine", { skip }, async t => {
+  const b = await fixture(t, true), a = machineSpec(), other = machineSpec(), otherOp = op();
+  await b.provider.ensure(a, op());
+  await b.provider.ensure(other, otherOp);
+  const replace = { ...a, generation: 2, workspace: "keep" as const }, original = op();
+  b.flags.loseAfter = "DetachDisk";
+  await assert.rejects(b.provider.ensure(replace, original), fault("unclear"));
+  b.flags.loseAfter = "";
+  const next = b.restart();
+  await assert.rejects(next.ensure(replace, otherOp), fault("refused"));
+  assert.equal((await next.ensure(replace, original)).generation, 2);
+  assert.equal(b.calls.filter(c => c.method === "DetachDisk").length, 1);
+});
+
+test("sweep recovers only its own original and never repeats destruction", { skip }, async t => {
+  const b = await fixture(t, true), spec = machineSpec();
+  await b.provider.ensure(spec, op());
+  b.pass(120_000);
+  b.flags.loseAfter = "DestroyVm";
+  await assert.rejects(b.provider.sweep(() => null, 60_000), fault("unclear"));
+  b.flags.loseAfter = "";
+  const next = b.restart();
+  assert.equal(await next.sweep(() => "all", 60_000), 0);
+  assert.equal(b.disks.size, 1);
+  assert.equal(await next.sweep(() => null, 60_000), 1);
+  assert.equal(b.disks.size, 0);
+  assert.equal(b.calls.filter(c => c.method === "DestroyVm").length, 1);
+});
+
+test("wrong disk, wrong mount and incomplete metadata cannot expose guest files", { skip }, async t => {
+  const b = await fixture(t), a = machineSpec(), other = machineSpec();
+  const first = await b.provider.ensure(a, op());
+  const second = await b.provider.ensure(other, op());
+  const own = [...b.disks.values()].find(d => d.attachments[0]?.vmId === first.machine)!;
+  const original = structuredClone(own.attachments);
+  for (const patch of [{vmId: second.machine}, {mountMode: "ro"}, {mountPath: "/root"}]) {
+    own.attachments = [{...original[0], ...patch}];
+    await assert.rejects(b.provider.files.list(a, "/workspace"), fault("refused"));
+  }
+  own.attachments = original;
+  b.disks.delete(own.diskId);
+  await assert.rejects(b.provider.hasWorkspace(a.computer_id), fault("unclear"));
+  await assert.rejects(b.provider.remove(a, op()), fault("unclear"));
+  assert.equal(b.rows.size, 2);
+});
+
+test("discard retains a detached workspace through a real journal reopen", { skip }, async t => {
+  const b = await fixture(t, true), s = machineSpec();
+  const first = await b.provider.ensure(s, op());
+  await b.provider.files.write(s,"/workspace/persist",Buffer.from("original"));
+  const disk = [...b.disks.keys()][0]!;
+  await b.provider.discard(s,op());
+  const host = b.restart();
+  assert.equal(await host.hasWorkspace(s.computer_id), true);
+  assert.equal(await host.observe(s.computer_id), null);
+  assert.deepEqual(b.disks.get(disk)!.attachments, []);
+  const resumed = await host.ensure(s,op());
+  assert.notEqual(resumed.machine,first.machine);
+  assert.equal(b.disks.get(disk)!.attachments[0].vmId,resumed.machine);
+  assert.equal(Buffer.from(await host.files.read(s,"/workspace/persist",0,20)).toString(),"original");
+  assert.equal(b.calls.filter(c=>c.method==="CreateDisk").length,1);
+});
+
+test("a timed-out disk allocation stays fenced without an independent original", { skip }, async t => {
+  const b = await fixture(t, true), s = machineSpec(), id = op();
+  b.flags.loseAfter = "CreateDisk";
+  await assert.rejects(b.provider.ensure(s,id),fault("unclear"));
+  b.flags.loseAfter = "";
+  const host = b.restart();
+  b.flags.recover = false;
+  await assert.rejects(host.ensure(s,id),fault("unclear"));
+  await assert.rejects(host.ensure(s,op()),fault("unclear"));
+  assert.equal(b.rows.size,0);
+  b.flags.recover = true;
+  await host.ensure(s,id);
+  assert.equal(b.calls.filter(c=>c.method==="CreateDisk").length,1);
 });

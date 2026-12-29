@@ -1,12 +1,13 @@
 import type { Boxd } from "@boxd-sh/sdk";
 import type { DatabaseSync } from "node:sqlite";
-import { canonical, computerId, digest, inputDigest, operationId, toolsetPin, type ToolsetPin } from "../contract.ts";
+import { canonical, computerId, operationIdFor, digest, inputDigest, operationId, toolsetPin, type ToolsetPin } from "../contract.ts";
 import {
   ProviderError, type ComputerProvider, type MachineSpec, type MachineView, type ProviderFiles,
-  type CommandSpec, type PipeSpec, type Target, type TemplateSpec, type TemplateView, type ProviderSpace,
+  type CommandSpec, type PipeSpec, type Target, type TemplateSpec, type TemplateTrial, type TemplateView, type ProviderSpace,
 } from "../provider.ts";
+import { BoxdTemplates, type BoxdTemplateGuard } from "./boxd-templates.ts";
 import { Turns, type SweepRule } from "../sweep.ts";
-import { BoxdJournal, type Binding } from "./boxd-journal.ts";
+import { BoxdJournal, type Binding, type Residence, type Transition } from "./boxd-journal.ts";
 
 /** C26 qualification adapter. No connection or credentials at module load.
  * Only a trusted host constructs this with an org-scoped client. No automatic
@@ -14,13 +15,14 @@ import { BoxdJournal, type Binding } from "./boxd-journal.ts";
 export const BOXD_SDK = "0.3.11";
 export const BOXD_CLIENT_OPTIONS = Object.freeze({ baseURL: "https://boxd.sh:9443", maxRetries: 0, timeout: 10_000 });
 export type BoxdClient = {
-  machines: Pick<Boxd["machines"], "list" | "get" | "create" | "delete" | "start" | "stop" | "hibernate" | "wake" | "setAutoHibernateTimeout">;
-  snapshots: Pick<Boxd["snapshots"], "list" | "versions">;
+  machines: Pick<Boxd["machines"], "list" | "get" | "create" | "delete" | "start" | "stop" | "hibernate" | "wake" | "setAutoHibernateTimeout" | "resize">;
+  snapshots: Pick<Boxd["snapshots"], "list" | "versions" | "create" | "delete">;
+  disks: Pick<Boxd["disks"], "create" | "list" | "attach" | "detach" | "delete">;
   orgs: Pick<Boxd["orgs"], "getMachineLimit">;
 };
 type Machine = Awaited<ReturnType<BoxdClient["machines"]["get"]>>;
-type Action = "ensure" | "start" | "stop" | "hibernate" | "wake" | "delete" | "active" | "idle";
-type Claim = Target & { action: Action; op: string; digest: string; machine: string | null };
+type Action = "discard" | "ensure" | "start" | "stop" | "hibernate" | "wake" | "delete" | "active" | "idle";
+type Claim = Target & { action: Action; op: string; digest: string; machine: string | null; size?: MachineSpec["size"]; step?: string; resource?: string; requestDigest?: string };
 type Guest = Pick<ComputerProvider, "files" | "startCommand" | "joinCommand" | "pipe">;
 const GiB = 1024 ** 3;
 
@@ -37,15 +39,22 @@ export type BoxdPin = {
  * evidence. Neither a public name, a mutable label nor a guest assertion is
  * evidence. The observation path cannot exec, connect to or wake the guest. */
 export interface BoxdGuard {
+  templates?: BoxdTemplateGuard;
+  now?(): number;
+  /** A trusted inventory of independently receipted, unattached scratch disks.
+   * A human-readable name or provider label is never deletion authority. */
+  orphanBoots?(): Promise<Array<Target & { id: string; name: string; made: number }>>;
   qualified(pin: BoxdPin): boolean;
   /** A true permit must already reserve any required physical resources.
    * Only an explicit capacity denial for an allocation is safe to report as
    * no_space. A failed grant or unknown availability remains a refusal. */
   authorize(claim: Claim, allocation: "create" | "start" | "wake" | null): boolean | "no_space";
+  // Allocation checks for a lifecycle and its create step refresh the SAME
+  // reservation (op, requestDigest). Never charge or allocate a second time.
   // Only an independent original receipt can resolve a lost create or delete.
   recover(claim: Claim): Promise<string | null>;
   inspect(target: Target, machine: string): Promise<{
-    machine: string; boot: string | null; image: string; workspaceBytes: number;
+    machine: string; workspaceId: string; boot: string | null; image: string; workspaceBytes: number;
     isolatedNetwork: boolean; privateIngress: boolean; exclusiveWorkspace: boolean;
     noInheritedAuthority: boolean; ready: boolean;
   }>;
@@ -73,7 +82,7 @@ function labels(row: Binding) {
   return { "spawn.computer": row.computer, "spawn.generation": String(row.generation),
     "spawn.original": row.original, "spawn.policy": row.pin.slice(7) };
 }
-function matchesPin(machine: Machine, row: Binding, pin: BoxdPin) {
+function matchesPin(machine: Machine, row: Binding, pin: BoxdPin, large = false) {
   const { source, networking, egressAllow, resources, idle, spec, createdSpec } = machine;
   // Both creation-time and effective egress must be explicit. In particular an
   // empty list means unrestricted egress, also on a snapshot restore.
@@ -81,7 +90,7 @@ function matchesPin(machine: Machine, row: Binding, pin: BoxdPin) {
       machine.os !== "linux" || machine.shared || machine.ssh || machine.rdp?.enabled ||
       machine.access.sshPort !== null || machine.access.customDomains.length ||
       !networking.isolated || networking.networks.length || canonical(egressAllow) !== '["none"]' ||
-      resources.vcpu !== 2 || resources.memoryBytes !== 8 * GiB || resources.diskBytes !== pin.diskBytes ||
+      resources.vcpu !== (large ? 4 : 2) || resources.memoryBytes !== (large ? 16 : 8) * GiB || resources.diskBytes !== pin.diskBytes ||
       source?.kind !== "snapshot" || source.id !== pin.snapshot.id || source.name !== pin.snapshot.name ||
       source.version !== pin.snapshot.version || machine.pausedAutomations || machine.requirements.length ||
       machine.packages.length || machine.deleteAt || machine.deleteAfterCron ||
@@ -103,6 +112,7 @@ export class BoxdProvider implements ComputerProvider {
   private readonly sdk: BoxdClient;
   private readonly guard: BoxdGuard;
   private readonly journal: BoxdJournal;
+  private readonly templates: BoxdTemplates;
   private readonly turns = new Turns();
 
   constructor(client: BoxdClient, db: DatabaseSync, guard: BoxdGuard, approved: BoxdPin) {
@@ -120,6 +130,7 @@ export class BoxdProvider implements ComputerProvider {
     } catch { fail(); }
     this.policy = inputDigest("boxd.policy", p.org, 1, p);
     this.journal = new BoxdJournal(db);
+    this.templates = new BoxdTemplates(db, client, p, guard, this);
   }
 
   // SDK compatibility is distinct from server qualification. C26 stays closed
@@ -148,8 +159,8 @@ export class BoxdProvider implements ComputerProvider {
   // Org quota is not a measurement of available RAM or physical free disk.
   async space(): Promise<ProviderSpace> { return fail(); }
 
-  private async snapshot() {
-    const { org, region, snapshot } = this.pin;
+  private async snapshot(snapshot: BoxdPin["snapshot"]) {
+    const { org, region } = this.pin;
     const list = await read(() => this.sdk.snapshots.list({ org, region }));
     const matches = list.filter(item => item.name === snapshot.name);
     const current = matches[0];
@@ -162,19 +173,21 @@ export class BoxdProvider implements ComputerProvider {
         v.os !== "linux" || v.vcpu !== 2 || v.memoryBytes !== 8 * GiB) fail();
   }
 
-  private async view(row: Binding): Promise<MachineView> {
+  private async view(row: Binding, home = this.journal.residence(row.computer)): Promise<MachineView> {
     if (!row.machine || row.removed || row.pin !== this.policy) unclear();
-    const spec = this.pin;
+    if (!home) unclear();
+    const spec = { ...this.pin, snapshot: home.snapshot };
+    await this.disk(home.disk, home.name, row.machine);
     const machine = await read(() => this.sdk.machines.get(row.machine!, { region: spec.region }));
-    matchesPin(machine, row, spec);
+    matchesPin(machine, row, spec, home.size === "large");
     const target = { computer_id: row.computer, generation: row.generation };
     const proof = await read(() => this.guard.inspect(target, machine.id));
-    if (proof.machine !== row.machine || proof.image !== spec.image || proof.privateIngress !== true ||
+    if (proof.machine !== row.machine || proof.workspaceId !== home.disk || proof.image !== spec.image || proof.privateIngress !== true ||
         proof.noInheritedAuthority !== true || proof.isolatedNetwork !== true || proof.exclusiveWorkspace !== true ||
         proof.workspaceBytes !== spec.workspaceBytes) fail();
     const state = machine.status === "hibernated" ? "asleep" : machine.status === "stopped" ? "stopped" :
       machine.status === "running" && proof.ready === true && proof.boot ? "running" : "moving";
-    return { ...target, state, machine: row.machine, size: "small", toolset: { ...spec.toolset },
+    return { ...target, state, machine: row.machine, size: home.size, toolset: { ...home.toolset },
       boot: state === "running" ? proof.boot : null,
       facts: { networks: 1, shares_network: false, may_reach: "nothing", workspace_attached: true, sized: true } };
   }
@@ -194,18 +207,45 @@ export class BoxdProvider implements ComputerProvider {
     }
     return seen;
   }
-  async hasWorkspace(computer: string) { return Boolean(await this.observe(computer)); }
+  async hasWorkspace(computer: string) {
+    await this.check();
+    this.journal.check(computer);
+    const home = this.journal.residence(computer), row = this.journal.binding(computer);
+    if (!row) return false;
+    if (row.pin !== this.policy || (!home && !row.removed)) unclear();
+    if (!home) return false;
+    await this.disk(home.disk, home.name, row.removed ? null : row.machine);
+    return true;
+  }
+
+  private async disks() {
+    const inventory = await read(() => this.sdk.disks.list({ region: this.pin.region }));
+    if (inventory.unavailable.length || inventory.elsewhere.some(item => item.count !== 0) ||
+        inventory.some(d => d.region !== this.pin.region || !validId(d.id)) ||
+        new Set(inventory.map(d => d.id)).size !== inventory.length) unclear();
+    return inventory;
+  }
+  private async disk(id: string, name: string, machine: string | null) {
+    const disks = await this.disks(), disk = disks.find(d => d.id === id);
+    if (!disk || disk.status !== "ready") unclear();
+    if (disk.name !== name || disk.sizeBytes !== this.pin.workspaceBytes) fail();
+    const [link] = disk.attachments;
+    if (!machine ? disk.attachments.length !== 0 :
+        disk.attachments.length !== 1 || link?.machineId !== machine || link.mountMode !== "rw" ||
+        link.mountPath !== "/workspace" || disks.some(d => d.id !== id && d.attachments.some(a => a.machineId === machine))) fail();
+    return disk;
+  }
 
   private checkSpec(spec: MachineSpec) {
-    if (spec.size !== "small" || spec.image !== this.pin.image ||
-        canonical(spec.toolset) !== canonical(this.pin.toolset) ||
+    if (!["small","large"].includes(spec.size) || spec.image !== this.pin.image ||
         spec.workspace_bytes !== this.pin.workspaceBytes || !positive(spec.boot_disk_bytes) ||
         spec.boot_disk_bytes + spec.workspace_bytes > this.pin.diskBytes ||
         !["keep", "empty"].includes(spec.workspace)) fail();
+    try { toolsetPin(spec.toolset, "toolset"); } catch { fail(); }
   }
 
-  private async create(row: Binding) {
-    const { org, region, snapshot } = this.pin;
+  private async create(row: Binding, snapshot: BoxdPin["snapshot"]) {
+    const { org, region } = this.pin;
     const machine = await effect(() => this.sdk.machines.create({
       org, region, fromSnapshot: snapshot.id, snapshotVersion: snapshot.version,
       // The snapshot RPC rejects top-level labels or isolation beside a spec,
@@ -221,7 +261,132 @@ export class BoxdProvider implements ComputerProvider {
     return machine.id;
   }
 
-  private change(input: Target, op: string, action: Action, form?: MachineSpec): Promise<MachineView | null> {
+  private permit(claim: Claim, allocation: "create" | "start" | "wake" | null) {
+    const result = this.guard.authorize({ ...claim }, allocation);
+    if (allocation && result === "no_space") throw new ProviderError("no_space");
+    if (result !== true) fail();
+  }
+
+  /** One original receipt per mutation. Read errors and even an empty region do
+   * not prove that a timed-out create, detach or destroy was never attempted. */
+  private async once(row: Binding, plan: Transition, step: string, resource: string,
+      call: () => Promise<string>, validate?: () => Promise<void>) {
+    const digest = inputDigest("boxd.effect", row.computer, row.generation,
+      { op: plan.op, request: plan.digest, step, resource, snapshot: plan.snapshot });
+    const known = this.journal.effect(plan.op, step, digest);
+    if (known) return known;
+    const claim: Claim = { computer_id: row.computer, generation: row.generation,
+      action: plan.action, op: plan.op, machine: step === "create" ? null :
+        step === "attach" ? row.machine : plan.prior?.machine ?? null,
+      step, digest, requestDigest: plan.digest, resource, size: plan.spec?.size };
+    let result: string | null;
+    if (known === null) {
+      result = await read(() => this.guard.recover(claim));
+    } else {
+      await validate?.();
+      await this.check();
+      this.permit(claim, step === "create" ? "create" : null);
+      this.journal.sending(row, step, digest);
+      result = await call();
+    }
+    if (!result || !validId(result) || (step !== "create" && step !== "disk" && resource !== result)) unclear();
+    this.journal.received(row, step, digest, result);
+    return result;
+  }
+
+  /** The old target and chosen source are durable before the first effect.
+   * No guest work is exposed during the handover, even after a host restart. */
+  private async finish(row: Binding, plan: Transition) {
+    const { prior, spec, snapshot, action } = plan;
+    const { region } = this.pin, old = this.journal.residence(row.computer);
+    if (this.journal.check(row.computer, plan.op, plan.digest) !== "pending" || row.pin !== this.policy) unclear();
+    const keep = !!old && (action === "discard" || (spec && (spec.workspace === "keep" || prior?.generation === row.generation)));
+    if (prior && !prior.removed) {
+      if (!old || !prior.machine) unclear();
+      const machine = prior.machine;
+      const checkMachine = async () => {
+        const vm = await read(() => this.sdk.machines.get(machine, { region }));
+        matchesPin(vm, prior, { ...this.pin, snapshot: old.snapshot }, old.size === "large");
+      };
+      await this.once(row, plan, "detach", old.disk, async () => {
+        await effect(() => this.sdk.disks.detach(old.disk, machine, { region }));
+        return old.disk;
+      }, async () => { await checkMachine(); await this.disk(old.disk, old.name, machine); });
+      await this.once(row, plan, "destroy", machine, async () => {
+        await effect(() => this.sdk.machines.delete(machine, { region }));
+        return machine;
+      }, async () => { await checkMachine(); await this.disk(old.disk, old.name, null); });
+      if ((await this.inventory()).all.some(m => m.id === machine)) unclear();
+    }
+    const retire = async () => {
+      if (!old || keep) return;
+      await this.once(row, plan, "retire", old.disk, async () => {
+        await effect(() => this.sdk.disks.delete(old.disk, { region }));
+        return old.disk;
+      }, async () => { await this.disk(old.disk, old.name, null); });
+      if ((await this.disks()).some(d => d.id === old.disk && d.status !== "destroyed")) unclear();
+    };
+    if (!spec || !snapshot) {
+      await retire();
+      this.journal.confirm(row, true, keep ? old : null);
+      return null;
+    }
+    const name = keep && old ? old.name : "sp-" + plan.digest.slice(7, 31);
+    const disk = keep && old ? old.disk : await this.once(row, plan, "disk", name, async () => {
+      const created = await effect(() => this.sdk.disks.create(name, this.pin.workspaceBytes, { region }));
+      if (created.name !== name || created.sizeBytes !== this.pin.workspaceBytes) unclear();
+      return created.id;
+    });
+    const machine = await this.once(row, plan, "create", snapshot.id, () => this.create(row, snapshot), async () => {
+      await this.disk(disk, name, null);
+      await this.snapshot(snapshot);
+      const { used, limit, all } = await this.inventory();
+      if (used >= limit || all.some(m => m.labels["spawn.computer"] === row.computer)) unclear();
+    });
+    this.journal.bind(row, machine);
+    row.machine = machine;
+    const checkNew = async (large: boolean) => {
+      const vm = await read(() => this.sdk.machines.get(machine, { region }));
+      matchesPin(vm, row, { ...this.pin, snapshot }, large);
+    };
+    if (spec.size === "large") await this.once(row, plan, "resize", machine, async () => {
+      await effect(() => this.sdk.machines.resize(machine, { region, vcpu: 4 }));
+      return machine;
+    }, () => checkNew(false));
+    await this.once(row, plan, "attach", disk, async () => {
+      await effect(() => this.sdk.disks.attach(disk, machine, "/workspace", { region }));
+      return disk;
+    }, async () => {
+      await checkNew(spec.size === "large");
+      await this.disk(disk, name, null);
+      // Do not expose even a byte to a guest before independently verifying
+      // its image and isolation. Re-attest the actual mount again in view().
+      const target = { computer_id: row.computer, generation: row.generation };
+      const proof = await read(() => this.guard.inspect(target, machine));
+      if (proof.machine !== machine || proof.workspaceId !== "" || proof.image !== this.pin.image ||
+          proof.privateIngress !== true || proof.noInheritedAuthority !== true || proof.isolatedNetwork !== true ||
+          !proof.boot) fail();
+    });
+    const home: Residence = { disk, name, snapshot, size: spec.size, toolset: spec.toolset,
+      since: this.guard.now?.() ?? Date.now() };
+    const view = await this.view(row, home);
+    if (view.state !== "running") unclear();
+    // Even a requested reset keeps the previous disk until the new workspace
+    // has been mounted and independently verified.
+    await retire();
+    this.journal.confirm(row, false, home);
+    return view;
+  }
+
+  async resume(computer: string) {
+    await this.turns.take(computer, async () => {
+      await this.check();
+      const plan = this.journal.pending(computer), row = this.journal.binding(computer);
+      if (plan && row) await this.finish(row, plan);
+    });
+  }
+
+  private change(input: Target, op: string, action: Action, form?: MachineSpec, canSweep?: () => boolean): Promise<MachineView | null> {
     const target = targetOf(input);
     const { computer_id: computer, generation } = target;
     const spec = form && structuredClone(form);
@@ -231,95 +396,94 @@ export class BoxdProvider implements ComputerProvider {
       if (spec) this.checkSpec(spec);
       const digest = inputDigest("boxd." + action, computer, generation, { pin: this.policy, spec: spec ?? null });
       const previous = this.journal.binding(computer);
-      const status = this.journal.check(computer, op, digest);
       if (previous && (previous.generation > generation || previous.pin !== this.policy)) throw new ProviderError("stale");
+      const pending = this.journal.pending(computer);
+      if (previous && pending && pending.op !== op && pending.prior && pending.action === "ensure" &&
+          pending.digest === digest && pending.prior.generation < generation) {
+        // An identical replacement can finish the original plan. It cannot
+        // start a second replacement or take over a first allocation.
+        this.journal.check(computer, pending.op, digest);
+        this.journal.allowRecoveryAlias(computer, op, digest);
+        return this.finish(previous, pending);
+      }
+      const status = this.journal.check(computer, op, digest);
       if (status !== "new" && previous?.last !== op) throw new ProviderError("stale");
       if (status === "done") return previous!.removed ? null : this.view(previous!);
+      if (pending && previous) return canSweep && !canSweep() ? null : this.finish(previous, pending);
 
-      const creating = !previous || previous.removed === 1;
-      if (creating) {
-        if (action === "delete") return null;
-        if (!spec) throw new ProviderError("missing");
-        if (spec.workspace === "keep") throw new ProviderError("gone");
-        if (previous && previous.generation === generation) throw new ProviderError("stale");
-      } else if (previous.generation !== generation) {
-        // A snapshot and a separate disk cannot be atomically co-located.
-        // Do not guess how to migrate, discard, or restore a workspace.
-        throw new ProviderError("stale");
+      const home = this.journal.residence(computer);
+      const creating = !previous || !!previous.removed || previous.generation !== generation;
+      if (creating || action === "delete" || action === "discard") {
+        if (!spec) {
+          if (action !== "discard" && action !== "delete") throw new ProviderError("missing");
+          if (!previous || (previous.removed && (!home || action === "discard"))) return null;
+          if (previous.generation !== generation) throw new ProviderError("stale");
+        } else {
+          if (!home && spec.workspace === "keep") throw new ProviderError("gone");
+          if (previous?.generation === generation && !home) throw new ProviderError("stale");
+        }
+        if (previous && !previous.removed) await this.view(previous);
+        if (previous?.removed && home) await this.disk(home.disk, home.name, null);
+        const row: Binding = { computer, generation, pin: this.policy, machine: null, original: op, last: op, removed: 0 };
+        const snapshot = spec ? this.templates.source(spec) : null;
+        let capacity;
+        if (snapshot) {
+          await this.snapshot(snapshot);
+          const { limit, all } = await this.inventory();
+          const other = all.filter(m => m.id !== previous?.machine);
+          if (other.some(m => m.labels["spawn.computer"] === computer)) unclear();
+          if (other.length >= limit) throw new ProviderError("no_space");
+          capacity = { limit, ids: new Set(all.map(m => m.id)) };
+          if (previous?.machine && !previous.removed) capacity.limit++;
+        }
+        if (action !== "ensure" && action !== "discard" && action !== "delete") fail();
+        const plan: Transition = { op, digest, action, prior: previous ?? null, snapshot, spec: spec ?? null };
+        await this.check();
+        this.permit({ ...target, op, action, digest, requestDigest: digest, machine: previous?.machine ?? null, size: spec?.size }, spec ? "create" : null);
+        if (canSweep && !canSweep()) return null;
+        this.journal.claim(row, previous, digest, capacity, plan);
+        return this.finish(row, plan);
       }
 
-      const row: Binding = creating
-        ? { computer, generation, pin: this.policy, machine: null, original: op, last: op, removed: 0 }
-        : { ...previous, last: op };
-      const claim: Claim = { ...target, op, action, digest, machine: row.machine };
+      if (!home || !previous.machine) unclear();
+      if (spec && (home.size !== spec.size || canonical(home.toolset) !== canonical(spec.toolset))) fail();
+      const row = { ...previous, last: op };
       const desired = action === "hibernate" ? "asleep" : action === "stop" ? "stopped" : "running";
       const timeout = action === "active" ? 0 : action === "idle" ? this.pin.idleSeconds : null;
       const { region } = this.pin;
-
       if (status === "new") {
-        let rpc: Action | null = action, capacity: { limit: number; ids: Set<string> } | undefined;
-        if (creating) {
-          const { used, limit, all } = await this.inventory();
-          if (all.some(m => m.labels["spawn.computer"] === computer)) unclear();
-          if (used >= limit) throw new ProviderError("no_space");
-          capacity = { limit, ids: new Set(all.map(m => m.id)) };
-          await this.snapshot();
-        } else {
-          const before = await this.view(row);
-          if (before.state === "moving") unclear();
-          if (action === "active" || action === "idle") {
-            if (before.state !== "running") throw new ProviderError("wrong_state");
-          } else if (action !== "delete") {
-            if (before.state === desired) rpc = null;
-            else if (action === "ensure") rpc = before.state === "asleep" ? "wake" : "start";
-            else if ((action === "start" && before.state !== "stopped") ||
-                (action === "wake" && before.state !== "asleep") ||
-                (action === "hibernate" && before.state !== "running")) throw new ProviderError("wrong_state");
-          }
-        }
+        let rpc: Action | null = action;
+        const before = await this.view(row);
+        if (before.state === "moving") unclear();
+        if (action === "active" || action === "idle") {
+          if (before.state !== "running") throw new ProviderError("wrong_state");
+        } else if (before.state === desired) rpc = null;
+        else if (action === "ensure") rpc = before.state === "asleep" ? "wake" : "start";
+        else if ((action === "start" && before.state !== "stopped") ||
+            (action === "wake" && before.state !== "asleep") ||
+            (action === "hibernate" && before.state !== "running")) throw new ProviderError("wrong_state");
         await this.check();
-        // An ensure may resume an existing VM. Give the guard the actual
-        // allocation alongside the unchanged logical operation and digest.
-        const allocation = creating ? "create" : rpc === "wake" || rpc === "start" ? rpc : null;
-        const permit = this.guard.authorize({ ...claim }, allocation);
-        if (allocation && permit === "no_space") throw new ProviderError("no_space");
-        if (permit !== true) fail();
-        this.journal.claim(row, previous, digest, capacity);
-        if (creating) {
-          row.machine = await this.create(row);
-          this.journal.bind(row, row.machine);
-        } else if (timeout !== null) {
-          await effect(() => this.sdk.machines.setAutoHibernateTimeout(row.machine!, timeout, { region }));
+        this.permit({ ...target, op, action, digest, machine: previous.machine, size: home.size },
+          rpc === "wake" || rpc === "start" ? rpc : null);
+        this.journal.claim(row, previous, digest);
+        if (timeout !== null) {
+          await effect(() => this.sdk.machines.setAutoHibernateTimeout(previous.machine!, timeout, { region }));
         } else if (rpc && rpc !== "ensure" && rpc !== "idle" && rpc !== "active") {
           const method = rpc;
-          await effect(() => this.sdk.machines[method](row.machine!, { region }));
+          await effect(() => this.sdk.machines[method](previous.machine!, { region }));
         }
-      } else if (!row.machine) {
-        const id = await read(() => this.guard.recover({ ...claim }));
-        if (!id || !validId(id)) unclear();
-        this.journal.bind(row, id);
-        row.machine = id;
-      }
-
-      if (action === "delete") {
-        if (status === "pending" && await read(() => this.guard.recover({ ...claim })) !== row.machine) unclear();
-        const { all } = await this.inventory();
-        if (all.some(m => m.id === row.machine || m.labels["spawn.computer"] === computer)) unclear();
-        this.journal.confirm(row, true);
-        return null;
       }
       const vm = await this.view(row);
       if (vm.state !== desired) unclear();
       if (timeout !== null) {
         const current = await read(() => this.sdk.machines.get(vm.machine, { region }));
-        matchesPin(current, row, this.pin);
+        matchesPin(current, row, { ...this.pin, snapshot: home.snapshot }, home.size === "large");
         if (current.idle.hibernateAfter !== timeout) unclear();
       }
       this.journal.confirm(row, false);
       return vm;
     });
   }
-
   async ensure(spec: MachineSpec, op: string) { return (await this.change(spec, op, "ensure", spec))!; }
   async sleep(t: Target, op: string) { return (await this.change(t, op, "hibernate"))!; }
   async wake(t: Target, op: string) { return (await this.change(t, op, "wake"))!; }
@@ -361,15 +525,62 @@ export class BoxdProvider implements ComputerProvider {
   };
   private async *stream(t: Target, path: string) { yield* (await this.guest(t)).files.stream(t, path); }
 
-  async discard(t: Target, _op: string) {
-    if (this.journal.binding(t.computer_id)?.generation !== t.generation) throw new ProviderError("stale");
-    fail();
+  async discard(t: Target, op: string) { await this.change(t, op, "discard"); }
+
+  async sweep(keep: SweepRule, olderThanMs: number) {
+    await this.check();
+    if (!positive(olderThanMs)) fail();
+    const before = (this.guard.now?.() ?? Date.now()) - olderThanMs;
+    let swept = 0;
+    for (const row of this.journal.sweepable()) {
+      const computer = row.computer, home = this.journal.residence(computer);
+      const plan = this.journal.pending(computer);
+      if (plan && !(plan.action === "delete" && plan.prior &&
+          plan.op === operationIdFor("boxd-sweep",plan.prior.original,plan.prior.last))) continue;
+      if (!home || !(home.since < before) ||
+          this.templates.building(computer) || keep(computer) !== null) continue;
+      // An old generation can still hold the only workspace. Only an
+      // explicit absence, checked again at the journal claim, permits removal.
+      const eligible = () => this.journal.binding(computer)?.last === row.last &&
+        !this.templates.building(computer) && keep(computer) === null;
+      if (!eligible()) continue;
+      const op = plan?.op ?? operationIdFor("boxd-sweep", row.original, row.last);
+      await this.change({ computer_id: computer, generation: row.generation }, op, "delete", undefined, eligible);
+      if (this.journal.binding(computer)?.removed) swept++;
+    }
+    // Labels on disks are insufficient. Only explicitly receipted scratch
+    // disks, never journaled workspaces or attached volumes, are candidates.
+    const extras = await this.guard.orphanBoots?.() ?? [];
+    for (const disk of extras) {
+      const target = targetOf(disk), computer = target.computer_id;
+      if (!validId(disk.id) || !positive(disk.made) || disk.made >= before || this.templates.building(computer)) continue;
+      await this.turns.take(computer, async () => {
+        const current = this.journal.binding(computer);
+        if (!current || current.removed || current.generation !== target.generation ||
+            this.journal.pending(computer) || keep(computer) !== target.generation) return;
+        await this.observe(computer);
+        const found = (await this.disks()).find(d => d.id === disk.id);
+        if (!found || found.name !== disk.name || found.status !== "ready" || found.attachments.length ||
+            !found.createdAt || found.createdAt.getTime() >= before || this.journal.protectedDisk(disk.id)) return;
+        const op = operationIdFor("boxd-orphan", computer, disk.id);
+        const digest = inputDigest("boxd.orphan", computer, target.generation, disk);
+        this.permit({ ...target, op, digest, action: "delete", step: "orphan", machine: null, resource: disk.id }, null);
+        if (keep(computer) !== target.generation || !this.journal.fenceOrphan(current, disk.id, op, digest)) return;
+        await effect(() => this.sdk.disks.delete(disk.id, { region: this.pin.region }));
+        if ((await this.disks()).some(d => d.id === disk.id && d.status !== "destroyed")) unclear();
+        this.journal.received({ ...current, last: op }, "orphan", digest, disk.id);
+        swept++;
+      });
+    }
+    return swept;
   }
-  // No automatic cleanup by label or snapshot creation from a tenant machine.
-  async sweep(_keep: SweepRule, _olderThanMs: number) { return 0; }
-  async template(_toolset: ToolsetPin) { return null; }
-  async buildTemplate(_spec: TemplateSpec): Promise<TemplateView> { return fail(); }
-  async removeTemplate(_toolset: ToolsetPin) { fail(); }
-  async tidyTemplates() { return 0; }
+
+  async template(toolset: ToolsetPin) { await this.check(); return this.templates.template(toolset); }
+  async buildTemplate(spec: TemplateSpec, op: string, trial: TemplateTrial): Promise<TemplateView> {
+    await this.check();
+    return this.templates.buildTemplate(spec, op, trial);
+  }
+  async removeTemplate(toolset: ToolsetPin, op: string) { await this.check(); await this.templates.removeTemplate(toolset, op); }
+  async tidyTemplates(keep: readonly ToolsetPin[]) { await this.check(); return this.templates.tidyTemplates(keep); }
   async close() { /* The host owns the shared database and SDK transport. */ }
 }

@@ -29,6 +29,16 @@ export class BoxdJournal {
         op TEXT PRIMARY KEY, computer TEXT NOT NULL, digest TEXT NOT NULL,
         done INTEGER NOT NULL DEFAULT 0
       ) STRICT;
+      CREATE TABLE IF NOT EXISTS boxd_residence(
+        computer TEXT PRIMARY KEY, disk TEXT NOT NULL UNIQUE, data TEXT NOT NULL
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS boxd_transition(
+        computer TEXT PRIMARY KEY, data TEXT NOT NULL
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS boxd_effect(
+        op TEXT NOT NULL, step TEXT NOT NULL, digest TEXT NOT NULL, result TEXT,
+        PRIMARY KEY(op,step)
+      ) STRICT;
       CREATE UNIQUE INDEX IF NOT EXISTS boxd_open ON boxd_operation(computer) WHERE done<=0;
     `);
   }
@@ -41,6 +51,18 @@ export class BoxdJournal {
     return this.db.prepare("SELECT * FROM boxd_binding WHERE removed=0").all() as Binding[];
   }
 
+  // A different client request can help finish an identical replacement,
+  // but may never reuse a request identity already bound to another effect.
+  allowRecoveryAlias(computer: string, alias: string, digest: string) {
+    const seen = this.db.prepare("SELECT * FROM boxd_operation WHERE op=?").get(alias);
+    if (seen) {
+      if (seen.computer !== computer || seen.digest !== digest || seen.done !== 1) throw new ProviderError("refused");
+    } else this.db.prepare("INSERT INTO boxd_operation VALUES(?,?,?,1)").run(alias,computer,digest);
+  }
+
+  sweepable(): Binding[] {
+    return this.db.prepare(`SELECT b.* FROM boxd_binding b JOIN boxd_residence r ON b.computer=r.computer`).all() as Binding[];
+  }
   check(computer: string, op?: string, digest?: string) {
     const row = this.db.prepare("SELECT * FROM boxd_operation WHERE op=?").get(op ?? "");
     if (row?.done === -1) throw new ProviderError("refused");
@@ -61,7 +83,7 @@ export class BoxdJournal {
     }
   }
 
-  claim(next: Binding, previous: Binding | undefined, digest: string, capacity?: { limit: number; ids: Set<string> }) {
+  claim(next: Binding, previous: Binding | undefined, digest: string, capacity?: { limit: number; ids: Set<string> }, plan?: Transition) {
     this.atomic(() => {
       const { computer, last: op } = next;
       if (this.binding(computer)?.last !== previous?.last || this.check(computer, op, digest) !== "new")
@@ -72,6 +94,7 @@ export class BoxdJournal {
         const absent = this.active().filter(item => !item.machine || !capacity.ids.has(item.machine));
         if (capacity.ids.size + absent.length >= capacity.limit) throw new ProviderError("no_space");
       }
+      if (plan) this.db.prepare("INSERT INTO boxd_transition VALUES(?,?)").run(computer, JSON.stringify(plan));
       this.db.prepare("INSERT INTO boxd_operation(op, computer, digest) VALUES(?,?,?)").run(op, computer, digest);
       this.db.prepare(`INSERT INTO boxd_binding VALUES(?,?,?,?,?,?,?)
         ON CONFLICT(computer) DO UPDATE SET generation=excluded.generation, pin=excluded.pin,
@@ -93,11 +116,67 @@ export class BoxdJournal {
     this.db.prepare("UPDATE boxd_operation SET done=-1 WHERE op=? AND done=0").run(row.last);
   }
 
-  confirm(row: Binding, remove: boolean) {
+  residence(computer: string): Residence | null {
+    const row = this.db.prepare("SELECT data FROM boxd_residence WHERE computer=?").get(computer);
+    return row ? JSON.parse(String(row.data)) : null;
+  }
+  protectedDisk(id: string) {
+    return !!this.db.prepare("SELECT 1 FROM boxd_residence WHERE disk=?").get(id) ||
+      !!this.db.prepare("SELECT 1 FROM boxd_effect WHERE step IN ('disk','attach') AND result=?").get(id);
+  }
+  fenceOrphan(row: Binding, disk: string, op: string, digest: string) {
+    if (this.binding(row.computer)?.last !== row.last || this.protectedDisk(disk)) return false;
+    return this.db.prepare("INSERT OR IGNORE INTO boxd_effect VALUES(?, 'orphan', ?, NULL)").run(op, digest).changes === 1;
+  }
+  pending(computer: string): Transition | null {
+    const row = this.db.prepare("SELECT data FROM boxd_transition WHERE computer=?").get(computer);
+    return row ? JSON.parse(String(row.data)) : null;
+  }
+  // Once a send is possible, only an exact original receipt permits progress.
+  effect(op: string, step: string, digest: string): string | null | undefined {
+    const row = this.db.prepare("SELECT digest,result FROM boxd_effect WHERE op=? AND step=?").get(op, step);
+    if (row && row.digest !== digest) throw new ProviderError("refused");
+    return row?.result as string | null | undefined;
+  }
+  sending(row: Binding, step: string, digest: string) {
+    this.atomic(() => {
+      if (this.binding(row.computer)?.last !== row.last || this.pending(row.computer)?.op !== row.last ||
+          this.effect(row.last, step, digest) !== undefined) throw new ProviderError("unclear");
+      this.db.prepare("INSERT INTO boxd_effect VALUES(?,?,?,NULL)").run(row.last, step, digest);
+    });
+  }
+  received(row: Binding, step: string, digest: string, result: string) {
+    const r = this.db.prepare("UPDATE boxd_effect SET result=? WHERE op=? AND step=? AND digest=? AND (result IS NULL OR result=?)")
+      .run(result, row.last, step, digest, result);
+    if (!r.changes) throw new ProviderError("unclear");
+  }
+
+  confirm(row: Binding, remove: boolean, residence?: Residence | null) {
     this.atomic(() => {
       if (this.binding(row.computer)?.last !== row.last) throw new ProviderError("stale");
+      if (residence !== undefined) {
+        if (residence) this.db.prepare(`INSERT INTO boxd_residence VALUES(?,?,?) ON CONFLICT(computer)
+          DO UPDATE SET disk=excluded.disk, data=excluded.data`).run(row.computer, residence.disk, JSON.stringify(residence));
+        else this.db.prepare("DELETE FROM boxd_residence WHERE computer=?").run(row.computer);
+        this.db.prepare("DELETE FROM boxd_transition WHERE computer=?").run(row.computer);
+      }
       if (remove) this.db.prepare("UPDATE boxd_binding SET removed=1 WHERE computer=?").run(row.computer);
       this.db.prepare("UPDATE boxd_operation SET done=1 WHERE op=?").run(row.last);
     });
   }
 }
+
+// The disk and snapshot identities are independent of the current machine.
+// A discarded computer retains this record. A deleted one retains only its
+// generation fence. Older journal rows without provenance need reconciliation.
+export type Residence = {
+  disk: string; name: string; since: number;
+  snapshot: import("./boxd.ts").BoxdPin["snapshot"];
+  size: import("../provider.ts").MachineSpec["size"];
+  toolset: import("../contract.ts").ToolsetPin;
+};
+export type Transition = {
+  op: string; digest: string; action: "ensure" | "discard" | "delete";
+  prior: Binding | null; spec: import("../provider.ts").MachineSpec | null;
+  snapshot: Residence["snapshot"] | null;
+};

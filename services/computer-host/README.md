@@ -59,10 +59,9 @@ What virtax's test control plane can't show, and a real server has to: that labe
 
 [BoxdProvider](src/providers/boxd.ts) is disconnected from daemon startup. Its version reports
 `supported: false`. The Node SDK is pinned to `@boxd-sh/sdk@0.3.11` in the lockfile.
-Run `npm ci --ignore-scripts` and `node --test tests/boxd.test.ts` for the account-free
-checks. These use the SDK's machines, snapshots and organization namespaces with
-real protobuf serialization, a synthetic transport, and a memory guest. Explicit
-C26 skips are release blockers. The existing virtax choice is unchanged.
+Run `npm ci --ignore-scripts` and `node --test tests/boxd*.test.ts` for the account-free
+checks. These use the SDK's machines, disks, snapshots and organization namespaces with
+real protobuf serialization, a synthetic transport, and a memory guest. Every shared conformance case runs on the wire fixture. The existing virtax choice is unchanged.
 
 The qualification path expects a host-owned client with `BOXD_CLIENT_OPTIONS`,
 an explicit scoped credential and a single approved region. Never accept a caller
@@ -87,9 +86,24 @@ mutation or redirect credentials. Exercise CPU-bound runs with the active timer
 disabled and restore the bounded idle timer on release. The guest bridge must
 enforce revocation, command deduplication and safe file access on every request.
 Observation uses metadata only. No SDK exec call substitutes for a guest journal.
-Independent disk replacement, safe sweep, template creation, physical capacity,
-two-way data migration and actual network and guest isolation still require C26
-qualification before daemon enablement.
+A separate disk is attached read/write at `/workspace`. Its ID must come from
+the original receipt. Each mutation records its own durable send fence. A retry
+before the send renews the same reservation. A retry after a possible send can
+only consume the original evidence. Discard preserves the disk. Replacing an
+image starts with a fresh boot disk and an isolation check before attachment.
+A reset releases the old disk only after the new mount is verified. A sweep
+requires an explicit decision to remove, repeated under the host lock. Boot
+debris additionally requires independent provenance and an unattached disk.
+Bindings predating disk identity tracking require operator reconciliation.
+
+A template uses a disposable builder and two independent comparison guests.
+Never capture a tenant. Only the verified snapshot version can be reused.
+The managed large shape needs a separate 4 vCPU / 16 GiB authorization.
+The tests exercise synthetic failures on both sides of the write boundary.
+They cannot prove provider placement, disk co-location, quiescence on detach,
+memory cleanliness, guest isolation, quota, cost or two-way data migration.
+Keep the service disabled until an authorized host verifies these conditions,
+physical capacity and real recovery receipts.
 
 ## Add a provider
 
