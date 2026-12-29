@@ -1,7 +1,9 @@
+import { generateKeyPairSync, sign } from "node:crypto";
+import { proofBytes, type ManagedGrant, type ManagedProof, type ManagedSource } from "../src/managed.ts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createServer as createHttp, request, type IncomingMessage, type RequestListener, type Server } from "node:http";
+import { Agent, createServer as createHttp, request, type IncomingMessage, type RequestListener, type Server } from "node:http";
 import { createServer as createHttps } from "node:https";
 import { connect as dialTcp, type AddressInfo, type Socket } from "node:net";
 import { tmpdir } from "node:os";
@@ -311,4 +313,132 @@ test("one computer can't take all connections, and a slow virtax keeps it shut",
   assert.equal((await tunnel(b, "site.example:443")).status, 200);
   const slow = await bench(t, { who: () => new Promise(() => {}) });
   assert.equal((await call(slow!, "http://site.example/")).status, 503);
+});
+
+function managedFixture() {
+  const keys = generateKeyPairSync("ed25519");
+  const identity = { ...ME, lease_generation: 7, boot: "boot-one", scope: "sha256:" + "a".repeat(64) };
+  const controller = new AbortController();
+  const grant: ManagedGrant = {
+    identity: { ...identity }, ended: controller.signal,
+    routes: [{ method: "POST", key: "model", site: "api.example", path: "/v1/run" }],
+  };
+  let saved: { proof: ManagedProof; signature: Uint8Array } | null = null;
+  const flags = { badSignature: false, replay: false, offset: 0, requests: 0, missing: false };
+  const source: ManagedSource = {
+    hostKey: keys.publicKey,
+    async attest(_, nonce) {
+      flags.requests++;
+      if (flags.missing) return null;
+      if (flags.replay) return saved;
+      const now = Date.now() + flags.offset;
+      const proof = { ...identity, nonce, issued_ms: now, expires_ms: now + 15_000 };
+      const signature = sign(null, proofBytes(proof), keys.privateKey);
+      if (flags.badSignature) signature.fill(0);
+      return saved = { proof, signature };
+    },
+    current: computer => computer === identity.computer_id ? grant : null,
+  };
+  return { source, grant, flags, controller };
+}
+
+test("managed proof gates one exact key route and never falls back to source address", async t => {
+  const { source, flags, grant } = managedFixture();
+  const b = await bench(t, { managed: source });
+  if (!b) return;
+  const send = () => call(b, "/keys/model/v1/run", { method: "POST", headers: {
+    "x-bypass": "forged", cookie: "private", authorization: "guest", "x-http-method-override": "DELETE",
+  } });
+  assert.equal((await send()).status, 200);
+  const headers = b.seen[0]!.headers;
+  assert.equal(headers.authorization, KEY.value);
+  assert.equal(headers["x-bypass"], undefined);
+  assert.equal(headers.cookie, undefined);
+  assert.equal(headers["x-http-method-override"], undefined);
+  flags.replay = true;
+  assert.equal((await send()).status, 503);
+  flags.replay = false;
+  flags.badSignature = true;
+  assert.equal((await send()).status, 503);
+  flags.badSignature = false;
+  flags.offset = -20_000;
+  assert.equal((await send()).status, 503);
+  flags.offset = 50_000;
+  assert.equal((await send()).status, 503);
+  flags.offset = 0;
+  const first = grant.identity;
+  for (const patch of [
+    { generation: 4 }, { machine: "mch_2" }, { boot: "boot-two" },
+    { scope: "sha256:" + "b".repeat(64) }, { lease_generation: 8 },
+  ]) {
+    grant.identity = { ...first, ...patch };
+    assert.equal((await send()).status, 503);
+  }
+  grant.identity = first;
+  flags.missing = true;
+  assert.equal((await send()).status, 503);
+  flags.missing = false;
+  b.lease({ lease_generation: 8 });
+  b.open({ lease: 8 });
+  assert.equal((await send()).status, 503);
+  assert.equal(flags.requests, 12);
+  assert.equal(b.seen.length, 1);
+  assert.deepEqual(b.asked, []);
+});
+
+test("managed egress blocks arbitrary tunnels, plain URLs, path variants, method overrides and redirects", async t => {
+  const { source } = managedFixture();
+  const b = await bench(t, { managed: source });
+  if (!b) return;
+  for (const path of ["/", "http://site.example/", "http://gateway/keys/model/v1/run", "/keys/model/v1/run?q=1",
+    "/keys/model/v1/%72un", "/keys/model/v1/../run", "/keys/model/v1/other"]) {
+    assert.ok((await call(b, path, { method: "POST" })).status >= 400, path);
+  }
+  assert.equal((await call(b, "/keys/model/v1/run")).status, 403);
+  assert.equal((await tunnel(b, "site.example:443")).status, 503);
+  assert.equal(b.seen.length, 0);
+  b.site.answer = (_, res) => res.writeHead(307, { location: "https://other.example/" }).end();
+  const result = await call(b, "/keys/model/v1/run", { method: "POST" });
+  assert.equal(result.status, 502);
+  assert.equal(result.headers.location, undefined);
+  assert.equal(b.seen.length, 1);
+  assert.deepEqual(b.asked, []);
+});
+
+test("revocation terminates an in-flight managed stream and denies fresh requests", async t => {
+  const { source, controller } = managedFixture();
+  const b = await bench(t, { managed: source });
+  if (!b) return;
+  b.site.answer = (_, res) => {
+    res.writeHead(200).flushHeaders();
+    setTimeout(() => controller.abort(), 40).unref();
+  };
+  const send = () => call(b, "/keys/model/v1/run", { method: "POST" });
+  const result = await send().catch(() => null);
+  assert.ok(result === null || result.text.endsWith("<broken>"));
+  await none(b);
+  assert.equal((await send()).status, 503);
+  assert.equal(b.seen.length, 1);
+});
+
+test("managed identity is proved anew on the same HTTP socket", async t => {
+  const { flags, source } = managedFixture(), peers = new Set<Socket>();
+  const attest = source.attest;
+  source.attest = async (socket, nonce) => { peers.add(socket); return attest(socket, nonce); };
+  const b = await bench(t, { managed: source });
+  if (!b) return;
+  const agent = new Agent({ keepAlive: true, maxSockets: 1 });
+  t.after(() => agent.destroy());
+  const send = () => new Promise<number | undefined>((resolve, reject) => {
+    const http = request({ host: "127.0.0.1", port: b.port, agent, method: "POST", path: "/keys/model/v1/run" }, res => {
+      res.on("end", () => resolve(res.statusCode)).resume();
+    });
+    http.on("error", reject).end();
+  });
+  assert.equal(await send(), 200);
+  flags.replay = true;
+  assert.equal(await send(), 503);
+  assert.equal(peers.size, 1);
+  assert.equal(flags.requests, 2);
+  assert.deepEqual(b.asked, []);
 });

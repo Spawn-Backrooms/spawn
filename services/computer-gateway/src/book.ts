@@ -7,7 +7,12 @@ import { COMPUTER_LIMITS, type ComputerLeases, type ComputerRules, type LeaseAns
  * book is only in memory. After a restart everything is shut until both said
  * so again. */
 export interface Caller {
-  /** virtax's own id. Two machines never share it, also when they carry the same labels. */
+  /** Provider machine ID, independent of mutable labels. */
+  managed?: {
+    lease: number; end: number; ended: AbortSignal;
+    valid(): boolean;
+    allows(key: string, site: string, path: string, method: string): boolean;
+  };
   machine: string;
   computer_id: string;
   generation: number;
@@ -77,6 +82,7 @@ export class Book {
     const opening = this.openings.get(caller.computer_id), lease = this.leases.get(caller.computer_id);
     if (!opening || !lease || lease.until <= this.steady()) return null;
     if (opening.machine !== caller.machine || opening.generation !== caller.generation || lease.generation !== opening.generation || lease.lease_generation !== opening.lease_generation) return null;
+    if (caller.managed && (caller.managed.lease !== lease.lease_generation || !caller.managed.valid())) return null;
     return { opening, lease };
   }
   /** What it may use, or null while it is shut. */

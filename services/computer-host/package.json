@@ -14,6 +14,7 @@
     "check": "npm run check:types && npm test"
   },
   "dependencies": {
+    "@boxd-sh/sdk": "0.3.11",
     "virtax": "0.1.23"
   },
   "devDependencies": {

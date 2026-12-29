@@ -7,6 +7,7 @@ import { connect as connectTls } from "node:tls";
 import { plainAddress, type Outside } from "./address.ts";
 import { under, type Book, type Caller, type Key, type Wish } from "./book.ts";
 import { NotAllowed, connectTo, type Lookup } from "./connect.ts";
+import { managedCaller, type ManagedSource } from "./managed.ts";
 import { siteName } from "./contract.ts";
 import { HELLO_MOST, readHello } from "./hello.ts";
 import { Hide, formsOf, hide } from "./hide.ts";
@@ -17,6 +18,8 @@ export interface GatewayOptions {
   book: Book;
   /** Which machine has this address now, or null. Asked anew for every connection. */
   who: (address: string) => Promise<Caller | null>;
+  /** Explicit managed mode ignores who, including on refusal and timeout. */
+  managed?: ManagedSource;
   lookup: Lookup;
   outside: Outside;
   log?: (event: string, about: Record<string, string | number>) => void;
@@ -55,10 +58,10 @@ export function gatewayServer(options: GatewayOptions): Server {
   const callers = new WeakMap<Duplex, Promise<Caller | null>>(), sockets = new Map<string, number>();
 
   const callerOf = (socket: Duplex): Promise<Caller | null> => callers.get(socket) ?? Promise.resolve(null);
-  async function ask(address: string): Promise<Caller | null> {
+  async function ask(identity: () => Promise<Caller | null>): Promise<Caller | null> {
     let timer: ReturnType<typeof setTimeout>;
     const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), options.whoMs ?? 3_000); });
-    try { return await Promise.race([options.who(address), late]); } catch { return null; } finally { clearTimeout(timer!); }
+    try { return await Promise.race([identity(), late]); } catch { return null; } finally { clearTimeout(timer!); }
   }
   const refused = (caller: Caller | null, code: Refusal, site?: string) => {
     book.refused.set(code, (book.refused.get(code) ?? 0) + 1);
@@ -76,14 +79,24 @@ export function gatewayServer(options: GatewayOptions): Server {
     if (!caller || !book.allows(caller, null)) return "NOT_OPEN";
     if (!book.allows(caller, wish)) return wish && "site" in wish ? "SITE_NOT_ALLOWED" : "KEY_NOT_ALLOWED";
     if (book.count(caller.computer_id) >= perComputer) return "TOO_MANY";
-    return { release: book.hold({ caller, wish, cut }) };
+    const release = book.hold({ caller, wish, cut });
+    const proof = caller.managed;
+    if (!proof) return { release };
+    proof.ended.addEventListener("abort", cut, { once: true });
+    const timer = setTimeout(cut, Math.max(0, proof.end - performance.now()));
+    timer.unref();
+    return { release: () => {
+      clearTimeout(timer);
+      proof.ended.removeEventListener("abort", cut);
+      release();
+    } };
   }
 
   /* -------------------------------------------------- a tunnel, for HTTPS -- */
 
   async function tunnel(request: IncomingMessage, client: Socket, head: Buffer): Promise<void> {
     client.on("error", () => client.destroy());
-    const caller = await callerOf(client);
+    const caller = options.managed !== undefined ? null : await callerOf(client);
     // Whoever left while virtax was asked gets no place: nothing would ever give it back.
     if (client.destroyed) return;
     const no = (code: Refusal, site?: string) => {
@@ -118,9 +131,13 @@ export function gatewayServer(options: GatewayOptions): Server {
   /* ------------------------------------------------- one request, for HTTP -- */
 
   async function plain(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    const caller = await callerOf(request.socket), raw = request.url ?? "";
+    const raw = request.url ?? "";
+    const caller = options.managed !== undefined
+      ? await ask(() => managedCaller(options.managed!, request.socket))
+      : await callerOf(request.socket);
     if (request.socket.destroyed || response.destroyed) return;
     if (!caller) return refuse(response, null, "NOT_OPEN");
+    if (caller.managed && !raw.startsWith("/keys/")) return refuse(response, caller, "REQUEST_REFUSED");
     const absolute = /^http:\/\/([^/?#@]{1,300})([/?].*)?$/i.exec(raw), host = absolute?.[1]!.toLowerCase().replace(/:80$/, "");
     const path = absolute ? (absolute[2] ?? "/").replace(/^\?/, "/?") : raw;
     if (!absolute && !raw.startsWith("/")) return refuse(response, caller, "REQUEST_REFUSED");
@@ -141,6 +158,9 @@ export function gatewayServer(options: GatewayOptions): Server {
     }
     const key = book.key(caller, asked[1]!);
     if (!key) return refuse(response, caller, book.allows(caller, null) ? "KEY_NOT_ALLOWED" : "NOT_OPEN");
+    if (caller.managed && (asked[3] !== undefined ||
+        !caller.managed.allows(key.name, key.site, asked[2]!, request.method ?? "")))
+      return refuse(response, caller, "PATH_NOT_ALLOWED");
     if (!key.paths.some((allowed) => under(asked[2]!, allowed))) return refuse(response, caller, "PATH_NOT_ALLOWED");
     await pass(caller, { key, path: asked[2]! }, request, response, { site: key.site, port: options.test?.https ?? 443, path: asked[2]! + (asked[3] ?? ""), secret: key });
   }
@@ -151,12 +171,23 @@ export function gatewayServer(options: GatewayOptions): Server {
     if (typeof place === "string") return refuse(response, caller, place, to.site);
     response.once("close", () => { place.release(); socket?.destroy(); });
     try { socket = await connectTo(to.site, to.port, options); } catch (error) { return refuse(response, caller, codeOf(error), to.site); }
+    // Recheck after DNS and connection setup. Revocation may have arrived while waiting.
+    if (caller.managed && (!to.secret || !book.allows(caller, wish) ||
+        !caller.managed.allows(to.secret.name, to.site, to.path, request.method ?? ""))) {
+      socket.destroy();
+      return refuse(response, caller, "NOT_OPEN");
+    }
     const raw = socket;
     raw.on("error", () => raw.destroy());
     if (response.destroyed) return void raw.destroy();
     raw.setTimeout(options.idleMs ?? IDLE_MS, cut);
     const { secret } = to, forms = secret ? formsOf(secret.value) : null;
     const headers = headersOf(request.rawHeaders, secret ? ["accept-encoding", "range", "if-range", ...OTHER_PATHS, secret.header] : []);
+    if (caller.managed) {
+      for (const name of Object.keys(headers)) {
+        if (!["content-length", "content-type", "accept"].includes(name)) delete headers[name];
+      }
+    }
     headers["host"] = to.site;
     headers["connection"] = "close";
     if (secret) { headers[secret.header] = secret.value; headers["accept-encoding"] = "identity"; }
@@ -169,6 +200,10 @@ export function gatewayServer(options: GatewayOptions): Server {
       : httpRequest({ ...given, createConnection: () => raw });
     ask.on("error", () => { raw.destroy(); if (!response.destroyed) refuse(response, caller, "SITE_UNREACHABLE", to.site); });
     ask.on("response", (answer) => {
+      if (caller.managed && answer.statusCode && answer.statusCode >= 300 && answer.statusCode < 400) {
+        answer.destroy();
+        return refuse(response, caller, "ANSWER_REFUSED", to.site);
+      }
       const encoding = answer.headers["content-encoding"];
       // Packed, a key could be in there and nobody would see it.
       if (forms && encoding !== undefined && encoding.toLowerCase() !== "identity") { answer.destroy(); return refuse(response, caller, "ANSWER_REFUSED", to.site); }
@@ -190,7 +225,7 @@ export function gatewayServer(options: GatewayOptions): Server {
     if (now > perAddress) return void socket.destroy();
     sockets.set(address, now);
     socket.once("close", () => { const left = sockets.get(address)! - 1; if (left > 0) sockets.set(address, left); else sockets.delete(address); });
-    callers.set(socket, ask(address));
+    if (options.managed === undefined) callers.set(socket, ask(() => options.who(address)));
   });
   const safely = (work: Promise<void>, end: () => void) => { work.catch((error: unknown) => { log("fault", { error: error instanceof Error ? error.name : "unknown" }); end(); }); };
   server.on("connect", (request, socket, head) => safely(tunnel(request, socket as Socket, head), () => socket.destroy()));

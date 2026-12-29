@@ -55,6 +55,42 @@ What virtax's test control plane can't show, and a real server has to: that labe
 
 [Set up a server](../../docs/virtax-server.md) says how to find out, step by step.
 
+## Boxd qualification (C26)
+
+[BoxdProvider](src/providers/boxd.ts) is disconnected from daemon startup. Its version reports
+`supported: false`. The Node SDK is pinned to `@boxd-sh/sdk@0.3.11` in the lockfile.
+Run `npm ci --ignore-scripts` and `node --test tests/boxd.test.ts` for the account-free
+checks. These use the SDK's machines, snapshots and organization namespaces with
+real protobuf serialization, a synthetic transport, and a memory guest. Explicit
+C26 skips are release blockers. The existing virtax choice is unchanged.
+
+The qualification path expects a host-owned client with `BOXD_CLIENT_OPTIONS`,
+an explicit scoped credential and a single approved region. Never accept a caller
+URL or an ambient login. Only a pinned Linux snapshot with independent clean-image
+evidence can be restored. A logical small computer maps to 2 vCPU and 8 GiB, with
+a separately approved physical disk size and enforced workspace quota. Admission
+counts every provider machine, including stopped machines, and pending sends
+against the local ceiling. An incomplete inventory blocks allocation. Org quota
+alone cannot establish free RAM, storage or an approved budget.
+
+Keep one protected, durable SQLite database per qualified host pool. The journal
+records the exact request digest before mutation and the original machine ID
+before readiness. Resubmit the same operation to check its outcome. A lost create
+or delete requires independent evidence tied to that original. A timeout before
+the send remains fenced as well. Manual reconciliation is required when evidence
+is unavailable. Names and labels alone never authorize adoption or cleanup.
+
+Before any live use, supply the independent host guard for fresh grants, cost
+reservations, exact recovery evidence, guest identity, ingress blocking and
+workspace proofs. Verify that the SDK transport cannot automatically repeat a
+mutation or redirect credentials. Exercise CPU-bound runs with the active timer
+disabled and restore the bounded idle timer on release. The guest bridge must
+enforce revocation, command deduplication and safe file access on every request.
+Observation uses metadata only. No SDK exec call substitutes for a guest journal.
+Independent disk replacement, safe sweep, template creation, physical capacity,
+two-way data migration and actual network and guest isolation still require C26
+qualification before daemon enablement.
+
 ## Add a provider
 
 Implement `ComputerProvider`, write a `Bench` for it (see [`src/testing/memory-bench.ts`](src/testing/memory-bench.ts)), and run every case of `CONFORMANCE` on it. A provider that passes only on a stand-in for its server has shown its logic, and nothing about isolation or speed.
@@ -68,4 +104,4 @@ npm ci --ignore-scripts
 npm run check
 ```
 
-`npm test` alone needs no install. It then skips the tests on virtax's own SDK and says so.
+`npm test` alone needs no install. It then skips SDK-dependent suites and says so.

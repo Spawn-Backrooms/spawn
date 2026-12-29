@@ -15,6 +15,30 @@ Nothing gets out unless both of these hold for the very machine that calls:
 
 Who calls is virtax's word, asked anew for each connection. When a permission ends, so does everything that goes on under it. All of this is only in memory: a gateway that starts again is shut until both said so again.
 
+## Managed host qualification
+
+The default daemon still uses virtax. For a managed provider, the
+[server-side source contract](src/managed.ts) requires a separately trusted
+transport attestor and an independent store of current grants. Passing a
+`managed` source to `gatewayServer` disables address lookup entirely for that
+listener. The raw TCP address and any caller-provided headers carry no
+authority. The host must authenticate the actual transport peer before signing
+the challenge with an Ed25519 key outside the guest. No managed listener or
+issuer is provisioned by this package.
+
+The proof lasts at most 30 seconds and names the machine, computer, generation,
+boot, room lease generation and approved scope digest. Each HTTP request gets
+a new challenge, even over a reused connection. The current grant must revoke
+its abort signal whenever that binding ends, including disconnection from the
+control plane. Existing lease and host-opening checks still apply. Recheck the
+exact approved HTTPS key, site, path and method after DNS resolution. Only fixed
+key routes can pass. Tunnels, plaintext destinations, queries, redirects and
+caller-controlled credentials are refused or stripped.
+
+The tests use a local signing fixture and real HTTP and TLS. They do not prove
+peer attribution on a hosted transport. Provider isolation, attestation,
+revocation delivery and lifecycle tests remain required before activation.
+
 ## What a program sees
 
 | It asks for | It gets |
