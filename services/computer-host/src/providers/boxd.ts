@@ -52,6 +52,8 @@ export interface BoxdGuard {
   // Allocation checks for a lifecycle and its create step refresh the SAME
   // reservation (op, requestDigest). Never charge or allocate a second time.
   // Only an independent original receipt can resolve a lost create or delete.
+  // Create recovery must prove the original response had zero paused automations;
+  // a GetVm response alone omits that create-only field.
   recover(claim: Claim): Promise<string | null>;
   inspect(target: Target, machine: string): Promise<{
     machine: string; workspaceId: string; boot: string | null; image: string; workspaceBytes: number;
@@ -254,7 +256,7 @@ export class BoxdProvider implements ComputerProvider {
       config: { autoSuspendTimeout: 0, autoDestroyTimeout: 0, ssh: false, rdp: false, proxies: [] },
     }));
     if (machine.pausedAutomations !== 0) {
-      this.journal.quarantine(row);
+      this.journal.quarantineCreate(row, validId(machine.id) ? machine.id : null);
       fail();
     }
     if (!validId(machine.id)) unclear();
@@ -559,14 +561,26 @@ export class BoxdProvider implements ComputerProvider {
         if (!current || current.removed || current.generation !== target.generation ||
             this.journal.pending(computer) || keep(computer) !== target.generation) return;
         await this.observe(computer);
-        const found = (await this.disks()).find(d => d.id === disk.id);
-        if (!found || found.name !== disk.name || found.status !== "ready" || found.attachments.length ||
-            !found.createdAt || found.createdAt.getTime() >= before || this.journal.protectedDisk(disk.id)) return;
+        if (this.journal.protectedDisk(disk.id)) return;
         const op = operationIdFor("boxd-orphan", computer, disk.id);
         const digest = inputDigest("boxd.orphan", computer, target.generation, disk);
-        this.permit({ ...target, op, digest, action: "delete", step: "orphan", machine: null, resource: disk.id }, null);
-        if (keep(computer) !== target.generation || !this.journal.fenceOrphan(current, disk.id, op, digest)) return;
-        await effect(() => this.sdk.disks.delete(disk.id, { region: this.pin.region }));
+        const claim: Claim = { ...target, op, digest, action: "delete", step: "orphan", machine: null, resource: disk.id };
+        const known = this.journal.effect(op, "orphan", digest);
+        if (known === disk.id) return;
+        if (known !== undefined && known !== null) unclear();
+        if (known === null) {
+          // Absence alone does not settle a possibly sent delete. Reconcile an
+          // original receipt without another destructive RPC, even when the
+          // disk is already missing from the current inventory.
+          if (await read(() => this.guard.recover(claim)) !== disk.id) unclear();
+        } else {
+          const found = (await this.disks()).find(d => d.id === disk.id);
+          if (!found || found.name !== disk.name || found.status !== "ready" || found.attachments.length ||
+              !found.createdAt || found.createdAt.getTime() >= before) return;
+          this.permit(claim, null);
+          if (keep(computer) !== target.generation || !this.journal.fenceOrphan(current, disk.id, op, digest)) return;
+          await effect(() => this.sdk.disks.delete(disk.id, { region: this.pin.region }));
+        }
         if ((await this.disks()).some(d => d.id === disk.id && d.status !== "destroyed")) unclear();
         this.journal.received({ ...current, last: op }, "orphan", digest, disk.id);
         swept++;

@@ -112,8 +112,23 @@ export class BoxdJournal {
 
   // A restore that reported inherited automations stays quarantined. An SDK
   // GetVm does not return the create-only pausedAutomations field.
-  quarantine(row: Binding) {
-    this.db.prepare("UPDATE boxd_operation SET done=-1 WHERE op=? AND done=0").run(row.last);
+  quarantineCreate(row: Binding, id: string | null) {
+    this.atomic(() => {
+      if (this.binding(row.computer)?.last !== row.last || this.pending(row.computer)?.op !== row.last)
+        throw new ProviderError("unclear");
+      const sent = this.db.prepare("SELECT digest,result FROM boxd_effect WHERE op=? AND step='create'").get(row.last);
+      if (!sent || sent.result !== null) throw new ProviderError("unclear");
+      if (id) {
+        this.received(row, "create", String(sent.digest), id);
+        // Preserve the positive response even if the provider returned an ID
+        // already held by another computer; never transfer its ownership.
+        const owner = this.db.prepare("SELECT computer FROM boxd_binding WHERE machine=?").get(id);
+        if (!owner || owner.computer === row.computer) this.bind(row, id);
+      }
+      const changed = this.db.prepare("UPDATE boxd_operation SET done=-1 WHERE op=? AND computer=? AND done=0")
+        .run(row.last, row.computer);
+      if (changed.changes !== 1) throw new ProviderError("unclear");
+    });
   }
 
   residence(computer: string): Residence | null {
