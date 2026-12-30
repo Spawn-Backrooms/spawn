@@ -7,7 +7,7 @@ import {
 } from "../provider.ts";
 import { BoxdTemplates, type BoxdTemplateGuard } from "./boxd-templates.ts";
 import { Turns, type SweepRule } from "../sweep.ts";
-import { BoxdJournal, type Binding, type Residence, type Transition } from "./boxd-journal.ts";
+import { BoxdJournal, retainsWorkspace, type Binding, type Residence, type Transition } from "./boxd-journal.ts";
 
 /** C26 qualification adapter. No connection or credentials at module load.
  * Only a trusted host constructs this with an org-scoped client. No automatic
@@ -52,6 +52,8 @@ export interface BoxdGuard {
   // Allocation checks for a lifecycle and its create step refresh the SAME
   // reservation (op, requestDigest). Never charge or allocate a second time.
   // Only an independent original receipt can resolve a lost create or delete.
+  // Create recovery must prove the original response had zero paused automations;
+  // a GetVm response alone omits that create-only field.
   recover(claim: Claim): Promise<string | null>;
   inspect(target: Target, machine: string): Promise<{
     machine: string; workspaceId: string; boot: string | null; image: string; workspaceBytes: number;
@@ -226,6 +228,7 @@ export class BoxdProvider implements ComputerProvider {
     return inventory;
   }
   private async disk(id: string, name: string, machine: string | null) {
+    if (this.journal.orphanFenced(id)) fail();
     const disks = await this.disks(), disk = disks.find(d => d.id === id);
     if (!disk || disk.status !== "ready") unclear();
     if (disk.name !== name || disk.sizeBytes !== this.pin.workspaceBytes) fail();
@@ -254,7 +257,7 @@ export class BoxdProvider implements ComputerProvider {
       config: { autoSuspendTimeout: 0, autoDestroyTimeout: 0, ssh: false, rdp: false, proxies: [] },
     }));
     if (machine.pausedAutomations !== 0) {
-      this.journal.quarantine(row);
+      this.journal.quarantineCreate(row, validId(machine.id) ? machine.id : null);
       fail();
     }
     if (!validId(machine.id)) unclear();
@@ -300,7 +303,8 @@ export class BoxdProvider implements ComputerProvider {
     const { prior, spec, snapshot, action } = plan;
     const { region } = this.pin, old = this.journal.residence(row.computer);
     if (this.journal.check(row.computer, plan.op, plan.digest) !== "pending" || row.pin !== this.policy) unclear();
-    const keep = !!old && (action === "discard" || (spec && (spec.workspace === "keep" || prior?.generation === row.generation)));
+    this.journal.assertWorkspaceAdmission(row.computer, row.generation, plan);
+    const keep = retainsWorkspace(plan, row.generation, old);
     if (prior && !prior.removed) {
       if (!old || !prior.machine) unclear();
       const machine = prior.machine;
@@ -426,6 +430,9 @@ export class BoxdProvider implements ComputerProvider {
         if (previous?.removed && home) await this.disk(home.disk, home.name, null);
         const row: Binding = { computer, generation, pin: this.policy, machine: null, original: op, last: op, removed: 0 };
         const snapshot = spec ? this.templates.source(spec) : null;
+        if (action !== "ensure" && action !== "discard" && action !== "delete") fail();
+        const plan: Transition = { op, digest, action, prior: previous ?? null, snapshot, spec: spec ?? null };
+        this.journal.assertWorkspaceAdmission(computer, generation, plan);
         let capacity;
         if (snapshot) {
           await this.snapshot(snapshot);
@@ -436,8 +443,6 @@ export class BoxdProvider implements ComputerProvider {
           capacity = { limit, ids: new Set(all.map(m => m.id)) };
           if (previous?.machine && !previous.removed) capacity.limit++;
         }
-        if (action !== "ensure" && action !== "discard" && action !== "delete") fail();
-        const plan: Transition = { op, digest, action, prior: previous ?? null, snapshot, spec: spec ?? null };
         await this.check();
         this.permit({ ...target, op, action, digest, requestDigest: digest, machine: previous?.machine ?? null, size: spec?.size }, spec ? "create" : null);
         if (canSweep && !canSweep()) return null;
@@ -559,17 +564,28 @@ export class BoxdProvider implements ComputerProvider {
         if (!current || current.removed || current.generation !== target.generation ||
             this.journal.pending(computer) || keep(computer) !== target.generation) return;
         await this.observe(computer);
-        const found = (await this.disks()).find(d => d.id === disk.id);
-        if (!found || found.name !== disk.name || found.status !== "ready" || found.attachments.length ||
-            !found.createdAt || found.createdAt.getTime() >= before || this.journal.protectedDisk(disk.id)) return;
+        if (this.journal.protectedDisk(disk.id)) return;
         const op = operationIdFor("boxd-orphan", computer, disk.id);
         const digest = inputDigest("boxd.orphan", computer, target.generation, disk);
-        this.permit({ ...target, op, digest, action: "delete", step: "orphan", machine: null, resource: disk.id }, null);
-        if (keep(computer) !== target.generation || !this.journal.fenceOrphan(current, disk.id, op, digest)) return;
-        await effect(() => this.sdk.disks.delete(disk.id, { region: this.pin.region }));
+        const claim: Claim = { ...target, op, digest, action: "delete", step: "orphan", machine: null, resource: disk.id };
+        const known = this.journal.effect(op, "orphan", digest);
+        if (known === disk.id) return;
+        if (known !== undefined && known !== null) unclear();
+        if (known === null) {
+          // Absence alone does not settle a possibly sent delete. Reconcile an
+          // original receipt without another destructive RPC, even when the
+          // disk is already missing from the current inventory.
+          if (await read(() => this.guard.recover(claim)) !== disk.id) unclear();
+        } else {
+          const found = (await this.disks()).find(d => d.id === disk.id);
+          if (!found || found.name !== disk.name || found.status !== "ready" || found.attachments.length ||
+              !found.createdAt || found.createdAt.getTime() >= before) return;
+          this.permit(claim, null);
+          if (keep(computer) !== target.generation || !this.journal.fenceOrphan(current, disk.id, op, digest)) return;
+          await effect(() => this.sdk.disks.delete(disk.id, { region: this.pin.region }));
+        }
         if ((await this.disks()).some(d => d.id === disk.id && d.status !== "destroyed")) unclear();
-        this.journal.received({ ...current, last: op }, "orphan", digest, disk.id);
-        swept++;
+        if (this.journal.completeOrphan(current, disk.id, op, digest)) swept++;
       });
     }
     return swept;
