@@ -558,12 +558,8 @@ export class BoxdProvider implements ComputerProvider {
     const extras = await this.guard.orphanBoots?.() ?? [];
     for (const disk of extras) {
       const target = targetOf(disk), computer = target.computer_id;
-      if (!validId(disk.id) || !positive(disk.made) || disk.made >= before || this.templates.building(computer)) continue;
+      if (!validId(disk.id) || !positive(disk.made)) continue;
       await this.turns.take(computer, async () => {
-        const current = this.journal.binding(computer);
-        if (!current || current.removed || current.generation !== target.generation ||
-            this.journal.pending(computer) || keep(computer) !== target.generation) return;
-        await this.observe(computer);
         if (this.journal.protectedDisk(disk.id)) return;
         const op = operationIdFor("boxd-orphan", computer, disk.id);
         const digest = inputDigest("boxd.orphan", computer, target.generation, disk);
@@ -572,11 +568,19 @@ export class BoxdProvider implements ComputerProvider {
         if (known === disk.id) return;
         if (known !== undefined && known !== null) unclear();
         if (known === null) {
-          // Absence alone does not settle a possibly sent delete. Reconcile an
-          // original receipt without another destructive RPC, even when the
-          // disk is already missing from the current inventory.
+          // An already-issued delete owns its original physical receipt, even
+          // if that computer was retired, replaced, or is no longer kept.
+          // This path may only reconcile the old effect; no destructive RPC.
           if (await read(() => this.guard.recover(claim)) !== disk.id) unclear();
         } else {
+          // Fresh destructive sends still require the current, active owner,
+          // exact generation and age, and all existing custody checks.
+          const current = this.journal.binding(computer);
+          if (disk.made >= before || this.templates.building(computer) ||
+              !current || current.removed || current.generation !== target.generation ||
+              this.journal.pending(computer) || keep(computer) !== target.generation) return;
+          await this.observe(computer);
+          if (this.journal.protectedDisk(disk.id)) return;
           const found = (await this.disks()).find(d => d.id === disk.id);
           if (!found || found.name !== disk.name || found.status !== "ready" || found.attachments.length ||
               !found.createdAt || found.createdAt.getTime() >= before) return;
@@ -585,7 +589,7 @@ export class BoxdProvider implements ComputerProvider {
           await effect(() => this.sdk.disks.delete(disk.id, { region: this.pin.region }));
         }
         if ((await this.disks()).some(d => d.id === disk.id && d.status !== "destroyed")) unclear();
-        if (this.journal.completeOrphan(current, disk.id, op, digest)) swept++;
+        if (this.journal.completeOrphan({ computer, generation: target.generation }, disk.id, op, digest)) swept++;
       });
     }
     return swept;
