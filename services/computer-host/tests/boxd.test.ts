@@ -244,11 +244,18 @@ test("restore automation contamination survives restart even when GetVm drops th
   const b = await fixture(t, true), spec = machineSpec(), id = op();
   b.flags.paused = 1;
   await assert.rejects(b.provider.ensure(spec, id), fault("refused"));
+  const [machine] = b.rows.keys();
+  assert.ok(machine);
+  assert.deepEqual(b.createCustody(spec.computer_id, id), { machine, state: -1, receipt: machine });
   b.flags.paused = 0;
   const next = b.restart();
+  assert.deepEqual(b.createCustody(spec.computer_id, id), { machine, state: -1, receipt: machine });
   await assert.rejects(next.ensure(spec, id), fault("refused"));
   await assert.rejects(next.ensure(spec, op()), fault("unclear"));
+  await assert.rejects(next.observe(spec.computer_id), fault("unclear"));
+  await assert.rejects(next.files.list(spec, "/workspace"), fault("unclear"));
   assert.equal(b.calls.filter(c => c.method === "CreateVmFromSnapshot").length, 1);
+  assert.equal(b.calls.some(c => ["AttachDisk", "ResizeVm", "DestroyVm"].includes(c.method)), false);
 });
 
 test("ensure resumes only the pinned machine and refuses a replacement with a missing workspace", { skip }, async t => {
@@ -324,6 +331,30 @@ test("sweep recovers only its own original and never repeats destruction", { ski
   assert.equal(await next.sweep(() => null, 60_000), 1);
   assert.equal(b.disks.size, 0);
   assert.equal(b.calls.filter(c => c.method === "DestroyVm").length, 1);
+});
+
+test("orphan delete reconciles only an exact receipt without retrying destruction", { skip }, async t => {
+  const b = await fixture(t, true), spec = machineSpec();
+  await b.provider.ensure(spec, op());
+  await b.spareBootDisk(spec.computer_id);
+  const orphan = b.orphanBoots[0]!.id;
+  b.pass(120_000);
+  const keep = () => spec.generation;
+  b.flags.loseAfter = "DestroyDisk";
+  await assert.rejects(b.provider.sweep(keep, 60_000), fault("unclear"));
+  assert.equal(b.disks.has(orphan), false);
+  b.flags.loseAfter = "";
+  const next = b.restart(), recover = b.guard.recover;
+  b.flags.recover = false;
+  await assert.rejects(next.sweep(keep, 60_000), fault("unclear"));
+  b.flags.recover = true;
+  b.guard.recover = async () => "other-disk";
+  await assert.rejects(next.sweep(keep, 60_000), fault("unclear"));
+  b.guard.recover = recover;
+  assert.equal(await next.sweep(keep, 60_000), 1);
+  assert.equal(await next.sweep(keep, 60_000), 0);
+  assert.equal(b.calls.filter(c => c.method === "DestroyDisk").length, 1);
+  assert.equal(b.disks.size, 1);
 });
 
 test("wrong disk, wrong mount and incomplete metadata cannot expose guest files", { skip }, async t => {

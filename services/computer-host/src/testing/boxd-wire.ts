@@ -167,7 +167,7 @@ export async function boxdBench(path = ":memory:") {
     recover: async ({ op, step, resource, machine }) => {
       if (!flags.recover) return null;
       if (!resource) return null;
-      if (step === "destroy" || step === "retire") return deleted.has(resource) ? resource : null;
+      if (step === "destroy" || step === "retire" || step === "orphan") return deleted.has(resource) ? resource : null;
       if (step === "disk" || step === "resize") return receipts.get(step + ":" + resource) ?? null;
       if (step === "attach" || step === "detach") {
         return receipts.get((step === "attach" ? "AttachDisk" : "DetachDisk") + ":" + machine + ":" + resource) ?? null;
@@ -185,6 +185,12 @@ export async function boxdBench(path = ":memory:") {
   function open() { return new BoxdProvider(client, db, guard, pin); }
   const bench = {
     ...guest, provider: open(), flags, calls, rows, snapshot, pin, guard, templates, disks, orphanBoots,
+    createCustody(computer: string, op: string) {
+      const binding = db.prepare("SELECT machine FROM boxd_binding WHERE computer=?").get(computer);
+      const operation = db.prepare("SELECT done FROM boxd_operation WHERE op=? AND computer=?").get(op, computer);
+      const receipt = db.prepare("SELECT result FROM boxd_effect WHERE op=? AND step='create'").get(op);
+      return { machine: binding?.machine, state: operation?.done, receipt: receipt?.result };
+    },
     loseAnswer(nth: number, when: "before" | "after") {
       let count = 0, lost = false;
       interrupt = phase => {
