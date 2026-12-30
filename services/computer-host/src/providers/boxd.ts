@@ -228,6 +228,7 @@ export class BoxdProvider implements ComputerProvider {
     return inventory;
   }
   private async disk(id: string, name: string, machine: string | null) {
+    if (this.journal.orphanFenced(id)) fail();
     const disks = await this.disks(), disk = disks.find(d => d.id === id);
     if (!disk || disk.status !== "ready") unclear();
     if (disk.name !== name || disk.sizeBytes !== this.pin.workspaceBytes) fail();
@@ -582,8 +583,7 @@ export class BoxdProvider implements ComputerProvider {
           await effect(() => this.sdk.disks.delete(disk.id, { region: this.pin.region }));
         }
         if ((await this.disks()).some(d => d.id === disk.id && d.status !== "destroyed")) unclear();
-        this.journal.received({ ...current, last: op }, "orphan", digest, disk.id);
-        swept++;
+        if (this.journal.completeOrphan(current, disk.id, op, digest)) swept++;
       });
     }
     return swept;

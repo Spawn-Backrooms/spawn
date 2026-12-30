@@ -40,6 +40,10 @@ export class BoxdJournal {
         PRIMARY KEY(op,step)
       ) STRICT;
       CREATE UNIQUE INDEX IF NOT EXISTS boxd_open ON boxd_operation(computer) WHERE done<=0;
+      CREATE TABLE IF NOT EXISTS boxd_orphan_custody(
+        disk TEXT PRIMARY KEY, computer TEXT NOT NULL, generation INTEGER NOT NULL,
+        op TEXT NOT NULL UNIQUE, digest TEXT NOT NULL
+      ) STRICT;
     `);
   }
 
@@ -139,9 +143,58 @@ export class BoxdJournal {
     return !!this.db.prepare("SELECT 1 FROM boxd_residence WHERE disk=?").get(id) ||
       !!this.db.prepare("SELECT 1 FROM boxd_effect WHERE step IN ('disk','attach') AND result=?").get(id);
   }
+  orphanFenced(disk: string): boolean {
+    return !!this.db.prepare("SELECT 1 FROM boxd_orphan_custody WHERE disk=?").get(disk) ||
+      !!this.db.prepare("SELECT 1 FROM boxd_effect WHERE step='orphan' AND result=?").get(disk);
+  }
+
+  // The physical disk, not the receipt's computer-derived operation ID, owns
+  // the destructive send fence. Keep this tombstone even after confirmation.
   fenceOrphan(row: Binding, disk: string, op: string, digest: string) {
-    if (this.binding(row.computer)?.last !== row.last || this.protectedDisk(disk)) return false;
-    return this.db.prepare("INSERT OR IGNORE INTO boxd_effect VALUES(?, 'orphan', ?, NULL)").run(op, digest).changes === 1;
+    let accepted = false;
+    this.atomic(() => {
+      const live = this.binding(row.computer);
+      if (!live || live.last !== row.last || live.generation !== row.generation || live.removed ||
+          this.pending(row.computer) || this.protectedDisk(disk) || this.orphanFenced(disk)) return;
+      // Older unresolved fences have no recoverable physical identity in SQL.
+      // Do not allocate a second destructive send until they are reconciled.
+      if (this.db.prepare(`SELECT 1 FROM boxd_effect e LEFT JOIN boxd_orphan_custody c ON c.op=e.op
+          WHERE e.step='orphan' AND e.result IS NULL AND c.op IS NULL LIMIT 1`).get()) return;
+      if (this.effect(op, "orphan", digest) !== undefined) return;
+      const claim = this.db.prepare("INSERT OR IGNORE INTO boxd_orphan_custody VALUES(?,?,?,?,?)")
+        .run(disk, row.computer, row.generation, op, digest);
+      if (claim.changes !== 1) return;
+      this.db.prepare("INSERT INTO boxd_effect VALUES(?, 'orphan', ?, NULL)").run(op, digest);
+      accepted = true;
+    });
+    return accepted;
+  }
+
+  // Called only after a positive response or an independently recovered
+  // original receipt, and confirmed absent/destroyed provider inventory.
+  // An older opaque fence may acquire its exact physical identity here, never
+  // through a fresh destructive send.
+  completeOrphan(row: Binding, disk: string, op: string, digest: string): boolean {
+    let completed = false;
+    this.atomic(() => {
+      const known = this.effect(op, "orphan", digest);
+      if (known === undefined || (known !== null && known !== disk)) throw new ProviderError("unclear");
+      const owner = this.db.prepare("SELECT * FROM boxd_orphan_custody WHERE disk=?").get(disk);
+      if (owner) {
+        if (owner.computer !== row.computer || owner.generation !== row.generation ||
+            owner.op !== op || owner.digest !== digest) throw new ProviderError("refused");
+      } else {
+        if (known === disk) return;
+        if (this.protectedDisk(disk) || this.orphanFenced(disk)) throw new ProviderError("refused");
+        const claim = this.db.prepare("INSERT OR IGNORE INTO boxd_orphan_custody VALUES(?,?,?,?,?)")
+          .run(disk, row.computer, row.generation, op, digest);
+        if (claim.changes !== 1) throw new ProviderError("refused");
+      }
+      if (known === disk) return;
+      this.received({ ...row, last: op }, "orphan", digest, disk);
+      completed = true;
+    });
+    return completed;
   }
   pending(computer: string): Transition | null {
     const row = this.db.prepare("SELECT data FROM boxd_transition WHERE computer=?").get(computer);
