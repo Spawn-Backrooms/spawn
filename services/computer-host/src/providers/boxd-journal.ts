@@ -190,7 +190,7 @@ export class BoxdJournal {
   // original receipt, and confirmed absent/destroyed provider inventory.
   // An older opaque fence may acquire its exact physical identity here, never
   // through a fresh destructive send.
-  completeOrphan(row: Binding, disk: string, op: string, digest: string): boolean {
+  completeOrphan(row: Pick<Binding, "computer" | "generation">, disk: string, op: string, digest: string): boolean {
     let completed = false;
     this.atomic(() => {
       const known = this.effect(op, "orphan", digest);
@@ -207,7 +207,7 @@ export class BoxdJournal {
         if (claim.changes !== 1) throw new ProviderError("refused");
       }
       if (known === disk) return;
-      this.received({ ...row, last: op }, "orphan", digest, disk);
+      this.received({ last: op }, "orphan", digest, disk);
       completed = true;
     });
     return completed;
@@ -231,7 +231,7 @@ export class BoxdJournal {
       this.db.prepare("INSERT INTO boxd_effect VALUES(?,?,?,NULL)").run(row.last, step, digest);
     });
   }
-  received(row: Binding, step: string, digest: string, result: string) {
+  received(row: Pick<Binding, "last">, step: string, digest: string, result: string) {
     const r = this.db.prepare("UPDATE boxd_effect SET result=? WHERE op=? AND step=? AND digest=? AND (result IS NULL OR result=?)")
       .run(result, row.last, step, digest, result);
     if (!r.changes) throw new ProviderError("unclear");

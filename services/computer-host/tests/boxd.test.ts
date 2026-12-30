@@ -405,6 +405,53 @@ test("opaque legacy delete gates new workspace admission but not existing verifi
   assert.equal(allocations(), before + 3);
 });
 
+for (const transition of ["remove", "discard", "replace"] as const) {
+  test("opaque original orphan receipt can reconcile after " + transition + " without a fresh delete", { skip }, async t => {
+    const b = await fixture(t, true), own = machineSpec(), fresh = machineSpec(), freshOp = op();
+    await b.provider.ensure(own, op());
+    await b.spareBootDisk(own.computer_id);
+    await b.spareBootDisk(own.computer_id);
+    const [orphan, untouched] = b.orphanBoots;
+    b.pass(120_000);
+    b.flags.loseAfter = "DestroyDisk";
+    await assert.rejects(b.provider.sweep(() => own.generation, 60_000), fault("unclear"));
+    assert.equal(b.disks.has(orphan!.id), false);
+    assert.equal(b.disks.has(untouched!.id), true);
+    b.flags.loseAfter = "";
+    b.legacyOrphanJournal();
+    if (transition === "replace") {
+      await b.provider.ensure({ ...own, generation: own.generation + 1, workspace: "keep" }, op());
+    } else {
+      await b.provider[transition](own, op());
+    }
+    const next = b.restart(), keep = (computer: string) =>
+      computer === own.computer_id && transition === "replace" ? own.generation + 1 : "all" as const;
+    const originalDeletes = () => b.calls.filter(c => c.method === "DestroyDisk" && c.input.diskId === orphan!.id).length;
+    const unrelatedDeletes = () => b.calls.filter(c => c.method === "DestroyDisk" && c.input.diskId === untouched!.id).length;
+    const allocations = () => b.calls.filter(c => ["CreateDisk", "CreateVmFromSnapshot", "AttachDisk"].includes(c.method)).length;
+    const before = allocations();
+    await assert.rejects(next.ensure(fresh, freshOp), fault("unclear"));
+    assert.equal(allocations(), before);
+    // Missing/foreign receipts cannot release the admission fence.
+    b.flags.recover = false;
+    await assert.rejects(next.sweep(keep, 60_000), fault("unclear"));
+    b.flags.recover = true;
+    const recover = b.guard.recover;
+    b.guard.recover = async () => untouched!.id;
+    await assert.rejects(next.sweep(keep, 60_000), fault("unclear"));
+    b.guard.recover = recover;
+    await assert.rejects(next.ensure(fresh, freshOp), fault("unclear"));
+    assert.equal(allocations(), before);
+    assert.equal(await next.sweep(keep, 60_000), 1);
+    assert.equal(await next.sweep(keep, 60_000), 0);
+    assert.equal(originalDeletes(), 1);
+    assert.equal(unrelatedDeletes(), 0);
+    assert.equal(b.disks.has(untouched!.id), true);
+    assert.equal((await next.ensure(fresh, freshOp)).state, "running");
+    assert.equal(allocations(), before + 3);
+  });
+}
+
 test("wrong disk, wrong mount and incomplete metadata cannot expose guest files", { skip }, async t => {
   const b = await fixture(t), a = machineSpec(), other = machineSpec();
   const first = await b.provider.ensure(a, op());
