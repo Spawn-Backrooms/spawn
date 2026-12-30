@@ -357,6 +357,28 @@ test("orphan delete reconciles only an exact receipt without retrying destructio
   assert.equal(b.disks.size, 1);
 });
 
+test("a second computer cannot send another delete for a fenced physical scratch disk", { skip }, async t => {
+  const b = await fixture(t, true), a = machineSpec(), other = machineSpec();
+  await b.provider.ensure(a, op());
+  await b.provider.ensure(other, op());
+  await b.spareBootDisk(a.computer_id);
+  const first = { ...b.orphanBoots[0]! };
+  const rival = { ...first, computer_id: other.computer_id, generation: other.generation };
+  b.pass(120_000);
+  const keep = () => a.generation;
+  b.flags.loseBefore = "DestroyDisk";
+  await assert.rejects(b.provider.sweep(keep, 60_000), fault("unclear"));
+  b.flags.loseBefore = "";
+  b.orphanBoots.splice(0, 1, rival);
+  const next = b.restart();
+  assert.equal(await next.sweep(keep, 60_000), 0);
+  assert.equal(b.disks.has(first.id), true);
+  assert.equal(b.calls.filter(c => c.method === "DestroyDisk").length, 1);
+  b.orphanBoots.splice(0, 1, first);
+  await assert.rejects(next.sweep(keep, 60_000), fault("unclear"));
+  assert.equal(b.calls.filter(c => c.method === "DestroyDisk").length, 1);
+});
+
 test("wrong disk, wrong mount and incomplete metadata cannot expose guest files", { skip }, async t => {
   const b = await fixture(t), a = machineSpec(), other = machineSpec();
   const first = await b.provider.ensure(a, op());

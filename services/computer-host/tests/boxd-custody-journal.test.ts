@@ -58,3 +58,49 @@ test("a contamination response without a valid machine identity remains fenced b
     assert.throws(() => journal.check(row.computer, row.last, "request"), fault("refused"));
   } finally { db.close(); }
 });
+
+test("a physical scratch disk cannot be fenced under two computers or reused after deletion", () => {
+  const { db, journal, pending } = fixture();
+  try {
+    const a = pending("one", "own1"), b = pending("two", "own2");
+    journal.received(a, "create", "effect", "vm1");
+    journal.bind(a, "vm1");
+    journal.confirm(a, false, null);
+    journal.received(b, "create", "effect", "vm2");
+    journal.bind(b, "vm2");
+    journal.confirm(b, false, null);
+    const reopened = new BoxdJournal(db);
+    assert.equal(journal.fenceOrphan(a, "scratch", "orphan1", "digest1"), true);
+    assert.equal(reopened.fenceOrphan(b, "scratch", "orphan2", "digest2"), false);
+    assert.equal(reopened.effect("orphan2", "orphan", "digest2"), undefined);
+    assert.equal(reopened.orphanFenced("scratch"), true);
+    assert.throws(() => reopened.completeOrphan(b, "scratch", "orphan1", "digest1"), fault("refused"));
+    assert.equal(reopened.completeOrphan(a, "scratch", "orphan1", "digest1"), true);
+    assert.equal(reopened.completeOrphan(a, "scratch", "orphan1", "digest1"), false);
+    assert.equal(journal.fenceOrphan(b, "scratch", "orphan3", "digest3"), false);
+    assert.equal(reopened.fenceOrphan(b, "another-scratch", "orphan4", "digest4"), true);
+  } finally { db.close(); }
+});
+
+test("old orphan sends without physical custody block new sends until exact original reconciliation", () => {
+  const { db, journal, pending } = fixture();
+  try {
+    const a = pending("one", "own1"), b = pending("two", "own2");
+    journal.received(a, "create", "effect", "vm1");
+    journal.bind(a, "vm1");
+    journal.confirm(a, false, null);
+    journal.received(b, "create", "effect", "vm2");
+    journal.bind(b, "vm2");
+    journal.confirm(b, false, null);
+    // A prior journal recorded only an opaque op/digest, not a physical ID.
+    db.prepare("INSERT INTO boxd_effect VALUES(?, 'orphan', ?, NULL)").run("old", "digest");
+    db.prepare("INSERT INTO boxd_effect VALUES(?, 'orphan', ?, ?)").run("old-done", "digest-done", "old-disk");
+    const reopened = new BoxdJournal(db);
+    assert.equal(reopened.fenceOrphan(b, "scratch", "new", "new-digest"), false);
+    assert.equal(reopened.orphanFenced("old-disk"), true);
+    assert.equal(reopened.completeOrphan(a, "scratch", "old", "digest"), true);
+    assert.equal(reopened.fenceOrphan(b, "scratch", "new", "new-digest"), false);
+    assert.equal(reopened.fenceOrphan(b, "old-disk", "new2", "new-digest2"), false);
+    assert.equal(reopened.fenceOrphan(b, "other", "new3", "new-digest3"), true);
+  } finally { db.close(); }
+});
