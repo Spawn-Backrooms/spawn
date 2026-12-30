@@ -7,7 +7,7 @@ import {
 } from "../provider.ts";
 import { BoxdTemplates, type BoxdTemplateGuard } from "./boxd-templates.ts";
 import { Turns, type SweepRule } from "../sweep.ts";
-import { BoxdJournal, type Binding, type Residence, type Transition } from "./boxd-journal.ts";
+import { BoxdJournal, retainsWorkspace, type Binding, type Residence, type Transition } from "./boxd-journal.ts";
 
 /** C26 qualification adapter. No connection or credentials at module load.
  * Only a trusted host constructs this with an org-scoped client. No automatic
@@ -303,7 +303,8 @@ export class BoxdProvider implements ComputerProvider {
     const { prior, spec, snapshot, action } = plan;
     const { region } = this.pin, old = this.journal.residence(row.computer);
     if (this.journal.check(row.computer, plan.op, plan.digest) !== "pending" || row.pin !== this.policy) unclear();
-    const keep = !!old && (action === "discard" || (spec && (spec.workspace === "keep" || prior?.generation === row.generation)));
+    this.journal.assertWorkspaceAdmission(row.computer, row.generation, plan);
+    const keep = retainsWorkspace(plan, row.generation, old);
     if (prior && !prior.removed) {
       if (!old || !prior.machine) unclear();
       const machine = prior.machine;
@@ -429,6 +430,9 @@ export class BoxdProvider implements ComputerProvider {
         if (previous?.removed && home) await this.disk(home.disk, home.name, null);
         const row: Binding = { computer, generation, pin: this.policy, machine: null, original: op, last: op, removed: 0 };
         const snapshot = spec ? this.templates.source(spec) : null;
+        if (action !== "ensure" && action !== "discard" && action !== "delete") fail();
+        const plan: Transition = { op, digest, action, prior: previous ?? null, snapshot, spec: spec ?? null };
+        this.journal.assertWorkspaceAdmission(computer, generation, plan);
         let capacity;
         if (snapshot) {
           await this.snapshot(snapshot);
@@ -439,8 +443,6 @@ export class BoxdProvider implements ComputerProvider {
           capacity = { limit, ids: new Set(all.map(m => m.id)) };
           if (previous?.machine && !previous.removed) capacity.limit++;
         }
-        if (action !== "ensure" && action !== "discard" && action !== "delete") fail();
-        const plan: Transition = { op, digest, action, prior: previous ?? null, snapshot, spec: spec ?? null };
         await this.check();
         this.permit({ ...target, op, action, digest, requestDigest: digest, machine: previous?.machine ?? null, size: spec?.size }, spec ? "create" : null);
         if (canSweep && !canSweep()) return null;

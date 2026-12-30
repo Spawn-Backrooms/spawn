@@ -98,7 +98,10 @@ export class BoxdJournal {
         const absent = this.active().filter(item => !item.machine || !capacity.ids.has(item.machine));
         if (capacity.ids.size + absent.length >= capacity.limit) throw new ProviderError("no_space");
       }
-      if (plan) this.db.prepare("INSERT INTO boxd_transition VALUES(?,?)").run(computer, JSON.stringify(plan));
+      if (plan) {
+        this.assertWorkspaceAdmission(computer, next.generation, plan);
+        this.db.prepare("INSERT INTO boxd_transition VALUES(?,?)").run(computer, JSON.stringify(plan));
+      }
       this.db.prepare("INSERT INTO boxd_operation(op, computer, digest) VALUES(?,?,?)").run(op, computer, digest);
       this.db.prepare(`INSERT INTO boxd_binding VALUES(?,?,?,?,?,?,?)
         ON CONFLICT(computer) DO UPDATE SET generation=excluded.generation, pin=excluded.pin,
@@ -148,6 +151,20 @@ export class BoxdJournal {
       !!this.db.prepare("SELECT 1 FROM boxd_effect WHERE step='orphan' AND result=?").get(disk);
   }
 
+  hasOpaqueOrphanFence(): boolean {
+    return !!this.db.prepare(`SELECT 1 FROM boxd_effect e LEFT JOIN boxd_orphan_custody c ON c.op=e.op
+      WHERE e.step='orphan' AND e.result IS NULL AND c.op IS NULL LIMIT 1`).get();
+  }
+
+  // Older unresolved sends have no physical identity. An unbound workspace
+  // might be that disk, so do not admit fresh workspace transitions until
+  // those sends are reconciled. A retained, independently bound workspace
+  // is not an adoption, and existing observation is unaffected.
+  assertWorkspaceAdmission(computer: string, generation: number, plan: Transition) {
+    if (plan.spec && !retainsWorkspace(plan, generation, this.residence(computer)) &&
+        this.hasOpaqueOrphanFence()) throw new ProviderError("unclear");
+  }
+
   // The physical disk, not the receipt's computer-derived operation ID, owns
   // the destructive send fence. Keep this tombstone even after confirmation.
   fenceOrphan(row: Binding, disk: string, op: string, digest: string) {
@@ -158,8 +175,7 @@ export class BoxdJournal {
           this.pending(row.computer) || this.protectedDisk(disk) || this.orphanFenced(disk)) return;
       // Older unresolved fences have no recoverable physical identity in SQL.
       // Do not allocate a second destructive send until they are reconciled.
-      if (this.db.prepare(`SELECT 1 FROM boxd_effect e LEFT JOIN boxd_orphan_custody c ON c.op=e.op
-          WHERE e.step='orphan' AND e.result IS NULL AND c.op IS NULL LIMIT 1`).get()) return;
+      if (this.hasOpaqueOrphanFence()) return;
       if (this.effect(op, "orphan", digest) !== undefined) return;
       const claim = this.db.prepare("INSERT OR IGNORE INTO boxd_orphan_custody VALUES(?,?,?,?,?)")
         .run(disk, row.computer, row.generation, op, digest);
@@ -208,8 +224,10 @@ export class BoxdJournal {
   }
   sending(row: Binding, step: string, digest: string) {
     this.atomic(() => {
-      if (this.binding(row.computer)?.last !== row.last || this.pending(row.computer)?.op !== row.last ||
+      const plan = this.pending(row.computer);
+      if (this.binding(row.computer)?.last !== row.last || !plan || plan.op !== row.last ||
           this.effect(row.last, step, digest) !== undefined) throw new ProviderError("unclear");
+      this.assertWorkspaceAdmission(row.computer, row.generation, plan);
       this.db.prepare("INSERT INTO boxd_effect VALUES(?,?,?,NULL)").run(row.last, step, digest);
     });
   }
@@ -248,3 +266,9 @@ export type Transition = {
   prior: Binding | null; spec: import("../provider.ts").MachineSpec | null;
   snapshot: Residence["snapshot"] | null;
 };
+
+// One predicate for admission, the persisted send fence and transition replay.
+export function retainsWorkspace(plan: Transition, generation: number, home: Residence | null): boolean {
+  return !!home && (plan.action === "discard" ||
+    (plan.spec !== null && (plan.spec.workspace === "keep" || plan.prior?.generation === generation)));
+}
