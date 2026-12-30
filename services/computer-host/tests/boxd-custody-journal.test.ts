@@ -104,3 +104,59 @@ test("old orphan sends without physical custody block new sends until exact orig
     assert.equal(reopened.fenceOrphan(b, "other", "new3", "new-digest3"), true);
   } finally { db.close(); }
 });
+
+test("opaque legacy fences reject fresh claims and pending unsent workspace effects atomically", () => {
+  const { db, journal, pending } = fixture();
+  const newWorkspace = (computer: string, op: string) => {
+    const row: Binding = { computer, generation: 1, pin: "policy", machine: null, original: op, last: op, removed: 0 };
+    const spec: NonNullable<Transition["spec"]> = {
+      computer_id: computer, generation: 1, image: "fixture", size: "small", workspace: "empty",
+      boot_disk_bytes: 1, workspace_bytes: 1, toolset: { id: "base", version: 1, digest: "sha256:" + "a".repeat(64) },
+    };
+    const plan: Transition = { op, digest: "request", action: "ensure", prior: null, spec, snapshot: null };
+    return { row, plan };
+  };
+  try {
+    const old = pending("old", "oldowner");
+    journal.received(old, "create", "effect", "vm1");
+    journal.bind(old, "vm1");
+    journal.confirm(old, false, null);
+    const claimed = newWorkspace("first", "first-op");
+    journal.claim(claimed.row, undefined, claimed.plan.digest, undefined, claimed.plan);
+    // Migration encountered an opaque pending send after the plan was claimed,
+    // but before the first new provider send fence.
+    db.prepare("INSERT INTO boxd_effect VALUES(?, 'orphan', ?, NULL)").run("old-orphan", "old-digest");
+    const fresh = newWorkspace("second", "second-op");
+    assert.throws(() => journal.claim(fresh.row, undefined, fresh.plan.digest, undefined, fresh.plan), fault("unclear"));
+    assert.equal(journal.binding(fresh.row.computer), undefined);
+    assert.throws(() => journal.sending(claimed.row, "disk", "disk-effect"), fault("unclear"));
+    assert.equal(journal.effect(claimed.row.last, "disk", "disk-effect"), undefined);
+    assert.equal(journal.completeOrphan(old, "scratch", "old-orphan", "old-digest"), true);
+    journal.sending(claimed.row, "disk", "disk-effect");
+    assert.equal(journal.effect(claimed.row.last, "disk", "disk-effect"), null);
+    journal.claim(fresh.row, undefined, fresh.plan.digest, undefined, fresh.plan);
+    assert.equal(journal.binding(fresh.row.computer)?.last, fresh.row.last);
+  } finally { db.close(); }
+});
+
+test("an explicitly retained workspace does not become fresh adoption during migration", () => {
+  const { db, journal, pending } = fixture();
+  try {
+    const old = pending("one", "old-op");
+    const toolset = { id: "base", version: 1, digest: "sha256:" + "a".repeat(64) };
+    const snapshot = { id: "snap", name: "clean", version: 1 };
+    journal.received(old, "create", "effect", "vm1");
+    journal.bind(old, "vm1");
+    journal.confirm(old, false, { disk: "workspace1", name: "workspace", since: 1, snapshot, size: "small", toolset });
+    const prior = journal.binding(old.computer)!;
+    const next: Binding = { ...prior, generation: 2, machine: null, original: "next-op", last: "next-op" };
+    const plan: Transition = { op: next.last, digest: "replace", action: "ensure", prior, snapshot,
+      spec: { computer_id: next.computer, generation: next.generation, image: "fixture", toolset,
+        boot_disk_bytes: 1, workspace_bytes: 1, workspace: "keep", size: "small" } };
+    db.prepare("INSERT INTO boxd_effect VALUES(?, 'orphan', ?, NULL)").run("old-orphan", "old-digest");
+    journal.claim(next, prior, plan.digest, undefined, plan);
+    journal.sending(next, "detach", "detach-effect");
+    assert.equal(journal.residence(old.computer)?.disk, "workspace1");
+    assert.equal(journal.effect(next.last, "detach", "detach-effect"), null);
+  } finally { db.close(); }
+});
