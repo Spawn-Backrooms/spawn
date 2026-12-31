@@ -37,6 +37,41 @@ node --test lattice/check.test.mjs lattice/prepare.test.mjs
 
 5. Open one pull request per cohesive room upgrade or asset pack (DCO `git commit -s` required).
 
+### Platform-room upgrades 003-010
+
+The [room-fidelity intake for 003–010](https://github.com/Spawn-Backrooms/spawn/issues/7568)
+uses the same example, but that example still targets room `002`. Choose one
+actual room for your contribution; retain its three-digit, zero-padded ID.
+
+- Copy the example to a new proposal directory. Match the proposal `id` to
+  the directory name; replace its title, summary and author.
+- Set `target` to `{"kind":"platform_room","room_id":"003"}` for room 003,
+  or use the corresponding ID through `010`. All submitted assets should
+  use `"use": "platform_room"` so they describe the same intended upgrade.
+- Use `"role": "part"` for a desk, seat, light or other prop (with a valid
+  stock `fallback_shape`); use `"role": "shell"` or `"role": "exterior"`
+  only for a replacement room shell or exterior and set
+  `fallback_shape: null`. Each asset needs its own ID, actual GLB filename,
+  descriptive name and truthful license, source and tags.
+- Do not copy room 002's placement into another room. Omit `placement`
+  unless you are proposing a specific fit in the target room. When provided,
+  it is a four-number `[x, y, z, yaw]` tuple. Show the proposed scale and
+  placement against the target room reference in the review, including
+  clearance at the entrance.
+- Replace both example preview files with the new asset's front and
+  three-quarter views; the assets must list `preview_front.png` and
+  `preview_3q.png` in `previews`. Run the prepare and check commands above
+  to recompute measurements from the submitted GLBs.
+
+The proposal validator checks asset geometry, budgets and metadata. For a
+platform room, it does **not** run the C12 placement-envelope check or
+establish visual fit in the actual room. Reviewers must evaluate silhouette,
+materials, floor alignment, clearance and the real room appearance before
+approving an upgrade. A passing proposal is not a live room or approved
+catalog entry; use the [builds guide](builds/README.md) for the separate
+admission and release process. Keep submissions focused on one room or
+coherent upgrade.
+
 ### Reusable shared-catalog props
 
 The bundled bench example is intentionally a **platform room 002** proposal. For
