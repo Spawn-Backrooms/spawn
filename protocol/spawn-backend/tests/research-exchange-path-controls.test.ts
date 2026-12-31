@@ -90,6 +90,34 @@ describe("research exchange selected path controls", () => {
     }
   });
 
+  it("refuses every newly excluded invisible path character on fresh admission only", async () => {
+    const invisible = [
+      "\u200b",
+      ...Array.from({ length: 16 }, (_, i) => String.fromCodePoint(0x2060 + i)),
+      "\ufeff",
+    ];
+    for (const char of invisible) {
+      const path = `notes/report${char}.txt`;
+      const raw = envelopeWithPaths([path]);
+      expect(() => api.parseEnvelope(raw)).toThrow("RESEARCH_INVALID");
+      await expect(api.verifyEnvelope(raw, sha)).rejects.toThrow("RESEARCH_INVALID");
+      const retained = await api.verifyRetainedEnvelope(raw, sha);
+      expect(retained.envelope).toEqual(raw);
+      expect(retained.envelope_sha256).toBe(sha(api.canonicalJson(raw)));
+    }
+  });
+
+  it("refuses visually identical selected filenames in fresh envelopes and verifies the retained original", async () => {
+    const raw = envelopeWithPaths(["notes/report.txt", "notes/report\u200b.txt"]);
+    expect(() => api.parseEnvelope(raw)).toThrow("RESEARCH_INVALID");
+    await expect(api.verifyEnvelope(raw, sha)).rejects.toThrow("RESEARCH_INVALID");
+    const retained = await api.verifyRetainedEnvelope(raw, sha);
+    expect(retained.envelope).toEqual(raw);
+    expect(retained.envelope_sha256).toBe(sha(api.canonicalJson(raw)));
+    await expect(api.verifyRetainedEnvelope({ ...raw, payload_sha256: sha("wrong") }, sha))
+      .rejects.toThrow("RESEARCH_PAYLOAD_DIGEST");
+  });
+
   it("keeps retained reads and ordinary fresh names working", () => {
     for (const path of SPOOFING) {
       expect(
