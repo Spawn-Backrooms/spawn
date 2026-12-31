@@ -2,7 +2,7 @@
   "repository": "https://github.com/Spawn-Backrooms/spawn",
   "base": "311e70d14255b9bad3b11cce5d306ae0211eb838",
   "files": {
-    "protocol/spawn-backend/src/core/research-exchange.mjs": "868dbed7cc22bc034cc3bc47e70376b490e7bc25",
+    "protocol/spawn-backend/src/core/research-exchange.mjs": "6a84c098802711751e8009a77d91f9740ff89d75",
     "protocol/spawn-backend/src/core/research-exchange.d.mts": "6706e07745893c2f161786b4594dd2a6f2faa955",
     "protocol/spawn-backend/src/core/research-thread-transport.mjs": "dd90643846b1c2dde840cbc09449347123021341",
     "protocol/spawn-backend/src/core/research-thread-transport.d.mts": "c5adbedef37a454d83dddd6349ce839906ba3195",

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import * as api from "../src/core/research-exchange.mjs";
 
-const sha = (text: string) =>
+const sha = (text: string): api.Digest =>
   `sha256:${createHash("sha256").update(text, "utf8").digest("hex")}`;
 
 // Fresh admission already refuses case/NFC-colliding selected paths, but a
