@@ -168,15 +168,17 @@ export class FakeVirtax {
           block: (given: { disk: string | Disk; name?: string; mountAt?: string }) => ({ kind: "block", name: given.name ?? "", disk: idOf(given.disk), ...(given.mountAt ? { mountAt: given.mountAt } : {}) }),
           net: (given: { network: string | Network; name?: string; egress?: boolean }) => ({ kind: "net", name: given.name ?? "", network: idOf(given.network), ...(given.egress === undefined ? {} : { egress: given.egress }) }),
         },
-        create: (given: Described & { from: { disk: DiskId; point?: PointId }; cpus?: number; memory?: number; most?: { cpus: number; memory: number }; command?: string[]; devices?: Device[] }) => fake.change("machine.create", () => {
+        create: (given: Described & { from: { disk: DiskId; point?: PointId }; cpus?: number; memory?: number; most?: { cpus: number; memory: number }; command?: string[]; args?: string[]; devices?: Device[] }) => fake.change("machine.create", () => {
           const point = given.from.point ? fake.need(fake.points, given.from.point, "point") : null;
           if (point && (given.cpus ?? given.memory ?? given.most ?? given.command) !== undefined) throw new FakeError("invalid", "not-from-point");
           if (point && (!point.ready || point.failed)) throw new FakeError("conflict", "not-ready");
+          // virtax adds the image's own arguments to a command that comes without any: "sleep infinity" would become "sleep infinity node", and end.
+          if (given.command && !given.args) throw new FakeError("invalid", "the-image-adds-its-arguments");
           const cpus = point?.cpus ?? given.cpus ?? 1, memory = point?.memory ?? given.memory ?? 1024 ** 3;
           fake.fits(memory);
           const machine = {
             id: fake.id<MachineId>("mch"), kind: "oci", ...fake.described(given, point ?? undefined), cpus, memory, most: point?.most ?? given.most ?? { cpus, memory },
-            devices: [], on: "worker-1", phase: "stopped", wanted: "running", command: given.command ?? [], args: [], env: {}, services: [], needs: { architecture: "x86-64" },
+            devices: [], on: "worker-1", phase: "stopped", wanted: "running", command: given.command ?? [], args: given.args ?? [], env: {}, services: [], needs: { architecture: "x86-64" },
           } as unknown as M;
           for (const device of [client.machine.device.block({ disk: given.from.disk, name: "boot" }), ...(given.devices ?? [])]) fake.plug(machine, device as Device);
           fake.machines.set(machine.id, machine);

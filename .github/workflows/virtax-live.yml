@@ -21,6 +21,11 @@ jobs:
   real-virtax:
     runs-on: ubuntu-latest
     timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [relay, suite]
+    name: real virtax, ${{ matrix.part }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,8 +49,7 @@ jobs:
         run: |
           sudo systemctl stop docker.socket docker containerd 2>/dev/null || true
           sudo iptables -P FORWARD ACCEPT; sudo iptables -F; sudo iptables -t nat -F
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
-          sudo apt-get -qq update; sudo apt-get -qq install -y openssh-server jq openssl skopeo "linux-modules-extra-$(uname -r)" "linux-headers-$(uname -r)" >/dev/null || sudo apt-get -qq install -y openssh-server jq openssl skopeo >/dev/null
+          sudo apt-get -qq update; sudo apt-get -qq install -y openssh-server jq >/dev/null
           sudo systemctl start ssh; mkdir -p ~/.ssh ~/virtax; chmod 700 ~/.ssh ~/virtax; chmod go-w ~
           ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519; cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys
           CARD=$(ip -o route get 1.1.1.1 | sed 's/.* dev \([^ ]*\).*/\1/'); ADDRESS=$(ip -o route get 1.1.1.1 | sed 's/.* src \([^ ]*\).*/\1/')
@@ -71,26 +75,26 @@ jobs:
           vx machine exec "$M" -- cat /proc/sys/kernel/random/boot_id; vx machine exec "$M" -- uptime
           vx machine stop "$M" --wait; vx machine remove "$M" --disks boot; vx network remove "$NET"
 
-      - name: The packages and the Luau runner
+      - name: The packages
         working-directory: services/computer-host
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          cargo build --release --locked --manifest-path demo/luau/Cargo.toml 2>&1 | tail -3
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Nineteen rooms, and one job that goes through two of them
-        id: relay
+        if: matrix.part == 'relay'
         working-directory: services/computer-host
         timeout-minutes: 15
-        continue-on-error: true
-        run: node demo/lantern-relay.mjs --luau demo/luau/target/release/runluau --out "$RUNNER_TEMP/relay"
+        run: |
+          cargo build --release --locked --manifest-path demo/luau/Cargo.toml 2>&1 | tail -3
+          node demo/lantern-relay.mjs --luau demo/luau/target/release/runluau --out "$RUNNER_TEMP/relay"
 
       - name: The relay's full record
-        if: always()
+        if: always() && matrix.part == 'relay'
         run: |
           cd "$RUNNER_TEMP/relay" 2>/dev/null || exit 0
           for f in relay.jsonl fix.patch; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
 
       - name: SPAWN's own provider, all 27 cases, and its measurements
+        if: matrix.part == 'suite'
         working-directory: services/computer-host
         timeout-minutes: 25
         run: |
@@ -101,7 +105,3 @@ jobs:
         run: |
           sudo journalctl -u 'virtax*' -n 150 --no-pager | cut -c1-300 || true
           sudo dmesg | tail -30 || true; df -h /; free -m
-
-      - name: Every part has to have passed
-        if: steps.relay.outcome != 'success'
-        run: exit 1

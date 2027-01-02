@@ -58,7 +58,7 @@ async function prepared(client, image, run) {
   const network = await client.network.create(label("net"));
   const machine = await client.machine.create({
     ...label("prepare"), from: await client.image.oci(disk, { signal: signal() }), cpus: 1, memory: GIB,
-    command: ["sleep", "infinity"], user: "root", devices: [client.machine.device.net({ name: "main", network, egress: false })],
+    command: ["sleep"], args: ["infinity"], user: "root", devices: [client.machine.device.net({ name: "main", network, egress: false })],
   });
   await client.machine.until(machine.id, "running", { signal: signal() });
   const { code, errors } = await client.machine.exec(machine.id, ["sh", "-c", PREPARE], { user: "root", signal: AbortSignal.timeout(120_000) });

@@ -65,7 +65,8 @@ const LEFT_BY_EXT4 = "lost+found";
 /** A template starts small and can grow into every size, because a machine made from a point has the point's size and ceiling. */
 const TEMPLATE_SIZE = { cpus: COMPUTER_SIZES.small.cpus, memory: COMPUTER_SIZES.small.memory, most: COMPUTER_SIZES.large.most };
 /** virtax stops a machine whose command ends, so there is one that never does. */
-const RESTS = ["sleep", "infinity"];
+// The argument apart: virtax adds the image's own arguments to a command that comes without any.
+const RESTS = { command: ["sleep"], args: ["infinity"] };
 /** Runs the words behind it as they are, with two things settled. Nobody types
  * into a command, so one that reads its input should end rather than wait for
  * ever; closing the input through virtax would also close the way for signals.
@@ -251,7 +252,7 @@ export class VirtaxProvider implements ComputerProvider {
       boot = await this.bootDisk(boot, spec, label);
       const size = COMPUTER_SIZES[spec.size];
       return await say(client.machine.create({
-        ...described, from: await client.image.oci(boot, { signal: this.signal() }), cpus: size.cpus, memory: size.memory, most: { ...size.most }, command: RESTS, user: "root", whenItEnds: "restart", devices,
+        ...described, from: await client.image.oci(boot, { signal: this.signal() }), cpus: size.cpus, memory: size.memory, most: { ...size.most }, ...RESTS, user: "root", whenItEnds: "restart", devices,
       }));
     } catch (error) {
       if (isFault(error, "no_space")) await this.clean(spec, (generation) => generation === spec.generation, ["network", "boot"]).catch(() => {});
@@ -414,7 +415,7 @@ export class VirtaxProvider implements ComputerProvider {
     const boot = await this.bootDisk(undefined, spec, { name: `${spec.computer_id}-boot`, labels: this.labels(spec, op, "boot") });
     const machine = await say(client.machine.create({
       name: spec.computer_id, labels: this.labels(spec, op, "machine"), from: await client.image.oci(boot, { signal: this.signal() }), cpus: TEMPLATE_SIZE.cpus, memory: TEMPLATE_SIZE.memory,
-      most: { ...TEMPLATE_SIZE.most }, command: RESTS, user: "root", whenItEnds: "restart", devices: [client.machine.device.net({ name: "main", network, egress: false })],
+      most: { ...TEMPLATE_SIZE.most }, ...RESTS, user: "root", whenItEnds: "restart", devices: [client.machine.device.net({ name: "main", network, egress: false })],
     }));
     return this.toPhase(machine, "running");
   }

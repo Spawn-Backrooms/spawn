@@ -76,7 +76,7 @@ try {
   const make = async (name) => {
     const [disk, copy_ms] = await timed(async () => client.waitForReady(await client.disk.copy(base.id, labels(`${name}-boot`)), { signal: limit(120) }));
     const network = await client.network.create(labels(`${name}-net`));
-    const [machine, made_ms] = await timed(async () => { const one = await client.machine.create({ ...labels(name), from: await client.image.oci(disk, { signal: limit(120) }), cpus: 1, memory: Number(o.mib) * MIB, command: ["node", "-e", KEEPER], user: "root", devices: [client.machine.device.net({ name: "main", network, egress: false })] }); names.set(one.id, name); return client.machine.until(one.id, "running", { signal: limit(120) }); });
+    const [machine, made_ms] = await timed(async () => { const one = await client.machine.create({ ...labels(name), from: await client.image.oci(disk, { signal: limit(120) }), cpus: 1, memory: Number(o.mib) * MIB, command: ["node"], args: ["-e", KEEPER], user: "root", devices: [client.machine.device.net({ name: "main", network, egress: false })] }); names.set(one.id, name); return client.machine.until(one.id, "running", { signal: limit(120) }); });
     let state; for (let n = 0; n < 200; n++) { state = await keeper(machine.id).catch(() => ({})); if (state.count > 1) break; await new Promise((done) => setTimeout(done, 100)); }
     must(state.count > 1, `${name}'s program doesn't count`);
     const [, sleep_ms] = await timed(() => client.machine.hibernate(machine.id, { wait: true, signal: limit(120) }));
