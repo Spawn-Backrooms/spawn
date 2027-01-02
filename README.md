@@ -61,7 +61,7 @@ CI=1 node --test tests/publish.test.ts                            # publishing a
 node examples/virtax-live.mjs
 ```
 
-It makes a throwaway boot disk from a public image, runs the same 27 cases on real machines, and measures starts, sleep, wake and the memory that comes back. `--fill 8` also shows how many fit. It changes only what it made, and takes that away at the end. [More checks with `vx`](services/computer-host/examples/README.md).
+It makes a throwaway boot disk from a public image, runs the same 27 cases on real machines, and measures starts, sleep, wake and the memory that comes back. `--fill 8` also shows how many fit. Run it on the server itself, so that it can also check that a guest reaches none of the server's ports. It changes only what it made, and takes that away at the end. `--clear` removes what a broken-off run left. [More checks with `vx`](services/computer-host/examples/README.md).
 
 ### What ran where
 

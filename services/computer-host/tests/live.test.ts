@@ -5,7 +5,7 @@ import { wirePlane } from "../src/testing/virtax-wire.ts";
 
 /* `examples/virtax-live.mjs`, the run on a real server, here over virtax's own test control plane. */
 // @ts-ignore An example, and plain JavaScript.
-const { live } = await import("../examples/virtax-live.mjs");
+const { live, wentWrong } = await import("../examples/virtax-live.mjs");
 
 test("the run on a real server passes the suite, and touches nothing that isn't its own", async (t) => {
   const { client, now, pass, close } = await wirePlane(), lines: Record<string, unknown>[] = [];
@@ -16,7 +16,9 @@ test("the run on a real server passes the suite, and touches nothing that isn't 
   await client.network.create({ name: "left", labels: { "spawn.live": "old" } });
   // The guests here are only sketched, so what prepares a real image has nothing to work on.
   const sketched = new Proxy(client, { get: (thing, key) => key === "machine" ? new Proxy(thing.machine, { get: (machine, name) => name === "exec" ? async () => ({ code: 0, output: new Uint8Array(), errors: new Uint8Array() }) : Reflect.get(machine, name) }) : Reflect.get(thing, key) });
-  assert.equal(await live(sketched, { rounds: 0, bench: { now, pass, tested: ["fake"] }, say: (line: Record<string, unknown>) => lines.push(line) }), true, JSON.stringify(lines.filter((line) => line["passed"] === false)));
+  await assert.rejects(live(sketched, { rounds: 0, bench: { now, pass, tested: ["fake"] }, say: () => {} }), /1 things of another run/);
+  assert.ok((await client.network.list()).some((one) => one.name === "left"), "another run's network was taken");
+  assert.equal(await live(sketched, { rounds: 0, leftovers: true, bench: { now, pass, tested: ["fake"] }, say: (line: Record<string, unknown>) => lines.push(line) }), true, JSON.stringify(lines.filter((line) => line["passed"] === false)));
   assert.deepEqual(lines.find((line) => line["what"] === "summary"), { what: "summary", passed: CONFORMANCE.length, of: CONFORMANCE.length });
   assert.deepEqual((await client.machine.list()).map((one) => one.id), [theirs.id]);
   assert.deepEqual((await client.disk.list()).map((one) => one.id), [disk.id]);
@@ -28,4 +30,10 @@ test("the run on a real server passes the suite, and touches nothing that isn't 
   assert.equal(await live(broken, { rounds: 0, only: "sleep keeps memory", bench: { now, pass, tested: ["fake"] }, say: () => {} }), false);
   assert.equal(await live(sketched, { rounds: 1, suite: false, bench: { now, pass, tested: ["fake"] }, say: () => {} }), false, "a sketched machine has no Python, so this can't be measured");
   assert.deepEqual([(await client.machine.list()).length, (await client.disk.list()).length, (await client.network.list()).length, (await client.point.list()).length], [1, 1, 1, 0]);
+});
+
+test("a check that proves nothing doesn't count as passed", () => {
+  const good = { what: "alone", closed: true, usable: true };
+  assert.equal(wentWrong(good), false);
+  for (const bad of [{ failed: "no" }, { closed: false }, { usable: false }, { same_program: false }]) assert.equal(wentWrong({ ...good, ...bad }), true, JSON.stringify(bad));
 });
