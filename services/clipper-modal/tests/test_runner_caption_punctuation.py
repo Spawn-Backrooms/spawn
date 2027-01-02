@@ -36,6 +36,22 @@ class RunnerCaptionPunctuationTest(unittest.TestCase):
         # fallback does not.
         self.assertIn(r"{\c&H", ass)
 
+    def test_double_prime_and_double_quote_measurements_render_karaoke(self):
+        for caption, words in (
+            ("6″", ['6"']),
+            ('6"', ["6″"]),
+            ("6′ 2″", ["６＇", "２＂"]),
+        ):
+            with self.subTest(caption=caption, words=words):
+                ass = _ass(_captions(caption), _words(words), duration_ms=2000)
+                self.assertIn(r"{\c&H", ass)
+
+    def test_mismatched_double_prime_measurement_renders_sentence_fallback(self):
+        for word in ('7"', "6''"):
+            with self.subTest(word=word):
+                ass = _ass(_captions("6″"), _words([word]), duration_ms=2000)
+                self.assertNotIn(r"{\c&H", ass)
+
     def test_different_word_renders_sentence_fallback(self):
         ass = _ass(_captions("Don’t stop"), _words(["Don't", "go"]),
                    duration_ms=2000)

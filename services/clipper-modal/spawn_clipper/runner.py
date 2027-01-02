@@ -1446,11 +1446,13 @@ def _words_match_captions(captions: list, words: list, duration_ms: int) -> bool
     # compare equal or the render silently drops to sentence captions.
     punctuation = str.maketrans({
         "‘": "'", "’": "'", "‚": "'", "‛": "'", "′": "'",
-        "“": '"', "”": '"', "„": '"', "″": '"',
+        "“": '"', "”": '"', "„": '"',
         "–": "-", "—": "-", "―": "-",
     })
+    # NFKC decomposes a double prime into two single primes.
     normalize = lambda text: " ".join(
-        unicodedata.normalize("NFKC", text).casefold().translate(punctuation).split())
+        unicodedata.normalize("NFKC", text.replace('″', '"'))
+        .casefold().translate(punctuation).split())
     # Captions may be listed out of order (admission allows it and
     # compares them in time order); words are sequential, so read the
     # captions in time order too or the match fails and karaoke is

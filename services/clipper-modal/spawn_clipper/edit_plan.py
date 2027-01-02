@@ -247,11 +247,13 @@ def read_edit_manifest(envelope: object, *, source_sha256: str | None = None,
         # so the straight and curly spellings must compare equal.
         punctuation = str.maketrans({
             "‘": "'", "’": "'", "‚": "'", "‛": "'", "′": "'",
-            "“": '"', "”": '"', "„": '"', "″": '"',
+            "“": '"', "”": '"', "„": '"',
             "–": "-", "—": "-", "―": "-",
         })
+        # NFKC decomposes a double prime into two single primes.
         comparable = lambda text: " ".join(
-            unicodedata.normalize("NFKC", text).casefold().translate(punctuation).split())
+            unicodedata.normalize("NFKC", text.replace('″', '"'))
+            .casefold().translate(punctuation).split())
         # Captions may be listed out of order (see _cues); words are sequential.
         # Compare both in time order, not listing order.
         ordered_captions = sorted(plan["captions"], key=lambda cue: (cue["from_ms"], cue["to_ms"]))

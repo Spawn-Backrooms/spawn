@@ -38,6 +38,23 @@ class EditPlanCaptionPunctuationTest(unittest.TestCase):
         plan = _plan("“well–known” moment", ['"well-known"', "moment"])
         self.assertEqual(read_edit_manifest(_envelope(plan))["captions"], plan["captions"])
 
+    def test_double_prime_and_double_quote_measurements_match(self):
+        for caption, words in (
+            ("6″", ['6"']),
+            ('6"', ["6″"]),
+            ("6′ 2″", ["６＇", "２＂"]),
+        ):
+            with self.subTest(caption=caption, words=words):
+                plan = _plan(caption, words)
+                self.assertEqual(read_edit_manifest(_envelope(plan))["captions"], plan["captions"])
+
+    def test_mismatched_double_prime_measurement_is_rejected(self):
+        for word in ('7"', "6''"):
+            with self.subTest(word=word):
+                plan = _plan("6″", [word])
+                with self.assertRaisesRegex(PolicyError, "RENDER_EDIT_MANIFEST_INVALID"):
+                    read_edit_manifest(_envelope(plan))
+
     def test_different_word_still_rejected(self):
         plan = _plan("Don’t stop", ["Don't", "go"])
         with self.assertRaisesRegex(PolicyError, "RENDER_EDIT_MANIFEST_INVALID"):
