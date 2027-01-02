@@ -86,7 +86,7 @@ export async function syncCatalogToWorld(env: SyncConfig, opts: { dryRun?: boole
       continue;
     }
     if (hostedIds.has(shared.id)) {
-      // A different model under a hosted id would overwrite yard/<id>.js.
+      // The hosted catalog owns the id while it lists a model under that id.
       sharedSkipped.push({ id: shared.id, sha256: shared.sha256, reason: "shared_id_conflict", source: "shared" });
       continue;
     }
@@ -133,6 +133,8 @@ export async function syncCatalogToWorld(env: SyncConfig, opts: { dryRun?: boole
     .filter((a) => !known(a))
     .sort((a, b) => (failedAt.get(a.sha256) ?? -1) - (failedAt.get(b.sha256) ?? -1));
   const files = new Map<string, string>();
+  const indexedProps = new Set(Object.values(yardIndex).flatMap((entry) => entry.models.map((model) => model.prop)));
+  const occupied = (name: string) => indexedProps.has(`yard/${name}`) || game.hasYardFile(`${name}.js`) || files.has(`yard/${name}.js`);
   let uploadError: unknown;
   const settle = (asset: Candidate) => {
     skips.retry = skips.retry.filter((sha) => sha !== asset.sha256);
@@ -147,6 +149,7 @@ export async function syncCatalogToWorld(env: SyncConfig, opts: { dryRun?: boole
     // Only imports count here: a skipped asset must not take the place of a usable one.
     if (report.imported.length >= maxPerRun) break;
     if (requests.left < REQUESTS_PER_ASSET + CLOSING_REQUESTS) break;
+    if (Object.hasOwn(yardIndex, asset.sha256)) continue;
 
     const raw = asset.source === "shared" ? await downloadShared(requests, asset) : await downloadHosted(requests, env.ASSET_BASE_URL, asset);
     if (typeof raw === "string") {
@@ -169,6 +172,13 @@ export async function syncCatalogToWorld(env: SyncConfig, opts: { dryRun?: boole
     }
 
     const safeId = asset.id.replace(/[^a-zA-Z0-9_]/g, "_");
+    let name = safeId;
+    if (occupied(name)) {
+      // Keep old SHA-to-prop mappings intact when a new asset would reuse a name.
+      const versioned = `${safeId}_${asset.sha256.slice(0, 10)}`;
+      name = versioned;
+      for (let suffix = 2; occupied(name); suffix++) name = `${versioned}_${suffix}`;
+    }
     const uploadSha = createHash("sha256").update(prep.bytes).digest("hex");
     let cdnPath: string;
     try {
@@ -180,7 +190,7 @@ export async function syncCatalogToWorld(env: SyncConfig, opts: { dryRun?: boole
         prep.bytes,
         uploadSha,
         "model/gltf-binary",
-        `${safeId}.glb`,
+        `${name}.glb`,
         requests.send,
       );
     } catch (err) {
@@ -189,7 +199,7 @@ export async function syncCatalogToWorld(env: SyncConfig, opts: { dryRun?: boole
       continue;
     }
 
-    const { path, text, entry } = yardFiles(safeId, cdnPath, prep, asset);
+    const { path, text, entry } = yardFiles(name, cdnPath, prep, asset);
     files.set(path, text);
     yardIndex[asset.sha256] = entry;
     settle(asset);

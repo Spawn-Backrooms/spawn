@@ -49,7 +49,7 @@ A zero-dependency Cloudflare Worker that automatically syncs newly approved GLB 
    ```jsonc
    "SHARED_CATALOG_URL": "https://raw.githubusercontent.com/Spawn-Backrooms/spawn/main/lattice/catalog/shared-assets.v1.json"
    ```
-5. Commits `yard/<id>.js` + updated `yardIndex.js` back to `@backroom/lattice` via `git-receive-pack` and (when `AUTO_PUBLISH="true"`) calls `POST /api/sdk/v1/{world}/agent/verb/publish`.
+5. Uses `yard/<id>.js` for a free name. If the name is already in the game, indexed, or reserved by this batch, the worker appends the first ten characters of the model hash and a numeric suffix if needed. Existing models keep their filenames. The worker commits the new files and updated `yardIndex.js` back to `@backroom/lattice` via `git-receive-pack` and (when `AUTO_PUBLISH="true"`) calls `POST /api/sdk/v1/{world}/agent/verb/publish`.
 
 ## Secrets
 

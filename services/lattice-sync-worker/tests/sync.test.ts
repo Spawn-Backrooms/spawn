@@ -534,7 +534,7 @@ describe("runs that follow each other", () => {
   const webp = (n: number) => encodeGlb({ asset: { version: "2.0" }, extensionsUsed: ["EXT_texture_webp"] }, new Uint8Array(4 * n));
 
   /** A game that keeps what is pushed to it. A model in `down` answers 503, one in `noUpload` can't be uploaded, and `moved` says where a URL redirects to. */
-  function liveGame(models: Array<[string, Uint8Array]>) {
+  function liveGame(models: Array<[string, Uint8Array]>, yardFiles: Record<string, string> = {}) {
     const objects = new Map<string, GitObject>();
     const add = (type: GitObject["type"], data: Uint8Array) => {
       const id = gitObjectSha(type, data);
@@ -542,11 +542,20 @@ describe("runs that follow each other", () => {
       return id;
     };
     const index = add("blob", enc.encode(formatYardIndex({})));
-    const root = add("tree", buildTree([{ mode: "100644", name: "yardIndex.js", sha: index }]));
+    const yard = add("tree", buildTree(Object.entries(yardFiles).map(([name, text]) => ({
+      mode: "100644", name, sha: add("blob", enc.encode(text)),
+    }))));
+    const root = add("tree", buildTree([
+      { mode: "100644", name: "yardIndex.js", sha: index },
+      { mode: "40000", name: "yard", sha: yard },
+    ]));
     let main = add("commit", buildCommit(root, "0".repeat(40), "init", 1700000000));
     const state = { down: new Set<string>(), noUpload: new Set<string>(), moved: (_url: string): string | null => null, models, commits: 0, downloads: [] as string[], uploads: [] as string[], requests: 0 };
     const file = (name: string) => {
-      const entry = parseTree(objects.get(parseCommitTree(objects.get(main)!.data))!.data).find((e) => e.name === name);
+      const root = parseTree(objects.get(parseCommitTree(objects.get(main)!.data))!.data);
+      const yard = root.find((e) => e.name === "yard");
+      const entries = name.startsWith("yard/") ? parseTree(objects.get(yard!.sha)!.data) : root;
+      const entry = entries.find((e) => e.name === name.split("/").pop());
       return entry ? new TextDecoder().decode(objects.get(entry.sha)!.data) : null;
     };
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
@@ -594,9 +603,75 @@ describe("runs that follow each other", () => {
       expect(state.requests).toBeLessThanOrEqual(REQUEST_LIMIT);
       return report;
     };
-    return { state, file, run, indexed: () => Object.keys(parseYardIndex(file("yardIndex.js")!)) };
+    const indexEntries = () => parseYardIndex(file("yardIndex.js")!);
+    return { state, file, run, indexEntries, indexed: () => Object.keys(indexEntries()) };
   }
   const refused = (count: number) => Array.from({ length: count }, (_, i): [string, Uint8Array] => [`webp_${i}`, webp(i + 1)]);
+
+  it("writes one prop when two hosted names share a model in the same batch", async () => {
+    const model = makeSampleGlb(1);
+    const game = liveGame([["desk", model], ["desk_alias", model]]);
+
+    const report = await game.run();
+    expect(report.imported.map((item) => item.id)).toEqual(["desk"]);
+    expect(game.state.downloads).toEqual(["desk"]);
+    expect(game.indexEntries()[sha(model)]!.models[0]!.prop).toBe("yard/desk");
+    expect(game.file("yard/desk_alias.js")).toBeNull();
+  });
+
+  it("keeps both versions of a yard prop when the catalog switches back", async () => {
+    const original = makeSampleGlb(1);
+    const revision = makeSampleGlb(2);
+    const game = liveGame([["desk", original]]);
+
+    const first = await game.run();
+    const originalFile = game.file("yard/desk.js");
+    expect(originalFile).toContain(`export const model='${first.imported[0]!.cdn}'`);
+
+    game.state.models = [["desk", revision]];
+    const second = await game.run();
+    const index = game.indexEntries();
+    const originalModel = index[sha(original)]!.models[0]!;
+    const revisedModel = index[sha(revision)]!.models[0]!;
+    expect(originalModel).toMatchObject({ prop: "yard/desk", path: first.imported[0]!.cdn });
+    expect(revisedModel.path).toBe(second.imported[0]!.cdn);
+    expect(revisedModel.prop).not.toBe(originalModel.prop);
+    expect(game.file(`${originalModel.prop}.js`)).toBe(originalFile);
+    expect(game.file(`${revisedModel.prop}.js`)).toContain(`export const model='${revisedModel.path}'`);
+
+    game.state.models = [["desk", original]];
+    const third = await game.run();
+    expect(third.imported).toEqual([]);
+    expect(third.commit_sha).toBeNull();
+    expect(game.state.downloads).toEqual([]);
+    expect(game.indexEntries()).toEqual(index);
+    expect(game.file(`${originalModel.prop}.js`)).toBe(originalFile);
+  });
+
+  it("keeps yard props distinct when normalized names and a versioned name are occupied", async () => {
+    const first = makeSampleGlb(1);
+    const second = makeSampleGlb(2);
+    const reserved = `rack_a_${sha(second).slice(0, 10)}.js`;
+    const reservedText = "export const model='cdn/existing.glb'\n";
+    const game = liveGame([["rack-a", first], ["rack_a", second]], { [reserved]: reservedText });
+
+    const report = await game.run();
+    const index = game.indexEntries();
+    const firstModel = index[sha(first)]!.models[0]!;
+    const secondModel = index[sha(second)]!.models[0]!;
+    expect(firstModel.prop).toBe("yard/rack_a");
+    expect(secondModel.prop).not.toBe(firstModel.prop);
+    expect(`${secondModel.prop}.js`).not.toBe(`yard/${reserved}`);
+    expect(game.file(`yard/${reserved}`)).toBe(reservedText);
+    for (const [model, imported] of [[firstModel, report.imported[0]!], [secondModel, report.imported[1]!]] as const) {
+      expect(model.path).toBe(imported.cdn);
+      expect(game.file(`${model.prop}.js`)).toContain(`export const model='${imported.cdn}'`);
+    }
+
+    expect((await game.run()).commit_sha).toBeNull();
+    expect(game.state.downloads).toEqual([]);
+    expect(game.indexEntries()).toEqual(index);
+  });
 
   it("gets past more refused assets than one run may try, and imports the one behind them once", async () => {
     const desk = makeSampleGlb(1);
