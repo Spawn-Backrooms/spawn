@@ -39,7 +39,7 @@ One small game piece, a checkpoint lantern, goes through four Backrooms: drawn, 
 | Cost (estimate) | €0.027 | €0.115 | 4.3x less |
 
 - **Measured:** how long each task took, on our own cloud computer and not on virtax: 142, 80, 86 and 17 seconds. On our virtax server in Frankfurt, a test computer woke in 312 ms with the same boot ID, and went to sleep in 1.96 s.
-- **Calculated:** everything in the table. Each room counts with its minimum size in SPAWN's room list. The virtax side pays for its whole server and for the disk space of sleeping memory.
+- **Calculated:** everything in the table, with the [sums and their inputs](docs/virtax-savings.md) written out. Each room counts with its minimum size in SPAWN's room list. The virtax side pays for its whole server and for the disk space of sleeping memory.
 - **Estimated:** energy, from the [Cloud Carbon Footprint](https://www.cloudcarbonfootprint.org/docs/methodology/) averages (a vCPU 0.74 W idle and 3.5 W at work, memory 0.392 W a GB, overhead 1.135), and cost, from [boxd's prices](https://boxd.sh/pricing) on January 2, 2027, without VAT.
 
 ### The hard parts
