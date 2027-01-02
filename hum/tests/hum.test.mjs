@@ -576,3 +576,67 @@ test("two hum controllers on one wireBench persist room and swarm labels across 
     await bench.close();
   }
 });
+
+test("idle or capacity sleep aborts inside the turn when a run starts while observe is open", async () => {
+  const server = new MemoryServer({ memoryBytes: 8 * GIB });
+  const base = new MemoryProvider(server);
+
+  let holdNextObserve = false;
+  let observeEnteredResolve;
+  const observeEntered = new Promise((resolve) => { observeEnteredResolve = resolve; });
+  let releaseObserve;
+  const observeGate = new Promise((resolve) => { releaseObserve = resolve; });
+  let sleepCalls = 0;
+
+  const fakeProvider = new Proxy(base, {
+    get(target, prop) {
+      if (prop === "observe") {
+        return async (computerId) => {
+          if (holdNextObserve) {
+            holdNextObserve = false;
+            observeEnteredResolve();
+            await observeGate;
+          }
+          return target.observe(computerId);
+        };
+      }
+      if (prop === "sleep") {
+        return async (t, op) => {
+          sleepCalls += 1;
+          return target.sleep(t, op);
+        };
+      }
+      const value = target[prop];
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+
+  const swarm = createHumWithProvider(fakeProvider, { swarm: "race", simulated: true, silent: true });
+  const sleepEvents = [];
+  swarm.on("sleep", (e) => sleepEvents.push(e));
+
+  try {
+    const coder = await swarm.room("coder", { size: "small", idleMs: 50 });
+    // Arm the observe gate so the idle sleep's observe() call pauses inside the room's turn.
+    holdNextObserve = true;
+    await observeEntered;
+
+    // Start a run that stays active while observe() is released with the turn in hand.
+    const runPromise = coder.run(["sleep", "0.12"]);
+    await wait(15);
+    releaseObserve();
+
+    const res = await runPromise;
+    assert.equal(res.code, 0);
+    assert.equal(sleepCalls, 0, "idle sleep must abort without calling provider.sleep when a run started");
+    assert.equal(sleepEvents.length, 0);
+
+    // Manual sleep still works as before.
+    await coder.sleep();
+    assert.equal(sleepCalls, 1);
+    assert.equal(sleepEvents.length, 1);
+    assert.equal(sleepEvents[0].reason, "manual");
+  } finally {
+    await swarm.close();
+  }
+});

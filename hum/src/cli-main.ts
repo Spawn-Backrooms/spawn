@@ -488,6 +488,7 @@ function buildRoomOptions(flags: GlobalFlags): RoomOptions {
 
 export interface CliDeps {
   openSwarm?: (flags: GlobalFlags) => Promise<Hum>;
+  stdout?: (text: string) => void;
   stderr?: (text: string) => void;
 }
 
@@ -993,16 +994,30 @@ async function runCommand(parsed: ParsedArgs, style: Style, deps: CliDeps = {}):
 
     case "meter": {
       emitLocalNotice(flags, false);
+      const writeOut = deps.stdout ?? ((text: string) => { process.stdout.write(text); });
       const swarm = await openSwarm(flags);
       try {
+        await swarm.rooms();
         const meter = swarm.meter();
-        const savings = computeMeterSavings(meter);
+        const { memorySavedPercent } = computeMeterSavings(meter);
         if (flags.json) {
-          process.stdout.write(
-            `${JSON.stringify({ simulated: flags.local, ...meter, ...savings }, null, 2)}\n`,
+          writeOut(
+            `${JSON.stringify(
+              {
+                simulated: flags.local,
+                rooms: meter.rooms,
+                awake: meter.awake,
+                memoryAwake: meter.memoryAwake,
+                memoryAlwaysOn: meter.memoryAlwaysOn,
+                memorySavedPercent,
+                note: "GB-minutes and wake/sleep counts start with each process and are omitted in one-shot CLI snapshots.",
+              },
+              null,
+              2,
+            )}\n`,
           );
         } else {
-          process.stdout.write(`${formatMeter(meter, style)}\n`);
+          writeOut(`${formatMeter(meter, style, { snapshotOnly: true })}\n`);
         }
         return 0;
       } finally {

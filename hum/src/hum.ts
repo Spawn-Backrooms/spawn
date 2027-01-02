@@ -192,13 +192,16 @@ export function createHumWithProvider(provider: ComputerProvider, options: Inter
 
   const sleepRecord = async (record: RoomRecord, reason: "idle" | "capacity" | "manual"): Promise<void> => {
     clearIdleTimer(record);
+    const deferIfActive = () => (reason === "idle" || reason === "capacity") && record.activeCalls > 0;
     await turns.take(record.computerId, async () => {
+      if (deferIfActive()) return;
       let seen: MachineView | null;
       try {
         seen = await provider.observe(record.computerId);
       } catch (error) {
         throw toHumError(error, `sleep '${record.name}'`);
       }
+      if (deferIfActive()) return;
       if (!seen) {
         records.delete(record.name);
         meter.remove(record.name);
@@ -213,6 +216,7 @@ export function createHumWithProvider(provider: ComputerProvider, options: Inter
         return;
       }
       if (seen.boot) record.lastBoot = seen.boot;
+      if (deferIfActive()) return;
       try {
         await provider.sleep(targetOf(record), newOp());
       } catch (error) {
