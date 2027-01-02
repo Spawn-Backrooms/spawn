@@ -178,7 +178,7 @@ export function roomToolView(facts: RoomToolViewFacts): RoomToolView {
     // A late answer to an earlier version of the work is history, whatever it says.
     if (outdated) return show('superseded', 'This was for an earlier version', 'The stage has changed since. This result is kept but cannot be used here.', ended ? [] : [stopAction()], { result: null });
     switch (op.status) {
-      case 'starting': return show('running', `Starting ${name}`, 'You can leave this page.', [act('stop', 'Stop', 'It has not started yet.')], { permission });
+      case 'starting': return show('running', `Starting ${name}`, 'You can leave this page.', [stopAction()], { permission });
       case 'running': {
         const asked = op.stop === 'requested' || op.stop === 'accepted';
         return show(asked ? 'stopping' : 'running', asked ? 'Asked to stop' : `${name} is running`, asked ? 'It may still finish and be charged.'
@@ -196,6 +196,7 @@ export function roomToolView(facts: RoomToolViewFacts): RoomToolView {
     }
 
     function stopAction(): RoomToolAction {
+      if (op.status === 'starting') return act('stop', 'Stop', 'It has not started yet.');
       if (op.stop === 'unsupported' || tool?.canStop === false) return act('stop', 'Stop', 'This tool cannot be stopped once it starts.');
       if (!['none', 'refused', 'unanswered'].includes(op.stop)) return act('stop', 'Stop', 'Already asked.');
       return act('stop', 'Stop', viewer.mayStop ? null : 'You cannot stop this run.');

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MONID_STOP_TRIES } from '../src/monid-run-lifecycle.ts';
 import { dollars, roomToolView, type RoomToolViewFacts } from '../src/monid-room-view.ts';
-import { RUN } from './fixtures/monid-room-world.ts';
+import { D, RUN } from './fixtures/monid-room-world.ts';
 import { INPUT, PLACE, toolHost, type ToolHost } from './fixtures/monid-tool-host.ts';
 
 const REVISION = { workflowRevision: PLACE.workflowRevision, stageRevision: PLACE.workflowRevision };
@@ -91,6 +91,39 @@ test('stop is offered only when it can work, and always says why not', async () 
   const asked = await reload(h, id);
   assert.deepEqual([asked.state, stop(asked)[0]], ['stopping', false], 'asked is not stopped');
 });
+
+for (const revision of ['stageRevision', 'workflowRevision'] as const) {
+  test(`Stop stays disabled while the first reply is pending after a change to ${revision}`, async () => {
+    const h = await toolHost();
+    const entered = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    h.w.response = async () => {
+      entered.resolve();
+      await release.promise;
+      return reply('RUNNING', { stoppable: true })();
+    };
+    const starting = start(h);
+    try {
+      await Promise.race([entered.promise, starting.then(() => assert.fail('Start returned before its reply was released.'))]);
+      const [original] = h.w.originals.all();
+      assert.ok(original);
+      const madeFor = { stageRevision: original.scope.stageRevision, workflowRevision: original.scope.workflowRevision };
+      h.w.authority[revision] = D('9');
+      const place = { ...facts().place, ...madeFor, [revision]: D('9') };
+      const operation = await h.tools.handle(h.w.principal, place, { action: 'read', operation_ref: original.originalId, observe_only: true });
+      assert.ok(operation.kind === 'operation');
+      assert.deepEqual([operation.status, operation.stop], ['starting', 'none']);
+      assert.equal(h.w.runs.load(original.originalId), null);
+      const view = roomToolView(facts({ place, operation, madeFor }));
+      assert.equal(view.state, 'superseded');
+      const stop = view.actions.find((action) => action.id === 'stop');
+      assert.deepEqual([stop?.enabled, stop?.why], [false, 'It has not started yet.']);
+    } finally {
+      release.resolve();
+      await starting;
+    }
+  });
+}
 
 test('after a refusal or silence, the page says so and lets a person ask again', async () => {
   for (const [answer, said] of [['refused', /would not stop it/], ['unanswered', /did not answer/]] as const) {
