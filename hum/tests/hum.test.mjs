@@ -10,6 +10,7 @@ import { MemoryProvider, MemoryServer } from "../../services/computer-host/src/p
 import { ProviderError } from "../../services/computer-host/src/provider.ts";
 import { VirtaxProvider } from "../../services/computer-host/src/providers/virtax.ts";
 import { FakeVirtax } from "../../services/computer-host/src/testing/virtax-fake.ts";
+import { wireBench } from "../../services/computer-host/src/testing/virtax-wire.ts";
 
 const GIB = 1024 ** 3;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -442,4 +443,116 @@ test("Node < 24 exits with a crisp one-line error", (t) => {
   assert.equal(cli.status, 1);
   assert.match(cli.stderr.trim(), /^hum requires Node\.js 24 or newer \(found v22\./);
   assert.equal(cli.stderr.trim().split("\n").length, 1);
+});
+
+test("two hum controllers on one wireBench persist room and swarm labels across close/restart", async () => {
+  const bench = await wireBench();
+  const sharedProvider = (provider) =>
+    new Proxy(provider, {
+      get(target, prop) {
+        if (prop === "close") return async () => {};
+        const value = target[prop];
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+
+  try {
+    // First controller creates "coder" in swarm "alpha" and closes.
+    const swarm1 = createHumWithProvider(sharedProvider(bench.provider), {
+      swarm: "alpha",
+      simulated: true,
+      silent: true,
+      warn: () => {},
+    });
+    const coder1 = await swarm1.room("coder", { size: "small" });
+    await coder1.write("notes.txt", "from-controller-1\n");
+    const firstRun = await coder1.run(["cat", "/workspace/notes.txt"]);
+    assert.equal(firstRun.code, 0);
+    assert.match(firstRun.output, /from-controller-1/);
+    await swarm1.close();
+
+    // Another swarm on the same server must not leak into "alpha"'s rooms().
+    const otherSwarm = createHumWithProvider(sharedProvider(await bench.again()), {
+      swarm: "beta",
+      simulated: true,
+      silent: true,
+      warn: () => {},
+    });
+    await otherSwarm.room("outsider", { size: "small" });
+    await otherSwarm.close();
+
+    // Second controller on the same wireBench starts empty, discovers "coder", sleeps, wakes, copies, and passes.
+    const provider2 = sharedProvider(await bench.again());
+    let listCalls = 0;
+    const countingProvider2 = new Proxy(provider2, {
+      get(target, prop) {
+        if (prop === "list") {
+          return async () => {
+            listCalls += 1;
+            return target.list();
+          };
+        }
+        const value = target[prop];
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const swarm2 = createHumWithProvider(countingProvider2, {
+      swarm: "alpha",
+      simulated: true,
+      silent: true,
+      warn: () => {},
+    });
+
+    // Direct lookup by name (create: false) must not call provider.list().
+    const coderDirect = await swarm2.room("coder", { create: false });
+    assert.equal(listCalls, 0, "direct room lookup should observe by name, not call provider.list()");
+    assert.equal(coderDirect.name, "coder");
+    await assert.rejects(
+      swarm2.room("does-not-exist", { create: false }),
+      (err) => err instanceof SrcHumError && err.code === "not_found",
+    );
+    assert.equal(listCalls, 0);
+
+    // rooms() discovers only "alpha" rooms, excluding "beta"'s "outsider".
+    const listedBefore = await swarm2.rooms();
+    assert.deepEqual(
+      listedBefore.map((r) => ({ name: r.name, state: r.state })),
+      [{ name: "coder", state: "awake" }],
+    );
+
+    await coderDirect.sleep();
+    const listedAsleep = await swarm2.rooms();
+    assert.deepEqual(
+      listedAsleep.map((r) => ({ name: r.name, state: r.state })),
+      [{ name: "coder", state: "asleep" }],
+    );
+
+    const woke = await coderDirect.wake();
+    assert.equal(woke.sameBoot, true);
+
+    const reviewer = await swarm2.copy("coder", "reviewer");
+    assert.equal(reviewer.name, "reviewer");
+    await reviewer.write("fix.patch", "diff --git a/notes.txt b/notes.txt\n");
+    await swarm2.pass("reviewer", "coder", ["fix.patch"], "handoff across controllers");
+
+    const passed = Buffer.from(await coderDirect.read("fix.patch")).toString("utf8");
+    assert.equal(passed, "diff --git a/notes.txt b/notes.txt\n");
+    await swarm2.close();
+
+    // Third controller verifies forked room "reviewer" also persisted its name and swarm labels.
+    const swarm3 = createHumWithProvider(sharedProvider(await bench.again()), {
+      swarm: "alpha",
+      simulated: true,
+      silent: true,
+      warn: () => {},
+    });
+    const listedAfterCopy = await swarm3.rooms();
+    assert.deepEqual(
+      listedAfterCopy.map((r) => r.name),
+      ["coder", "reviewer"],
+    );
+    await swarm3.close();
+  } finally {
+    await bench.close();
+  }
 });

@@ -51,6 +51,8 @@ const L = {
   /** On a workspace that a computer was given. Only such a one can hold files. */
   used: "spawn.used",
   device: "spawn.device",
+  name: "spawn.name",
+  swarm: "spawn.swarm",
   toolset: "spawn.toolset", toolsetId: "spawn.toolset-id", toolsetVersion: "spawn.toolset-version", size: "spawn.size", build: "spawn.virtax",
 } as const;
 /** A point that nobody compared yet is a candidate. No computer starts from one. */
@@ -150,8 +152,12 @@ export class VirtaxProvider implements ComputerProvider {
     const workspace = machine.devices.find((device) => device.kind === "block" && device.name === "workspace");
     const wanted = COMPUTER_SIZES[size];
     const own = workspace?.kind === "block" && workspace.mountAt === WORKSPACE && (await this.disks(labelOf(machine, L.computer), "workspace")).some((disk) => disk.id === workspace.disk && !disk.lost);
+    const roomName = labelOf(machine, L.name);
+    const swarmName = labelOf(machine, L.swarm);
     return {
       machine: machine.id, computer_id: labelOf(machine, L.computer), generation: generationOf(machine),
+      ...(roomName ? { name: roomName } : {}),
+      ...(swarmName ? { swarm: swarmName } : {}),
       state: machine.phase !== machine.wanted ? "moving" : machine.phase === "running" ? "running" : machine.phase === "hibernated" ? "asleep" : machine.phase === "stopped" ? "stopped" : "moving",
       toolset: { id: labelOf(machine, L.toolsetId), version: Number(labelOf(machine, L.toolsetVersion)), digest: labelOf(machine, L.toolset) }, size,
       facts: {
@@ -230,7 +236,14 @@ export class VirtaxProvider implements ComputerProvider {
     if (!machine) {
       if (source.computer_id === spec.computer_id) throw new ProviderError("refused", "cannot fork a computer onto itself");
       const from = await this.running(source);
-      const toolset = { [L.toolset]: spec.toolset.digest, [L.toolsetId]: spec.toolset.id, [L.toolsetVersion]: String(spec.toolset.version), [L.size]: spec.size };
+      const toolset: Labels = {
+        [L.toolset]: spec.toolset.digest,
+        [L.toolsetId]: spec.toolset.id,
+        [L.toolsetVersion]: String(spec.toolset.version),
+        [L.size]: spec.size,
+        ...(spec.name ? { [L.name]: spec.name } : {}),
+        ...(spec.swarm ? { [L.swarm]: spec.swarm } : {}),
+      };
       try {
         const existingPoints = await this.forkPoints(spec.computer_id, spec.generation);
         for (const bad of existingPoints.filter((one) => one.failed || one.doubtful)) await gone(client.point.remove(bad.id));
@@ -365,7 +378,14 @@ export class VirtaxProvider implements ComputerProvider {
   }
 
   private async create(spec: MachineSpec, op: string, from?: OciPoint): Promise<OciMachine> {
-    const { client } = this, toolset = { [L.toolset]: spec.toolset.digest, [L.toolsetId]: spec.toolset.id, [L.toolsetVersion]: String(spec.toolset.version), [L.size]: spec.size };
+    const { client } = this, toolset: Labels = {
+      [L.toolset]: spec.toolset.digest,
+      [L.toolsetId]: spec.toolset.id,
+      [L.toolsetVersion]: String(spec.toolset.version),
+      [L.size]: spec.size,
+      ...(spec.name ? { [L.name]: spec.name } : {}),
+      ...(spec.swarm ? { [L.swarm]: spec.swarm } : {}),
+    };
     try {
       const mine = (thing: Labelled) => generationOf(thing) === spec.generation;
       const network = (await this.networks(spec.computer_id)).find(mine) ?? await say(client.network.create({ name: spec.computer_id, labels: this.labels(spec, op, "network") }));

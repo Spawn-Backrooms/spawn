@@ -657,6 +657,14 @@ export function createHumWithProvider(provider: ComputerProvider, options: Inter
           return rec;
         }
 
+        if (roomOptions.create === false) {
+          throw new HumError(
+            "not_found",
+            `Room '${clean}' does not exist.`,
+            "Run 'hum rooms' to list existing rooms, or create one with swarm.room(name).",
+          );
+        }
+
         const pinned = await images.resolve(imageRef);
         const mem = COMPUTER_SIZES[size].memory;
         await ensureCapacity(mem, clean);
@@ -670,6 +678,8 @@ export function createHumWithProvider(provider: ComputerProvider, options: Inter
 
         const spec: MachineSpec = {
           computer_id: computerId,
+          name: clean,
+          swarm: swarmName,
           generation: existing ? existing.generation : 1,
           toolset: pinned.toolset,
           image: pinned.reference,
@@ -723,8 +733,11 @@ export function createHumWithProvider(provider: ComputerProvider, options: Inter
       const seenIds = new Set<string>();
       const out: RoomSummary[] = [];
       for (const view of listed) {
-        const name = namesByComputerId.get(view.computer_id);
+        if (view.swarm !== undefined && view.swarm !== swarmName) continue;
+        const name = view.name ?? namesByComputerId.get(view.computer_id);
         if (!name) continue;
+        if (view.swarm === undefined && computerIdFor(swarmName, name) !== view.computer_id) continue;
+        namesByComputerId.set(view.computer_id, name);
         seenIds.add(view.computer_id);
         const state = mapMachineState(view.state);
         const memory = COMPUTER_SIZES[view.size].memory;
@@ -786,6 +799,8 @@ export function createHumWithProvider(provider: ComputerProvider, options: Inter
 
           const destSpec: MachineSpec = {
             computer_id: dstComputerId,
+            name: toName,
+            swarm: swarmName,
             generation: nextGeneration,
             toolset: srcView.toolset,
             image: srcRecord.image,

@@ -483,15 +483,7 @@ async function openSwarm(flags: GlobalFlags): Promise<Hum> {
 }
 
 async function findExistingRoom(swarm: Hum, roomName: string) {
-  const list = await swarm.rooms();
-  if (!list.some((item) => item.name === roomName)) {
-    throw new HumError(
-      "not_found",
-      `Room "${roomName}" does not exist.`,
-      "Run 'hum rooms' to list rooms, or create one with 'hum run <room> -- <cmd>'.",
-    );
-  }
-  return swarm.room(roomName);
+  return swarm.room(roomName, { create: false });
 }
 
 function emitLocalNotice(flags: GlobalFlags, toStderr: boolean): void {

@@ -89,15 +89,7 @@ async function getExistingRoom(swarm: Hum, roomName: string) {
     "room",
     "Pass a room name such as 'coder' (call hum_rooms to list existing rooms).",
   );
-  const list = await swarm.rooms();
-  if (!list.some((item) => item.name === cleanName)) {
-    throw new HumError(
-      "not_found",
-      `Room "${cleanName}" does not exist.`,
-      "Call hum_rooms to list existing rooms, or create one with hum_write or hum_run.",
-    );
-  }
-  return swarm.room(cleanName);
+  return swarm.room(cleanName, { create: false });
 }
 
 function truncateRunOutput(output: string, maxChars: number): {

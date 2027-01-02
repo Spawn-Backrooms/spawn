@@ -103,6 +103,10 @@ export interface Target {
   generation: number;
 }
 export interface MachineSpec extends Target {
+  /** Optional human-readable room name carried as a provider label across restarts. */
+  name?: string;
+  /** Optional swarm name carried as a provider label so rooms() lists only one swarm. */
+  swarm?: string;
   toolset: ToolsetPin;
   /** The tool set's image, by digest. Used when there is no template to start from. */
   image: string;
@@ -116,6 +120,10 @@ export type MachineState = "running" | "asleep" | "stopped" | "moving";
 export interface MachineView extends Target {
   /** The provider's own name for it. No two machines ever share one, whatever else they have in common. */
   machine: string;
+  /** Optional human-readable room name carried on the machine. */
+  name?: string;
+  /** Optional swarm name carried on the machine. */
+  swarm?: string;
   state: MachineState;
   toolset: ToolsetPin;
   size: ComputerSize;

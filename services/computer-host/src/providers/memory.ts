@@ -109,7 +109,10 @@ export class MemoryProvider implements ComputerProvider {
   protected view(machine: MemoryMachine): MachineView {
     const { server } = this;
     return {
-      machine: machine.name, computer_id: machine.label.computer_id, generation: machine.label.generation, state: machine.state, toolset: machine.spec.toolset, size: machine.spec.size, boot: machine.state === "running" ? `${machine.name}:${machine.boots}` : null,
+      machine: machine.name, computer_id: machine.label.computer_id, generation: machine.label.generation,
+      ...(machine.spec.name !== undefined ? { name: machine.spec.name } : {}),
+      ...(machine.spec.swarm !== undefined ? { swarm: machine.spec.swarm } : {}),
+      state: machine.state, toolset: machine.spec.toolset, size: machine.spec.size, boot: machine.state === "running" ? `${machine.name}:${machine.boots}` : null,
       facts: {
         networks: 1, shares_network: [...server.machines.values()].some((other) => other !== machine && other.network === machine.network),
         may_reach: machine.may_reach, workspace_attached: machine.workspace !== null && server.disks.get(machine.workspace)?.label?.computer_id === machine.label.computer_id, sized: true,
