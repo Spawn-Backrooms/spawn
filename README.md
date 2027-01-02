@@ -56,6 +56,19 @@ For a separate fleet count, use `python3 -B examples/virtax_inventory.py --proje
 
 In our pilot we inspected 19 real Virtax guests. We separately checked one test file against saved receipts from an operator-assisted transfer across three guests. The pilot covers storage and file movement. The fault injection runs in the SDK test environment. Autonomous room-to-room delivery remains a separate qualification.
 
+## HUM
+
+[HUM](hum/README.md) (`@spawn-backrooms/hum`) packages SPAWN's virtax computer provider into a standalone Node.js 24+ library, CLI, and stdio MCP server for agent swarms. Every agent gets a room with a real computer that wakes for work, sleeps mid-program when idle, copies whole into another room within one swarm, and passes selected `/workspace` files on.
+
+Try the simulated local demo from this checkout (no server or API key needed):
+
+```sh
+(cd services/computer-host && npm ci --ignore-scripts)
+(cd hum && npm ci --ignore-scripts && npm run build && npx hum demo)
+```
+
+Read [hum/README.md](hum/README.md) for the API, MCP client setup, examples, real virtax usage, limits, and security boundaries.
+
 ## How Backrooms coordinate work
 
 Consider a **Creator room** producing a short clip with help from a **Research room** and **Social Publisher**:

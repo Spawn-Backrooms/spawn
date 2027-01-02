@@ -375,3 +375,85 @@ jobs:
         working-directory: examples/room-tool-view
       - run: node build.mjs
         working-directory: examples/room-tool-view
+
+  hum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: hum
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Install computer-host dependencies for tsc and provider sources
+        working-directory: services/computer-host
+        run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts
+      - run: npm audit --omit=dev
+      - run: npm run build
+      - name: Strict TypeScript consumer check against dist/index.d.ts
+        run: |
+          test -f dist/index.d.ts
+          trap 'rm -f .ci-typecheck.mts' EXIT
+          cat <<'EOF' > .ci-typecheck.mts
+          import { hum, HumError, type Hum, type Room, type RoomOptions, type Meter } from "@spawn-backrooms/hum";
+
+          async function checkConsumer(): Promise<Meter> {
+            const swarm: Hum = await hum({ local: true });
+            const options: RoomOptions = { size: "small", idleMs: 60_000 };
+            const coder: Room = await swarm.room("coder", options);
+            const listed = await swarm.rooms();
+            void listed[0]?.state;
+            await coder.write("app.test.js", "export const ok = true;\n");
+            const bytes: Uint8Array = await coder.read("app.test.js");
+            void bytes.byteLength;
+            const entries = await coder.list();
+            void entries[0]?.name;
+            const run = await coder.run("node --test");
+            void run.code;
+            void run.output;
+            void run.ms;
+            await coder.sleep();
+            const woke = await coder.wake();
+            void woke.ms;
+            void woke.sameBoot;
+            const reviewer: Room = await swarm.copy("coder", "reviewer");
+            void reviewer.name;
+            await swarm.pass("reviewer", "coder", ["fix.patch"]);
+            const off = swarm.on("wake", (event) => { void event; });
+            off();
+            const meter: Meter = swarm.meter();
+            await coder.delete("app.test.js");
+            await swarm.close();
+            return meter;
+          }
+
+          function checkError(err: unknown): string {
+            return err instanceof HumError ? `${err.code}: ${err.hint}` : "";
+          }
+
+          void checkConsumer;
+          void checkError;
+          EOF
+          ../services/computer-host/node_modules/.bin/tsc --noEmit --ignoreConfig --strict --module nodenext --moduleResolution nodenext --target es2024 --skipLibCheck --typeRoots ../services/computer-host/node_modules/@types --types node .ci-typecheck.mts
+      - run: npm test
+      - name: Run local examples
+        run: |
+          node examples/first-room.mjs
+          node examples/relay.mjs
+          node examples/copy-and-fix.mjs
+          node examples/agent-loop.mjs
+      - name: Pack tarball and run first-room.mjs in an empty folder
+        run: |
+          rm -rf "$RUNNER_TEMP/hum-pack" "$RUNNER_TEMP/hum-install"
+          mkdir -p "$RUNNER_TEMP/hum-pack" "$RUNNER_TEMP/hum-install"
+          npm pack --pack-destination "$RUNNER_TEMP/hum-pack"
+          cp examples/first-room.mjs "$RUNNER_TEMP/hum-install/first-room.mjs"
+          cd "$RUNNER_TEMP/hum-install"
+          npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP"/hum-pack/*.tgz
+          node first-room.mjs
