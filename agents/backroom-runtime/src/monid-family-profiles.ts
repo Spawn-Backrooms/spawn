@@ -115,8 +115,10 @@ const RESULTS: Record<string, { schema: v.GenericSchema; read: Reader }> = {
     schema: v.strictObject({ asset: digest, candidates: many(v.strictObject({ id: line, catalogue: line, title: line, clue: line }), 50) }),
     read(output, _rules, { given }) {
       if (!given.includes(output.asset)) return 'NOT_ABOUT_OUR_FILE';
-      if (new Set(output.candidates.map((item: { id: string; catalogue: string }) => `${item.catalogue}\n${item.id}`)).size !== output.candidates.length) return 'CANDIDATE_LISTED_TWICE';
-      return plain(output, output.candidates.length === 0, output.candidates.length > 1 ? [`${output.candidates.length} candidates remain. None is confirmed.`] : ['The candidate is not confirmed.']);
+      const count = output.candidates.length;
+      if (new Set(output.candidates.map((item: { id: string; catalogue: string }) => `${item.catalogue}\n${item.id}`)).size !== count) return 'CANDIDATE_LISTED_TWICE';
+      if (count === 0) return plain(output, true);
+      return plain(output, false, count === 1 ? ['The candidate is not confirmed.'] : [`${count} candidates remain. None is confirmed.`]);
     },
   },
   sources: {

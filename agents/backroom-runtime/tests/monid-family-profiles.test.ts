@@ -80,13 +80,29 @@ test('M19: guesses about a picture are counted as guesses', async () => {
   assert.equal(none.h.evidence.load(none.id)!.reading.empty, true);
 });
 
-test('M20: conflicting stop times, ties and missing papers stay visible', async () => {
+test('M20: conflicting stop times and missing papers stay visible', async () => {
   const limits = async (key: string, change: (answer: any) => void = () => {}) => { const answer = goodAnswer(key); change(answer); const b = await onStage(key, answer); return b.h.evidence.load(b.id)!.reading; };
   assert.deepEqual((await limits('SPLITSHEET-24/step-01')).limitations, ['Not found: Notice 11']);
-  assert.deepEqual((await limits('EARWORM-20/step-02')).limitations, ['2 candidates remain. None is confirmed.']);
-  assert.deepEqual((await limits('EARWORM-20/step-02', (answer) => { answer.candidates.pop(); })).limitations, ['The candidate is not confirmed.'], 'one match is still a guess');
   assert.deepEqual((await limits('FLYPOST-22/step-01')).limitations, ['1 of 2 sources disagree.']);
   assert.equal((await limits('FLYPOST-22/step-02', (answer) => { answer.records = []; })).empty, true);
+});
+
+test('M20: reading music matches distinguishes an empty result from unconfirmed candidates', async () => {
+  const key = 'EARWORM-20/step-02';
+  const answer = goodAnswer(key);
+  const cases = [
+    { count: 0, empty: true, limitations: [] },
+    { count: 1, empty: false, limitations: ['The candidate is not confirmed.'] },
+    { count: 2, empty: false, limitations: ['2 candidates remain. None is confirmed.'] },
+  ];
+  for (const { count, empty, limitations } of cases) {
+    const output = { ...answer, candidates: answer.candidates.slice(0, count) };
+    const { h, id } = await onStage(key, output);
+    const read = await h.tools.handle(h.w.principal, PLACE, { action: 'read', operation_ref: id });
+    assert.ok(read.kind === 'operation' && read.result?.valid);
+    assert.deepEqual({ empty: read.result.empty, limitations: read.result.limitations }, { empty, limitations });
+    assert.deepEqual(JSON.parse(read.result.untrusted_text), output);
+  }
 });
 
 test('M21: a page that gives orders is a quote, and starts nothing', async () => {
