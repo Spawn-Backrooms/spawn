@@ -282,3 +282,88 @@ test("hum --version, run --timeout, and error contracts for get/sleep/wake/copy/
   assert.equal(mcpMod.HUM_MCP_TOOL_NAMES.length, 10);
 });
 
+test("after hum run, a second controller sees the room asleep (and --keep-awake leaves it awake); MCP closes idle rooms to sleep", async () => {
+  const { runCli: runCliInProc } = await import("../src/cli-main.ts");
+  const { createHumWithProvider } = await import("../src/hum.ts");
+  const { createHumMcpServer, sleepIdleMcpRooms } = await import("../src/mcp.ts");
+  const { wireBench } = await import("../../services/computer-host/src/testing/virtax-wire.ts");
+
+  const bench = await wireBench();
+  const sharedProvider = (provider) =>
+    new Proxy(provider, {
+      get(target, prop) {
+        if (prop === "close") return async () => {};
+        const value = target[prop];
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+
+  const makeController = async (swarmName = "cli-sleep") =>
+    createHumWithProvider(sharedProvider(await bench.again()), {
+      swarm: swarmName,
+      simulated: true,
+      silent: true,
+      warn: () => {},
+    });
+
+  try {
+    // 1. Default `hum run` sleeps the room and announces it in one line on stderr.
+    const stderr1 = [];
+    const code1 = await runCliInProc(
+      ["run", "coder", "--swarm", "cli-sleep", "--", "echo", "hello-sleep"],
+      {
+        openSwarm: () => makeController("cli-sleep"),
+        stderr: (line) => stderr1.push(line),
+      },
+    );
+    assert.equal(code1, 0);
+    assert.match(stderr1.join(""), /put "coder" to sleep.*--keep-awake/);
+
+    const observer1 = await makeController("cli-sleep");
+    const afterDefault = await observer1.rooms();
+    assert.deepEqual(
+      afterDefault.map((r) => ({ name: r.name, state: r.state })),
+      [{ name: "coder", state: "asleep" }],
+    );
+    await observer1.close();
+
+    // 2. `--keep-awake` leaves the room awake when `hum run` finishes.
+    const stderr2 = [];
+    const code2 = await runCliInProc(
+      ["run", "coder", "--swarm", "cli-sleep", "--keep-awake", "--", "echo", "stay-awake"],
+      {
+        openSwarm: () => makeController("cli-sleep"),
+        stderr: (line) => stderr2.push(line),
+      },
+    );
+    assert.equal(code2, 0);
+    assert.equal(stderr2.join(""), "");
+
+    const observer2 = await makeController("cli-sleep");
+    const afterKeepAwake = await observer2.rooms();
+    assert.deepEqual(
+      afterKeepAwake.map((r) => ({ name: r.name, state: r.state })),
+      [{ name: "coder", state: "awake" }],
+    );
+    await observer2.close();
+
+    // 3. `hum mcp` puts idle rooms to sleep when it closes.
+    const mcpSwarm = await makeController("cli-sleep");
+    const mcpServer = createHumMcpServer(mcpSwarm);
+    const slept = await sleepIdleMcpRooms(mcpServer);
+    assert.deepEqual(slept, ["coder"]);
+    await mcpServer.close();
+    await mcpSwarm.close();
+
+    const observer3 = await makeController("cli-sleep");
+    const afterMcpClose = await observer3.rooms();
+    assert.deepEqual(
+      afterMcpClose.map((r) => ({ name: r.name, state: r.state })),
+      [{ name: "coder", state: "asleep" }],
+    );
+    await observer3.close();
+  } finally {
+    await bench.close();
+  }
+});
+

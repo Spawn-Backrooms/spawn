@@ -14,12 +14,13 @@ import {
 } from "./cli-format.ts";
 import { runDemo } from "./demo.ts";
 import { runDoctor } from "./doctor.ts";
-import { startHumMcpStdio } from "./mcp.ts";
+import { sleepIdleMcpRooms, startHumMcpStdio } from "./mcp.ts";
 import {
   hum,
   HumError,
   type Hum,
   type HumOptions,
+  type Room,
   type RoomOptions,
   type RoomSize,
 } from "./runtime.ts";
@@ -45,11 +46,12 @@ const COMMANDS = [
 
 type CommandName = (typeof COMMANDS)[number];
 
-interface GlobalFlags {
+export interface GlobalFlags {
   json: boolean;
   help: boolean;
   version: boolean;
   local: boolean;
+  keepAwake: boolean;
   endpoint?: string;
   apiKey?: string;
   swarm?: string;
@@ -82,6 +84,7 @@ class UsageError extends Error {
 const GLOBAL_OPTIONS_HELP = `Global options:
   --json                 Machine-readable JSON output (no ANSI colors)
   --local                Simulated local mode (no server or VM isolation)
+  --keep-awake           Leave room awake after command finishes (default sleeps it)
   --endpoint <url>       Virtax server endpoint (or HUM_ENDPOINT)
   --api-key <key>        Virtax API key (or HUM_API_KEY)
   --swarm <name>         Swarm name (or HUM_SWARM, default "default")
@@ -297,6 +300,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     help: false,
     version: false,
     local: false,
+    keepAwake: false,
   };
   const positionals: string[] = [];
   const passthrough: string[] = [];
@@ -350,6 +354,10 @@ function parseArgs(argv: string[]): ParsedArgs {
     }
     if (token === "--local") {
       flags.local = true;
+      continue;
+    }
+    if (token === "--keep-awake") {
+      flags.keepAwake = true;
       continue;
     }
     if (token === "-y" || token === "--yes") {
@@ -478,12 +486,40 @@ function buildRoomOptions(flags: GlobalFlags): RoomOptions {
   return opts;
 }
 
-async function openSwarm(flags: GlobalFlags): Promise<Hum> {
+export interface CliDeps {
+  openSwarm?: (flags: GlobalFlags) => Promise<Hum>;
+  stderr?: (text: string) => void;
+}
+
+async function defaultOpenSwarm(flags: GlobalFlags): Promise<Hum> {
   return hum(buildHumOptions(flags));
 }
 
 async function findExistingRoom(swarm: Hum, roomName: string) {
   return swarm.room(roomName, { create: false });
+}
+
+async function sleepAfterCommand(
+  rooms: Room[],
+  flags: GlobalFlags,
+  options: { silentNotice?: boolean; writeStderr?: (text: string) => void } = {},
+): Promise<boolean> {
+  if (flags.keepAwake || rooms.length === 0) return false;
+  const slept: string[] = [];
+  for (const room of rooms) {
+    try {
+      await room.sleep();
+      slept.push(room.name);
+    } catch {
+      // Best-effort sleep so command exit status / error is never masked.
+    }
+  }
+  if (slept.length > 0 && !options.silentNotice) {
+    const label = slept.length === 1 ? `"${slept[0]}"` : slept.map((n) => `"${n}"`).join(", ");
+    const writeErr = options.writeStderr ?? ((text: string) => { process.stderr.write(text); });
+    writeErr(`hum: put ${label} to sleep (pass --keep-awake to leave it awake)\n`);
+  }
+  return slept.length > 0;
 }
 
 function emitLocalNotice(flags: GlobalFlags, toStderr: boolean): void {
@@ -493,8 +529,9 @@ function emitLocalNotice(flags: GlobalFlags, toStderr: boolean): void {
   target.write(`${LOCAL_MODE_NOTICE}\n`);
 }
 
-async function runCommand(parsed: ParsedArgs, style: Style): Promise<number> {
+async function runCommand(parsed: ParsedArgs, style: Style, deps: CliDeps = {}): Promise<number> {
   const { command, flags } = parsed;
+  const openSwarm = deps.openSwarm ?? defaultOpenSwarm;
 
   if (flags.version && !command) {
     if (flags.json) {
@@ -555,6 +592,7 @@ async function runCommand(parsed: ParsedArgs, style: Style): Promise<number> {
       const shutdown = async () => {
         if (closing) return;
         closing = true;
+        await sleepIdleMcpRooms(server).catch(() => {});
         await server.close().catch(() => {});
         await swarm.close().catch(() => {});
       };
@@ -610,8 +648,10 @@ async function runCommand(parsed: ParsedArgs, style: Style): Promise<number> {
       }
       emitLocalNotice(flags, true);
       const swarm = await openSwarm(flags);
+      let room: Room | null = null;
+      let threw = false;
       try {
-        const room = await swarm.room(roomName, buildRoomOptions(flags));
+        room = await swarm.room(roomName, buildRoomOptions(flags));
         let streamed = false;
         const result = await room.run(cmdTokens, {
           ...(parsed.cwd !== undefined ? { cwd: parsed.cwd } : {}),
@@ -641,7 +681,16 @@ async function runCommand(parsed: ParsedArgs, style: Style): Promise<number> {
           process.stdout.write(result.output);
         }
         return result.code;
+      } catch (err) {
+        threw = true;
+        throw err;
       } finally {
+        if (room) {
+          await sleepAfterCommand([room], flags, {
+            silentNotice: threw && flags.json,
+            ...(deps.stderr ? { writeStderr: deps.stderr } : {}),
+          });
+        }
         await swarm.close();
       }
     }
@@ -677,8 +726,10 @@ async function runCommand(parsed: ParsedArgs, style: Style): Promise<number> {
       const remotePath = remoteArg ?? path.basename(localPath);
       emitLocalNotice(flags, false);
       const swarm = await openSwarm(flags);
+      let room: Room | null = null;
+      let threw = false;
       try {
-        const room = await swarm.room(roomName, buildRoomOptions(flags));
+        room = await swarm.room(roomName, buildRoomOptions(flags));
         await room.write(remotePath, data);
         if (flags.json) {
           process.stdout.write(
@@ -699,7 +750,16 @@ async function runCommand(parsed: ParsedArgs, style: Style): Promise<number> {
           );
         }
         return 0;
+      } catch (err) {
+        threw = true;
+        throw err;
       } finally {
+        if (room) {
+          await sleepAfterCommand([room], flags, {
+            silentNotice: threw && flags.json,
+            ...(deps.stderr ? { writeStderr: deps.stderr } : {}),
+          });
+        }
         await swarm.close();
       }
     }
@@ -716,8 +776,10 @@ async function runCommand(parsed: ParsedArgs, style: Style): Promise<number> {
         !flags.json && (localArg === "-" || (localArg === undefined && !process.stdout.isTTY));
       emitLocalNotice(flags, toStdout);
       const swarm = await openSwarm(flags);
+      let room: Room | null = null;
+      let threw = false;
       try {
-        const room = await findExistingRoom(swarm, roomName);
+        room = await findExistingRoom(swarm, roomName);
         const data = await room.read(remotePath);
         if (flags.json) {
           let writtenTo: string | null = null;
@@ -748,7 +810,16 @@ async function runCommand(parsed: ParsedArgs, style: Style): Promise<number> {
           );
         }
         return 0;
+      } catch (err) {
+        threw = true;
+        throw err;
       } finally {
+        if (room) {
+          await sleepAfterCommand([room], flags, {
+            silentNotice: threw && flags.json,
+            ...(deps.stderr ? { writeStderr: deps.stderr } : {}),
+          });
+        }
         await swarm.close();
       }
     }
@@ -820,15 +891,18 @@ async function runCommand(parsed: ParsedArgs, style: Style): Promise<number> {
       }
       emitLocalNotice(flags, false);
       const swarm = await openSwarm(flags);
+      let created: Room | null = null;
+      let threw = false;
       try {
-        const created = await swarm.copy(from, to);
+        created = await swarm.copy(from, to);
+        const stateAfter = flags.keepAwake ? "awake" : "asleep";
         if (flags.json) {
           process.stdout.write(
             `${JSON.stringify(
               {
                 from,
                 to: created.name,
-                state: "awake",
+                state: stateAfter,
                 warning: "Running memory was copied inside the same swarm, including keys in memory.",
               },
               null,
@@ -836,13 +910,28 @@ async function runCommand(parsed: ParsedArgs, style: Style): Promise<number> {
             )}\n`,
           );
         } else {
-          process.stdout.write(`copied ${from} -> ${created.name} (awake)\n`);
+          process.stdout.write(`copied ${from} -> ${created.name} (${stateAfter})\n`);
           process.stderr.write(
             "note: copy transfers running memory (including any keys in memory) inside the same swarm.\n",
           );
         }
         return 0;
+      } catch (err) {
+        threw = true;
+        throw err;
       } finally {
+        if (created) {
+          const toSleep: Room[] = [created];
+          try {
+            toSleep.unshift(await findExistingRoom(swarm, from));
+          } catch {
+            // Source already handled or absent.
+          }
+          await sleepAfterCommand(toSleep, flags, {
+            silentNotice: threw && flags.json,
+            ...(deps.stderr ? { writeStderr: deps.stderr } : {}),
+          });
+        }
         await swarm.close();
       }
     }
@@ -857,8 +946,11 @@ async function runCommand(parsed: ParsedArgs, style: Style): Promise<number> {
       }
       emitLocalNotice(flags, false);
       const swarm = await openSwarm(flags);
+      let succeeded = false;
+      let threw = false;
       try {
         await swarm.pass(from, to, paths, parsed.note);
+        succeeded = true;
         if (flags.json) {
           process.stdout.write(
             `${JSON.stringify(
@@ -877,7 +969,24 @@ async function runCommand(parsed: ParsedArgs, style: Style): Promise<number> {
           process.stdout.write(`passed ${paths.join(", ")} from ${from} -> ${to}${noteSuffix}\n`);
         }
         return 0;
+      } catch (err) {
+        threw = true;
+        throw err;
       } finally {
+        if (succeeded) {
+          const toSleep: Room[] = [];
+          for (const roomName of from === to ? [from] : [from, to]) {
+            try {
+              toSleep.push(await findExistingRoom(swarm, roomName));
+            } catch {
+              // Best-effort lookup.
+            }
+          }
+          await sleepAfterCommand(toSleep, flags, {
+            silentNotice: threw && flags.json,
+            ...(deps.stderr ? { writeStderr: deps.stderr } : {}),
+          });
+        }
         await swarm.close();
       }
     }
@@ -963,31 +1072,34 @@ function hasJsonBeforePassthrough(argv: string[]): boolean {
   return false;
 }
 
-export async function main(argv: string[]): Promise<void> {
+export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number> {
   let json = hasJsonBeforePassthrough(argv);
   const errStyle = createStyle(json, process.stderr);
+  const writeErr = deps.stderr ?? ((text: string) => { process.stderr.write(text); });
 
   try {
     const parsed = parseArgs(argv);
     json = parsed.flags.json;
     const style = createStyle(json, process.stdout);
-    const exitCode = await runCommand(parsed, style);
-    process.exitCode = exitCode;
+    return await runCommand(parsed, style, deps);
   } catch (err) {
     if (err instanceof UsageError) {
       if (json) {
-        process.stderr.write(
+        writeErr(
           `${JSON.stringify({ error: { code: "usage", message: err.message, hint: err.hint } })}\n`,
         );
       } else {
-        process.stderr.write(
+        writeErr(
           `${errStyle.red("usage error:")} ${err.message}\n${errStyle.yellow("hint:")} ${err.hint}\n`,
         );
       }
-      process.exitCode = 2;
-      return;
+      return 2;
     }
-    process.stderr.write(`${formatError(err, json, errStyle)}\n`);
-    process.exitCode = 1;
+    writeErr(`${formatError(err, json, errStyle)}\n`);
+    return 1;
   }
+}
+
+export async function main(argv: string[]): Promise<void> {
+  process.exitCode = await runCli(argv);
 }

@@ -107,6 +107,8 @@ Calling `sleep()` — or leaving a room idle past `idleMs` (default 10 minutes; 
 
 Calling `wake()` (or running a command or file call) restores RAM and running processes in place with the same Linux boot ID (`sameBoot: true`) and reports real elapsed `ms`. Before any wake, HUM checks live memory and storage pool space. If the server is tight, HUM sleeps the longest-idle room first; if nothing can be freed, it throws `HumError` (`code: "no_space"`) with a `hint`.
 
+Because an idle timer only lives inside a running process, CLI commands (`hum run`, `hum put`, `hum get`, `hum copy`, `hum pass`) put their room to sleep when they finish and print one line on stderr — pass `--keep-awake` to leave it awake. `hum mcp` puts its idle rooms to sleep when it closes. In the library, `swarm.close()` leaves rooms as they are.
+
 ## Copying and passing work
 
 - **`copy(from, to)`** clones the entire running computer: live RAM, every disk, and running programs. The clone starts on its own closed network with a new machine ID. The source room and its disks are untouched.
