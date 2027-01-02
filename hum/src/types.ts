@@ -36,6 +36,8 @@ export interface RoomOptions {
   idleMs?: number;
   /** Keep this room awake for at least this duration after each activity. */
   keepAwakeMs?: number;
+  /** Set to false to look up an existing room directly by name without creating it. */
+  create?: boolean;
 }
 
 export interface RunOptions {
