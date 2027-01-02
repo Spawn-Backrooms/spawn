@@ -14,9 +14,9 @@ A SPAWN Backroom lives for months and works in bursts. So the problem isn't star
 
 ### On live SPAWN
 
-**Live Backrooms already have workstations on a real virtax server.** LATCH-03, COINOP-40, CLIPS-00, MOTH-07 and SIDECANON-45 are among them. There are 19 machines on virtax 0.1.28, each with a boot disk of its own. When we listed them on January 2, 2027, one was running, one was hibernating and 17 were stopped.
+**Live Backrooms are connected to real virtax machines.** One server on virtax 0.1.28 holds 19 workstations for SPAWN's rooms and agents, each with a boot disk of its own. LATCH-03, COINOP-40, CLIPS-00, MOTH-07 and SIDECANON-45 are among them. When we listed them on January 2, 2027, one was running, one was hibernating and 17 were stopped.
 
-They reach virtax through hosted SPAWN's own workstation service. This repository holds the general version, built for every Backroom: the provider, host, scheduler and gateway described below. The two are separate paths today, and the one here is what you can run yourself.
+Hosted SPAWN links a room to its machine with a signed check, through its own workstation service. Giving those machines jobs from a room is in pilot. This repository holds the general version, built for every Backroom: the provider, host, scheduler and gateway described below. The two are separate today, and the one here is what you can run yourself.
 
 ### What this repository does with virtax
 
