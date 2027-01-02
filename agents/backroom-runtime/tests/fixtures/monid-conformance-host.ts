@@ -88,7 +88,7 @@ export function fixtureConformanceHost(spoil: (h: ToolHost) => void = () => {}, 
             raw = answer;
           }
         }
-        const reply: ConformanceReply = answer['kind'] === 'operation' ? { kind: 'operation', status: answer['status'], operationRef: answer['operation_ref'], showsResult: answer['result'] !== null }
+        const reply: ConformanceReply = answer['kind'] === 'operation' ? { kind: 'operation', status: answer['status'], operationRef: answer['operation_ref'], showsResult: answer['result'] !== null, stop: answer['stop'] }
           : answer['kind'] === 'refused' || answer['kind'] === 'not-started' ? { kind: 'refused', code: answer['code'] } : { kind: 'options', tools: answer['options'].map((item: { option_id: string }) => item.option_id) };
         return said(reply, JSON.stringify(raw));
       },

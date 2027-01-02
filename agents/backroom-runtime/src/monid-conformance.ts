@@ -60,6 +60,8 @@ export interface ConformanceStep {
   shows?: 'result' | 'no-result';
   /** The reply names the run the first step started. */
   sameOriginal?: true;
+  /** An observed stop request is needed for host-level qualification while the operation is still running. */
+  expectStopRequest?: true;
 }
 export interface ConformanceCase {
   id: string;
@@ -84,7 +86,7 @@ export const CONFORMANCE_CASES: readonly ConformanceCase[] = [
   define('lost-reply', 'A lost reply stays unknown when read, and is recovered as the same paid run.', 1, [
     { given: 'reply-lost', do: 'run', expect: 'unknown' }, { given: 'host-restarted', do: 'read', expect: 'unknown', sameOriginal: true }, { given: 'run-finishes', do: 'run', expect: 'in-review', shows: 'result', sameOriginal: true }]),
   define('other-kind-of-agent', 'The other kind of agent may read the same run where the host allows it.', 1, [{ do: 'run', expect: 'running' }, { do: 'read', as: 'reviewer', through: 'other-executor', expect: 'running', sameOriginal: true }]),
-  define('stop', 'The assignee can ask for a stop, which is not yet a stop.', 1, [{ do: 'run', expect: 'running' }, { do: 'stop', expect: 'running', sameOriginal: true }]),
+  define('stop', 'The assignee can ask for a stop, which is not yet a stop.', 1, [{ do: 'run', expect: 'running' }, { do: 'stop', expect: 'running', sameOriginal: true, expectStopRequest: true }]),
   define('stop-withdrawn', 'Reading a run is not permission to stop it.', 1, [{ do: 'run', expect: 'running' }, { given: 'stop-withdrawn', do: 'stop', expect: 'MONID_STOP_DENIED' }, { do: 'read', expect: 'running' }]),
 
   ...(['other-room', 'other-owner', 'participant', 'contact-only'] as const).flatMap((as) => [
@@ -122,7 +124,15 @@ export const CONFORMANCE_CASES: readonly ConformanceCase[] = [
 export type ConformanceReply =
   /** Every tool named, in order, repeats included. */
   | { kind: 'options'; tools: string[] } | { kind: 'refused'; code: string }
-  | { kind: 'operation'; status: string; operationRef: string; showsResult: boolean };
+  | { kind: 'operation'; status: string; operationRef: string; showsResult: boolean;
+      /**
+       * The operation's stop state. V1 fixture projections may omit it for
+       * the operation status and identity checks. Mounted or installed host
+       * qualification requires observed stop evidence. Once a reply exposes
+       * it, a stop reply must report `requested` or `accepted`; neither
+       * state confirms completion.
+       */
+      stop?: string };
 /** One request that reached the provider or its stand-in. */
 export interface ConformanceSend { paidRun: boolean; idempotencyKey: string | null; tenant: string | null }
 export interface ConformanceHost {
@@ -155,7 +165,7 @@ export async function runConformance(host: ConformanceHost, about: { level: Conf
     let at: number | null = null;
     try {
       const room = await host.open(executor), shown: string[] = [];
-      let original: string | null = null;
+      let original: string | null = null, observesStop = false;
       for (const [index, step] of item.steps.entries()) {
         at = index;
         const note = (problem: ConformanceProblem) => problems.push({ step: index, problem });
@@ -164,7 +174,10 @@ export async function runConformance(host: ConformanceHost, about: { level: Conf
         const { reply, raw } = await room.ask(step.as ?? 'assignee', by, step.do, original);
         shown.push(raw);
         const said = reply.kind === 'operation' ? reply.status : reply.kind === 'refused' ? reply.code : 'options';
-        if (![step.expect].flat().includes(said)) note('wrong-answer');
+        if (reply.kind === 'operation' && 'stop' in reply) observesStop = true;
+        const wrongStop = step.expectStopRequest && (reply.kind !== 'operation' ||
+          ((about.level !== 'fixture' || observesStop) && reply.stop !== 'requested' && reply.stop !== 'accepted'));
+        if (wrongStop || ![step.expect].flat().includes(said)) note('wrong-answer');
         if (reply.kind === 'operation') {
           if (step.sameOriginal && reply.operationRef !== original) note('wrong-original');
           original ??= reply.operationRef;
