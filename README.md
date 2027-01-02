@@ -64,7 +64,7 @@ Try the simulated local demo from this checkout (no server or API key needed):
 
 ```sh
 (cd services/computer-host && npm ci --ignore-scripts)
-(cd hum && npm ci --ignore-scripts && npm run build && npx hum demo)
+(cd hum && npm ci --ignore-scripts && npm run build && node dist/cli.js demo)
 ```
 
 Read [hum/README.md](hum/README.md) for the API, MCP client setup, examples, real virtax usage, limits, and security boundaries.

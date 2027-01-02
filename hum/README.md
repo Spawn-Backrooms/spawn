@@ -14,17 +14,17 @@ Requires **Node.js 24 or newer** (HUM checks the Node version first and exits wi
 git clone --depth 1 https://github.com/Spawn-Backrooms/spawn.git
 cd spawn/services/computer-host && npm ci --ignore-scripts
 cd ../../hum && npm ci --ignore-scripts && npm run build
-npx hum demo
+node dist/cli.js demo
 ```
 
-To install `@spawn-backrooms/hum` into another folder from a packed tarball:
+To put `hum` on your `PATH`, run `npm link` from `spawn/hum`, or pack and install the tarball into another folder (using `./node_modules/.bin/hum`):
 
 ```sh
 cd spawn/hum && npm pack
 npm install /path/to/spawn/hum/spawn-backrooms-hum-0.1.0.tgz
 ```
 
-Common CLI commands (every command supports `--json` and `--help`):
+Common CLI commands once `hum` is on your `PATH` (every command supports `--json` and `--help`):
 
 ```sh
 hum rooms                              # list rooms, state, memory, last used
@@ -68,7 +68,7 @@ Four runnable local examples live in [`examples/`](examples/): [`first-room.mjs`
 ```json
 {
   "mcpServers": {
-    "hum": { "command": "npx", "args": ["hum", "mcp", "--local"] }
+    "hum": { "command": "node", "args": ["/absolute/path/to/spawn/hum/dist/cli.js", "mcp", "--local"] }
   }
 }
 ```
@@ -77,8 +77,8 @@ Four runnable local examples live in [`examples/`](examples/): [`first-room.mjs`
 
 ```toml
 [mcp_servers.hum]
-command = "npx"
-args = ["hum", "mcp", "--local"]
+command = "node"
+args = ["/absolute/path/to/spawn/hum/dist/cli.js", "mcp", "--local"]
 ```
 
 **Gemini CLI** — `~/.gemini/settings.json` *(not tested in client; stdio MCP protocol tested with `@modelcontextprotocol/sdk` client)*:
@@ -86,7 +86,7 @@ args = ["hum", "mcp", "--local"]
 ```json
 {
   "mcpServers": {
-    "hum": { "command": "npx", "args": ["hum", "mcp", "--local"] }
+    "hum": { "command": "node", "args": ["/absolute/path/to/spawn/hum/dist/cli.js", "mcp", "--local"] }
   }
 }
 ```
@@ -96,7 +96,7 @@ args = ["hum", "mcp", "--local"]
 ```json
 {
   "mcpServers": {
-    "hum": { "command": "npx", "args": ["hum", "mcp", "--local"] }
+    "hum": { "command": "node", "args": ["/absolute/path/to/spawn/hum/dist/cli.js", "mcp", "--local"] }
   }
 }
 ```
@@ -121,7 +121,7 @@ Set up one Linux x86-64 KVM server with virtax `0.1.28` using [`services/compute
 ```sh
 export HUM_ENDPOINT="your-virtax-endpoint"
 export HUM_API_KEY="your-virtax-api-key"
-npx hum doctor
+node dist/cli.js doctor
 ```
 
 `hum doctor` checks Node.js 24+, endpoint reachability, API key, virtax version, free memory, and disk pool space, printing a fix for anything missing. Pass any plain OCI image (such as `docker.io/library/node:24.24.0-trixie`): HUM pins its digest and prepares the `room` user and `/workspace` directory automatically on first start.
