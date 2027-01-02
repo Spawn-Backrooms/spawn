@@ -690,7 +690,16 @@ def windows_from_transcript(
     return clips[:max_clips]
 
 
-def truncate_caption_text(text: str, limit: int = MAX_CAPTION_TEXT) -> str:
+# Arabic and Kaithi format signs that attach to a following number.
+_NUMERIC_CAPTION_PREPENDS = (
+    "\u0600\u0601\u0602\u0603\u0604\u0605\u06dd\u0890\u0891\u08e2"
+    "\U000110bd\U000110cd"
+)
+
+
+def truncate_caption_text(
+    text: str, limit: int = MAX_CAPTION_TEXT, *, preserve_numeric_prepend: bool = True
+) -> str:
     """Truncate caption text to ``limit`` UTF-16 code units.
 
     Render admission (validate_captions and the edit manifest) caps caption
@@ -700,10 +709,22 @@ def truncate_caption_text(text: str, limit: int = MAX_CAPTION_TEXT) -> str:
     a full transcript segment were not capped at all, so a suggestion could
     carry caption text its own render request would reject. Stop before
     the character that would cross the limit, so a surrogate pair is
-    never split.
+    never split. Strip leading blank characters, keeping a numeric sign
+    only when it directly precedes a decimal digit and both fit.
     """
-    while text and not has_visible_text(text[0]):
-        text = text[1:]
+    first_visible = 0
+    while first_visible < len(text) and not has_visible_text(text[first_visible]):
+        first_visible += 1
+    if preserve_numeric_prepend and 0 < first_visible < len(text):
+        sign, digit = text[first_visible - 1], text[first_visible]
+        # Keep the sign only when its base digit also fits in the caption.
+        if (
+            sign in _NUMERIC_CAPTION_PREPENDS
+            and digit.isdecimal()
+            and caption_word_text_units(sign + digit) <= limit
+        ):
+            first_visible -= 1
+    text = text[first_visible:]
     units = 0
     for index, char in enumerate(text):
         units += 2 if ord(char) > 0xFFFF else 1

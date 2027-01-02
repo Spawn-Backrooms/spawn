@@ -476,7 +476,7 @@ def _transcript(raw: object, duration_ms: int) -> dict:
     # code points (17 astral characters are 34 units).
     raw_language = payload.get("language")
     language = (
-        truncate_caption_text(raw_language.strip(), 32)
+        truncate_caption_text(raw_language.strip(), 32, preserve_numeric_prepend=False)
         if isinstance(raw_language, str)
         else "unknown"
     )
