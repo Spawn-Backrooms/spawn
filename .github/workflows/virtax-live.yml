@@ -14,8 +14,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: virtax-live-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: virtax-live-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   real-virtax:
@@ -71,11 +71,29 @@ jobs:
           vx machine exec "$M" -- cat /proc/sys/kernel/random/boot_id; vx machine exec "$M" -- uptime
           vx machine stop "$M" --wait; vx machine remove "$M" --disks boot; vx network remove "$NET"
 
+      - name: The packages and the Luau runner
+        working-directory: services/computer-host
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          cargo build --release --locked --manifest-path demo/luau/Cargo.toml 2>&1 | tail -3
+
+      - name: Nineteen rooms, and one job that goes through two of them
+        id: relay
+        working-directory: services/computer-host
+        timeout-minutes: 15
+        continue-on-error: true
+        run: node demo/lantern-relay.mjs --luau demo/luau/target/release/runluau --out "$RUNNER_TEMP/relay"
+
+      - name: The relay's full record
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/relay" 2>/dev/null || exit 0
+          for f in relay.jsonl fix.patch; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
+
       - name: SPAWN's own provider, all 27 cases, and its measurements
         working-directory: services/computer-host
         timeout-minutes: 25
         run: |
-          npm ci --ignore-scripts --no-audit --no-fund
           node examples/virtax-live.mjs --guest-mib 768 --rounds 5 --held-gib 0.25
 
       - name: What virtax said, if something failed
@@ -83,3 +101,7 @@ jobs:
         run: |
           sudo journalctl -u 'virtax*' -n 150 --no-pager | cut -c1-300 || true
           sudo dmesg | tail -30 || true; df -h /; free -m
+
+      - name: Every part has to have passed
+        if: steps.relay.outcome != 'success'
+        run: exit 1
