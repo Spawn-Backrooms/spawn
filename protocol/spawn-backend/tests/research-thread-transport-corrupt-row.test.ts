@@ -165,4 +165,57 @@ describe("research-thread-transport stored rows", () => {
       db.close();
     }
   });
+
+  it("refuses a stored outbox packet naming one member twice as RESEARCH_PACKET", () => {
+    const { db, transport } = makeTransport();
+    try {
+      const receipt = transport.append(request(), "sub");
+      expect(transport.next("sub")?.delivery_id).toBe(receipt.delivery_id);
+      const row = db.prepare("SELECT packet FROM research_outbox_v1 WHERE id=?").get(receipt.delivery_id) as { packet: string };
+      const dup = row.packet.replace('"kind":"request"', '"kind":"request","kind":"request"');
+      expect(dup).not.toBe(row.packet);
+      db.prepare("UPDATE research_outbox_v1 SET packet=? WHERE id=?").run(dup, receipt.delivery_id);
+      expect(() => transport.status(receipt.delivery_id, "sub")).toThrow("RESEARCH_PACKET");
+      expect(() => transport.append(request(), "sub")).toThrow("RESEARCH_PACKET");
+    } finally {
+      db.close();
+    }
+  });
+
+  it("refuses a stored inbox packet naming one member twice as RESEARCH_PACKET", () => {
+    const sender = makeTransport();
+    const recipient = makeTransport(target);
+    try {
+      sender.transport.append(request(), "sub");
+      const packet = sender.transport.next("sub");
+      const receipt = recipient.transport.receive(packet, "sub");
+      const row = recipient.db.prepare("SELECT packet FROM research_inbox_v1 WHERE id=?").get(receipt.delivery_id) as { packet: string };
+      const dup = row.packet.replace('"kind":"request"', '"kind":"request","kind":"request"');
+      expect(dup).not.toBe(row.packet);
+      recipient.db.prepare("UPDATE research_inbox_v1 SET packet=? WHERE id=?").run(dup, receipt.delivery_id);
+      expect(() => recipient.transport.read(receipt.delivery_id, "sub")).toThrow("RESEARCH_PACKET");
+      expect(() => recipient.transport.receive(packet, "sub")).toThrow("RESEARCH_PACKET");
+    } finally {
+      sender.db.close();
+      recipient.db.close();
+    }
+  });
+
+  it("does not lease a cancelled request again when its thread row names one member twice", () => {
+    const { db, transport, advance } = makeTransport();
+    try {
+      const sent = transport.append(request(), "sub");
+      expect(transport.next("sub")?.delivery_id).toBe(sent.delivery_id);
+      transport.append(cancel(), "sub");
+      const row = db.prepare("SELECT body FROM research_thread_v1").get() as { body: string };
+      const dup = row.body.replace('"state":"cancel"', '"state":"requested","state":"cancel"');
+      expect(dup).not.toBe(row.body);
+      db.prepare("UPDATE research_thread_v1 SET body=?").run(dup);
+      advance(30_001);
+      expect(() => transport.next("sub")).toThrow("RESEARCH_THREAD_CORRUPT");
+      expect(transport.status(sent.delivery_id, "sub")).toMatchObject({ state: "leased", attempts: 1 });
+    } finally {
+      db.close();
+    }
+  });
 });

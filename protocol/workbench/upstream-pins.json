@@ -4,7 +4,7 @@
   "files": {
     "protocol/spawn-backend/src/core/research-exchange.mjs": "868dbed7cc22bc034cc3bc47e70376b490e7bc25",
     "protocol/spawn-backend/src/core/research-exchange.d.mts": "6706e07745893c2f161786b4594dd2a6f2faa955",
-    "protocol/spawn-backend/src/core/research-thread-transport.mjs": "dd90643846b1c2dde840cbc09449347123021341",
+    "protocol/spawn-backend/src/core/research-thread-transport.mjs": "d55cd892aa2edee4fb0cc23bf2e1fa9f77c6b789",
     "protocol/spawn-backend/src/core/research-thread-transport.d.mts": "c5adbedef37a454d83dddd6349ce839906ba3195",
     "protocol/spawn-backend/src/core/research-local-capacity.mjs": "350559a3a9b58e74e999f647799c5f5296ee2775",
     "protocol/spawn-backend/tests/research-thread-transport.test.mjs": "6eaeffaffa8c8d80e3e154dc5573b4402fae30e1",

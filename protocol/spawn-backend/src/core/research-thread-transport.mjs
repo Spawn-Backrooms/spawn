@@ -1,4 +1,5 @@
 import { localResearchCapacity } from './research-local-capacity.mjs';
+import { hasDuplicateMember } from './stored-json.mjs';
 
 /** Internal, unmounted research transport. One sequencer per initiating room.
  * A wire digest is not an authenticated actor, recipient or authorization.
@@ -95,12 +96,16 @@ export class ResearchThreadTransport {
   #stored(text) {
     let raw;
     try { raw=JSON.parse(text); } catch { throw new Error('RESEARCH_PACKET'); }
+    // JSON.parse keeps the last value of a repeated member while SQL json_extract
+    // readers keep the first, so a stored row naming one field twice is corrupt.
+    require(!hasDuplicateMember(text),'RESEARCH_PACKET');
     return this.#packet(raw);
   }
   #receipt(p) { return {delivery_id:p.delivery_id,envelope_sha256:p.envelope_sha256}; }
   #threadBody(text) {
     let t;
     try { t=JSON.parse(text); } catch { throw new Error('RESEARCH_THREAD_CORRUPT'); }
+    require(!hasDuplicateMember(text),'RESEARCH_THREAD_CORRUPT');
     require(t!==null && typeof t==='object' && !Array.isArray(t),'RESEARCH_THREAD_CORRUPT');
     return t;
   }

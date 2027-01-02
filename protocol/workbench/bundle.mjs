@@ -34,7 +34,7 @@ const files=[
   'protocol/workbench/fixture-host.mjs','protocol/workbench/typecheck.mts',
   'protocol/workbench/upstream-pins.json','protocol/workbench/bundle.mjs',
   'examples/bull-commission/cli-entry.mjs',
-  ...(mode==='--all'?['protocol/spawn-backend/src/core/stored-json.mjs']:[]),
+  'protocol/spawn-backend/src/core/stored-json.mjs',
   ...Object.keys(upstream),
 ];
 const isUpstream=path=>/^protocol\/spawn-backend\/(?:src\/core\/[a-z0-9-]+\.(?:mjs|d\.mts)|tests\/[a-z0-9-]+\.test\.mjs)$/.test(path);
