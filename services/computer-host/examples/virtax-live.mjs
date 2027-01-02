@@ -86,7 +86,7 @@ export function smaller(client, mib) {
 export const wentWrong = (line) => "failed" in line || line.closed === false || line.usable === false || line.same_program === false;
 
 /** @returns whether every case passed and every measurement could be taken. */
-export async function live(client, { image = PUBLIC_IMAGE, only, suite = true, rounds = 5, held = 0.5, fill = 0, guest, leftovers = false, bench = {}, say = (line) => console.log(JSON.stringify(line)) } = {}) {
+export async function live(client, { image = PUBLIC_IMAGE, only, part, suite = true, rounds = 5, held = 0.5, fill = 0, guest, leftovers = false, bench = {}, say = (line) => console.log(JSON.stringify(line)) } = {}) {
   const run = randomBytes(8).toString("hex"), base = `spawn-live/base@sha256:${randomBytes(32).toString("hex")}`, from = performance.now();
   let good = true;
   // Two runs would take away each other's things. What is there can also be left of one that was broken off.
@@ -100,7 +100,7 @@ export async function live(client, { image = PUBLIC_IMAGE, only, suite = true, r
     say({ what: "boot disk prepared", ms: Math.round(performance.now() - from) });
     // SPAWN's provider asks for its tool set's image. Here it gets a copy of that disk.
     const own = wrapped(guest ? smaller(client, guest) : client, (path, given, call) => (path === "disk.fromImage" && given[0] === base ? client.disk.copy(disk.id, given[1]) : call(...given)));
-    if (suite) good = await qualify(own, { image: base, say, ...(only ? { only } : {}), bench: () => bench }) && good;
+    if (suite) good = await qualify(own, { image: base, say, ...(only ? { only } : {}), ...(part ? { part } : {}), bench: () => bench }) && good;
     if (rounds > 0) {
       const trial = serverBench(own, { ...bench, image: base });
       const set = { id: "live", version: 1, image: base, size: "small", boot_disk_gib: 8, provides: [], sites: [], restart: [], review: { state: "reviewed" } };
@@ -117,12 +117,14 @@ export async function live(client, { image = PUBLIC_IMAGE, only, suite = true, r
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { values } = parseArgs({ options: { image: { type: "string" }, only: { type: "string" }, "no-suite": { type: "boolean" }, clear: { type: "boolean" }, rounds: { type: "string" }, "held-gib": { type: "string" }, fill: { type: "string" }, "guest-mib": { type: "string" } } });
+  const { values } = parseArgs({ options: { image: { type: "string" }, only: { type: "string" }, part: { type: "string" }, "no-suite": { type: "boolean" }, clear: { type: "boolean" }, rounds: { type: "string" }, "held-gib": { type: "string" }, fill: { type: "string" }, "guest-mib": { type: "string" } } });
   if (!process.env.VIRTAX_API || !process.env.VIRTAX_API_KEY) { console.error("Set VIRTAX_API and VIRTAX_API_KEY, as vx reads them."); process.exit(2); }
   const { connect } = await import("virtax"), client = await connect();
+  const [, at, of] = /^(\d+)\/(\d+)$/.exec(values.part ?? "1/1") ?? [];
+  if (!(Number(at) >= 1 && Number(at) <= Number(of))) { console.error("--part is which share of the cases to run, such as 2/5"); process.exit(2); }
   const number = (name) => (values[name] === undefined ? undefined : Number(values[name]));
   try {
-    const good = await live(client, { image: values.image, only: values.only, suite: !values["no-suite"], leftovers: values.clear, rounds: number("rounds"), held: number("held-gib"), fill: number("fill"), guest: number("guest-mib") });
+    const good = await live(client, { image: values.image, only: values.only, part: { at: Number(at), of: Number(of) }, suite: !values["no-suite"], leftovers: values.clear, rounds: number("rounds"), held: number("held-gib"), fill: number("fill"), guest: number("guest-mib") });
     if (!good) process.exitCode = 1;
   } finally { await client.close(); }
 }

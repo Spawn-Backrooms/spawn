@@ -48,6 +48,7 @@ Hand-overs between the rooms aren't counted on either side.
 | Cost, estimate | €0.0269 | €0.1148 | 4.3x | (servers x 16 x €0.012 + vCPU at work x €0.039 + disk x €0.00008) x hours |
 | Power while one room works | 17 W | 69 W | 4.1x | as energy, without hours |
 | Price of an hour like this | €0.29 | €1.24 | 4.3x | as cost, without hours |
+| A month like this, estimate | €213 | €909 | 4.3x | the hour above x 730, with one 4 GB room at work all the time |
 
 Total real time of the job: 332 s.
 

@@ -10,12 +10,12 @@ import { FileToolsets } from "./toolsets.ts";
  * before a new version of virtax. Every line it writes is one JSON object.
  *
  * Run it while the host is stopped, on a server without any computers. */
-export async function qualify(client: VirtaxClient, options: { image: string; only?: string; bench?: () => Partial<Parameters<typeof serverBench>[1]>; say?: (line: Record<string, unknown>) => void }): Promise<boolean> {
+export async function qualify(client: VirtaxClient, options: { image: string; only?: string; part?: { at: number; of: number }; bench?: () => Partial<Parameters<typeof serverBench>[1]>; say?: (line: Record<string, unknown>) => void }): Promise<boolean> {
   const say = options.say ?? ((line) => process.stdout.write(`${JSON.stringify(line)}\n`));
   const foreign = async () => (await Promise.all([client.machine.list(), client.disk.list({ frozen: false })])).flat().filter((one) => one.labels?.[COMPUTER_LABEL] !== undefined && one.labels[TRIAL_LABEL] === undefined).length;
   if (await foreign() > 0) throw new Error("this server has computers. The suite runs only where there are none");
   say({ what: "server", at: new Date().toISOString(), ...await new VirtaxProvider(client).version(), image: options.image, cleared: await clearTrials(client) });
-  const cases = CONFORMANCE.filter((one) => !options.only || one.name.includes(options.only));
+  const cases = CONFORMANCE.filter((one, at) => (!options.only || one.name.includes(options.only)) && (!options.part || at % options.part.of === options.part.at - 1));
   let passed = 0;
   for (const one of cases) {
     const from = performance.now();
