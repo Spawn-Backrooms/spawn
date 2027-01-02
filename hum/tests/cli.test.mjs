@@ -367,3 +367,68 @@ test("after hum run, a second controller sees the room asleep (and --keep-awake 
   }
 });
 
+test("hum meter in a new process reports live awake vs always-on rooms without bogus zero GB-minutes", async () => {
+  const { runCli: runCliInProc } = await import("../src/cli-main.ts");
+  const { createHumWithProvider } = await import("../src/hum.ts");
+  const { wireBench } = await import("../../services/computer-host/src/testing/virtax-wire.ts");
+
+  const bench = await wireBench();
+  const sharedProvider = (provider) =>
+    new Proxy(provider, {
+      get(target, prop) {
+        if (prop === "close") return async () => {};
+        const value = target[prop];
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+
+  const makeController = async () =>
+    createHumWithProvider(sharedProvider(await bench.again()), {
+      swarm: "meter-test",
+      simulated: true,
+      silent: true,
+      warn: () => {},
+    });
+
+  try {
+    // First process creates 2 rooms (1 awake, 1 asleep) and closes.
+    const swarm1 = await makeController();
+    await swarm1.room("coder", { size: "small" });
+    const reviewer = await swarm1.room("reviewer", { size: "small" });
+    await reviewer.sleep();
+    await swarm1.close();
+
+    // Fresh process runs `hum meter` (text mode) and sees 1 awake / 2 total without zero GB-minutes.
+    const textOut = [];
+    const codeText = await runCliInProc(["meter", "--swarm", "meter-test"], {
+      openSwarm: makeController,
+      stdout: (chunk) => textOut.push(chunk),
+    });
+    assert.equal(codeText, 0);
+    const rendered = textOut.join("");
+    assert.match(rendered, /Rooms:\s+1 awake \/ 2 total/);
+    assert.match(rendered, /Memory now:\s+2\.0 GiB awake vs 4\.0 GiB always-on \(50\.0% saved\)/);
+    assert.doesNotMatch(rendered, /GB-minutes:\s+0\.0000/);
+    assert.doesNotMatch(rendered, /Lifecycle:\s+0 wakes, 0 sleeps/);
+
+    // Fresh process runs `hum meter --json` and gets real live memory snapshot without fake zero totals.
+    const jsonOut = [];
+    const codeJson = await runCliInProc(["meter", "--swarm", "meter-test", "--json"], {
+      openSwarm: makeController,
+      stdout: (chunk) => jsonOut.push(chunk),
+    });
+    assert.equal(codeJson, 0);
+    const parsed = JSON.parse(jsonOut.join(""));
+    assert.equal(parsed.rooms, 2);
+    assert.equal(parsed.awake, 1);
+    assert.equal(parsed.memoryAwake, 2 * 1024 ** 3);
+    assert.equal(parsed.memoryAlwaysOn, 4 * 1024 ** 3);
+    assert.equal(parsed.memorySavedPercent, 50);
+    assert.equal("gbMinutes" in parsed, false, "one-shot CLI meter JSON must not emit bogus 0 gbMinutes");
+    assert.equal("wakes" in parsed, false, "one-shot CLI meter JSON must not emit bogus 0 wakes");
+    assert.equal("sleeps" in parsed, false, "one-shot CLI meter JSON must not emit bogus 0 sleeps");
+  } finally {
+    await bench.close();
+  }
+});
+

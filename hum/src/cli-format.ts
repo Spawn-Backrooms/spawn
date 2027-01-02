@@ -109,14 +109,26 @@ export function formatGbMinutes(value: number): string {
   return value.toFixed(4);
 }
 
-export function formatMeter(meter: Meter, style: Style): string {
+export function formatMeter(
+  meter: Meter,
+  style: Style,
+  options: { snapshotOnly?: boolean } = {},
+): string {
   const { savedPercent, memorySavedPercent } = computeMeterSavings(meter);
   const lines = [
     `${style.bold("Rooms:")}      ${meter.awake} awake / ${meter.rooms} total`,
     `${style.bold("Memory now:")} ${formatBytes(meter.memoryAwake)} awake vs ${formatBytes(meter.memoryAlwaysOn)} always-on (${memorySavedPercent.toFixed(1)}% saved)`,
-    `${style.bold("GB-minutes:")} ${formatGbMinutes(meter.gbMinutes)} awake vs ${formatGbMinutes(meter.gbMinutesAlwaysOn)} always-on (${savedPercent.toFixed(1)}% saved)`,
-    `${style.bold("Lifecycle:")}  ${meter.wakes} wakes, ${meter.sleeps} sleeps`,
   ];
+  if (options.snapshotOnly) {
+    lines.push(
+      `${style.dim("Note:       GB-minutes and wake/sleep counts start with each process and are omitted in one-shot CLI snapshots.")}`,
+    );
+  } else {
+    lines.push(
+      `${style.bold("GB-minutes:")} ${formatGbMinutes(meter.gbMinutes)} awake vs ${formatGbMinutes(meter.gbMinutesAlwaysOn)} always-on (${savedPercent.toFixed(1)}% saved)`,
+      `${style.bold("Lifecycle:")}  ${meter.wakes} wakes, ${meter.sleeps} sleeps`,
+    );
+  }
   return lines.join("\n");
 }
 

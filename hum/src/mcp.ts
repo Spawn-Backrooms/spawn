@@ -586,6 +586,7 @@ export function createHumMcpServer(swarm: Hum, options: HumMcpOptions = {}): Mcp
     },
     async () =>
       runTool(async () => {
+        await swarm.rooms();
         const meter = swarm.meter();
         const savedPercent =
           meter.gbMinutesAlwaysOn > 0
