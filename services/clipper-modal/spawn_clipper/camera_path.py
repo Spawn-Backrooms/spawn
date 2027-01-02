@@ -69,7 +69,7 @@ def smooth_scene_camera(
 ) -> list[int]:
     """Smooth accepted camera positions, retaining interpolated face margins.
 
-    The 400 ms full window is deliberately short: remove detection cadence,
+    The nominal 400 ms full window is short: remove detection cadence,
     not turn a brisk subject move into a long camera drift. Composition aims
     for a smoothed 35%-face-width lateral margin; the raw safety bound retains
     a 10% margin when the crop can fit it. Source coordinates stay bounded.
@@ -95,15 +95,11 @@ def smooth_scene_camera(
     xs_vals = [_finite_number(v) for v in xs]
     if any(v is None for v in xs_vals):
         return list(xs)
-    # The 400 ms window is a time span, not a frame count: below
-    # 2.5 fps the nearest neighbouring frame is already more than
-    # 200 ms away, so forcing radius 1 blended positions seconds
-    # apart (a 1 fps timelapse smoothed across a 2 s span). At high
-    # frame rates it needs more frames: 48 at 240 fps, where a 30-frame
-    # cap was a 250 ms window. The cap that stays covers 600 fps and only
-    # guards against a misreported rate (variable-rate files can claim
-    # 90000 fps), which would otherwise average a whole shot.
-    radius = min(120, round(fps_val * 0.2))
+    # If even the nearest frame is over 200 ms away, keep the filter
+    # frame-local. Otherwise round the nominal half-window to the nearest
+    # frame as before, including at common fractional video rates. The cap
+    # covers 600 fps and guards against a misreported frame rate.
+    radius = 0 if fps_val < 5 else min(120, round(fps_val * 0.2))
     measurements = _interpolate_boxes(boxes)
     # Detector box size/centre also jitters. A padded corridor built directly
     # from those samples would reintroduce the steps after filtering the path.

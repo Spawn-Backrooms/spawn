@@ -55,17 +55,23 @@ class CameraPathTest(unittest.TestCase):
                 out = smooth_scene_camera(xs, boxes, 30, 404, 1280)
                 self.assertEqual(out[-1], expected, out)
 
-    def test_low_frame_rate_does_not_blend_seconds_apart(self):
-        # The smoothing window is 400 ms wide. At 1-2 fps the nearest
-        # neighbouring frame is already outside it, so each accepted
-        # position stands on its own instead of being pulled halfway
-        # toward positions a second or more away.
+    def test_low_frame_rate_does_not_blend_outside_window(self):
         xs = [0, 100, 0]
-        self.assertEqual(smooth_scene_camera(xs, [None] * 3, 1, 320, 1280), xs)
-        self.assertEqual(smooth_scene_camera(xs, [None] * 3, 2, 320, 1280), xs)
-        # At 5 fps the neighbours sit exactly on the window edge and
-        # smoothing still applies.
-        self.assertNotEqual(smooth_scene_camera(xs, [None] * 3, 5, 320, 1280), xs)
+        for fps in (1, 2, 2.5, 3, 4, 4.99):
+            with self.subTest(fps=fps):
+                self.assertEqual(smooth_scene_camera(xs, [None] * 3, fps, 320, 1280), xs)
+
+        # At 5 fps neighbours are exactly 200 ms away and still blend.
+        self.assertEqual(smooth_scene_camera(xs, [None] * 3, 5, 320, 1280), [33, 50, 33])
+
+    def test_typical_frame_rates_keep_rounded_window(self):
+        xs = [0] * 7 + [120] * 7
+        for fps, expected in (
+            (24, [0, 0, 4, 11, 21, 33, 50, 70, 87, 99, 109, 116, 120, 120]),
+            (30000 / 1001, [0, 4, 9, 17, 26, 38, 51, 69, 82, 94, 103, 111, 116, 120]),
+        ):
+            with self.subTest(fps=fps):
+                self.assertEqual(smooth_scene_camera(xs, [None] * len(xs), fps, 100, 500), expected)
 
     def test_smoothing_window_is_400ms_at_high_frame_rates(self):
         # 240 fps: the 400 ms window has radius 48 frames. A step at
@@ -179,6 +185,50 @@ class CameraCommandRenderTest(unittest.TestCase):
             actual=hashes(f'sendcmd=f={p},crop@c=200:360:100:0')
             self.assertEqual(len(actual),60)
             self.assertEqual(actual,exact)
+
+    def test_low_frame_rate_crops_match_unsmoothed_positions_in_ffmpeg(self):
+        import shutil
+        import subprocess
+        import tempfile
+        from pathlib import Path
+
+        from spawn_clipper.camera_path import frame_aligned_commands
+
+        if not shutil.which("ffmpeg"):
+            self.skipTest("FFmpeg required")
+
+        class Camera:
+            crop_width = 200
+
+        def analyze(_input, _bounds, _strategies, _fps, _w, _h, camera, _tracker):
+            camera._spawn_faces = [None] * 3
+            return [0, 60, 0]
+
+        fps = 4
+        xs = _smooth_analysis(analyze)(
+            "fixture", [(0, 3)], ["TRACK"], fps, 640, 360, Camera(), None,
+        )
+
+        def hashes(filters, directory):
+            raw = subprocess.check_output(
+                [
+                    "ffmpeg", "-v", "error", "-f", "lavfi", "-i",
+                    "testsrc2=s=640x360:r=4", "-vf", filters, "-frames:v", "3",
+                    "-f", "framemd5", "-",
+                ],
+                cwd=directory,
+                text=True,
+            )
+            return [line.split(",")[-1].strip() for line in raw.splitlines()
+                    if not line.startswith("#")]
+
+        with tempfile.TemporaryDirectory() as directory:
+            commands = Path(directory) / "camera.cmd"
+            commands.write_text("\n".join(frame_aligned_commands(xs, fps)) + "\n")
+            actual = hashes("sendcmd=f=camera.cmd,crop@c=200:360:0:0", directory)
+            expected = hashes(r"crop=200:360:60*eq(n\,1):0", directory)
+        self.assertEqual(len(actual), 3)
+        self.assertEqual(actual, expected)
 
     def test_interpolation_between_extreme_boxes_stays_finite(self):
         boxes = [(-1e308, 0, 10, 10)] * 2 + [(1e308, 0, 10, 10)] * 2
