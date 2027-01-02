@@ -99,3 +99,38 @@ test('complete requires discovery even when starting and reading the tool succee
     assert.equal(complete(several).passed, true);
   }
 });
+
+test('late-result requires the original operation on both reads', async () => {
+  for (const changedRead of [null, 1, 2]) {
+    const fixture = fixtureConformanceHost();
+    const receipt = await runConformance({
+      async open(executor) {
+        const room = await fixture.open(executor);
+        let stageChanged = false;
+        let reads = 0;
+        return {
+          ...room,
+          async given(situation) {
+            await room.given(situation);
+            if (situation === 'stage-changed') stageChanged = true;
+          },
+          async ask(role, through, action, operationRef) {
+            const answer = await room.ask(role, through, action, operationRef);
+            if (!stageChanged || action !== 'read') return answer;
+            reads += 1;
+            if (reads === changedRead && answer.reply.kind === 'operation') {
+              return { ...answer, reply: { ...answer.reply, operationRef: `other-${answer.reply.operationRef}` } };
+            }
+            return answer;
+          },
+        };
+      },
+    }, ABOUT);
+
+    for (const executor of EXECUTORS) {
+      const result = receipt.results.find((entry) => entry.case === 'late-result' && entry.executor === executor)!;
+      assert.equal(result.passed, changedRead === null, executor);
+      assert.deepEqual(result.problems, changedRead === null ? [] : [{ step: changedRead, problem: 'wrong-original' }], executor);
+    }
+  }
+});

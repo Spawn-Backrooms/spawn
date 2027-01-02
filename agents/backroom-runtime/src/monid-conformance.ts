@@ -105,7 +105,10 @@ export const CONFORMANCE_CASES: readonly ConformanceCase[] = [
   define('revoked-later', 'After revocation old work can still be read, and nothing new starts.', 1, [
     { do: 'run', expect: 'running' }, { given: 'assignment-revoked', do: 'read', expect: 'running', sameOriginal: true }, { do: 'run-another', expect: 'ROOM_STAGE_NOT_HELD' }]),
   define('workflow-changed', 'A request made for an earlier workflow starts nothing.', 0, [{ given: 'workflow-changed', do: 'run', expect: 'ROOM_STAGE_CHANGED' }]),
-  define('late-result', 'A result for an earlier stage is kept and not used.', 1, [{ do: 'run', expect: 'running' }, { given: 'stage-changed', do: 'read', expect: 'running' }, { given: 'run-finishes', do: 'read', expect: 'superseded' }]),
+  define('late-result', 'A result for an earlier stage is kept and not used.', 1, [
+    { do: 'run', expect: 'running' },
+    { given: 'stage-changed', do: 'read', expect: 'running', sameOriginal: true },
+    { given: 'run-finishes', do: 'read', expect: 'superseded', sameOriginal: true }]),
   define('route-disabled', 'A tool that is off starts nothing.', 0, [{ given: 'route-disabled', do: 'run', expect: 'ROOM_TOOL_NOT_USABLE' }]),
   define('export-withdrawn', 'Using a tool is not permission to send it the room’s work.', 0, [{ given: 'export-withdrawn', do: 'run', expect: ['ROOM_TOOL_NOT_USABLE', 'MONID_EXPORT_DENIED'] }]),
 
