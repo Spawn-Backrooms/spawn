@@ -44,6 +44,41 @@ def _evidence_source_url(url):
     return urlunsplit((parts.scheme, netloc, "", "", ""))
 
 
+def _publish_proof(staged_mp4: Path, staged_evidence: Path, directory: Path) -> None:
+    """Publish both staged files, rolling back the video if evidence fails."""
+    delivered_mp4 = directory / "imported.mp4"
+    previous_mp4 = staged_mp4.with_suffix(".previous")
+    # Preserve the previous inode without copying its bytes. If the
+    # filesystem cannot create this link, stop before replacing either file.
+    try:
+        os.link(delivered_mp4, previous_mp4, follow_symlinks=False)
+    except FileNotFoundError:
+        previous_mp4 = None
+
+    try:
+        os.replace(staged_mp4, delivered_mp4)
+    except OSError:
+        if previous_mp4 is not None:
+            previous_mp4.unlink()
+        raise
+
+    # The two replacements are separate. Roll back after a reported
+    # evidence error while both this process and the backup are available.
+    try:
+        os.replace(staged_evidence, directory / "evidence.json")
+    except OSError:
+        if previous_mp4 is None:
+            delivered_mp4.unlink()
+        else:
+            # If restoration also fails, leave the previous inode available
+            # at its backup name for recovery.
+            os.replace(previous_mp4, delivered_mp4)
+        raise
+
+    if previous_mp4 is not None:
+        previous_mp4.unlink()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="https://media.w3.org/2010/05/sintel/trailer.mp4")
@@ -93,8 +128,7 @@ def main():
             # read back and shared, as the directly copied files were.
             staged_mp4.chmod(0o644)
             staged_evidence.chmod(0o644)
-            os.replace(staged_mp4, args.output / "imported.mp4")
-            os.replace(staged_evidence, args.output / "evidence.json")
+            _publish_proof(staged_mp4, staged_evidence, args.output)
         finally:
             for path in staged:
                 path.unlink(missing_ok=True)

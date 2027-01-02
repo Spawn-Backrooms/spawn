@@ -1,4 +1,5 @@
 import contextlib
+import errno
 import hashlib
 import importlib.util
 import io
@@ -142,6 +143,131 @@ class PublishProofTest(unittest.TestCase):
                 ["evidence.json", "imported.mp4"],
             )
 
+    def _fail_evidence_replace(self, module, *, fail_rollback=False):
+        replace = module.os.replace
+
+        def replace_proof(source, destination):
+            if destination.name == "evidence.json":
+                raise OSError("evidence replacement failed")
+            if fail_rollback and source.suffix == ".previous":
+                raise OSError("video restoration failed")
+            return replace(source, destination)
+
+        return mock.patch.object(module.os, "replace", side_effect=replace_proof)
+
+    def _existing_proof(self, directory):
+        output = Path(directory) / "proof"
+        output.mkdir()
+        video = b"previous-proof"
+        evidence = json.dumps({"sha256": hashlib.sha256(video).hexdigest()})
+        (output / "imported.mp4").write_bytes(video)
+        (output / "evidence.json").write_text(evidence)
+        return output, video, evidence
+
+    def test_failed_evidence_replace_removes_first_video(self):
+        module = _load_script()
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "proof"
+            with self._fail_evidence_replace(module):
+                with self.assertRaisesRegex(OSError, "evidence replacement failed"):
+                    self._run_main(module, output)
+            self.assertEqual([path.name for path in output.iterdir()], [])
+
+    def test_failed_evidence_replace_restores_previous_video_inode(self):
+        module = _load_script()
+        with tempfile.TemporaryDirectory() as directory:
+            output, old_video, old_evidence = self._existing_proof(directory)
+            delivered = output / "imported.mp4"
+            old_inode = delivered.stat().st_ino
+
+            with self._fail_evidence_replace(module):
+                with self.assertRaisesRegex(OSError, "evidence replacement failed"):
+                    self._run_main(module, output)
+
+            self.assertEqual(delivered.read_bytes(), old_video)
+            self.assertEqual(delivered.stat().st_ino, old_inode)
+            self.assertEqual((output / "evidence.json").read_text(), old_evidence)
+            self.assertEqual(
+                sorted(path.name for path in output.iterdir()),
+                ["evidence.json", "imported.mp4"],
+            )
+
+    def test_failed_restoration_keeps_old_video_inode_for_recovery(self):
+        module = _load_script()
+        with tempfile.TemporaryDirectory() as directory:
+            output, old_video, old_evidence = self._existing_proof(directory)
+            delivered = output / "imported.mp4"
+            old_inode = delivered.stat().st_ino
+
+            with self._fail_evidence_replace(module, fail_rollback=True):
+                with self.assertRaisesRegex(OSError, "video restoration failed") as raised:
+                    self._run_main(module, output)
+
+            self.assertEqual(
+                str(raised.exception.__context__), "evidence replacement failed"
+            )
+            self.assertEqual(delivered.read_bytes(), b"fitted-proof-bytes")
+            self.assertEqual((output / "evidence.json").read_text(), old_evidence)
+            backups = [
+                path for path in output.iterdir()
+                if path.name not in ("evidence.json", "imported.mp4")
+            ]
+            self.assertEqual(len(backups), 1)
+            self.assertEqual(backups[0].read_bytes(), old_video)
+            self.assertEqual(backups[0].stat().st_ino, old_inode)
+
+    def test_failed_video_publish_leaves_previous_pair_and_no_backup(self):
+        module = _load_script()
+        with tempfile.TemporaryDirectory() as directory:
+            output, old_video, old_evidence = self._existing_proof(directory)
+
+            with mock.patch.object(
+                module.os, "replace", side_effect=OSError("video replacement failed")
+            ):
+                with self.assertRaisesRegex(OSError, "video replacement failed"):
+                    self._run_main(module, output)
+
+            self.assertEqual((output / "imported.mp4").read_bytes(), old_video)
+            self.assertEqual((output / "evidence.json").read_text(), old_evidence)
+            self.assertEqual(
+                sorted(path.name for path in output.iterdir()),
+                ["evidence.json", "imported.mp4"],
+            )
+
+    def test_unsupported_hard_link_leaves_previous_pair_intact(self):
+        module = _load_script()
+        with tempfile.TemporaryDirectory() as directory:
+            output, old_video, old_evidence = self._existing_proof(directory)
+
+            with mock.patch.object(
+                module.os, "link", side_effect=OSError(errno.EOPNOTSUPP, "hard link unsupported")
+            ):
+                with self.assertRaises(OSError) as raised:
+                    self._run_main(module, output)
+
+            self.assertEqual(raised.exception.errno, errno.EOPNOTSUPP)
+            self.assertEqual((output / "imported.mp4").read_bytes(), old_video)
+            self.assertEqual((output / "evidence.json").read_text(), old_evidence)
+            self.assertEqual(
+                sorted(path.name for path in output.iterdir()),
+                ["evidence.json", "imported.mp4"],
+            )
+
+    def test_successful_replacement_publishes_matching_pair_without_backup(self):
+        module = _load_script()
+        with tempfile.TemporaryDirectory() as directory:
+            output, _, _ = self._existing_proof(directory)
+
+            self._run_main(module, output)
+
+            video = (output / "imported.mp4").read_bytes()
+            evidence = json.loads((output / "evidence.json").read_text())
+            self.assertEqual(video, b"fitted-proof-bytes")
+            self.assertEqual(evidence["sha256"], hashlib.sha256(video).hexdigest())
+            self.assertEqual(
+                sorted(path.name for path in output.iterdir()),
+                ["evidence.json", "imported.mp4"],
+            )
 
 if __name__ == "__main__":
     unittest.main()
