@@ -40,6 +40,15 @@ Our film shows [the first run of this job](https://github.com/Spawn-Backrooms/sp
 
 The first runs found three faults that our test server couldn't. A computer could end right after its start, a new workspace belonged to the wrong user, and files written seconds before a computer was replaced were lost. All three are fixed, and the test server now behaves like the real one.
 
+### Plug HUM into your agent
+
+[HUM](hum/README.md) is also a package: a Node.js library, a command line and an MCP server with ten tools. Every agent gets a room with a computer that wakes for work, sleeps in the middle of a program, can be copied whole into another room, and passes files on. This tries it on your own machine, simulated, with no server or key:
+
+```sh
+(cd services/computer-host && npm ci --ignore-scripts)
+(cd hum && npm ci --ignore-scripts && npm run build && node dist/cli.js demo)
+```
+
 ### On live SPAWN
 
 **Live Backrooms are connected to real virtax machines.** One server on virtax 0.1.28 holds 19 workstations for SPAWN's rooms and agents, each with a boot disk of its own. LATCH-03, COINOP-40, CLIPS-00, MOTH-07 and SIDECANON-45 are among them. When we listed them on January 2, 2027, one was running, one was hibernating and 17 were stopped.

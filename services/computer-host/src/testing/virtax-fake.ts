@@ -174,10 +174,16 @@ export class FakeVirtax {
         },
         create: (given: Described & { from: { disk: DiskId; point?: PointId }; cpus?: number; memory?: number; most?: { cpus: number; memory: number }; command?: string[]; args?: string[]; devices?: Device[] }) => fake.change("machine.create", () => {
           const point = given.from.point ? fake.need(fake.points, given.from.point, "point") : null;
-          if (point && (given.cpus ?? given.memory ?? given.most ?? given.command) !== undefined) throw new FakeError("invalid", "not-from-point");
+          if (point && (given.cpus ?? given.memory ?? given.most ?? given.command ?? given.args) !== undefined) throw new FakeError("invalid", "not-from-point");
           if (point && (!point.ready || point.failed)) throw new FakeError("conflict", "not-ready");
           // virtax adds the image's own arguments to a command that comes without any: "sleep infinity" would become "sleep infinity node", and end.
           if (given.command && !given.args) throw new FakeError("invalid", "the-image-adds-its-arguments");
+          if (point) {
+            const names = new Set((given.devices ?? []).map((device) => device.name));
+            for (const device of point.shape.devices) {
+              if (device.name !== "boot" && !names.has(device.name)) throw new FakeError("conflict", "devices-do-not-line-up");
+            }
+          }
           const cpus = point?.cpus ?? given.cpus ?? 1, memory = point?.memory ?? given.memory ?? 1024 ** 3;
           fake.fits(memory);
           const machine = {
@@ -214,7 +220,8 @@ export class FakeVirtax {
             fake.disks.set(frozen.id, frozen); fake.guests.copyDisk(from.id, frozen.id); disks[device.name] = frozen.id;
             void soon().then(() => { frozen.ready = true; });
           }
-          const point = { id: fake.id<PointId>("pnt"), kind: "oci", of: machine.id, disks, ready: false, ...fake.described(given, machine), cpus: machine.cpus, memory: machine.memory, most: machine.most, needs: machine.needs } as unknown as P;
+          const shape = { kind: "oci" as const, cpus: machine.cpus, memory: machine.memory, most: { ...machine.most }, devices: structuredClone(machine.devices) };
+          const point = { id: fake.id<PointId>("pnt"), kind: "oci", of: machine.id, shape, disks, ready: false, ...fake.described(given, machine), cpus: machine.cpus, memory: machine.memory, most: machine.most, needs: machine.needs } as unknown as P;
           fake.points.set(point.id, point);
           fake.guests.capture(machine.id, point.id);
           // Kept only if the machine runs on until all of it is.

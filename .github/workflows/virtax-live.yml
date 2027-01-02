@@ -9,6 +9,8 @@ on:
     paths:
       - .github/workflows/virtax-live.yml
       - services/computer-host/demo/**
+      - services/computer-host/src/providers/virtax.ts
+      - hum/**
 
 permissions:
   contents: read
@@ -24,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [relay, cases 1/5, cases 2/5, cases 3/5, cases 4/5, cases 5/5, measure]
+        part: [relay, cases 1/5, cases 2/5, cases 3/5, cases 4/5, cases 5/5, measure, hum]
     name: real virtax, ${{ matrix.part }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -93,7 +95,7 @@ jobs:
           cd "$RUNNER_TEMP/relay" 2>/dev/null || exit 0
           for f in relay.jsonl fix.patch; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
 
-      - name: SPAWN's own provider, its share of the 27 cases
+      - name: SPAWN's own provider, its share of the cases
         if: startsWith(matrix.part, 'cases')
         working-directory: services/computer-host
         timeout-minutes: 30
@@ -106,6 +108,27 @@ jobs:
         working-directory: services/computer-host
         timeout-minutes: 20
         run: node examples/virtax-live.mjs --no-suite --guest-mib 768 --rounds 5 --held-gib 0.25
+
+      - name: HUM, packed and installed in an empty folder
+        if: matrix.part == 'hum'
+        working-directory: hum
+        timeout-minutes: 10
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund; npm run build
+          mkdir -p "$RUNNER_TEMP/pack" "$RUNNER_TEMP/plugged"; npm pack --pack-destination "$RUNNER_TEMP/pack"
+          cp tests/real/* "$RUNNER_TEMP/plugged/"; cd "$RUNNER_TEMP/plugged"; npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP"/pack/*.tgz
+          { echo "HUM_ENDPOINT=$VIRTAX_API"; echo "HUM_API_KEY=$VIRTAX_API_KEY"; } >> "$GITHUB_ENV"
+
+      - name: HUM's library on real virtax
+        if: matrix.part == 'hum'
+        timeout-minutes: 15
+        run: cd "$RUNNER_TEMP/plugged" && env -u VIRTAX_API -u VIRTAX_API_KEY node library.mjs
+
+      - name: HUM's commands on real virtax, each a process of its own
+        if: always() && matrix.part == 'hum'
+        timeout-minutes: 15
+        run: cd "$RUNNER_TEMP/plugged" && env -u VIRTAX_API -u VIRTAX_API_KEY sh commands.sh
 
       - name: What virtax said, if something failed
         if: failure()
