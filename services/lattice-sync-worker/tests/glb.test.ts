@@ -63,6 +63,41 @@ describe("GLB preparation for @backroom/lattice", () => {
     expect(js).toContain("vec4f(2.400000,2.400000,2.400000,-0.250000)");
   });
 
+  it.each([
+    { name: "omitted PBR object", pbr: undefined, roughnessFactor: 1, metallicFactor: 1 },
+    { name: "empty PBR object", pbr: {}, roughnessFactor: 1, metallicFactor: 1 },
+    { name: "omitted roughness", pbr: { metallicFactor: 0 }, roughnessFactor: 1, metallicFactor: 0 },
+    { name: "omitted metallic", pbr: { roughnessFactor: 0 }, roughnessFactor: 0, metallicFactor: 1 },
+    { name: "explicit zeros", pbr: { roughnessFactor: 0, metallicFactor: 0 }, roughnessFactor: 0, metallicFactor: 0 },
+  ])("uses glTF material factors in the yard shader with $name", ({ pbr, roughnessFactor, metallicFactor }) => {
+    const accessors = [
+      { count: 4, bufferView: 0, componentType: 5126, type: "VEC3", min: [-1, 0, -0.5], max: [1, 2, -0.5] },
+      { count: 6, bufferView: 1, componentType: 5123, type: "SCALAR" },
+    ];
+    const meshes = [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1, material: 0 }] }];
+    const prepare = (pbrMetallicRoughness: typeof pbr) => {
+      const res = prepareGlbForYard(makeGlb({
+        accessors,
+        meshes,
+        materials: [{ pbrMetallicRoughness }],
+        images: undefined,
+        textures: undefined,
+        scene: 0,
+        scenes: [{ nodes: [0] }],
+        nodes: [{ mesh: 0 }],
+      }));
+      if (!res.ok) throw new Error(res.reason);
+      return res;
+    };
+
+    const actual = prepare(pbr);
+    const explicit = prepare({ roughnessFactor, metallicFactor });
+    expect(actual.yardMat).toEqual([[0, 0, 0, roughnessFactor]]);
+    expect(actual.yardMetal).toEqual([metallicFactor]);
+    expect(renderYardJs("fixture", "cdn/fixture.glb", actual))
+      .toBe(renderYardJs("fixture", "cdn/fixture.glb", explicit));
+  });
+
   it("puts the pivot under the middle of the placed scene, as Lattice's own entries do", () => {
     const pivot = (overrides: Partial<GltfJson>) => {
       const res = prepareGlbForYard(makeGlb(overrides));

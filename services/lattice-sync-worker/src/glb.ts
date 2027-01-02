@@ -221,8 +221,8 @@ export function prepareGlbForYard(raw: Uint8Array): YardInspectResult | YardSkip
   const yardMetal: number[] = [];
   for (const mat of materials) {
     const pbr = mat.pbrMetallicRoughness ?? {};
-    const rough = clamp01(pbr.roughnessFactor ?? 0.5);
-    const metal = clamp01(pbr.metallicFactor ?? 0.0);
+    const rough = clamp01(pbr.roughnessFactor ?? 1);
+    const metal = clamp01(pbr.metallicFactor ?? 1);
     const strength = mat.extensions?.KHR_materials_emissive_strength?.emissiveStrength ?? 1;
     const ef = mat.emissiveFactor ?? [0, 0, 0];
     const hasEmissiveTex = !!mat.emissiveTexture;
