@@ -21,6 +21,11 @@ export interface ComputerProvider {
    * own, with nothing allowed out and the workspace at `/workspace`. A machine
    * of an older generation is taken away first. */
   ensure(spec: MachineSpec, op: string): Promise<MachineView>;
+  /** One machine of exactly `spec`'s generation carrying on from a running
+   * `source`: its memory, running programs and copies of every disk, alone on
+   * a closed network of its own and with a new machine ID. Never attaches
+   * `source`'s disks or changes `source`. */
+  fork(source: Target, spec: MachineSpec, op: string): Promise<MachineView>;
   /** Null when there is no machine, whatever else is left of the computer. */
   observe(computer: string): Promise<MachineView | null>;
   /** Whether its files are here: a workspace that a machine of it was given, also when that machine is gone. */
@@ -100,6 +105,10 @@ export interface Target {
   generation: number;
 }
 export interface MachineSpec extends Target {
+  /** Optional human-readable room name carried as a provider label across restarts. */
+  name?: string;
+  /** Optional swarm name carried as a provider label so rooms() lists only one swarm. */
+  swarm?: string;
   toolset: ToolsetPin;
   /** The tool set's image, by digest. Used when there is no template to start from. */
   image: string;
@@ -113,6 +122,10 @@ export type MachineState = "running" | "asleep" | "stopped" | "moving";
 export interface MachineView extends Target {
   /** The provider's own name for it. No two machines ever share one, whatever else they have in common. */
   machine: string;
+  /** Optional human-readable room name carried on the machine. */
+  name?: string;
+  /** Optional swarm name carried on the machine. */
+  swarm?: string;
   state: MachineState;
   toolset: ToolsetPin;
   size: ComputerSize;

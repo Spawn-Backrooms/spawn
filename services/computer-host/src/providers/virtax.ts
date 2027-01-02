@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Arrival, Client, Described, Device, Disk, Network, OciMachine, OciPoint, Point, Process, VirtaxError } from "virtax";
 import { COMPUTER_SIZES, type ComputerSize, type ToolsetPin } from "../contract.ts";
 import {
@@ -49,10 +50,13 @@ const L = {
   computer: COMPUTER_LABEL, generation: GENERATION_LABEL, op: "spawn.op", part: "spawn.part", made: "spawn.made",
   /** On a workspace that a computer was given. Only such a one can hold files. */
   used: "spawn.used",
+  device: "spawn.device",
+  name: "spawn.name",
+  swarm: "spawn.swarm",
   toolset: "spawn.toolset", toolsetId: "spawn.toolset-id", toolsetVersion: "spawn.toolset-version", size: "spawn.size", build: "spawn.virtax",
 } as const;
 /** A point that nobody compared yet is a candidate. No computer starts from one. */
-type Part = "machine" | "network" | "boot" | "workspace" | "point" | "candidate";
+type Part = "machine" | "network" | "boot" | "workspace" | "point" | "candidate" | "fork";
 type Labels = Record<string, string>;
 type Labelled = { readonly id: string; readonly labels?: Readonly<Record<string, string>> | undefined };
 const labelOf = (thing: Labelled, name: string) => thing.labels?.[name] ?? "";
@@ -64,8 +68,8 @@ const WORKSPACE = "/workspace";
 const LEFT_BY_EXT4 = "lost+found";
 /** A template starts small and can grow into every size, because a machine made from a point has the point's size and ceiling. */
 const TEMPLATE_SIZE = { cpus: COMPUTER_SIZES.small.cpus, memory: COMPUTER_SIZES.small.memory, most: COMPUTER_SIZES.large.most };
-/** virtax stops a machine whose command ends, so there is one that never does. */
-// The argument apart: virtax adds the image's own arguments to a command that comes without any.
+/** virtax stops a machine whose command ends, so there is one that never does.
+ * The argument apart: virtax adds the image's own arguments to a command that comes without any. */
 const RESTS = { command: ["sleep"], args: ["infinity"] };
 /** Runs the words behind it as they are, with two things settled. Nobody types
  * into a command, so one that reads its input should end rather than wait for
@@ -151,8 +155,12 @@ export class VirtaxProvider implements ComputerProvider {
     const workspace = machine.devices.find((device) => device.kind === "block" && device.name === "workspace");
     const wanted = COMPUTER_SIZES[size];
     const own = workspace?.kind === "block" && workspace.mountAt === WORKSPACE && (await this.disks(labelOf(machine, L.computer), "workspace")).some((disk) => disk.id === workspace.disk && !disk.lost);
+    const roomName = labelOf(machine, L.name);
+    const swarmName = labelOf(machine, L.swarm);
     return {
       machine: machine.id, computer_id: labelOf(machine, L.computer), generation: generationOf(machine),
+      ...(roomName ? { name: roomName } : {}),
+      ...(swarmName ? { swarm: swarmName } : {}),
       state: machine.phase !== machine.wanted ? "moving" : machine.phase === "running" ? "running" : machine.phase === "hibernated" ? "asleep" : machine.phase === "stopped" ? "stopped" : "moving",
       toolset: { id: labelOf(machine, L.toolsetId), version: Number(labelOf(machine, L.toolsetVersion)), digest: labelOf(machine, L.toolset) }, size,
       facts: {
@@ -208,6 +216,143 @@ export class VirtaxProvider implements ComputerProvider {
     });
   }
 
+  fork(source: Target, spec: MachineSpec, op: string): Promise<MachineView> {
+    return this.turns.take(spec.computer_id, async () => {
+      const machine = await this.forkMake(source, spec, op);
+      await this.cleanForkPoints(spec, (generation) => generation <= spec.generation);
+      await this.clean(spec, (generation) => generation < spec.generation);
+      return this.view(machine);
+    });
+  }
+
+  private async forkMake(source: Target, spec: MachineSpec, op: string): Promise<OciMachine> {
+    const { client } = this;
+    const [first, ...others] = await this.machines(spec.computer_id);
+    if (first && generationOf(first) > spec.generation) throw new ProviderError("stale");
+    let machine: OciMachine | undefined = first && generationOf(first) === spec.generation ? first : undefined;
+    for (const other of machine ? others : [first, ...others]) if (other) await this.removeMachine(other);
+    if (machine && await this.isBroken(machine)) {
+      await this.removeMachine(machine);
+      await this.clean(spec, (generation) => generation === spec.generation, ["boot"]);
+      machine = undefined;
+    }
+    if (!machine) {
+      if (source.computer_id === spec.computer_id) throw new ProviderError("refused", "cannot fork a computer onto itself");
+      const from = await this.running(source);
+      const toolset: Labels = {
+        [L.toolset]: spec.toolset.digest,
+        [L.toolsetId]: spec.toolset.id,
+        [L.toolsetVersion]: String(spec.toolset.version),
+        [L.size]: spec.size,
+        ...(spec.name ? { [L.name]: spec.name } : {}),
+        ...(spec.swarm ? { [L.swarm]: spec.swarm } : {}),
+      };
+      try {
+        const existingPoints = await this.forkPoints(spec.computer_id, spec.generation);
+        for (const bad of existingPoints.filter((one) => one.failed || one.doubtful)) await gone(client.point.remove(bad.id));
+        let point = existingPoints.find((one) => !one.failed && !one.doubtful) as OciPoint | undefined;
+        if (!point) {
+          point = await say(client.machine.capture(from, { name: `${spec.computer_id}-fork`, labels: this.labels(spec, op, "fork") })) as OciPoint;
+        }
+        point = await say(client.waitForReady(point, { signal: this.signal() })) as OciPoint;
+
+        const mine = (thing: Labelled) => generationOf(thing) === spec.generation;
+        const network = (await this.networks(spec.computer_id)).find(mine)
+          ?? await say(client.network.create({ name: spec.computer_id, labels: this.labels(spec, op, "network") }));
+
+        // Copy every disk captured by the point with destination labels; never attach source's disks.
+        const existingDisks = (await this.disks(spec.computer_id)).filter(mine);
+        const copied = new Map<string, Disk>();
+        const diskNames = Object.keys(point.disks).sort((a, b) => (a === "boot" ? -1 : b === "boot" ? 1 : a < b ? -1 : 1));
+        for (const name of diskNames) {
+          const frozenId = point.disks[name]!;
+          const part: Part = name === "workspace" ? "workspace" : "boot";
+          const extra: Labels = name === "workspace" ? { [L.used]: "yes" } : name === "boot" ? {} : { [L.device]: name };
+          let disk = existingDisks.find((one) =>
+            name === "workspace"
+              ? labelOf(one, L.part) === "workspace"
+              : name === "boot"
+                ? labelOf(one, L.part) === "boot" && labelOf(one, L.device) === ""
+                : labelOf(one, L.device) === name
+          );
+          if (!disk) {
+            disk = await say(client.disk.copy(frozenId, { name: `${spec.computer_id}-${name}`, labels: this.labels(spec, op, part, extra) }));
+          }
+          disk = await say(client.waitForReady(disk, { signal: this.signal() }));
+          copied.set(name, disk);
+        }
+        const bootCopy = copied.get("boot");
+        if (!bootCopy) throw new ProviderError("refused", "fork point has no boot disk");
+
+        // Match point.shape.devices so virtax's device alignment check passes.
+        const devices: Device[] = [];
+        const seenNames = new Set<string>();
+        for (const device of point.shape?.devices ?? []) {
+          if (device.kind === "net") {
+            devices.push(client.machine.device.net({ name: device.name, network, egress: false }));
+            seenNames.add(device.name);
+          } else if (device.kind === "block" && device.name !== "boot") {
+            const diskCopy = copied.get(device.name);
+            if (!diskCopy) throw new ProviderError("refused", `fork point missing disk for ${device.name}`);
+            const mountAt = device.mountAt ?? (device.name === "workspace" ? WORKSPACE : undefined);
+            devices.push(client.machine.device.block({ name: device.name, disk: diskCopy, ...(mountAt ? { mountAt } : {}) }));
+            seenNames.add(device.name);
+          }
+        }
+        if (!seenNames.has("main")) devices.push(client.machine.device.net({ name: "main", network, egress: false }));
+        for (const [name, diskCopy] of copied) {
+          if (name === "boot" || seenNames.has(name)) continue;
+          devices.push(client.machine.device.block({ name, disk: diskCopy, ...(name === "workspace" ? { mountAt: WORKSPACE } : {}) }));
+        }
+
+        const described: Described = { name: spec.computer_id, labels: this.labels(spec, op, "machine", toolset) };
+        machine = await say(client.machine.create({
+          ...described,
+          from: await client.image.point(point, { disk: bootCopy, signal: this.signal() }),
+          devices,
+        })) as OciMachine;
+      } catch (error) {
+        if (isFault(error, "no_space")) {
+          await this.cleanForkPoints(spec, (generation) => generation === spec.generation).catch(() => {});
+          await this.clean(spec, (generation) => generation === spec.generation, ["network", "boot", "workspace"]).catch(() => {});
+        }
+        throw error;
+      }
+    }
+    machine = await this.toPhase(machine, "running");
+    const wanted = COMPUTER_SIZES[spec.size];
+    if (machine.cpus !== wanted.cpus || machine.memory !== wanted.memory) {
+      machine = await say(client.machine.resize(machine.id, { cpus: wanted.cpus, memory: wanted.memory })) as OciMachine;
+    }
+    await this.ensureMachineId(machine, spec.computer_id);
+    return machine;
+  }
+
+  private async ensureMachineId(machine: OciMachine, computerId: string): Promise<void> {
+    const expected = `${createHash("sha256").update(`machine-id:${computerId}:${machine.id}`).digest("hex").slice(0, 32)}\n`;
+    let current = "";
+    try {
+      current = Buffer.from(await say(this.client.machine.fs.read(machine.id, "/etc/machine-id", { user: "root" }))).toString("utf8");
+    } catch (error) {
+      if (!isFault(error, "missing")) throw error;
+    }
+    if (current !== expected) {
+      await say(this.client.machine.fs.write(machine.id, "/etc/machine-id", Buffer.from(expected), { user: "root" }));
+    }
+  }
+
+  private forkPoints(computer: string, generation?: number): Promise<Point[]> {
+    return say(this.client.point.list({
+      labels: { [L.computer]: computer, [L.part]: "fork", ...(generation === undefined ? {} : { [L.generation]: String(generation) }) },
+    })).then((points) => points.sort(byAge));
+  }
+
+  private async cleanForkPoints(target: Target, which: (generation: number) => boolean): Promise<void> {
+    for (const point of (await this.forkPoints(target.computer_id)).filter((one) => which(generationOf(one)))) {
+      await gone(this.client.point.remove(point.id));
+    }
+  }
+
   private async make(spec: MachineSpec, op: string, from?: OciPoint): Promise<OciMachine> {
     if (spec.workspace === "keep" && !await this.hasWorkspace(spec.computer_id)) throw new ProviderError("gone", "there is no workspace to keep");
     const [first, ...others] = await this.machines(spec.computer_id);
@@ -236,7 +381,14 @@ export class VirtaxProvider implements ComputerProvider {
   }
 
   private async create(spec: MachineSpec, op: string, from?: OciPoint): Promise<OciMachine> {
-    const { client } = this, toolset = { [L.toolset]: spec.toolset.digest, [L.toolsetId]: spec.toolset.id, [L.toolsetVersion]: String(spec.toolset.version), [L.size]: spec.size };
+    const { client } = this, toolset: Labels = {
+      [L.toolset]: spec.toolset.digest,
+      [L.toolsetId]: spec.toolset.id,
+      [L.toolsetVersion]: String(spec.toolset.version),
+      [L.size]: spec.size,
+      ...(spec.name ? { [L.name]: spec.name } : {}),
+      ...(spec.swarm ? { [L.swarm]: spec.swarm } : {}),
+    };
     try {
       const mine = (thing: Labelled) => generationOf(thing) === spec.generation;
       const network = (await this.networks(spec.computer_id)).find(mine) ?? await say(client.network.create({ name: spec.computer_id, labels: this.labels(spec, op, "network") }));
@@ -363,6 +515,7 @@ export class VirtaxProvider implements ComputerProvider {
     const machines = await this.machines(target.computer_id);
     if (machines[0] && generationOf(machines[0]) > target.generation) throw new ProviderError("stale");
     for (const machine of machines) await this.removeMachine(machine, false);
+    await this.cleanForkPoints(target, (generation) => generation <= target.generation);
     await this.clean(target, (generation) => generation <= target.generation);
   }
   /** Takes away disks and networks of some generations of one computer. */
@@ -494,6 +647,15 @@ export class VirtaxProvider implements ComputerProvider {
     // A point that nobody compared goes with the machine it was taken of.
     for (const point of await say(client.point.list({ labels: { [L.part]: "candidate" } }))) {
       if (Number(labelOf(point, L.made)) < this.now() - olderThanMs && keep(labelOf(point, L.computer)) === null) { await gone(client.point.remove(point.id)); count++; }
+    }
+    // A temporary fork point goes once its destination machine exists, its generation is superseded, or its computer is no longer kept.
+    for (const point of await say(client.point.list({ labels: { [L.part]: "fork" } }))) {
+      const made = Number(labelOf(point, L.made)), computer = labelOf(point, L.computer), gen = generationOf(point);
+      if (!(made > 0) || made >= this.now() - olderThanMs || !computer) continue;
+      const wanted = keep(computer);
+      if (wanted === "all") continue;
+      const done = wanted !== null && gen === wanted && machines.some((m) => labelOf(m, L.computer) === computer && generationOf(m) === wanted);
+      if (wanted === null || gen !== wanted || done) { await gone(client.point.remove(point.id)); count++; }
     }
     return count;
   }
