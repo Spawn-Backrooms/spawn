@@ -177,6 +177,26 @@ test("run supports string[], cwd, env, onOutput, idempotency (already_ran), and 
   }
 });
 
+test("one command id runs once in a room, also for another controller, after sleep and in a copy", async () => {
+  const fake = new FakeVirtax(), client = fake.client();
+  const open = () => createHumWithProvider(new VirtaxProvider(client, { tested: ["fake"] }), { simulated: true, warn: () => {} });
+  const ranOnce = (err) => err.code === "already_ran";
+  const command = ["sh", "-c", "echo ran >> count"];
+  const first = open(), room = await first.room("coder");
+  assert.equal((await room.run(command, { id: "job-1" })).code, 0);
+  // Its end was read, so virtax has forgotten it by now. The room hasn't.
+  await assert.rejects(room.run(command, { id: "job-1" }), ranOnce);
+  const second = open(), again = await second.room("coder", { create: false });
+  await assert.rejects(again.run(command, { id: "job-1" }), ranOnce);
+  await again.sleep();
+  await assert.rejects(again.run(command, { id: "job-1" }), ranOnce);
+  const copy = await second.copy("coder", "reviewer");
+  await assert.rejects(copy.run(command, { id: "job-1" }), ranOnce);
+  assert.equal(Buffer.from(await copy.read("count")).toString(), "ran\n");
+  assert.equal((await copy.run(command, { id: "job-2" })).code, 0);
+  assert.equal(Buffer.from(await copy.read("count")).toString(), "ran\nran\n");
+});
+
 test("strict /workspace path guard refuses '..' and symlinks escaping /workspace", async () => {
   const swarm = await hum({ local: true, silent: true });
   try {

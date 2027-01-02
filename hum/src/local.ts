@@ -112,7 +112,8 @@ class LocalCommand {
   }
 }
 
-function streamFromLocal(cmd: LocalCommand, had: number): CommandStream {
+/** `endWasRead` is called once its reader had the end: virtax forgets a command then, and so does this. */
+function streamFromLocal(cmd: LocalCommand, had: number, endWasRead: () => void): CommandStream {
   let left = false;
   let wake = () => {};
   const missed = Math.max(0, cmd.keptFrom() - had);
@@ -138,16 +139,19 @@ function streamFromLocal(cmd: LocalCommand, had: number): CommandStream {
     }
   }
 
-  let give: (end: CommandEnd) => void = () => {};
+  let give: (end: CommandEnd) => void = () => {}, lost = false;
   const ended = new Promise<CommandEnd>((resolve) => {
     give = resolve;
     const check = () => {
-      if (cmd.end) resolve(cmd.end);
+      if (cmd.end) {
+        if (!left && !lost) endWasRead();
+        resolve(cmd.end);
+      }
       else if (left) resolve({ taken: true });
       else cmd.onChange(check);
     };
     check();
-    turn.lost(() => resolve({ taken: true }));
+    turn.lost(() => { lost = true; resolve({ taken: true }); });
   });
   ended.catch(() => {});
 
@@ -330,14 +334,14 @@ class LocalSimulatedProvider implements ComputerProvider {
       void finishWithSync(end);
     });
 
-    return streamFromLocal(cmd, 0);
+    return streamFromLocal(cmd, 0, () => machineCmds.delete(command.command_id));
   }
 
   async joinCommand(target: Target, commandId: string, had: number): Promise<CommandStream> {
     const view = await this.runningMachine(target);
     const cmd = this.kept.get(view.machine)?.get(commandId);
     if (!cmd) throw new ProviderError("missing");
-    return streamFromLocal(cmd, had);
+    return streamFromLocal(cmd, had, () => this.kept.get(view.machine)?.delete(commandId));
   }
 
   private async materializeWorkspace(

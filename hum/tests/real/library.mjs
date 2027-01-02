@@ -46,6 +46,14 @@ try {
   assert.equal((await coder.run("node --test")).code, 0, "the fix didn't arrive");
   say("copy and pass", { copy_ms: copied, same_program: true, own_machine_id: true, tests: "red, then green in both" });
 
+  const once = { id: "job-1" }, again = (room) => assert.rejects(room.run("echo ran >> count", once), (error) => error.code === "already_ran");
+  await coder.run("echo ran >> count", once);
+  await again(coder); // Its end was read, so virtax has forgotten this command by now.
+  await coder.sleep();
+  await again(coder);
+  assert.equal(Buffer.from(await coder.read("count")).toString(), "ran\n");
+  say("one id, one run", { asked: 3, ran: 1 });
+
   const out = await coder.run(["node", "-e", 'const s=require("net").connect({host:"1.1.1.1",port:443,timeout:3000});s.on("connect",()=>{console.log("REACHED");process.exit()});for(const w of ["timeout","error"])s.on(w,()=>{console.log("closed");process.exit()})']);
   assert.equal(out.output.trim(), "closed", "the room reaches the internet");
   say("closed network", { internet: "closed" });

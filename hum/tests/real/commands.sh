@@ -16,6 +16,7 @@ step copy;    hum wake coder; hum copy coder reviewer
 step the copy has the file; hum run reviewer -- grep 'made by coder' note.txt
 step pass;    hum run reviewer -- sh -c 'echo checked > review.txt'; hum pass reviewer coder review.txt
 hum run coder -- grep checked review.txt
+step a name with a space and an accent; hum run 'Café room' -- echo hello; hum rooms; hum rm 'Café room' --yes
 step meter;   hum meter
 step rm;      hum rm coder --yes; hum rm reviewer --yes
 ! hum rooms --json | grep -q 'coder\|reviewer'

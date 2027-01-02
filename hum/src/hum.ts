@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { COMPUTER_SIZES } from "../../services/computer-host/src/contract.ts";
 import {
   isFault,
+  ProviderError,
   type CommandEnd,
   type CommandStream,
   type ComputerProvider,
@@ -45,6 +46,8 @@ const GIB = 1024 ** 3;
 const DEFAULT_IDLE_MS = 600_000;
 const BOOT_DISK_BYTES = 8 * GIB;
 const WORKSPACE_BYTES = 5 * GIB;
+/** Where a room keeps which command ids have run. It is on the boot disk, so sleep, wake and a copy keep it. */
+const RAN = "/home/room/.hum/ran";
 const RECONNECT_DELAYS_MS = [50, 150, 400, 1_000, 2_000];
 const COPY_MEMORY_WARNING = "[hum] warning: copy includes live memory and any keys in RAM; keep copies inside one swarm";
 
@@ -346,6 +349,16 @@ export function createHumWithProvider(provider: ComputerProvider, options: Inter
     }
   };
 
+  /** Notes in the room that a command with this id ran, before it starts. So it runs at most once, whoever asks again and when. */
+  const claimId = (record: RoomRecord, target: Target, ran: string, id: string): Promise<void> => turns.take(`${record.computerId} ids`, async () => {
+    try {
+      if (await provider.files.stat(target, ran)) throw new ProviderError("taken", `command id '${id}' has run`);
+      await provider.files.write(target, ran, Buffer.from(`${new Date(now()).toISOString()}\n`));
+    } catch (error) {
+      throw toHumError(error, `run in '${record.name}'`);
+    }
+  });
+
   const makeRoomHandle = (record: RoomRecord): Room => ({
     get name(): string {
       return record.name;
@@ -403,6 +416,9 @@ export function createHumWithProvider(provider: ComputerProvider, options: Inter
         }
 
         try {
+          // virtax forgets a command once its end was read, so the room itself keeps which ids have run.
+          const ran = runOptions.id === undefined ? null : `${RAN}/${createHash("sha256").update(runOptions.id).digest("hex").slice(0, 32)}`;
+          if (ran !== null) await claimId(record, target, ran, commandId);
           try {
             currentStream = await provider.startCommand(target, {
               command_id: commandId,
@@ -415,6 +431,8 @@ export function createHumWithProvider(provider: ComputerProvider, options: Inter
             if (isFault(error, "unclear", "lost") && !timedOut) {
               currentStream = await provider.joinCommand(target, commandId, 0);
             } else {
+              // It certainly didn't start, so the same id may be tried again.
+              if (ran !== null && !isFault(error, "taken", "unclear", "lost")) await provider.files.remove(target, ran).catch(() => {});
               throw toHumError(error, `run in '${record.name}'`);
             }
           }
