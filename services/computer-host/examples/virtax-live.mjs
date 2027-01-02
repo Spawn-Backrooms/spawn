@@ -9,6 +9,7 @@
 import { randomBytes } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { COMPUTER_SIZES } from "../src/contract.ts";
 import { measure } from "../src/measure.ts";
 import { VirtaxProvider } from "../src/providers/virtax.ts";
 import { qualify } from "../src/qualify.ts";
@@ -68,24 +69,37 @@ async function prepared(client, image, run) {
   return disk;
 }
 
+/** On a small server each machine really gets less memory than SPAWN asks for. What
+ * virtax answers is turned back, so that the provider's own check of a machine's size still works. */
+export function smaller(client, mib) {
+  const part = (mib * 1024 ** 2) / COMPUTER_SIZES.small.memory;
+  const down = (one) => ({ ...one, ...(one.memory ? { memory: one.memory * part } : {}), ...(one.most ? { most: { ...one.most, memory: one.most.memory * part } } : {}) });
+  const up = (one) => (Array.isArray(one) ? one.map(up) : one && typeof one === "object" && typeof one.memory === "number" ? { ...one, memory: one.memory / part } : one);
+  return wrapped(client, async (path, given, call) => {
+    if (path === "machine.create") return up(await call(down(given[0]), ...given.slice(1)));
+    if (path === "machine.resize") return up(await call(given[0], down(given[1]), ...given.slice(2)));
+    return /^machine\.(list|get|until|start|stop|hibernate|wake|addDevice)$/.test(path) ? up(await call(...given)) : call(...given);
+  });
+}
+
 /** A measurement that failed, a guest that isn't alone, a check that proves nothing, or a program that didn't survive its sleep. */
 export const wentWrong = (line) => "failed" in line || line.closed === false || line.usable === false || line.same_program === false;
 
 /** @returns whether every case passed and every measurement could be taken. */
-export async function live(client, { image = PUBLIC_IMAGE, only, suite = true, rounds = 5, held = 0.5, fill = 0, leftovers = false, bench = {}, say = (line) => console.log(JSON.stringify(line)) } = {}) {
+export async function live(client, { image = PUBLIC_IMAGE, only, suite = true, rounds = 5, held = 0.5, fill = 0, guest, leftovers = false, bench = {}, say = (line) => console.log(JSON.stringify(line)) } = {}) {
   const run = randomBytes(8).toString("hex"), base = `spawn-live/base@sha256:${randomBytes(32).toString("hex")}`, from = performance.now();
   let good = true;
   // Two runs would take away each other's things. What is there can also be left of one that was broken off.
   const there = (await Promise.all([client.machine.list(), client.disk.list({ frozen: false }), client.network.list(), client.point.list()])).flat().filter((one) => one.labels?.[MINE] !== undefined || one.labels?.[TRIAL_LABEL] !== undefined).length;
   if (there > 0 && !leftovers) throw new Error(`${there} things of another run are on this server. Wait for it to end, or use --clear when it was broken off`);
   const nodes = await client.node.list();
-  say({ what: "virtax", at: new Date().toISOString(), ...await new VirtaxProvider(client, bench.tested ? { tested: bench.tested } : {}).version(), nodes: nodes.length, image });
+  say({ what: "virtax", at: new Date().toISOString(), ...await new VirtaxProvider(client, bench.tested ? { tested: bench.tested } : {}).version(), nodes: nodes.length, image, guest_mib: guest ?? COMPUTER_SIZES.small.memory / 1024 ** 2 });
   if (there > 0) { await clearTrials(client); await clear(client); }
   try {
     const disk = await prepared(client, image, run);
     say({ what: "boot disk prepared", ms: Math.round(performance.now() - from) });
     // SPAWN's provider asks for its tool set's image. Here it gets a copy of that disk.
-    const own = wrapped(client, (path, given, call) => (path === "disk.fromImage" && given[0] === base ? client.disk.copy(disk.id, given[1]) : call(...given)));
+    const own = wrapped(guest ? smaller(client, guest) : client, (path, given, call) => (path === "disk.fromImage" && given[0] === base ? client.disk.copy(disk.id, given[1]) : call(...given)));
     if (suite) good = await qualify(own, { image: base, say, ...(only ? { only } : {}), bench: () => bench }) && good;
     if (rounds > 0) {
       const trial = serverBench(own, { ...bench, image: base });
@@ -103,12 +117,12 @@ export async function live(client, { image = PUBLIC_IMAGE, only, suite = true, r
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { values } = parseArgs({ options: { image: { type: "string" }, only: { type: "string" }, "no-suite": { type: "boolean" }, clear: { type: "boolean" }, rounds: { type: "string" }, "held-gib": { type: "string" }, fill: { type: "string" } } });
+  const { values } = parseArgs({ options: { image: { type: "string" }, only: { type: "string" }, "no-suite": { type: "boolean" }, clear: { type: "boolean" }, rounds: { type: "string" }, "held-gib": { type: "string" }, fill: { type: "string" }, "guest-mib": { type: "string" } } });
   if (!process.env.VIRTAX_API || !process.env.VIRTAX_API_KEY) { console.error("Set VIRTAX_API and VIRTAX_API_KEY, as vx reads them."); process.exit(2); }
   const { connect } = await import("virtax"), client = await connect();
   const number = (name) => (values[name] === undefined ? undefined : Number(values[name]));
   try {
-    const good = await live(client, { image: values.image, only: values.only, suite: !values["no-suite"], leftovers: values.clear, rounds: number("rounds"), held: number("held-gib"), fill: number("fill") });
+    const good = await live(client, { image: values.image, only: values.only, suite: !values["no-suite"], leftovers: values.clear, rounds: number("rounds"), held: number("held-gib"), fill: number("fill"), guest: number("guest-mib") });
     if (!good) process.exitCode = 1;
   } finally { await client.close(); }
 }

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CONFORMANCE } from "../src/conformance.ts";
+import { serverBench, wrapped } from "../src/testing/server-bench.ts";
 import { wirePlane } from "../src/testing/virtax-wire.ts";
 
 /* `examples/virtax-live.mjs`, the run on a real server, here over virtax's own test control plane. */
 // @ts-ignore An example, and plain JavaScript.
-const { live, wentWrong } = await import("../examples/virtax-live.mjs");
+const { live, smaller, wentWrong } = await import("../examples/virtax-live.mjs");
 
 test("the run on a real server passes the suite, and touches nothing that isn't its own", async (t) => {
   const { client, now, pass, close } = await wirePlane(), lines: Record<string, unknown>[] = [];
@@ -36,4 +37,13 @@ test("a check that proves nothing doesn't count as passed", () => {
   const good = { what: "alone", closed: true, usable: true };
   assert.equal(wentWrong(good), false);
   for (const bad of [{ failed: "no" }, { closed: false }, { usable: false }, { same_program: false }]) assert.equal(wentWrong({ ...good, ...bad }), true, JSON.stringify(bad));
+});
+
+test("on a small server the machines are smaller, and the provider still knows their size", async (t) => {
+  const { client, now, pass, close } = await wirePlane(), sizes = new Set<number>();
+  t.after(close);
+  const watched = wrapped(client, async (path, given, call) => { const answer = await call(...given); if (path === "machine.list") for (const one of answer) if (one.phase === "running") sizes.add(one.memory / 1024 ** 2); return answer; });
+  for (const name of ["a new computer runs alone", "a template is kept only"]) await CONFORMANCE.find((one) => one.name.startsWith(name))!.run(async () => serverBench(smaller(watched, 768), { now, pass, tested: ["fake"] }));
+  // Small ones, and the one large one that the template's case makes.
+  assert.deepEqual([...sizes].sort((a, b) => a - b), [768, 1536]);
 });
