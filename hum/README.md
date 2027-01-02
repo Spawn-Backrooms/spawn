@@ -27,14 +27,14 @@ npm install /path/to/spawn/hum/spawn-backrooms-hum-0.1.0.tgz
 Common CLI commands once `hum` is on your `PATH` (every command supports `--json` and `--help`):
 
 ```sh
-hum rooms                              # list rooms, state, memory, last used
+hum rooms                              # list rooms, state, memory
 hum run coder -- node --test           # stream output, return command exit code
 hum put coder ./app.js                 # copy a file into /workspace
 hum get coder app.js                   # read a file from /workspace
 hum sleep coder && hum wake coder      # hibernate and wake, printing real ms
 hum copy coder reviewer                # copy a whole running computer
 hum pass reviewer coder fix.patch      # pass selected files between rooms
-hum meter                              # awake RAM and GB-minutes vs always-on
+hum meter                              # memory awake now, against all rooms always on
 hum doctor                             # check Node, endpoint, key, virtax, space
 ```
 
@@ -128,6 +128,8 @@ node dist/cli.js doctor
 
 `hum doctor` checks Node.js 24+, endpoint reachability, API key, virtax version, free memory, and disk pool space, printing a fix for anything missing. Pass any plain OCI image (such as `docker.io/library/node:24.24.0-trixie`): HUM pins its digest and prepares the `room` user and `/workspace` directory automatically on first start.
 
+The very first room on a server takes one to two minutes, because its image is fetched and prepared. A new room from the same image then takes about two seconds. So run `hum run first -- true` once by hand before you plug HUM into an agent, whose calls may have a limit of a minute.
+
 ## Limits
 
 - **No outbound internet by default.** Every room starts with `egress: false`. Opening specific sites per room requires `services/computer-gateway`, which HUM `0.1.0` does not wire in.
@@ -140,11 +142,21 @@ node dist/cli.js doctor
 - **`local: true` isolates nothing.** `hum({ local: true })`, `hum demo`, and `hum mcp --local` are simulated on your machine and say so on their first line. Never run untrusted code in local mode.
 - **Workspace boundary.** File reads, writes, deletes, and `pass()` are restricted to `/workspace`.
 
-### Verification status
+### What was tested, and where
 
-| Component | Real virtax (PR #7837) | Test control plane / local |
-| --- | --- | --- |
-| Virtax `0.1.28` boot + 19-room relay | Passed (`real virtax, relay` succeeded on run `53354350286`) | Passed |
-| Provider 27-case conformance suite & measures | Partial (`cases 1/5`, `3/5`, `4/5`, `5/5`, and `measure` passed on run `53354350286`; `cases 2/5` not yet green) | Passed (27 cases + `fork`) |
-| HUM package, CLI, stdio MCP server & examples | Not yet run on real virtax | Verified locally (`local: true`, `@modelcontextprotocol/sdk` client) |
-| `examples/github-actions.yml` (free runner) | Left out until `#7837` is fully green | — |
+**Real virtax 0.1.28**, in [this public run](https://github.com/Spawn-Backrooms/spawn/actions/runs/53359275866) on a GitHub runner with 4 CPUs and 16 GB. HUM was packed, installed in an empty folder, and used there as a library, as commands and as an MCP server:
+
+| On real virtax | Result |
+| --- | --- |
+| Sleep a room, and wake it | 255 ms and 215 ms, with the same boot and the program inside still answering |
+| Copy a whole running room | 279 ms, with its running program in the copy, and a machine ID of its own |
+| Fix a bug in the copy, and pass the file back | tests red, then green in both rooms |
+| One command ID | asked three times, ran once, also after a sleep |
+| Command line | each command a process of its own: it finds the room by name and leaves it asleep |
+| MCP server | eight of the ten tools, called by the official MCP client over stdio. Its rooms sleep once the client is gone |
+| A room's network | no way to the internet |
+| The provider under it | all 32 cases, five of them for copying |
+
+Repeat it from a fork: **Actions**, **real virtax**, **Run workflow**.
+
+**Simulated only:** the four examples, `large` rooms, and eviction when a server is full. **Not tested yet:** the settings above inside Claude Code, Codex, Gemini CLI and Cursor themselves.

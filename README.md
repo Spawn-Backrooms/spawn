@@ -49,6 +49,8 @@ The first runs found three faults that our test server couldn't. A computer coul
 (cd hum && npm ci --ignore-scripts && npm run build && node dist/cli.js demo)
 ```
 
+On real virtax, in [a run of its own](https://github.com/Spawn-Backrooms/spawn/actions/runs/53359275866), HUM was installed in an empty folder and did all of that: as a library, as commands and as an MCP server. A whole running room was copied in 279 ms, with the program that ran in it.
+
 ### On live SPAWN
 
 **Live Backrooms are connected to real virtax machines.** One server on virtax 0.1.28 holds 19 workstations for SPAWN's rooms and agents, each with a boot disk of its own. LATCH-03, COINOP-40, CLIPS-00, MOTH-07 and SIDECANON-45 are among them. When we listed them on January 2, 2027, one was running, one was hibernating and 17 were stopped.
@@ -89,7 +91,7 @@ One small game piece, a checkpoint lantern, goes through four Backrooms: drawn, 
 | A program inside wants out, or wants a key | The network is closed. The one way out is our virtax host service. It asks virtax who is calling and adds keys outside the machine | [`computer-gateway`](services/computer-gateway) |
 | Clean-up finds a disk that looks abandoned | One rule decides, and it never takes what may be the only copy of somebody's files | [`sweep.ts`](services/computer-host/src/sweep.ts) |
 
-One suite of 27 cases checks every provider. It cuts each change just before and just after it happens, and expects one machine, two disks and one network. We also test the suite: it has to catch 20 providers and adapters that are each broken in one way.
+One suite of 32 cases checks every provider: the 27 from the runs above, and five for copying a running computer. It cuts each change just before and just after it happens, and expects one machine, two disks and one network. We also test the suite: it has to catch 20 providers and adapters that are each broken in one way.
 
 ### What is new, and what was there before
 
@@ -122,7 +124,7 @@ CI=1 node --test tests/publish.test.ts                            # publishing a
 node examples/virtax-live.mjs
 ```
 
-It makes a throwaway boot disk from a public image, runs the same 27 cases on real machines, and measures starts, sleep, wake and the memory that comes back. `--fill 8` also shows how many fit, and `--guest-mib 768` makes the machines smaller on a small server. Run it on the server itself, so that it can also check that a guest reaches none of the server's ports. It changes only what it made, and takes that away at the end. `--clear` removes what a broken-off run left. [More checks with `vx`](services/computer-host/examples/README.md).
+It makes a throwaway boot disk from a public image, runs the same 32 cases on real machines, and measures starts, sleep, wake and the memory that comes back. `--fill 8` also shows how many fit, and `--guest-mib 768` makes the machines smaller on a small server. Run it on the server itself, so that it can also check that a guest reaches none of the server's ports. It changes only what it made, and takes that away at the end. `--clear` removes what a broken-off run left. [More checks with `vx`](services/computer-host/examples/README.md).
 
 ## How Backrooms coordinate work
 
