@@ -34,3 +34,28 @@ describe("Git Smart-HTTP packfile round-trip", () => {
     expect(parseCommitTree(unpacked.get(commitSha)!.data)).toBe(treeSha);
   });
 });
+
+describe("Git tree serialization", () => {
+  it("sorts entry names by UTF-8 bytes and compares directories with a trailing slash", () => {
+    const blobSha = gitObjectSha("blob", enc.encode("contents"));
+    const emptyTreeSha = gitObjectSha("tree", new Uint8Array());
+    const fullwidthA = "\uFF21";
+    const herb = "\u{1F33F}";
+
+    const tree = buildTree([
+      { mode: "100644", name: herb, sha: blobSha },
+      { mode: "100644", name: "yard0", sha: blobSha },
+      { mode: "40000", name: "yard", sha: emptyTreeSha },
+      { mode: "100644", name: fullwidthA, sha: blobSha },
+      { mode: "100644", name: "yard.js", sha: blobSha },
+    ]);
+
+    expect(parseTree(tree).map(({ name }) => name)).toEqual([
+      "yard.js",
+      "yard",
+      "yard0",
+      fullwidthA,
+      herb,
+    ]);
+  });
+});

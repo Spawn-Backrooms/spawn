@@ -261,18 +261,21 @@ export function parseTree(data: Uint8Array): TreeEntry[] {
   return entries;
 }
 
-function gitTreeSortKey(e: TreeEntry): string {
-  return e.mode === "40000" ? e.name + "/" : e.name;
+function gitTreeSortKey(e: TreeEntry): Uint8Array {
+  return encoder.encode(e.mode === "40000" ? e.name + "/" : e.name);
 }
 
 export function buildTree(entries: TreeEntry[]): Uint8Array {
-  const sorted = [...entries].sort((a, b) => {
-    const ka = gitTreeSortKey(a);
-    const kb = gitTreeSortKey(b);
-    return ka < kb ? -1 : ka > kb ? 1 : 0;
+  const sorted = entries.map((entry) => ({ entry, key: gitTreeSortKey(entry) }));
+  sorted.sort(({ key: a }, { key: b }) => {
+    const sharedLength = Math.min(a.length, b.length);
+    for (let i = 0; i < sharedLength; i++) {
+      if (a[i] !== b[i]) return a[i] - b[i];
+    }
+    return a.length - b.length;
   });
   return concatBytes(
-    sorted.map((e) => concatBytes([encoder.encode(`${e.mode} ${e.name}\0`), hexToBytes(e.sha)])),
+    sorted.map(({ entry: e }) => concatBytes([encoder.encode(`${e.mode} ${e.name}\0`), hexToBytes(e.sha)])),
   );
 }
 
