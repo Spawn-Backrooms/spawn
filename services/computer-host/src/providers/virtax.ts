@@ -73,6 +73,9 @@ const RESTS = { command: ["sleep"], args: ["infinity"] };
  * And its errors go where its output goes: virtax counts the bytes of both
  * together but hands them over apart, so only one stream can be read on from
  * an exact byte. */
+/** A new disk belongs to root. virtax answers before the machine has mounted it, and an
+ * owner given before that would be the empty folder's underneath, not the disk's. */
+export const OWN = ["sh", "-c", 'mounted() { while read -r _ at _; do [ "$at" = "$1" ] && return; done </proc/self/mounts; return 1; }; n=0; until mounted "$1"; do n=$((n+1)); [ "$n" -lt 400 ] || { echo "$1 is not mounted"; exit 3; }; sleep 0.05; done; exec chown room:room "$1"', "sh"];
 const PLAIN = ["sh", "-c", 'exec "$@" </dev/null 2>&1', "sh"];
 /** The same, for one start of the machine alone. The machine itself compares, so
  * nothing can come between the look and the run. */
@@ -285,8 +288,8 @@ export class VirtaxProvider implements ComputerProvider {
       machine = await letGo(() => client.machine.addDevice(machine.id, client.machine.device.block({ name: "workspace", disk: disk!, mountAt: WORKSPACE }))) as OciMachine;
       attached = machine.devices.find((device) => device.kind === "block" && device.name === "workspace");
     }
-    // A new disk belongs to root. Asking again costs nothing.
-    await this.inside(machine, ["chown", "room:room", WORKSPACE]);
+    // Asking again costs nothing.
+    await this.inside(machine, [...OWN, WORKSPACE]);
     return machine;
   }
   private async inside(machine: OciMachine, words: string[]): Promise<void> {
