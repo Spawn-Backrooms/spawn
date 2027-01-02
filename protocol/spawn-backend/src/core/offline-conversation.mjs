@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { canonicalJson } from './research-exchange.mjs';
+import { hasDuplicateMember } from './stored-json.mjs';
 
 // Local ordinary conversation, deliberately not a research assignment or an
 // external-work wire operation. All authority comes from the installed host.
@@ -17,7 +18,9 @@ const endpoint = x => keys(x,['project_ref','room_ref'])&&id(x.project_ref)&&id(
 const referenceKeys = ['version','source','target','actor','thread','original_key','grant','expires_at_ms','original_id','request_sha256'];
 const requestKeys = referenceKeys.slice(0,-2).concat(['text','reply_to']);
 const clean = (raw, code = 'OFFLINE_INVALID') => { try { return JSON.parse(canonicalJson(raw)); } catch { throw Error(code); } };
-function parseJson(raw,code='OFFLINE_CORRUPT'){try{return JSON.parse(raw);}catch{throw Error(code);}}
+// Stored rows go through the shared duplicate-member guard: JSON.parse keeps the
+// last value of a repeated member while SQL json_extract readers see the first.
+function parseJson(raw,code='OFFLINE_CORRUPT'){require(typeof raw==='string',code);let parsed;try{parsed=JSON.parse(raw);}catch{throw Error(code);}require(!hasDuplicateMember(raw),code);return parsed;}
 function leaseId(lease){const orig=lease?.packet?.reference?.original_id;require(digest(orig),'OFFLINE_LEASE_STALE');return orig;}
 const originalId = r => hash([CONVERSATION_VERSION,r.source,r.actor,r.original_key]);
 function validateRef(r){
@@ -105,7 +108,7 @@ export class ConversationJournal {
   }
   gate(action,subject,ref){require(this.authorize(action,subject,ref)===true,'OFFLINE_NOT_AUTHORIZED');}
   out(id){const r=one(this.sql,'SELECT * FROM offline_conversation_outbox_v1 WHERE id=?',id);require(r,'OFFLINE_NOT_AUTHORIZED');let p;try{p=parsePacket(parseJson(r.packet),true);}catch{throw Error('OFFLINE_CORRUPT');}require(p.reference.original_id===id&&eq(p.reference.source,this.scope),'OFFLINE_CORRUPT');return {...r,p};}
-  inbox(ref){const r=one(this.sql,'SELECT * FROM offline_conversation_inbox_v1 WHERE id=?',ref.original_id);if(!r)return null;require(eq(parseJson(r.ref),ref),'OFFLINE_ORIGINAL_CONFLICT');const o=checkObservation(parseJson(r.result),ref);if(o.status==='APPLIED'){let p;try{p=parsePacket(parseJson(r.packet),true);}catch{throw Error('OFFLINE_CORRUPT');}require(r.packet!==null&&eq(p.reference,ref),'OFFLINE_CORRUPT');}else require(o.status==='ORIGINAL_NO_EFFECT'&&r.packet===null,'OFFLINE_CORRUPT');return {...r,o};}
+  inbox(ref){const r=one(this.sql,'SELECT * FROM offline_conversation_inbox_v1 WHERE id=?',ref.original_id);if(!r)return null;require(eq(parseJson(r.ref),ref),'OFFLINE_ORIGINAL_CONFLICT');let o;try{o=checkObservation(parseJson(r.result),ref);}catch{throw Error('OFFLINE_CORRUPT');}if(o.status==='APPLIED'){let p;try{p=parsePacket(parseJson(r.packet),true);}catch{throw Error('OFFLINE_CORRUPT');}require(r.packet!==null&&eq(p.reference,ref),'OFFLINE_CORRUPT');}else require(o.status==='ORIGINAL_NO_EFFECT'&&r.packet===null,'OFFLINE_CORRUPT');return {...r,o};}
   /** One statement, so the three counts share one snapshot. `retained` is a
    * bare count(*), which SQLite takes from the primary-key index without
    * opening a row; the journal never holds more than `retention` originals. */
@@ -160,11 +163,11 @@ export class ConversationJournal {
   assertLease(lease,subject){return this.store.atomic(()=>{const x=this.out(leaseId(lease));require(eq(x.p,lease.packet)&&x.state==='leased'&&!x.cancelled&&x.attempts===lease.attempt&&x.due===lease.until&&lease.until>this.store.now()&&x.p.reference.expires_at_ms>this.store.now()&&!this.store.draining(),'OFFLINE_LEASE_STALE');this.gate('dispatch',subject,x.p.reference);});}
   recordUnknown(lease,subject){return this.store.atomic(()=>{const x=this.out(leaseId(lease));this.gate('recover',subject,x.p.reference);if(eq(x.p,lease.packet)&&x.state==='leased'&&x.attempts===lease.attempt&&x.due===lease.until)this.sql.exec("UPDATE offline_conversation_outbox_v1 SET state='unknown',observation=?,observe_due=? WHERE id=?",canonicalJson(unknown(x.p.reference,'EFFECT_PENDING')),this.store.now(),x.id);});}
   settle(id,raw,subject){return this.store.atomic(()=>{const x=this.out(id),r=x.p.reference;this.gate('settle',subject,r);require(x.attempts>0,'OFFLINE_UNISSUED');const o=checkObservation(raw,r);if(final(x.state)){const retained=retainedResult(x);if(o.status==='APPLIED'||o.status==='ORIGINAL_NO_EFFECT')require(eq(retained,o),'OFFLINE_FINAL_CONFLICT');return retained;}
-    if(o.status==='ORIGINAL_NO_EFFECT'){const intent=one(this.sql,'SELECT ref FROM offline_conversation_seal_requests_v1 WHERE id=?',id);require(x.cancelled===1&&intent?.ref===canonicalJson(r),'OFFLINE_SEAL_REQUEST_REQUIRED');}
+    if(o.status==='ORIGINAL_NO_EFFECT'){const intent=one(this.sql,'SELECT ref FROM offline_conversation_seal_requests_v1 WHERE id=?',id);require(x.cancelled===1&&intent!==undefined&&eq(parseJson(intent.ref),r),'OFFLINE_SEAL_REQUEST_REQUIRED');}
     if(o.status==='APPLIED'||o.status==='ORIGINAL_NO_EFFECT'){this.sql.exec('UPDATE offline_conversation_outbox_v1 SET state=?,result=?,observation=? WHERE id=?',o.status==='APPLIED'?'applied':'no_effect',canonicalJson(o),canonicalJson(o),id);}
     else this.sql.exec('UPDATE offline_conversation_outbox_v1 SET observation=?,observe_due=? WHERE id=?',canonicalJson(o),this.store.now()+this.leaseMs,id);this.gate('settle',subject,r);return o;
   });}
   nextObservation(subject){return this.store.atomic(()=>{const x=this.store.fairRow('conversation-observe','offline_conversation_outbox_v1',UNRESOLVED+" AND attempts>0 AND observe_due<=?",[this.store.now()]);if(!x)return null;const current=this.out(x.id);if(this.authorize('recover',subject,current.p.reference)!==true)return null;this.sql.exec('UPDATE offline_conversation_outbox_v1 SET observe_due=? WHERE id=?',this.store.now()+this.leaseMs,x.id);return current.p.reference;});}
   recordRecoveryFailure(id,subject){return this.store.atomic(()=>{const x=this.out(id),r=x.p.reference;this.gate('recover',subject,r);if(final(x.state))return retainedResult(x);const o=unknown(r,'NATIVE_JOURNAL_UNAVAILABLE');this.sql.exec('UPDATE offline_conversation_outbox_v1 SET observation=?,observe_due=? WHERE id=?',canonicalJson(o),this.store.now()+this.leaseMs,id);return o;});}
-  prepareRecovery(id,subject,mode='observe'){return this.store.atomic(()=>{const x=this.out(id),reference=x.p.reference;this.gate('recover',subject,reference);require(['observe','seal_if_uncommitted'].includes(mode),'OFFLINE_INVALID');if(final(x.state))return {reference,retained:retainedResult(x)};if(mode==='seal_if_uncommitted'){require(x.cancelled===1&&x.attempts>0,'OFFLINE_CANCEL_REQUIRED');this.gate('request_seal',subject,reference);const prior=one(this.sql,'SELECT ref FROM offline_conversation_seal_requests_v1 WHERE id=?',id);if(prior)require(prior.ref===canonicalJson(reference),'OFFLINE_ORIGINAL_CONFLICT');else this.sql.exec('INSERT INTO offline_conversation_seal_requests_v1 VALUES(?,?)',id,canonicalJson(reference));this.gate('request_seal',subject,reference);}return {reference,retained:x.attempts===0?unknown(reference):null};});}
+  prepareRecovery(id,subject,mode='observe'){return this.store.atomic(()=>{const x=this.out(id),reference=x.p.reference;this.gate('recover',subject,reference);require(['observe','seal_if_uncommitted'].includes(mode),'OFFLINE_INVALID');if(final(x.state))return {reference,retained:retainedResult(x)};if(mode==='seal_if_uncommitted'){require(x.cancelled===1&&x.attempts>0,'OFFLINE_CANCEL_REQUIRED');this.gate('request_seal',subject,reference);const prior=one(this.sql,'SELECT ref FROM offline_conversation_seal_requests_v1 WHERE id=?',id);if(prior)require(eq(parseJson(prior.ref),reference),'OFFLINE_ORIGINAL_CONFLICT');else this.sql.exec('INSERT INTO offline_conversation_seal_requests_v1 VALUES(?,?)',id,canonicalJson(reference));this.gate('request_seal',subject,reference);}return {reference,retained:x.attempts===0?unknown(reference):null};});}
 }

@@ -131,7 +131,7 @@ test('reply admission verifies the actual retained parent receipt, not only its 
   const b=f.ws(B);const row=b.store.db.prepare('SELECT result FROM offline_conversation_inbox_v1 WHERE id=?').get(receipt.original_id);
   const corrupt={...JSON.parse(row.result),receipt_sha256:hash('substitution')};
   b.store.db.prepare('UPDATE offline_conversation_inbox_v1 SET result=? WHERE id=?').run(JSON.stringify(corrupt),receipt.original_id);
-  assert.throws(()=>send(f,B,A,'corrupt-reply','chat',receipt.original_id),/OFFLINE_OBSERVATION_CHANGED/);
+  assert.throws(()=>send(f,B,A,'corrupt-reply','chat',receipt.original_id),/OFFLINE_CORRUPT/);
   assert.equal(b.conversation.counts().retained,0);
 });
 test('a genuine recipient reply may arrive before the parent acknowledgement without settling it',t=>{

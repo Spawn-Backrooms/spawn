@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CONVERSATION_VERSION,
   ConversationJournal,
+  hash,
   type ConversationPacket,
   type Lease,
 } from "../src/core/offline-conversation.mjs";
@@ -211,6 +212,131 @@ describe("offline-conversation guards", () => {
     } finally {
       storeA.close();
       storeB.close();
+    }
+  });
+
+  it("refuses a stored packet carrying two values for one field as OFFLINE_CORRUPT", () => {
+    const store = new SqliteWorkbenchStore(":memory:", source, () => now);
+    try {
+      const journal = new ConversationJournal(store, () => true);
+      const binding = journal.enqueue(makeRequest("k-dup-packet"), "sub");
+      const [row] = store.sql.exec(
+        "SELECT packet FROM offline_conversation_outbox_v1 WHERE id=?",
+        binding.original_id,
+      ) as { packet: string }[];
+      // JSON.parse keeps the last text, so the collapsed packet still checks;
+      // the stored row nevertheless carries two texts (the escaped spelling
+      // decodes to the same member name).
+      const dupPacket = row.packet.replace(
+        '"text":"hello offline peer"',
+        '"text":"forged first text","te\u0078t":"hello offline peer"',
+      );
+      expect(dupPacket).not.toBe(row.packet);
+      store.sql.exec(
+        "UPDATE offline_conversation_outbox_v1 SET packet=? WHERE id=?",
+        dupPacket,
+        binding.original_id,
+      );
+      expect(() => journal.status(binding.original_id, "sub")).toThrow("OFFLINE_CORRUPT");
+      expect(() => journal.enqueue(makeRequest("k-dup-packet"), "sub")).toThrow("OFFLINE_CORRUPT");
+    } finally {
+      store.close();
+    }
+  });
+
+  it("refuses a stored inbox ref with a duplicate member and maps a corrupt result to OFFLINE_CORRUPT", () => {
+    const storeA = new SqliteWorkbenchStore(":memory:", source, () => now);
+    const storeB = new SqliteWorkbenchStore(":memory:", target, () => now);
+    try {
+      const journalA = new ConversationJournal(storeA, () => true);
+      const journalB = new ConversationJournal(storeB, () => true);
+      const binding = journalA.enqueue(makeRequest("k-dup-ref"), "sub");
+      const lease = journalA.claim("sub");
+      expect(lease).not.toBeNull();
+      expect(journalB.receive(lease!.packet, "sub")).toMatchObject({ status: "APPLIED" });
+      const [row] = storeB.sql.exec(
+        "SELECT ref, result FROM offline_conversation_inbox_v1 WHERE id=?",
+        binding.original_id,
+      ) as { ref: string; result: string }[];
+      const dupRef = row.ref.replace('"actor":"actor-1"', '"actor":"other","act\u006fr":"actor-1"');
+      expect(dupRef).not.toBe(row.ref);
+      storeB.sql.exec(
+        "UPDATE offline_conversation_inbox_v1 SET ref=? WHERE id=?",
+        dupRef,
+        binding.original_id,
+      );
+      expect(() => journalB.read(binding.original_id, "sub")).toThrow("OFFLINE_CORRUPT");
+      expect(() => journalB.observe(lease!.packet.reference, "sub")).toThrow("OFFLINE_CORRUPT");
+
+      // A forged stored result (wrong receipt digest) is corruption too, not
+      // an observation mismatch: retained rows report OFFLINE_CORRUPT.
+      const forged = JSON.parse(row.result);
+      forged.receipt_sha256 = "sha256:" + "f".repeat(64);
+      storeB.sql.exec(
+        "UPDATE offline_conversation_inbox_v1 SET ref=?, result=? WHERE id=?",
+        row.ref,
+        JSON.stringify(forged),
+        binding.original_id,
+      );
+      expect(() => journalB.read(binding.original_id, "sub")).toThrow("OFFLINE_CORRUPT");
+    } finally {
+      storeA.close();
+      storeB.close();
+    }
+  });
+
+  it("refuses a stored seal request ref with two values for one field, and accepts a valid seal", () => {
+    const sealObs = (r: { original_id: string; request_sha256: string }) => ({
+      original_id: r.original_id,
+      request_sha256: r.request_sha256,
+      status: "ORIGINAL_NO_EFFECT",
+      fence: {
+        kind: "durable_terminal_fence",
+        authority: "recipient",
+        seal_id: hash(["conversation-fence", "recipient", r]),
+      },
+    });
+    const store = new SqliteWorkbenchStore(":memory:", source, () => now);
+    try {
+      const journal = new ConversationJournal(store, () => true);
+      const binding = journal.enqueue(makeRequest("k-seal-dup"), "sub");
+      const lease = journal.claim("sub");
+      expect(lease).not.toBeNull();
+      expect(journal.cancel(binding.original_id, "sub").status).toBe("UNKNOWN");
+      const recovery = journal.prepareRecovery(binding.original_id, "sub", "seal_if_uncommitted");
+      const r = recovery.reference;
+      const [row] = store.sql.exec(
+        "SELECT ref FROM offline_conversation_seal_requests_v1 WHERE id=?",
+        binding.original_id,
+      ) as { ref: string }[];
+      const dupRef = row.ref.replace('"actor":"actor-1"', '"actor":"other","act\u006fr":"actor-1"');
+      expect(dupRef).not.toBe(row.ref);
+      store.sql.exec(
+        "UPDATE offline_conversation_seal_requests_v1 SET ref=? WHERE id=?",
+        dupRef,
+        binding.original_id,
+      );
+      expect(() => journal.settle(binding.original_id, sealObs(r), "sub")).toThrow("OFFLINE_CORRUPT");
+      expect(() => journal.prepareRecovery(binding.original_id, "sub", "seal_if_uncommitted")).toThrow(
+        "OFFLINE_CORRUPT",
+      );
+    } finally {
+      store.close();
+    }
+
+    // The same flow with an untampered seal request keeps working.
+    const good = new SqliteWorkbenchStore(":memory:", source, () => now);
+    try {
+      const journal = new ConversationJournal(good, () => true);
+      const binding = journal.enqueue(makeRequest("k-seal-ok"), "sub");
+      expect(journal.claim("sub")).not.toBeNull();
+      expect(journal.cancel(binding.original_id, "sub").status).toBe("UNKNOWN");
+      const recovery = journal.prepareRecovery(binding.original_id, "sub", "seal_if_uncommitted");
+      expect(journal.settle(binding.original_id, sealObs(recovery.reference), "sub").status).toBe(
+        "ORIGINAL_NO_EFFECT",
+      );
+    } finally {
+      good.close();
     }
   });
 
