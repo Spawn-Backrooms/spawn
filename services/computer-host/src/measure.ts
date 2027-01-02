@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 import { RoomAgent } from "./agent.ts";
 import { isFault, type CommandEnd, type ComputerProvider, type MachineSpec, type Target } from "./provider.ts";
 import { connectVirtax } from "./providers/virtax.ts";
-import { LISTEN, LOOK, allClosed, reachServer, type Way } from "./reach.ts";
+import { LISTEN, LOOK, NAMES, allClosed, reachServer, type Way } from "./reach.ts";
 import { Templates } from "./templates.ts";
 import { FileToolsets, pinOf, type Toolset } from "./toolsets.ts";
 
@@ -49,14 +49,17 @@ export async function measure(provider: ComputerProvider, set: Toolset, options:
     if (answer.text !== "ready") throw new Error("the first command didn't answer");
     return { one, times: { machine_ms: machine, identity_ms: identity, command_ms: command, total_ms: round(machine + identity + command) } };
   };
+  let removed = 0, left = 0;
+  /** What was made so far goes, so that only what is being measured takes memory. */
+  const away = async () => { for (const one of made.splice(0)) await provider.remove(one, id("op")).then(() => { removed++; }, () => { left++; }); };
   const series = async (what: string) => {
     const all: Awaited<ReturnType<typeof make>>["times"][] = [];
-    for (let turn = 1; turn <= options.rounds; turn++) { const { times } = await make(); all.push(times); say({ what, turn, ...times }); }
+    for (let turn = 1; turn <= options.rounds; turn++) { const { times } = await make(); all.push(times); say({ what, turn, ...times }); await away(); }
     const totals = all.map((times) => times.total_ms);
     say({ what: `${what}: summary`, rounds: all.length, median_ms: middle(totals), least_ms: Math.min(...totals), most_ms: Math.max(...totals) });
   };
   /** One part that fails says so and doesn't take the others with it. */
-  const part = async (what: string, act: () => Promise<void>) => { try { await act(); } catch (error) { say({ what, failed: error instanceof Error ? error.message : String(error) }); } };
+  const part = async (what: string, act: () => Promise<void>) => { try { await act(); } catch (error) { say({ what, failed: error instanceof Error ? error.message : String(error) }); } await away(); };
 
   // It takes the template away and fills the memory, so it is not for a server that rooms use.
   if ((await provider.list()).length > 0) throw new Error("this server has computers. It is measured only when there are none");
@@ -89,6 +92,9 @@ export async function measure(provider: ComputerProvider, set: Toolset, options:
         const answers = ways.length > 0 ? await look(one, ways) : [];
         say({ what: "alone", to: what, answers, closed: allClosed(answers, ways.length) });
       }
+      // A question about a name leaves the server when its name server passes it on, and can carry anything.
+      const names = ["example.com", "iana.org"], told = JSON.parse((await run(one, ["node", "-e", NAMES, JSON.stringify(names)])).text) as string[];
+      say({ what: "alone", to: "names on the internet", answers: told, closed: allClosed(told, names.length) });
       // The server that it runs on: SSH, virtax, the host and whatever else listens there.
       say({ what: "alone", to: "the server's own ports", ...await reachServer((ways) => look(one, ways), { mine: await addresses(one), ...(options.gateway ? { gateway: options.gateway } : {}) }) });
       if (options.gateway) { const [answer] = await look(one, [{ protocol: "tcp", host: options.gateway, port: 80 }]); say({ what: "alone", to: "the gateway", answer, usable: answer === "REACHED" }); }
@@ -115,8 +121,6 @@ export async function measure(provider: ComputerProvider, set: Toolset, options:
     });
 
     if (options.fill > 0) await part("how many fit", async () => {
-      // What the parts before made would take a share.
-      for (const one of made.splice(0)) await provider.remove(one, id("op"));
       const start = await provider.space(), before = start.memory_free_bytes, awake: Target[] = [];
       let many = 0, why = "the number given";
       while (many < options.fill) {
@@ -138,9 +142,8 @@ export async function measure(provider: ComputerProvider, set: Toolset, options:
       say({ what: "all asleep: summary", asleep, of: many, slowest_ms: slowest, pool_used_bytes: end.pool_used_bytes, pool_bytes: end.pool_bytes, pool_each_asleep_bytes: asleep ? Math.round((end.pool_used_bytes - full.pool_used_bytes) / asleep) : null });
     });
   } finally {
-    let left = 0;
-    for (const one of made) await provider.remove(one, id("op")).catch(() => { left++; });
-    say({ what: "cleaned up", removed: made.length - left, left });
+    await away();
+    say({ what: "cleaned up", removed, left });
   }
 }
 

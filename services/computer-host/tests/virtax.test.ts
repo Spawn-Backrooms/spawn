@@ -8,7 +8,7 @@ import type { Device } from "virtax";
 import { plan, type ComputerLoad } from "../../../protocol/spawn-backend/src/core/room-computer-scheduler.ts";
 import { CONFORMANCE, machineSpec, runCommand, type Bench, type Case } from "../src/conformance.ts";
 import { isFault, type ComputerProvider, type ProviderFault } from "../src/provider.ts";
-import { ONLY_IN, VirtaxProvider, translated, type VirtaxClient } from "../src/providers/virtax.ts";
+import { ONLY_IN, OWN, VirtaxProvider, translated, type VirtaxClient } from "../src/providers/virtax.ts";
 import { virtaxBench } from "../src/testing/virtax-bench.ts";
 import { FakeError, outcomeUnknown, type FakeVirtax } from "../src/testing/virtax-fake.ts";
 
@@ -316,4 +316,11 @@ test("what virtax keeps back of its pool isn't there for computers, so they all 
   assert.deepEqual([(await provider.space()).pool_bytes, (await provider.space()).pool_used_bytes], [45 * GIB, 45 * GIB]);
   server.pool = { size: 0, used: 0, reserve: 0 };
   assert.equal((await provider.space()).pool_bytes, 0);
+});
+
+test("the workspace gets its owner only once it is mounted", () => {
+  const script = OWN[2]!.replace("exec chown room:room", "echo owner of").replaceAll("-lt 400", "-lt 3");
+  const run = (folder: string) => { const { status, stdout } = spawnSync("sh", ["-c", script, "sh", folder], { encoding: "utf8" }); return [status, stdout]; };
+  assert.deepEqual(run("/proc"), [0, "owner of /proc\n"]);
+  assert.deepEqual(run("/not/mounted"), [3, "/not/mounted is not mounted\n"]);
 });

@@ -18,7 +18,16 @@ export class TinyGuests {
     return files;
   }
   /** A new one isn't quite empty: ext4 leaves a folder on it. */
-  emptyDisk(id: string): void { this.disk(id).set("/workspace/lost+found", { type: "folder", modified_ms: 0 }); }
+  emptyDisk(id: string): void { this.disk(id).set("/workspace/lost+found", { type: "folder", modified_ms: 0 }); this.writeOut(id); }
+  /** What is on the disk itself. The rest is only in the memory of the machine that wrote it. */
+  private written = new Map<string, TinyFiles>();
+  writeOut(disk: string): void { this.written.set(disk, new Map(this.disk(disk))); }
+  /** The power went, and with it whatever wasn't written out. */
+  cutPower(disk: string): void {
+    const files = this.disk(disk), kept = this.written.get(disk);
+    files.clear();
+    for (const [path, file] of kept ?? []) files.set(path, file);
+  }
   copyDisk(from: string, to: string): void { this.disks.set(to, new Map(this.disk(from))); }
 
   private guest(machine: string) {
@@ -39,6 +48,8 @@ export class TinyGuests {
 
   files(blocks: { boot: string; workspace: string | null }): TinyFiles { return mounted(this.disk(blocks.boot), blocks.workspace === null ? null : this.disk(blocks.workspace)); }
   kept(machine: string, name: string): TinyProgram | undefined { return this.guest(machine).programs.get(name); }
+  /** virtax forgets a command as soon as somebody had its end. */
+  forget(machine: string, name: string): void { this.guests.get(machine)?.programs.delete(name); }
   run(machine: string, files: TinyFiles, exec: { words: readonly string[]; cwd: string; user: string; env: Readonly<Record<string, string>>; as?: string | undefined }): TinyProgram {
     const { memory, boot, programs } = this.guest(machine);
     const program = runTinyShell(exec.words, { cwd: exec.cwd, user: exec.user, env: exec.env, files, memory, now: this.now, boot, others: () => programs.values() });

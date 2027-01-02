@@ -65,13 +65,17 @@ const LEFT_BY_EXT4 = "lost+found";
 /** A template starts small and can grow into every size, because a machine made from a point has the point's size and ceiling. */
 const TEMPLATE_SIZE = { cpus: COMPUTER_SIZES.small.cpus, memory: COMPUTER_SIZES.small.memory, most: COMPUTER_SIZES.large.most };
 /** virtax stops a machine whose command ends, so there is one that never does. */
-const RESTS = ["sleep", "infinity"];
+// The argument apart: virtax adds the image's own arguments to a command that comes without any.
+const RESTS = { command: ["sleep"], args: ["infinity"] };
 /** Runs the words behind it as they are, with two things settled. Nobody types
  * into a command, so one that reads its input should end rather than wait for
  * ever; closing the input through virtax would also close the way for signals.
  * And its errors go where its output goes: virtax counts the bytes of both
  * together but hands them over apart, so only one stream can be read on from
  * an exact byte. */
+/** A new disk belongs to root. virtax answers before the machine has mounted it, and an
+ * owner given before that would be the empty folder's underneath, not the disk's. */
+export const OWN = ["sh", "-c", 'mounted() { while read -r _ at _; do [ "$at" = "$1" ] && return; done </proc/self/mounts; return 1; }; n=0; until mounted "$1"; do n=$((n+1)); [ "$n" -lt 400 ] || { echo "$1 is not mounted"; exit 3; }; sleep 0.05; done; exec chown room:room "$1"', "sh"];
 const PLAIN = ["sh", "-c", 'exec "$@" </dev/null 2>&1', "sh"];
 /** The same, for one start of the machine alone. The machine itself compares, so
  * nothing can come between the look and the run. */
@@ -251,7 +255,7 @@ export class VirtaxProvider implements ComputerProvider {
       boot = await this.bootDisk(boot, spec, label);
       const size = COMPUTER_SIZES[spec.size];
       return await say(client.machine.create({
-        ...described, from: await client.image.oci(boot, { signal: this.signal() }), cpus: size.cpus, memory: size.memory, most: { ...size.most }, command: RESTS, user: "root", whenItEnds: "restart", devices,
+        ...described, from: await client.image.oci(boot, { signal: this.signal() }), cpus: size.cpus, memory: size.memory, most: { ...size.most }, ...RESTS, user: "root", whenItEnds: "restart", devices,
       }));
     } catch (error) {
       if (isFault(error, "no_space")) await this.clean(spec, (generation) => generation === spec.generation, ["network", "boot"]).catch(() => {});
@@ -284,9 +288,16 @@ export class VirtaxProvider implements ComputerProvider {
       machine = await letGo(() => client.machine.addDevice(machine.id, client.machine.device.block({ name: "workspace", disk: disk!, mountAt: WORKSPACE }))) as OciMachine;
       attached = machine.devices.find((device) => device.kind === "block" && device.name === "workspace");
     }
-    // A new disk belongs to root. Asking again costs nothing.
-    await this.inside(machine, ["chown", "room:room", WORKSPACE]);
+    // Asking again costs nothing.
+    await this.inside(machine, [...OWN, WORKSPACE]);
     return machine;
+  }
+  /** What a program wrote in the last seconds is only in the machine's memory. A forced stop is a power cut,
+   * and a sleeping machine that is thrown away never writes it either, so it goes to the disk first. One that
+   * doesn't answer can't be waited for: it is often the reason why it goes. */
+  private async writeOut(machine: OciMachine): Promise<void> {
+    if (machine.phase !== "running" || !machine.devices.some((device) => device.kind === "block" && device.name === "workspace")) return;
+    await this.ask(machine, ["sync", "-f", WORKSPACE], 10_000).catch(() => {});
   }
   private async inside(machine: OciMachine, words: string[]): Promise<void> {
     const { code, text } = await this.ask(machine, words, 30_000);
@@ -316,6 +327,7 @@ export class VirtaxProvider implements ComputerProvider {
   async sleep(target: Target, _op: string): Promise<MachineView> {
     const machine = await this.at(target);
     if (machine.wanted === "stopped") throw new ProviderError("wrong_state", "stopped");
+    await this.writeOut(machine);
     return this.view(await this.toPhase(machine, "hibernated"));
   }
   async wake(target: Target, _op: string): Promise<MachineView> {
@@ -324,7 +336,9 @@ export class VirtaxProvider implements ComputerProvider {
     return this.view(await this.toPhase(machine, "running"));
   }
   async stop(target: Target, _op: string, options: { force?: boolean } = {}): Promise<MachineView> {
-    return this.view(await this.toPhase(await this.at(target), "stopped", options.force));
+    const machine = await this.at(target);
+    if (options.force) await this.writeOut(machine);
+    return this.view(await this.toPhase(machine, "stopped", options.force));
   }
   async start(target: Target, _op: string): Promise<MachineView> {
     const machine = await this.at(target);
@@ -332,9 +346,9 @@ export class VirtaxProvider implements ComputerProvider {
     return this.view(await this.toPhase(machine, "running"));
   }
 
-  private async removeMachine(machine: OciMachine): Promise<void> {
-    // A sleeping one can go as it is. Stopping it would only write its memory off first.
-    if (machine.wanted !== "hibernated") await this.toPhase(machine, "stopped", true);
+  private async removeMachine(machine: OciMachine, filesStay = true): Promise<void> {
+    // A sleeping one can go as it is: its files were written out before it slept. Stopping it would only write its memory off first.
+    if (machine.wanted !== "hibernated") { if (filesStay) await this.writeOut(machine); await this.toPhase(machine, "stopped", true); }
     await gone(this.client.machine.remove(machine.id));
   }
   discard(target: Target, _op: string): Promise<void> { return this.turns.take(target.computer_id, () => this.throwAway(target)); }
@@ -348,7 +362,7 @@ export class VirtaxProvider implements ComputerProvider {
   private async takeAway(target: Target): Promise<void> {
     const machines = await this.machines(target.computer_id);
     if (machines[0] && generationOf(machines[0]) > target.generation) throw new ProviderError("stale");
-    for (const machine of machines) await this.removeMachine(machine);
+    for (const machine of machines) await this.removeMachine(machine, false);
     await this.clean(target, (generation) => generation <= target.generation);
   }
   /** Takes away disks and networks of some generations of one computer. */
@@ -414,7 +428,7 @@ export class VirtaxProvider implements ComputerProvider {
     const boot = await this.bootDisk(undefined, spec, { name: `${spec.computer_id}-boot`, labels: this.labels(spec, op, "boot") });
     const machine = await say(client.machine.create({
       name: spec.computer_id, labels: this.labels(spec, op, "machine"), from: await client.image.oci(boot, { signal: this.signal() }), cpus: TEMPLATE_SIZE.cpus, memory: TEMPLATE_SIZE.memory,
-      most: { ...TEMPLATE_SIZE.most }, command: RESTS, user: "root", whenItEnds: "restart", devices: [client.machine.device.net({ name: "main", network, egress: false })],
+      most: { ...TEMPLATE_SIZE.most }, ...RESTS, user: "root", whenItEnds: "restart", devices: [client.machine.device.net({ name: "main", network, egress: false })],
     }));
     return this.toPhase(machine, "running");
   }

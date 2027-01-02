@@ -330,7 +330,7 @@ export const CONFORMANCE: Case[] = [
       const [one, two] = await Promise.all([provider.ensure(spec, op), provider.ensure(spec, op)]);
       assert.deepEqual(one, two);
       assert.deepEqual(await bench.left(spec.computer_id), whole);
-      const once = { command_id: `cmd_${randomBytes(12).toString("hex")}`, words: ["sh", "-c", "echo ran >> count"], cwd: "/workspace", user: "room" as const };
+      const once = { command_id: `cmd_${randomBytes(12).toString("hex")}`, words: ["sh", "-c", "echo ran >> count; sleep 0.5"], cwd: "/workspace", user: "room" as const };
       const tries = await Promise.allSettled([provider.startCommand(spec, once), provider.startCommand(spec, once)]);
       for (const one of tries) if (one.status === "fulfilled") await readAll(one.value); else faulty("taken")(one.reason);
       assert.equal(await says(provider, spec, ["cat", "/workspace/count"]), "ran");
@@ -368,9 +368,10 @@ export const CONFORMANCE: Case[] = [
     async run(open) {
       const bench = await open(), { provider } = bench, spec = machineSpec();
       await provider.ensure(spec, newOp());
-      const once = { command_id: `cmd_${randomBytes(12).toString("hex")}`, words: ["sh", "-c", "echo ran >> count"], cwd: "/workspace", user: "room" as const };
-      await readAll(await provider.startCommand(spec, once));
+      const once = { command_id: `cmd_${randomBytes(12).toString("hex")}`, words: ["sh", "-c", "echo ran >> count; sleep 0.5"], cwd: "/workspace", user: "room" as const };
+      await (await provider.startCommand(spec, once)).leave();
       await assert.rejects((await bench.again()).startCommand(spec, once), faulty("taken"));
+      await readAll(await provider.joinCommand(spec, once.command_id, 0));
       assert.equal(await says(provider, spec, ["cat", "/workspace/count"]), "ran");
       const long = { ...once, command_id: `cmd_${randomBytes(12).toString("hex")}`, words: ["sh", "-c", "echo start; sleep 0.2; echo finish"] };
       const first = await provider.startCommand(spec, long), had = await until(first, "start");
@@ -378,7 +379,9 @@ export const CONFORMANCE: Case[] = [
       assert.equal(had, 6);
       const rest = await readAll(await (await bench.again()).joinCommand(spec, long.command_id, had));
       assert.deepEqual(rest, { text: "finish\n", end: { code: 0 } }, "it didn't go on when nobody read it");
-      assert.equal((await readAll(await provider.joinCommand(spec, long.command_id, 0))).text, "start\nfinish\n");
+      // Its end was read, so the machine may have forgotten it. What it must not do is tell something else.
+      const later = await provider.joinCommand(spec, long.command_id, 0).then(async (one) => (await readAll(one)).text, (error: unknown) => { faulty("missing")(error); return null; });
+      assert.ok(later === null || later === "start\nfinish\n", `it says something else now: ${later}`);
       await assert.rejects(provider.joinCommand(spec, "cmd_" + "0".repeat(24), 0), faulty("missing"));
     },
   },

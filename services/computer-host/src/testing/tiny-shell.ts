@@ -103,6 +103,7 @@ export function runTinyShell(words: readonly string[], world: TinyWorld): TinyPr
     if (script.startsWith("# The room agent.") && given[3] === "renew") {
       return program.write(`spawn-agent 1 renewed ${given[4]} ${createHash("sha256").update(`machine-id ${given[5]}`).digest("hex").slice(0, 32)}\n`), done(), program;
     }
+    if (script.startsWith("mounted() {") && script.endsWith('exec chown room:room "$1"')) return done(world.user === "root" ? 0 : 1), program;
     if (script.startsWith("# Saved copies.")) return copies(program, given.slice(3), world), program;
     let match: RegExpExecArray | null;
     // The workspace's own setup is a file with one of these scripts in it.
@@ -111,6 +112,11 @@ export function runTinyShell(words: readonly string[], world: TinyWorld): TinyPr
     if ((match = /^echo out; echo err >&2$/.exec(script))) return program.write("out\n"), program.write("err\n"), done(), program;
     // Adds one line to a file each time it runs, so that a second run shows.
     if ((match = /^echo ran >> ([\w./-]+)$/.exec(script))) return put(match[1]!, Buffer.concat([file(match[1]!)?.bytes ?? Buffer.alloc(0), Buffer.from("ran\n")])), done(), program;
+    // The same, and it runs on for a while, so that a second start meets the first.
+    if ((match = /^echo ran >> ([\w./-]+); sleep (\d+(?:\.\d+)?)$/.exec(script))) {
+      put(match[1]!, Buffer.concat([file(match[1]!)?.bytes ?? Buffer.alloc(0), Buffer.from("ran\n")]));
+      return program.after(Number(match[2]) * 1000, () => done()), program;
+    }
     // Adds a line of its own, with the machine's start, and shows all of them (`src/cuts.ts`).
     if ((match = /^echo "\$0 \$\(cat \/proc\/sys\/kernel\/random\/boot_id\)" >> (\w+) && sync \1 \. && cat \1$/.exec(script))) {
       const all = Buffer.concat([file(match[1]!)?.bytes ?? Buffer.alloc(0), Buffer.from(`${given[2]} ${world.boot ?? "none"}\n`)]);
@@ -125,8 +131,9 @@ export function runTinyShell(words: readonly string[], world: TinyWorld): TinyPr
     return program.write(`tiny shell: ${script}\n`), done(127), program;
   }
   if (name === "echo") return program.write(given.join(" ") + "\n"), done(), program;
-  if (name === "chown") return done(world.user === "root" ? 0 : 1), program;
-  if (name === "true") return done(), program;
+  // The workspace may not be mounted yet, so an owner is given only by the words that wait for it.
+  if (name === "chown") return program.write("chown: nothing waited for the mount\n"), done(1), program;
+  if (name === "true" || name === "sync") return done(), program;
   if (name === "id" && given[0] === "-un") return program.write(world.user + "\n"), done(), program;
   if (name === "pwd") return program.write(world.cwd + "\n"), done(), program;
   if (name === "sleep") return program.after(Number(given[0]) * 1000, () => done()), program;

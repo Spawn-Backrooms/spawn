@@ -74,7 +74,7 @@ A first sign of life, with a small public image:
 NET=$(vx network create --name first --json | jq -r .id)
 BOOT=$(vx disk from-image docker.io/library/busybox:1.37 --name first-boot --json | jq -r .id); vx disk wait "$BOOT"
 M=$(vx machine create "$BOOT" --name first --net "eth0=$NET" --wait --json -- sleep 1000000 | jq -r .id)
-vx machine hibernate "$M" --wait && vx machine wake "$M" && vx machine exec "$M" -- uptime
+vx machine hibernate "$M" --wait && vx machine wake "$M" --wait && vx machine exec "$M" -- uptime
 vx machine stop "$M" --wait; vx machine remove "$M" --disks boot; vx network remove "$NET"
 ```
 

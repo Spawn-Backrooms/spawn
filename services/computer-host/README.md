@@ -1,8 +1,8 @@
 # Computer host
 
-The service that will run beside virtax and give every Backroom a computer. [The specification](../../docs/backroom-computers.md) says what it does and why.
+The service that runs beside virtax and gives a Backroom its computer. [The specification](../../docs/backroom-computers.md) says what it does and why.
 
-The provider and host have passed tests against the SDK test control plane. The [fleet checks](../../README.md#virtax-holiday-hackathon) are separate. They do not qualify this host for a live deployment.
+The provider and host pass their tests against the SDK's test control plane. [`examples/virtax-live.mjs`](examples/virtax-live.mjs) runs the same suite on a real virtax server and measures it. The [checks with `vx`](examples/README.md) look at machines that exist already and say nothing about this host.
 
 | Part | File | State |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ The provider and host have passed tests against the SDK test control plane. The 
 | The suite that a provider has to pass | [`src/conformance.ts`](src/conformance.ts) | It also fails on each of a set of deliberately broken providers |
 | What a clean-up may take, the same for every provider | [`src/sweep.ts`](src/sweep.ts) | Part of the suite |
 | A provider for tests, kept in memory | [`src/providers/memory.ts`](src/providers/memory.ts) | Passes. It isolates nothing and runs no real program |
-| The provider for virtax | [`src/providers/virtax.ts`](src/providers/virtax.ts) | Passes on a small fake of ours and on virtax's own test control plane, over gRPC. Never run on a real server |
+| The provider for virtax | [`src/providers/virtax.ts`](src/providers/virtax.ts) | Passes on a small fake of ours and on virtax's own test control plane, over gRPC. `examples/virtax-live.mjs` runs it on a real server |
 | The host: takes operations, carries them out, picks them up after a crash | [`src/host.ts`](src/host.ts), [`src/journal.ts`](src/journal.ts) | Passes with the in-memory provider |
 | Templates: prepare one machine, compare two copies, keep it ready | [`src/templates.ts`](src/templates.ts), [`src/toolsets.ts`](src/toolsets.ts) | Passes with machines that answer from a script |
 | Commands: start once, read on from any byte, stop, time out | [`src/commands.ts`](src/commands.ts) | Passes with the in-memory provider |
