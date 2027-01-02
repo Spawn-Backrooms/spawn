@@ -1,0 +1,85 @@
+name: real virtax
+
+# Boots a real virtax server on a free GitHub runner and runs this repository's own code on it.
+# No secrets, no write token, nothing published: the results are in the log. Start it by hand
+# with "Run workflow", in this repository or in a fork.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/virtax-live.yml
+      - services/computer-host/demo/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: virtax-live-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  real-virtax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: What this runner has
+        run: |
+          uname -rm; lsb_release -ds; nproc; free -g | sed -n 2p; df -h / /mnt 2>/dev/null; ls -l /dev/kvm || true
+          grep -m1 "model name" /proc/cpuinfo; grep -c -E "vmx|svm" /proc/cpuinfo || true
+          ls -d /lib/modules/$(uname -r)/build || true
+          for one in dummy vhost_net nvme_tcp tun; do
+            /sbin/modinfo -n $one >/dev/null 2>&1 && echo "$one ok" || { grep -qw "$one" /lib/modules/$(uname -r)/modules.builtin && echo "$one built in" || echo "$one MISSING"; }
+          done
+          sudo ss -ltnp | awk '{print $4, $6}' | head -20; ip -br -4 addr; systemctl is-active ssh docker || true
+          test -e /dev/kvm
+
+      - name: A virtax server of one node
+        run: |
+          sudo systemctl stop docker.socket docker containerd 2>/dev/null || true
+          sudo iptables -P FORWARD ACCEPT; sudo iptables -F; sudo iptables -t nat -F
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get -qq update; sudo apt-get -qq install -y openssh-server jq openssl skopeo "linux-modules-extra-$(uname -r)" "linux-headers-$(uname -r)" >/dev/null || sudo apt-get -qq install -y openssh-server jq openssl skopeo >/dev/null
+          sudo systemctl start ssh; mkdir -p ~/.ssh ~/virtax; chmod 700 ~/.ssh ~/virtax; chmod go-w ~
+          ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519; cat ~/.ssh/id_ed25519.pub >> ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys
+          CARD=$(ip -o route get 1.1.1.1 | sed 's/.* dev \([^ ]*\).*/\1/'); ADDRESS=$(ip -o route get 1.1.1.1 | sed 's/.* src \([^ ]*\).*/\1/')
+          ssh -o StrictHostKeyChecking=accept-new "$USER@$ADDRESS" 'sudo -n true && echo reached itself'
+          FREE=$(df --output=avail -BG / | tail -1 | tr -dc 0-9); POOL=$((FREE-14)); echo "pool ${POOL} GiB of ${FREE} GiB free"
+          cd ~/virtax; curl -fsSL https://storage.googleapis.com/virtax-releases/install-virtax-install.sh | VIRTAX_VERSION=0.1.28 sh
+          sed -e "s#SSH_USER@ADDRESS#$USER@$ADDRESS#; s#ADDRESS#$ADDRESS#g; s#\"CARD\"#\"$CARD\"#; s#\"POOL\"#\"${POOL}GiB\"#" "$GITHUB_WORKSPACE/services/computer-host/deploy/cluster.toml" > cluster.toml
+          ./virtax-install up cluster.toml --dry-run
+          time ./virtax-install up cluster.toml
+          curl -fsSL https://storage.googleapis.com/virtax-releases/install-vx.sh | VIRTAX_VERSION=0.1.28 sh
+          KEY=$(cat .virtax-state/api-key); echo "::add-mask::$KEY"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"; { echo "VIRTAX_API=$ADDRESS"; echo "VIRTAX_API_KEY=$KEY"; } >> "$GITHUB_ENV"
+          export PATH="$HOME/.local/bin:$PATH" VIRTAX_API=$ADDRESS VIRTAX_API_KEY=$KEY
+          vx version; vx node list; vx cluster version
+
+      - name: First signs of life
+        run: |
+          NET=$(vx network create --name first --json | jq -r .id)
+          BOOT=$(vx disk from-image docker.io/library/busybox:1.37 --name first-boot --json | jq -r .id); vx disk wait "$BOOT"
+          M=$(vx machine create "$BOOT" --name first --net "eth0=$NET" --wait --json -- sleep 1000000 | jq -r .id)
+          vx machine exec "$M" -- cat /proc/sys/kernel/random/boot_id
+          time vx machine hibernate "$M" --wait; time vx machine wake "$M"
+          vx machine exec "$M" -- cat /proc/sys/kernel/random/boot_id; vx machine exec "$M" -- uptime
+          vx machine stop "$M" --wait; vx machine remove "$M" --disks boot; vx network remove "$NET"
+
+      - name: SPAWN's own provider, all 27 cases, and its measurements
+        working-directory: services/computer-host
+        timeout-minutes: 25
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node examples/virtax-live.mjs --guest-mib 768 --rounds 5 --held-gib 0.25
+
+      - name: What virtax said, if something failed
+        if: failure()
+        run: |
+          sudo journalctl -u 'virtax*' -n 150 --no-pager | cut -c1-300 || true
+          sudo dmesg | tail -30 || true; df -h /; free -m
