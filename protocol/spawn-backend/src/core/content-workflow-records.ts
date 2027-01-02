@@ -9,7 +9,7 @@ import {
   type ContentWorkflowEvaluation,
 } from "../../../src/api/contentWorkflowSchemas";
 import type { CreatorDefinition } from "../../../src/api/creatorPipelineSchemas";
-import { assert, bytes, hash, rows, type SqlLike } from "../common";
+import { assert, bytes, hash, parseCommissioningJson, rows, type SqlLike } from "../common";
 
 type Scope = { owner_id: string; project_id: string };
 type RecordRow = {
@@ -64,7 +64,9 @@ export class ContentWorkflowRecords {
     );
     let value: unknown;
     try {
-      value = JSON.parse(row.body);
+      // The strict raw reader refuses a stored body that names one member twice
+      // (JSON.parse would keep only the last value) at the record size cap.
+      value = parseCommissioningJson(row.body, CONTENT_WORKFLOW_LIMITS.recordBytes);
     } catch {
       assert(false, code, status);
     }
@@ -261,7 +263,7 @@ export class ContentWorkflowRecords {
     );
     let storedValue: unknown;
     try {
-      storedValue = JSON.parse(stored.body);
+      storedValue = parseCommissioningJson(stored.body, CONTENT_WORKFLOW_LIMITS.recordBytes);
     } catch {
       assert(false, ...CORRUPT);
     }

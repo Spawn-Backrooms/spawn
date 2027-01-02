@@ -95,6 +95,27 @@ describe("ContentWorkflowRecords replay of an existing ID", () => {
     expect(() => evaluationStore.atomic(() => evaluationStore.knowledge.addEvaluation(structuredClone(passing)))).toThrowError(corrupt);
   });
 
+  it("refuses a stored body naming one member twice on read and replay", () => {
+    const corrupt = expect.objectContaining({ code: "CONTENT_WORKFLOW_RECORD_CORRUPT", status: 500 });
+    const local = store(), { entry, evaluation } = library(), passing = evaluation();
+    local.atomic(() => { local.knowledge.add(entry); local.knowledge.addEvaluation(passing); });
+
+    const [wrow] = local.db.prepare("SELECT body FROM content_workflow_records WHERE kind='workflow'").all() as { body: string }[];
+    const dupW = wrow.body.replace('"workflow_id":"procedure"', '"workflow_id":"other-procedure","workflow_id":"procedure"');
+    expect(dupW).not.toBe(wrow.body);
+    local.db.prepare("UPDATE content_workflow_records SET body=? WHERE kind='workflow'").run(dupW);
+    expect(() => local.knowledge.get(room, "procedure")).toThrowError(corrupt);
+    expect(() => local.knowledge.list(room)).toThrowError(corrupt);
+    expect(() => local.atomic(() => local.knowledge.add(structuredClone(entry)))).toThrowError(corrupt);
+
+    const [erow] = local.db.prepare("SELECT body FROM content_workflow_records WHERE kind='evaluation'").all() as { body: string }[];
+    const dupE = erow.body.replace('"evaluation_id":"evaluation"', '"evaluation_id":"other","evaluation_id":"evaluation"');
+    expect(dupE).not.toBe(erow.body);
+    local.db.prepare("UPDATE content_workflow_records SET body=? WHERE kind='evaluation'").run(dupE);
+    expect(() => local.knowledge.evaluations(room, "procedure")).toThrowError(corrupt);
+    expect(() => local.atomic(() => local.knowledge.addEvaluation(structuredClone(passing)))).toThrowError(corrupt);
+  });
+
   it("answers an identical replay even when the library is full", () => {
     const local = store(), { entry } = library();
     local.atomic(() => {
