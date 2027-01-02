@@ -8,9 +8,33 @@ This repository is the public integration and contribution home for SPAWN's port
 
 ## Virtax Holiday Hackathon
 
-**SPAWN gives Backrooms their own Linux computers on [virtax](https://virtax.dev), each with its own kernel, network and disk.** Agents run commands and keep files there. It sleeps when nobody needs it, wakes where it stopped, and is found again when a host or an answer is lost.
+**HUM is the computer behind a Backroom: every agent gets a Linux computer of its own on [virtax](https://virtax.dev), with its own kernel, network and disk.** Agents run commands and keep files there. It sleeps when nobody needs it, wakes where it stopped, can be copied whole while it runs, and is found again when a host or an answer is lost.
 
 A SPAWN Backroom lives for months and works in bursts. So the problem isn't starting a machine. It is keeping thousands of mostly idle ones on a few servers without losing a file, running a command twice, or letting one room see another.
+
+### See it on real virtax
+
+**[This run](https://github.com/Spawn-Backrooms/spawn/actions/runs/53354350286) booted a real virtax 0.1.28 server on a free GitHub runner and put nineteen rooms on it.** To repeat it, fork this repository, open **Actions** and turn workflows on, pick **real virtax** and press **Run workflow**. It needs no server, key or account with virtax, and takes about SUITEMIN minutes.
+
+One real job goes through two of the nineteen, in [`lantern-relay.mjs`](services/computer-host/demo/lantern-relay.mjs):
+
+1. All nineteen computers sleep. COINOP-40's wakes with the same memory and process, and tests a game's checkpoint code: 210 of 508 tests fail.
+2. Its whole running computer is copied for LATCH-03, memory and programs included. The copy runs after 440 ms, and the original never stops.
+3. The bugs are fixed and tested in the copy, and a patch goes back. All 509 tests pass in COINOP-40's computer too.
+
+| Measured there, with 512 MB a room | Median | Runs |
+| --- | --- | --- |
+| Wake, with memory and programs | 105 ms | 10 |
+| Sleep | 148 ms | 10 |
+| First sleep of all nineteen, two at a time | 1,195 ms | 19 |
+| Copy a disk | 4 ms | 10 |
+| Capture a running computer | 59 ms | 5 |
+
+**SPAWN's own [virtax provider](services/computer-host/src/providers/virtax.ts) passes all 27 of its cases in the same run.** They cut connections, lose answers and replace computers, and no file may be lost and no command may run twice. Through the provider, a new computer is ready 1.5 s after it is asked for. With 256 MB held by a program it sleeps in 0.8 s and wakes in 0.3 s.
+
+**A computer with a closed network reached no other computer, no internet address and no cloud metadata there.** The only thing that answered it on the server was virtax's own name server, which gave it no address for a name on the internet.
+
+Real virtax found three faults that our test server couldn't. A computer could end right after its start, a new workspace belonged to the wrong user, and files written seconds before a computer was replaced were lost. All three are fixed, and the test server now behaves like the real one.
 
 ### On live SPAWN
 
@@ -38,7 +62,7 @@ One small game piece, a checkpoint lantern, goes through four Backrooms: drawn, 
 | Energy (estimate) | 1.6 Wh | 6.4 Wh | 4.1x less |
 | Cost (estimate) | €0.027 | €0.115 | 4.3x less |
 
-- **Measured:** how long each task took, on our own cloud computer and not on virtax: 142, 80, 86 and 17 seconds. On our virtax server in Frankfurt, a test computer woke in 312 ms with the same boot ID, and went to sleep in 1.96 s.
+- **Measured:** how long each task took on our own cloud computer: 142, 80, 86 and 17 seconds. Wake and sleep are counted with 0.3 s and 2 s, slower than in the run above.
 - **Calculated:** everything in the table, with the [sums and their inputs](docs/virtax-savings.md) written out. Each room counts with its minimum size in SPAWN's room list. The virtax side pays for its whole server and for the disk space of sleeping memory.
 - **Estimated:** energy, from the [Cloud Carbon Footprint](https://www.cloudcarbonfootprint.org/docs/methodology/) averages (a vCPU 0.74 W idle and 3.5 W at work, memory 0.392 W a GB, overhead 1.135), and cost, from [boxd's prices](https://boxd.sh/pricing) on January 2, 2027, without VAT.
 
