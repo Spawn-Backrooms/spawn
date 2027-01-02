@@ -190,6 +190,10 @@ test("one command id runs once in a room, also for another controller, after sle
   await assert.rejects(again.run(command, { id: "job-1" }), ranOnce);
   await again.sleep();
   await assert.rejects(again.run(command, { id: "job-1" }), ranOnce);
+  // A third one wakes it, and can tell that it is the same start of Linux.
+  await again.sleep();
+  const third = await open().room("coder", { create: false });
+  assert.equal((await third.wake()).sameBoot, true);
   const copy = await second.copy("coder", "reviewer");
   await assert.rejects(copy.run(command, { id: "job-1" }), ranOnce);
   assert.equal(Buffer.from(await copy.read("count")).toString(), "ran\n");

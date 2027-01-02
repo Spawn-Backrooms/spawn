@@ -48,6 +48,8 @@ const BOOT_DISK_BYTES = 8 * GIB;
 const WORKSPACE_BYTES = 5 * GIB;
 /** Where a room keeps which command ids have run. It is on the boot disk, so sleep, wake and a copy keep it. */
 const RAN = "/home/room/.hum/ran";
+/** And which start of Linux it fell asleep in, so that whoever wakes it can tell whether it went on. */
+const SLEPT_IN = "/home/room/.hum/boot";
 const RECONNECT_DELAYS_MS = [50, 150, 400, 1_000, 2_000];
 const COPY_MEMORY_WARNING = "[hum] warning: copy includes live memory and any keys in RAM; keep copies inside one swarm";
 
@@ -216,6 +218,7 @@ export function createHumWithProvider(provider: ComputerProvider, options: Inter
         return;
       }
       if (seen.boot) record.lastBoot = seen.boot;
+      if (seen.boot) await provider.files.write(targetOf(record), SLEPT_IN, Buffer.from(seen.boot)).catch(() => {});
       if (deferIfActive()) return;
       try {
         await provider.sleep(targetOf(record), newOp());
@@ -297,7 +300,7 @@ export function createHumWithProvider(provider: ComputerProvider, options: Inter
         markActivityEnd(record);
         return { ms: 0, sameBoot: true };
       }
-      const previousBoot = record.lastBoot;
+      let previousBoot = record.lastBoot;
       const t0 = performance.now();
       await ensureCapacity(mem, record.name);
       let woken: MachineView;
@@ -309,6 +312,8 @@ export function createHumWithProvider(provider: ComputerProvider, options: Inter
         throw toHumError(error, `wake '${record.name}'`);
       }
       const ms = Math.round(performance.now() - t0);
+      // Another process put it to sleep, as each command of the command line is one. The room knows.
+      previousBoot ??= await provider.files.read(targetOf(record), SLEPT_IN, 0, 256).then((bytes) => Buffer.from(bytes).toString("utf8"), () => null);
       const sameBoot = previousBoot !== null && woken.boot !== null && woken.boot === previousBoot;
       record.state = "awake";
       record.lastBoot = woken.boot;

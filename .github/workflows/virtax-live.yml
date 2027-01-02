@@ -130,6 +130,11 @@ jobs:
         timeout-minutes: 15
         run: cd "$RUNNER_TEMP/plugged" && env -u VIRTAX_API -u VIRTAX_API_KEY sh commands.sh
 
+      - name: HUM's MCP server on real virtax, as an agent uses it
+        if: always() && matrix.part == 'hum'
+        timeout-minutes: 10
+        run: cd "$RUNNER_TEMP/plugged" && env -u VIRTAX_API -u VIRTAX_API_KEY node mcp.mjs
+
       - name: What virtax said, if something failed
         if: failure()
         run: |
