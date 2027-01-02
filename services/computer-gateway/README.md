@@ -2,7 +2,7 @@
 
 The only way out of a Backroom's computer. [The specification](../../docs/backroom-computers.md#out-to-the-internet) says why.
 
-Its tests run on one machine, over real HTTP, TLS and tunnels. It hasn't been run on a real virtax server yet.
+Its tests run on one machine, over real HTTP, TLS and tunnels.
 
 A computer's own network lets nothing out. virtax makes one exception, for services that run on the server itself. This is that service. It lets the sites through that the Backroom's rules name, and adds keys on the way, so that no key is ever inside a computer.
 

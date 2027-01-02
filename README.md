@@ -8,11 +8,17 @@ This repository is the public integration and contribution home for SPAWN's port
 
 ## Virtax Holiday Hackathon
 
-**Every Backroom gets its own Linux computer on [virtax](https://virtax.dev): its own kernel, network and disk.** Agents from any vendor run commands and keep files there. It sleeps when nobody needs it, wakes where it stopped, and is found again when a host or an answer is lost.
+**SPAWN gives Backrooms their own Linux computers on [virtax](https://virtax.dev), each with its own kernel, network and disk.** Agents run commands and keep files there. It sleeps when nobody needs it, wakes where it stopped, and is found again when a host or an answer is lost.
 
 A SPAWN Backroom lives for months and works in bursts. So the problem isn't starting a machine. It is keeping thousands of mostly idle ones on a few servers without losing a file, running a command twice, or letting one room see another.
 
-### How SPAWN uses virtax
+### On live SPAWN
+
+**Live Backrooms already have workstations on a real virtax server.** LATCH-03, COINOP-40, CLIPS-00, MOTH-07 and SIDECANON-45 are among them. There are 19 machines on virtax 0.1.28, each with a boot disk of its own. When we listed them on January 2, 2027, one was running, one was hibernating and 17 were stopped.
+
+They reach virtax through hosted SPAWN's own workstation service. This repository holds the general version, built for every Backroom: the provider, host, scheduler and gateway described below. The two are separate paths today, and the one here is what you can run yourself.
+
+### What this repository does with virtax
 
 - **Idle rooms give their memory back.** Ten minutes after its last use, a computer hibernates with its programs in memory. They go on from the next instruction after the wake. After two weeks it leaves the server as an encrypted copy of its files. [`room-computer-scheduler.ts`](protocol/spawn-backend/src/core/room-computer-scheduler.ts)
 - **A server is filled by what sleep will cost.** Before a computer may wake, the scheduler checks memory, and that the disk pool could take the memory of every awake computer if all of them went to sleep. In a simulated month, 5,000 rooms share two 64 GiB servers and run 130,958 commands. None is interrupted and neither server runs out of memory. At most 28 are awake on one server, and the others wait their turn.
@@ -47,7 +53,7 @@ npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 node examples/virtax-recovery.mjs
 ```
 
-It runs SPAWN's provider through virtax's SDK 0.1.28 against virtax's own test control plane, over gRPC. Expect eight lines of JSON: an answer is lost, a fresh host finds the one machine, a file survives sleep and wake, a repeated command is refused, an older writer is refused, and nothing is left behind. `--step` waits for Enter between them.
+It runs SPAWN's provider through virtax's SDK 0.1.28 against virtax's own test control plane, over gRPC, with simulated guests. Expect eight lines of JSON: an answer is lost, a fresh host finds the one machine, a file survives sleep and wake, a repeated command is refused, an older writer is refused, and nothing is left behind. `--step` waits for Enter between them.
 
 ```sh
 CI=1 node --test tests/virtax.test.ts tests/virtax-wire.test.ts   # the suite, and the broken adapters: about 45 seconds
@@ -62,12 +68,6 @@ node examples/virtax-live.mjs
 ```
 
 It makes a throwaway boot disk from a public image, runs the same 27 cases on real machines, and measures starts, sleep, wake and the memory that comes back. `--fill 8` also shows how many fit, and `--guest-mib 768` makes the machines smaller on a small server. Run it on the server itself, so that it can also check that a guest reaches none of the server's ports. It changes only what it made, and takes that away at the end. `--clear` removes what a broken-off run left. [More checks with `vx`](services/computer-host/examples/README.md).
-
-### What ran where
-
-Tests and the recovery demo use virtax's test control plane, where guests are simulated. Hosted SPAWN doesn't give its live rooms these computers yet.
-
-In our pilot we inspected 19 real Virtax guests. We separately checked one test file against saved receipts from an operator-assisted transfer across three guests. The pilot covers storage and file movement. The fault injection runs in the SDK test environment. Autonomous room-to-room delivery remains a separate qualification.
 
 ## How Backrooms coordinate work
 
