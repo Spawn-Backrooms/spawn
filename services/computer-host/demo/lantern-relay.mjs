@@ -91,6 +91,9 @@ try {
   const coin = rooms.get("COINOP-40"), [, woke] = await timed(() => client.machine.wake(coin.id, { wait: true, signal: limit(60) })), after = await keeper(coin.id);
   say("woke", { name: "COINOP-40", wake_ms: woke, before: coin.state, after, same_memory: after.memory === coin.state.memory, same_boot: after.boot === coin.state.boot, same_process: after.pid === coin.state.pid });
   must(after.memory === coin.state.memory && after.boot === coin.state.boot && after.pid === coin.state.pid && after.count >= coin.state.count, "COINOP-40 isn't where it stopped");
+  // Its network is closed. What can it still ask the name server that virtax gives it?
+  const asks = await sh(coin.id, `cat /etc/resolv.conf; node -e 'const d=require("node:dns/promises"),n=require("node:net");(async()=>{for(const one of ["example.com","virtax.dev"]){try{console.log(one,(await d.resolve4(one)).length+" addresses")}catch(e){console.log(one,e.code)}}const s=n.connect({host:"1.1.1.1",port:443,timeout:2000});s.on("connect",()=>{console.log("1.1.1.1 reached");process.exit()});for(const w of ["timeout","error"])s.on(w,()=>{console.log("1.1.1.1 "+w);process.exit()})})()'`, 30);
+  say("closed network", { answers: asks.out.trim().split("\n").filter((line) => !/^(nameserver|search|options|#)/.test(line)) });
   const put = async (machine, to, folder, list) => { await sh(machine, `mkdir -p ${to}`); for (const name of list) await client.machine.fs.write(machine, `${to}/${name}`, readFileSync(join(here, "lantern", folder, name))); };
   await sh(coin.id, "mkdir -p /work"); await client.machine.fs.write(coin.id, "/work/runluau", readFileSync(o.luau), { mode: 0o755 }); await put(coin.id, "/work/lantern", "first", ["Checkpoint.luau", "tests.luau", "Lantern.server.luau"]);
   const red = await test(coin.id, "COINOP-40", "/work/lantern", "1-first"); must(red.failed > 0, "nothing failed, so there is nothing to fix");

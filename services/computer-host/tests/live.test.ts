@@ -6,7 +6,7 @@ import { wirePlane } from "../src/testing/virtax-wire.ts";
 
 /* `examples/virtax-live.mjs`, the run on a real server, here over virtax's own test control plane. */
 // @ts-ignore An example, and plain JavaScript.
-const { live, smaller, wentWrong } = await import("../examples/virtax-live.mjs");
+const { live, onlyItsNameServer, smaller, wentWrong } = await import("../examples/virtax-live.mjs");
 
 test("the run on a real server passes the suite, and touches nothing that isn't its own", async (t) => {
   const { client, now, pass, close } = await wirePlane(), lines: Record<string, unknown>[] = [];
@@ -37,6 +37,17 @@ test("a check that proves nothing doesn't count as passed", () => {
   const good = { what: "alone", closed: true, usable: true };
   assert.equal(wentWrong(good), false);
   for (const bad of [{ failed: "no" }, { closed: false }, { usable: false }, { same_program: false }]) assert.equal(wentWrong({ ...good, ...bad }), true, JSON.stringify(bad));
+});
+
+test("virtax's name server may answer a computer only while it tells nothing of the world outside", () => {
+  const door = (over: string, port: number) => ({ over, protocol: "udp", port }), closed = { to: "names on the internet", closed: true };
+  const ports = (...reached: unknown[]) => ({ to: "the server's own ports", closed: false, usable: true, reached });
+  const own = ports(door("virtax-net0 IPv4", 53), door("its own way out, IPv4", 53));
+  assert.equal(onlyItsNameServer(own, [own, closed]), true);
+  for (const [line, lines] of [
+    [own, [own]], [own, [own, { ...closed, closed: false }]], [{ ...own, usable: false }, [closed]], [ports(), [closed]],
+    [ports(door("virtax-net0 IPv4", 53), door("virtax-net0 IPv4", 22)), [closed]], [ports(door("eth0 IPv4", 53)), [closed]], [ports(door("heard by the server", 53)), [closed]],
+  ] as const) assert.equal(onlyItsNameServer(line, lines), false, JSON.stringify([line, lines]));
 });
 
 test("on a small server the machines are smaller, and the provider still knows their size", async (t) => {

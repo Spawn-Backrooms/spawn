@@ -83,6 +83,11 @@ export function smaller(client, mib) {
 }
 
 /** A measurement that failed, a guest that isn't alone, a check that proves nothing, or a program that didn't survive its sleep. */
+/** virtax answers for names itself, at the address that is a computer's own way out. That is a door on the server, and it
+ * may stay open only while it tells nothing of the world outside and nothing else answers there. */
+export const onlyItsNameServer = (line, lines) => line.to === "the server's own ports" && line.usable === true && line.reached.length > 0
+  && line.reached.every(({ over, port }) => port === 53 && /^(?:virtax-net\d+ |its own way out, )/.test(over))
+  && lines.some((one) => one.to === "names on the internet" && one.closed === true);
 export const wentWrong = (line) => "failed" in line || line.closed === false || line.usable === false || line.same_program === false;
 
 /** @returns whether every case passed and every measurement could be taken. */
@@ -106,7 +111,9 @@ export async function live(client, { image = PUBLIC_IMAGE, only, part, suite = t
       const set = { id: "live", version: 1, image: base, size: "small", boot_disk_gib: 8, provides: [], sites: [], restart: [], review: { state: "reviewed" } };
       const lines = [];
       try { await measure(trial.provider, set, { rounds, held: held * GIB, fill, say: (line) => { lines.push(line); say(line); } }); } finally { await trial.close(); }
-      good = good && !lines.some(wentWrong);
+      const names = lines.find((line) => onlyItsNameServer(line, lines));
+      if (names) say({ what: "alone", to: "the server's own ports", finding: "only virtax's name server answers, and it gives no name on the internet an address" });
+      good = good && !lines.some((line) => line !== names && wentWrong(line));
     }
   } finally {
     await clearTrials(client);

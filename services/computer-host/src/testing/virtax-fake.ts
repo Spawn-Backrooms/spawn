@@ -110,17 +110,21 @@ export class FakeVirtax {
 
   client(): VirtaxClient {
     const fake = this;
-    const moved = (call: string, from: Phase[], to: Phase) => async (ref: string | { id: string }, options?: { wait?: true; signal?: AbortSignal }) => {
+    const moved = (call: string, from: Phase[], to: Phase) => async (ref: string | { id: string }, options?: { wait?: true; signal?: AbortSignal; force?: boolean }) => {
       const machine = await fake.change(call, () => {
         const found = fake.machine(ref);
         // A stop is taken at any time, also from one that is still starting.
         if (to !== "stopped" && (!from.includes(found.phase) || found.wanted !== found.phase)) throw new FakeError("conflict", "wrong-phase");
         if (to === "running") fake.fits(found.memory);
+        // A forced stop is a power cut. Any other one lets the machine write out what it still holds.
+        const { workspace } = fake.blocks(found);
+        if (to === "stopped" && found.phase === "running" && workspace) fake.guests[options?.force ? "cutPower" : "writeOut"](workspace);
         fake.toward(found, to);
         return found.id;
       });
       return options?.wait ? { arrived: await fake.there(fake.machine(machine), to) } : { machine, wanted: to };
     };
+    const forgets = (ref: string, as: string | undefined) => () => { if (as !== undefined) fake.guests.forget(ref, as); };
     const client = {
       network: {
         create: (given?: Described) => fake.change("network.create", () => { const network = { id: fake.id<NetworkId>("net"), ...fake.described(given) } as Network; fake.networks.set(network.id, network); return network; }),
@@ -191,6 +195,9 @@ export class FakeVirtax {
         remove: (ref: string) => fake.change("machine.remove", () => {
           const machine = fake.machine(ref);
           if (machine.phase !== "stopped" && machine.phase !== "hibernated") throw new FakeError("conflict", "wrong-phase");
+          // What a sleeping one hadn't written out is only in the memory that goes now.
+          const { workspace } = fake.blocks(machine);
+          if (machine.phase === "hibernated" && workspace) fake.guests.cutPower(workspace);
           fake.machines.delete(machine.id);
           fake.guests.end(machine.id);
           const left = machine.devices.flatMap((one) => (one.kind === "block" ? [one.disk] : []));
@@ -230,17 +237,19 @@ export class FakeVirtax {
             const { machine, files } = fake.inside(ref);
             if (options.as !== undefined && fake.guests.kept(machine.id, options.as)) throw new FakeError("conflict", "exec-name-taken");
             // Unless it is told to keep it, virtax ends a command whose caller goes away, and nobody can join it.
+            const { workspace } = fake.blocks(machine);
+            if (words.includes("sync") && workspace) fake.guests.writeOut(workspace);
             return fake.guests.run(machine.id, files, { words, cwd: options.cwd ?? "/", user: options.user ?? "root", env: options.env ?? {}, as: options.keep ? options.as : undefined });
           };
           // One without a name only looks something up here, so it is no change that a test would cut off.
           let program = options.as === undefined ? run() : null;
           if (!program) await fake.change("machine.spawn", () => { program = run(); });
-          return processOf(program!, 0);
+          return processOf(program!, 0, forgets(ref, options.as));
         },
         join: async (ref: string, as: string, options: { had?: number } = {}) => {
           const program = fake.guests.kept(fake.running(ref).id, as);
           if (!program) throw new FakeError("missing", "no-such-exec");
-          return processOf(program, options.had ?? 0);
+          return processOf(program, options.had ?? 0, forgets(ref, as));
         },
         fs: {
           stat: async (ref: string, path: string) => found(entryAt(fake.inside(ref).files, path)),
@@ -286,7 +295,7 @@ function found(entry: ReturnType<typeof entryAt>) {
   return { name: entry.name, type: entry.type === "folder" ? "directory" : entry.type === "link" ? "symlink" : entry.type, size: entry.bytes, modified: new Date(entry.modified_ms) };
 }
 
-export function processOf(program: TinyProgram, had: number): Process {
+export function processOf(program: TinyProgram, had: number, endWasRead: () => void = () => {}): Process {
   const missed = Math.max(0, program.keptFrom() - had);
   let at = had + missed, taken = false, broken = false, wake = () => {};
   const turn = program.take(() => { taken = true; wake(); });
@@ -303,7 +312,7 @@ export function processOf(program: TinyProgram, had: number): Process {
   let fail = (_error: unknown) => {};
   const exit = new Promise<{ code: number } | { signal: string } | { taken: true }>((resolve, reject) => {
     fail = reject;
-    const look = () => { if (program.end) resolve(program.end); else if (!taken) program.onChange(look); };
+    const look = () => { if (program.end) { if (!taken && !broken) endWasRead(); resolve(program.end); } else if (!taken) program.onChange(look); };
     look();
     turn.lost(() => resolve({ taken: true }));
   });

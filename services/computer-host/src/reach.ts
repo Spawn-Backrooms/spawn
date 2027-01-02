@@ -28,6 +28,10 @@ else{s=dgram.createSocket(net.isIPv6(h)?'udp6':'udp4');s.on('error',(e)=>say(e.c
 over=setTimeout(()=>say('silence'),4000)});
 (async()=>{const ways=JSON.parse(process.argv[1]),out=[];for(let i=0;i<ways.length;i+=100)out.push(...await Promise.all(ways.slice(i,i+100).map(one)));console.log(JSON.stringify(out));process.exit()})()`;
 
+/** Runs inside the computer as well. A name server that answers can still be a wall, if it tells nothing of
+ * the world outside. Each name gives `REACHED` when it has an address, and otherwise the error. */
+export const NAMES = `const dns=require('dns').promises;(async()=>{const out=[];for(const name of JSON.parse(process.argv[1])){const r=new dns.Resolver({timeout:2000,tries:2});out.push(await r.resolve4(name).then(()=>'REACHED',(e)=>e.code||'EUNKNOWN'))}console.log(JSON.stringify(out));process.exit()})()`;
+
 /** Listens in the other computer over both protocols, and answers. */
 export const LISTEN = `const net=require('net'),dgram=require('dgram');const s=net.createServer((c)=>{c.on('error',()=>{});c.end('hello')});
 const udp=(t)=>{const u=dgram.createSocket(t);u.on('error',()=>t==='udp6'?udp('udp4'):0);u.on('message',(_,f)=>u.send('hello',f.port,f.address));u.bind(9999,t==='udp6'?'::':'0.0.0.0',()=>console.log('listening'))};

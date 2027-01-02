@@ -292,6 +292,13 @@ export class VirtaxProvider implements ComputerProvider {
     await this.inside(machine, [...OWN, WORKSPACE]);
     return machine;
   }
+  /** What a program wrote in the last seconds is only in the machine's memory. A forced stop is a power cut,
+   * and a sleeping machine that is thrown away never writes it either, so it goes to the disk first. One that
+   * doesn't answer can't be waited for: it is often the reason why it goes. */
+  private async writeOut(machine: OciMachine): Promise<void> {
+    if (machine.phase !== "running" || !machine.devices.some((device) => device.kind === "block" && device.name === "workspace")) return;
+    await this.ask(machine, ["sync", "-f", WORKSPACE], 10_000).catch(() => {});
+  }
   private async inside(machine: OciMachine, words: string[]): Promise<void> {
     const { code, text } = await this.ask(machine, words, 30_000);
     if (code !== 0) throw new ProviderError("unreachable", `${words[0]} ended with ${code}: ${text.slice(0, 200)}`);
@@ -320,6 +327,7 @@ export class VirtaxProvider implements ComputerProvider {
   async sleep(target: Target, _op: string): Promise<MachineView> {
     const machine = await this.at(target);
     if (machine.wanted === "stopped") throw new ProviderError("wrong_state", "stopped");
+    await this.writeOut(machine);
     return this.view(await this.toPhase(machine, "hibernated"));
   }
   async wake(target: Target, _op: string): Promise<MachineView> {
@@ -328,7 +336,9 @@ export class VirtaxProvider implements ComputerProvider {
     return this.view(await this.toPhase(machine, "running"));
   }
   async stop(target: Target, _op: string, options: { force?: boolean } = {}): Promise<MachineView> {
-    return this.view(await this.toPhase(await this.at(target), "stopped", options.force));
+    const machine = await this.at(target);
+    if (options.force) await this.writeOut(machine);
+    return this.view(await this.toPhase(machine, "stopped", options.force));
   }
   async start(target: Target, _op: string): Promise<MachineView> {
     const machine = await this.at(target);
@@ -336,9 +346,9 @@ export class VirtaxProvider implements ComputerProvider {
     return this.view(await this.toPhase(machine, "running"));
   }
 
-  private async removeMachine(machine: OciMachine): Promise<void> {
-    // A sleeping one can go as it is. Stopping it would only write its memory off first.
-    if (machine.wanted !== "hibernated") await this.toPhase(machine, "stopped", true);
+  private async removeMachine(machine: OciMachine, filesStay = true): Promise<void> {
+    // A sleeping one can go as it is: its files were written out before it slept. Stopping it would only write its memory off first.
+    if (machine.wanted !== "hibernated") { if (filesStay) await this.writeOut(machine); await this.toPhase(machine, "stopped", true); }
     await gone(this.client.machine.remove(machine.id));
   }
   discard(target: Target, _op: string): Promise<void> { return this.turns.take(target.computer_id, () => this.throwAway(target)); }
@@ -352,7 +362,7 @@ export class VirtaxProvider implements ComputerProvider {
   private async takeAway(target: Target): Promise<void> {
     const machines = await this.machines(target.computer_id);
     if (machines[0] && generationOf(machines[0]) > target.generation) throw new ProviderError("stale");
-    for (const machine of machines) await this.removeMachine(machine);
+    for (const machine of machines) await this.removeMachine(machine, false);
     await this.clean(target, (generation) => generation <= target.generation);
   }
   /** Takes away disks and networks of some generations of one computer. */

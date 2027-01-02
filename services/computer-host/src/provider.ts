@@ -40,9 +40,11 @@ export interface ComputerProvider {
   /** Machine, disks and network. What is gone already is no failure. */
   remove(target: Target, op: string): Promise<void>;
 
-  /** Starts a program inside. A second start with the same id never runs it again: it answers `taken`. */
+  /** Starts a program inside. A second start with the same id never runs it again: it answers `taken`,
+   * for as long as the program runs or its end wasn't read. After that the provider may have forgotten
+   * it, as virtax does, so nobody asks again for one whose end they had. */
   startCommand(target: Target, command: CommandSpec): Promise<CommandStream>;
-  /** Goes on reading a command from byte `had` of what it wrote. `missing` when the machine doesn't know it. */
+  /** Goes on reading a command from byte `had` of what it wrote. `missing` when the machine doesn't know it, or not any more. */
   joinCommand(target: Target, commandId: string, had: number): Promise<CommandStream>;
 
   /** Runs a program of the host's own that moves many bytes in or out. Nobody can

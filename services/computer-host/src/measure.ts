@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 import { RoomAgent } from "./agent.ts";
 import { isFault, type CommandEnd, type ComputerProvider, type MachineSpec, type Target } from "./provider.ts";
 import { connectVirtax } from "./providers/virtax.ts";
-import { LISTEN, LOOK, allClosed, reachServer, type Way } from "./reach.ts";
+import { LISTEN, LOOK, NAMES, allClosed, reachServer, type Way } from "./reach.ts";
 import { Templates } from "./templates.ts";
 import { FileToolsets, pinOf, type Toolset } from "./toolsets.ts";
 
@@ -92,6 +92,9 @@ export async function measure(provider: ComputerProvider, set: Toolset, options:
         const answers = ways.length > 0 ? await look(one, ways) : [];
         say({ what: "alone", to: what, answers, closed: allClosed(answers, ways.length) });
       }
+      // A question about a name leaves the server when its name server passes it on, and can carry anything.
+      const names = ["example.com", "iana.org"], told = JSON.parse((await run(one, ["node", "-e", NAMES, JSON.stringify(names)])).text) as string[];
+      say({ what: "alone", to: "names on the internet", answers: told, closed: allClosed(told, names.length) });
       // The server that it runs on: SSH, virtax, the host and whatever else listens there.
       say({ what: "alone", to: "the server's own ports", ...await reachServer((ways) => look(one, ways), { mine: await addresses(one), ...(options.gateway ? { gateway: options.gateway } : {}) }) });
       if (options.gateway) { const [answer] = await look(one, [{ protocol: "tcp", host: options.gateway, port: 80 }]); say({ what: "alone", to: "the gateway", answer, usable: answer === "REACHED" }); }
