@@ -15,13 +15,34 @@ function setup() {
     peers: [{ id: "pilot", name: "Kite", privateChat: true }],
   } };
   const rect = top => ({ left: 0, right: 300, top, bottom: top + 32, height: 32, width: 300 });
+  const document = {
+    body: {}, getElementById: id => id === "orbitBtn" ? launcher : null,
+    defaultView: { innerWidth: 320, innerHeight: 640 }, addEventListener() {},
+  };
+  document.activeElement = document.body;
   const element = () => ({
     dataset: {}, classList: { contains: () => false },
     addEventListener() {}, setAttribute(key, value) { this[key] = value; },
     getBoundingClientRect: () => rect(0),
+    focus() { if (!this.disabled) document.activeElement = this; },
   });
   const launcher = element(), messages = element(), input = element(), send = element();
-  const rail = { ...element(), contains: () => false, querySelector: () => null };
+  const rail = {
+    ...element(), children: [], scrollLeft: 0,
+    contains(el) { return this.children.includes(el); },
+    querySelector() { return this.children.find(el => el["aria-pressed"] === "true") ?? null; },
+    get innerHTML() { return this._html; },
+    set innerHTML(html) {
+      if (this.contains(document.activeElement)) document.activeElement = document.body;
+      this._html = html;
+      this.children = Array.from(html.matchAll(/<button\b[^>]*>/g), ([tag]) => {
+        const button = element();
+        button.dataset.thread = tag.match(/data-thread="([^"]*)"/)[1];
+        button["aria-pressed"] = tag.match(/aria-pressed="([^"]*)"/)?.[1];
+        return button;
+      });
+    },
+  };
   const row = { dataset: { message: "0" }, top: 31, getBoundingClientRect: () => rect(row.top) };
   const log = {
     ...element(), contains: key => key != null, querySelectorAll: () => [row],
@@ -34,10 +55,7 @@ function setup() {
   };
   let open = false;
   const root = {
-    ownerDocument: {
-      getElementById: id => id === "orbitBtn" ? launcher : null,
-      defaultView: { innerWidth: 320, innerHeight: 640 }, addEventListener() {},
-    },
+    ownerDocument: document,
     contains: el => Object.values(fields).includes(el),
     querySelector: selector => fields[selector],
     querySelectorAll: selector => selector === '[data-nav="Messages"]' ? [messages] : [],
@@ -51,7 +69,7 @@ function setup() {
     },
   });
   function mount() { open = true; inbox.mount(state); }
-  return { inbox, mount, state, launcher, messages, log, rail, input, send, row, events, flights, pings, receipts, sends };
+  return { inbox, mount, document, state, launcher, messages, log, rail, input, send, row, events, flights, pings, receipts, sends };
 }
 
 test("a duplicate DM raises one alert, private replies stay private and only a visible DM is read", () => {
@@ -157,6 +175,64 @@ test("opening unread threads on a mounted inbox keeps each draft with its recipi
   assert.equal(input.value, "For Kite only");
   inbox.send();
   assert.deepEqual(sends, [["For everyone", ""], ["For Kite only", "pilot"]]);
+});
+
+test("channel redraws keep a surviving focus target and leave outside focus alone", () => {
+  const { inbox, mount, state, rail, document, launcher } = setup();
+  mount();
+  const pilot = rail.children.find(button => button.dataset.thread === "pilot");
+  pilot.focus();
+  state.mpStatus.peers[0].name = "New name";
+  inbox.update(state);
+  assert.ok(!rail.contains(pilot));
+  assert.equal(document.activeElement, rail.children.find(button => button.dataset.thread === "pilot"));
+
+  launcher.focus();
+  state.mpStatus.peers = [];
+  inbox.update(state);
+  assert.equal(document.activeElement, launcher);
+});
+
+for (const selected of ["", "pilot"]) {
+  test(`a departing focused peer returns focus to the selected ${selected ? "DM" : "Room"} button`, () => {
+    const { inbox, mount, state, rail, document, input, sends } = setup();
+    state.mpStatus.peers.push({ id: "guest", name: "Guest", privateChat: true });
+    if (selected) {
+      inbox.receive(dm);
+      inbox.focusUnread();
+    }
+    mount();
+    rail.children.find(button => button.dataset.thread === "guest").focus();
+    state.mpStatus.peers.pop();
+    inbox.update(state);
+    const current = rail.children.find(button => button.dataset.thread === selected);
+    assert.equal(document.activeElement, current);
+    assert.equal(current["aria-pressed"], "true");
+    input.value = "Still the same conversation";
+    inbox.send();
+    assert.deepEqual(sends, [["Still the same conversation", selected]]);
+  });
+}
+
+test("focus moves to the composer when the last peer leaves", () => {
+  const { inbox, mount, state, rail, document, input } = setup();
+  mount();
+  rail.children.find(button => button.dataset.thread === "pilot").focus();
+  state.mpStatus.peers = [];
+  inbox.update(state);
+  assert.equal(document.activeElement, input);
+});
+
+test("focus skips the disabled composer when the last peer leaves during a flight", () => {
+  const { inbox, mount, state, rail, document, input } = setup();
+  mount();
+  rail.children.find(button => button.dataset.thread === "pilot").focus();
+  input.focus = () => assert.fail("A disabled composer should not receive a focus call");
+  state.mpStatus.peers = [];
+  state.roomInTransit = true;
+  inbox.update(state);
+  assert.equal(input.disabled, true);
+  assert.equal(document.activeElement, document.body);
 });
 
 test("chat truncation keeps whole emoji within the 140 code unit limit", () => {

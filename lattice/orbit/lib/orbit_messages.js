@@ -183,11 +183,15 @@ export function createOrbitMessages({ root, deps, box, esc, isOpen, controls }) 
       const focused = rail.contains(document.activeElement) ? document.activeElement.dataset.thread : null;
       rail.innerHTML = buttons;
       rail._buttons = buttons;
-      if (focused != null) Array.from(rail.children).find(el => el.dataset.thread === focused)?.focus({ preventScroll: true });
+      const current = rail.querySelector('[aria-pressed="true"]');
+      if (focused != null) {
+        const button = Array.from(rail.children).find(el => el.dataset.thread === focused) ?? current;
+        const target = button ?? root.querySelector("#opChatInput");
+        if (target && !target.disabled) target.focus({ preventScroll: true });
+      }
       if (rail._selected !== selected) {
         rail._selected = selected;
-        const key = rail.querySelector('[aria-pressed="true"]');
-        if (key) rail.scrollLeft += key.getBoundingClientRect().left - rail.getBoundingClientRect().left;
+        if (current) rail.scrollLeft += current.getBoundingClientRect().left - rail.getBoundingClientRect().left;
       }
     }
     badges();
