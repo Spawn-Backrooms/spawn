@@ -116,13 +116,59 @@ function truncateRunOutput(output: string, maxChars: number): {
   };
 }
 
+const idleSleepHandlers = new WeakMap<McpServer, () => Promise<string[]>>();
+
+/** Puts idle awake rooms in this MCP server's swarm to sleep on shutdown. */
+export async function sleepIdleMcpRooms(server: McpServer): Promise<string[]> {
+  const handler = idleSleepHandlers.get(server);
+  return handler ? handler() : [];
+}
+
 export function createHumMcpServer(swarm: Hum, options: HumMcpOptions = {}): McpServer {
   const maxOutputChars = options.maxOutputChars ?? MAX_OUTPUT_CHARS;
   const defaultRoomOptions = options.defaultRoomOptions ?? {};
+  const activeRooms = new Map<string, number>();
+
+  const trackActive = async <T>(roomNames: string[], fn: () => Promise<T>): Promise<T> => {
+    for (const name of roomNames) {
+      activeRooms.set(name, (activeRooms.get(name) ?? 0) + 1);
+    }
+    try {
+      return await fn();
+    } finally {
+      for (const name of roomNames) {
+        const next = (activeRooms.get(name) ?? 1) - 1;
+        if (next <= 0) activeRooms.delete(name);
+        else activeRooms.set(name, next);
+      }
+    }
+  };
 
   const server = new McpServer({
     name: HUM_MCP_SERVER_NAME,
     version: HUM_MCP_SERVER_VERSION,
+  });
+
+  idleSleepHandlers.set(server, async () => {
+    const slept: string[] = [];
+    let current;
+    try {
+      current = await swarm.rooms();
+    } catch {
+      return slept;
+    }
+    for (const item of current) {
+      if (item.state !== "awake") continue;
+      if ((activeRooms.get(item.name) ?? 0) > 0) continue;
+      try {
+        const room = await swarm.room(item.name, { create: false });
+        await room.sleep();
+        slept.push(item.name);
+      } catch {
+        // Best-effort sleep on MCP shutdown.
+      }
+    }
+    return slept;
   });
 
   // 1. hum_rooms (read-only)
@@ -213,23 +259,25 @@ export function createHumMcpServer(swarm: Hum, options: HumMcpOptions = {}): Mcp
           ...(size !== undefined ? { size } : {}),
           ...(image !== undefined ? { image } : {}),
         };
-        const handle = await swarm.room(roomName, roomOpts);
-        const result = await handle.run(command, {
-          ...(cwd !== undefined ? { cwd } : {}),
-          ...(env !== undefined ? { env } : {}),
-          ...(timeoutMs !== undefined ? { timeoutMs } : {}),
-          ...(id !== undefined ? { id } : {}),
+        return trackActive([roomName], async () => {
+          const handle = await swarm.room(roomName, roomOpts);
+          const result = await handle.run(command, {
+            ...(cwd !== undefined ? { cwd } : {}),
+            ...(env !== undefined ? { env } : {}),
+            ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+            ...(id !== undefined ? { id } : {}),
+          });
+          const formatted = truncateRunOutput(result.output, maxOutputChars);
+          return {
+            room: roomName,
+            code: result.code,
+            ms: result.ms,
+            output: formatted.output,
+            truncated: formatted.truncated,
+            omittedBytes: formatted.omittedBytes,
+            totalBytes: formatted.totalBytes,
+          };
         });
-        const formatted = truncateRunOutput(result.output, maxOutputChars);
-        return {
-          room: roomName,
-          code: result.code,
-          ms: result.ms,
-          output: formatted.output,
-          truncated: formatted.truncated,
-          omittedBytes: formatted.omittedBytes,
-          totalBytes: formatted.totalBytes,
-        };
       }),
   );
 
