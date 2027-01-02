@@ -21,6 +21,11 @@ export interface ComputerProvider {
    * own, with nothing allowed out and the workspace at `/workspace`. A machine
    * of an older generation is taken away first. */
   ensure(spec: MachineSpec, op: string): Promise<MachineView>;
+  /** One machine of exactly `spec`'s generation carrying on from a running
+   * `source`: its memory, running programs and copies of every disk, alone on
+   * a closed network of its own and with a new machine ID. Never attaches
+   * `source`'s disks or changes `source`. */
+  fork(source: Target, spec: MachineSpec, op: string): Promise<MachineView>;
   /** Null when there is no machine, whatever else is left of the computer. */
   observe(computer: string): Promise<MachineView | null>;
   /** Whether its files are here: a workspace that a machine of it was given, also when that machine is gone. */

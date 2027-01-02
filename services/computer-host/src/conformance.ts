@@ -539,4 +539,110 @@ export const CONFORMANCE: Case[] = [
       }
     },
   },
+  {
+    name: "fork carries on a running program in both machines with distinct identities",
+    async run(open) {
+      const { provider } = await open(), src = machineSpec(), dst = machineSpec();
+      const srcView = await provider.ensure(src, newOp());
+      await runCommand(provider, src, ["sh", "-c", "echo here > /run/mark"], "/", "root");
+      const srcMachineId = await says(provider, src, ["cat", "/etc/machine-id"]);
+      const id = `cmd_${randomBytes(12).toString("hex")}`;
+      const had = await until(await provider.startCommand(src, { command_id: id, words: ["sh", "-c", "echo start; sleep 0.3; echo finish"], cwd: "/workspace", user: "room" }), "start");
+      const forked = await provider.fork(src, dst, newOp());
+      assert.deepEqual([forked.computer_id, forked.generation, forked.state, forked.size], [dst.computer_id, 1, "running", "small"]);
+      assert.notEqual(forked.machine, srcView.machine);
+      assert.deepEqual(forked.facts, { networks: 1, shares_network: false, may_reach: "nothing", workspace_attached: true, sized: true });
+      assert.equal(await says(provider, src, ["cat", "/run/mark"]), "here");
+      assert.equal(await says(provider, dst, ["cat", "/run/mark"]), "here");
+      const dstMachineId = await says(provider, dst, ["cat", "/etc/machine-id"]);
+      assert.match(dstMachineId, /^[0-9a-f]{32}$/);
+      assert.notEqual(dstMachineId, srcMachineId, "the copy kept the source's machine id");
+      const [srcRest, dstRest] = await Promise.all([
+        readAll(await provider.joinCommand(src, id, had)),
+        readAll(await provider.joinCommand(dst, id, had)),
+      ]);
+      assert.deepEqual([srcRest.text.trim(), srcRest.end], ["finish", { code: 0 }]);
+      assert.deepEqual([dstRest.text.trim(), dstRest.end], ["finish", { code: 0 }]);
+    },
+  },
+  {
+    name: "fork copies files equally and keeps them independent afterwards",
+    async run(open) {
+      const { provider } = await open(), src = machineSpec(), dst = machineSpec();
+      await provider.ensure(src, newOp());
+      await provider.files.write(src, "/workspace/shared.txt", Buffer.from("v1"));
+      await provider.files.write(src, "/workspace/sub/nested.txt", Buffer.from("keep"));
+      await provider.fork(src, dst, newOp());
+      assert.equal(Buffer.from(await provider.files.read(dst, "/workspace/shared.txt", 0, 100)).toString(), "v1");
+      assert.equal(Buffer.from(await provider.files.read(dst, "/workspace/sub/nested.txt", 0, 100)).toString(), "keep");
+      await provider.files.write(dst, "/workspace/shared.txt", Buffer.from("dst-v2"));
+      await provider.files.write(dst, "/workspace/only-dst.txt", Buffer.from("only"));
+      await provider.files.remove(dst, "/workspace/sub/nested.txt");
+      assert.equal(Buffer.from(await provider.files.read(src, "/workspace/shared.txt", 0, 100)).toString(), "v1", "changing the copy changed the source");
+      assert.equal(Buffer.from(await provider.files.read(src, "/workspace/sub/nested.txt", 0, 100)).toString(), "keep", "removing in the copy removed in the source");
+      assert.equal(await provider.files.stat(src, "/workspace/only-dst.txt"), null);
+      await provider.files.write(src, "/workspace/only-src.txt", Buffer.from("src"));
+      assert.equal(await provider.files.stat(dst, "/workspace/only-src.txt"), null, "changing the source changed the copy");
+    },
+  },
+  {
+    name: "forking again makes no second machine, also after a restart of the host",
+    async run(open) {
+      const bench = await open(), src = machineSpec(), dst = machineSpec(), op = newOp();
+      await bench.provider.ensure(src, newOp());
+      const first = await bench.provider.fork(src, dst, op);
+      await runCommand(bench.provider, dst, ["sh", "-c", "echo stay > /run/onlydst"], "/", "root");
+      for (const provider of [bench.provider, await bench.again()]) assert.deepEqual(await provider.fork(src, dst, op), first);
+      assert.equal(await says(bench.provider, dst, ["cat", "/run/onlydst"]), "stay", "the copy was made anew");
+      assert.deepEqual(await bench.left(dst.computer_id), whole);
+    },
+  },
+  {
+    name: "a lost answer to any change while forking leaves exactly one machine",
+    async run(open) {
+      for (const when of ["before", "after"] as const) {
+        for (let nth = 1; ; nth++) {
+          const bench = await open(), src = machineSpec(), dst = machineSpec(), op = newOp();
+          await bench.provider.ensure(src, newOp());
+          await bench.provider.files.write(src, "/workspace/data.txt", Buffer.from("hello"));
+          const lost = bench.loseAnswer(nth, when);
+          try { await bench.provider.fork(src, dst, op); } catch (error) { faulty("unclear", "unreachable")(error); await (await bench.again()).fork(src, dst, op); }
+          if (!lost()) { assert.ok(nth > 3, "too few changes were cut"); break; }
+          bench.pass(20 * MINUTE);
+          await bench.provider.sweep(keeping(src, dst), 15 * MINUTE);
+          assert.deepEqual(await bench.left(dst.computer_id), whole, `answer ${nth} lost ${when} the change`);
+          assert.deepEqual(await bench.left(src.computer_id), whole, `source changed when answer ${nth} lost ${when}`);
+          const seen = await bench.provider.observe(dst.computer_id);
+          assert.equal(seen?.state, "running");
+          assert.equal(seen.facts.workspace_attached, true);
+          assert.equal(Buffer.from(await bench.provider.files.read(dst, "/workspace/data.txt", 0, 100)).toString(), "hello");
+          assert.match(await says(bench.provider, dst, ["cat", "/etc/machine-id"]), /^[0-9a-f]{32}$/);
+        }
+      }
+    },
+  },
+  {
+    name: "fork leaves the source untouched and isolated from the copy",
+    async run(open) {
+      const bench = await open(), { provider } = bench, src = machineSpec(), dst = machineSpec();
+      await provider.ensure(src, newOp());
+      await provider.files.write(src, "/workspace/origin.txt", Buffer.from("orig"));
+      await runCommand(provider, src, ["sh", "-c", "echo alive > /run/srcmark"], "/", "root");
+      const before = (await provider.observe(src.computer_id))!;
+      const forked = await provider.fork(src, dst, newOp());
+      const after = (await provider.observe(src.computer_id))!;
+      assert.deepEqual([after.state, after.machine, after.boot], ["running", before.machine, before.boot]);
+      assert.equal(after.facts.shares_network, false);
+      assert.equal(forked.facts.shares_network, false);
+      assert.equal(forked.facts.may_reach, "nothing");
+      assert.equal(forked.facts.workspace_attached, true);
+      assert.equal(await says(provider, src, ["cat", "/run/srcmark"]), "alive");
+      assert.equal(Buffer.from(await provider.files.read(src, "/workspace/origin.txt", 0, 100)).toString(), "orig");
+      await provider.remove(dst, newOp());
+      assert.equal(await provider.observe(dst.computer_id), null);
+      assert.deepEqual(await bench.left(src.computer_id), whole);
+      assert.equal((await provider.observe(src.computer_id))!.state, "running");
+      assert.equal(Buffer.from(await provider.files.read(src, "/workspace/origin.txt", 0, 100)).toString(), "orig");
+    },
+  },
 ];

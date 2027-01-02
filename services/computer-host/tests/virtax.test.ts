@@ -317,3 +317,33 @@ test("what virtax keeps back of its pool isn't there for computers, so they all 
   server.pool = { size: 0, used: 0, reserve: 0 };
   assert.equal((await provider.space()).pool_bytes, 0);
 });
+
+test("fork leaves zero temporary points behind, cleans up on no_space and sweeps strays", async () => {
+  const { server, provider, pass, left } = virtaxBench(), src = machineSpec(), dst = machineSpec();
+  await provider.ensure(src, "op_src");
+  await provider.files.write(src, "/workspace/note.txt", Buffer.from("copied"));
+  await provider.fork(src, dst, "op_fork");
+  assert.equal(server.points.size, 0, "temporary fork point was not removed");
+  assert.deepEqual(await left(dst.computer_id), { machines: 1, disks: 2, networks: 1 });
+  // Stale generation and non-running source are refused.
+  await assert.rejects(provider.fork(src, { ...dst, generation: 0 }, "op_stale"), (error) => isFault(error, "stale"));
+  await provider.sleep(src, "op_sleep");
+  await assert.rejects(provider.fork(src, machineSpec(), "op_asleep"), (error) => isFault(error, "wrong_state"));
+  await provider.wake(src, "op_wake");
+  // Lost answer right before point.remove leaves a fork point that sweep cleans once old.
+  const dst2 = machineSpec();
+  let lost = false;
+  server.between = (call, when) => { if (call === "point.remove" && when === "before" && !lost) { lost = true; throw outcomeUnknown(); } };
+  await assert.rejects(provider.fork(src, dst2, "op_lost_rm"), (error) => isFault(error, "unclear"));
+  server.between = () => {};
+  assert.equal(server.points.size, 1);
+  pass(20 * 60_000);
+  assert.equal(await provider.sweep((computer) => (computer === src.computer_id || computer === dst.computer_id || computer === dst2.computer_id ? 1 : null), 15 * 60_000), 1);
+  assert.equal(server.points.size, 0, "sweep did not remove leftover fork point");
+  // no_space during fork leaves nothing partial behind.
+  const dst3 = machineSpec();
+  server.memory = 0;
+  await assert.rejects(provider.fork(src, dst3, "op_full"), (error) => isFault(error, "no_space"));
+  assert.equal(server.points.size, 0, "partial fork point left after no_space");
+  assert.deepEqual(await left(dst3.computer_id), { machines: 0, disks: 0, networks: 0 });
+});

@@ -7,7 +7,7 @@ import { runTinyShell, type TinyFiles, type TinyProgram } from "./tiny-shell.ts"
 export class TinyGuests {
   now: () => number;
   private disks = new Map<string, TinyFiles>();
-  private points = new Map<string, { memory: Record<string, string>; boot: string }>();
+  private points = new Map<string, { memory: Record<string, string>; boot: string; programs: Map<string, TinyProgram> }>();
   private guests = new Map<string, { memory: Record<string, string>; boot: string; programs: Map<string, TinyProgram> }>();
   private boots = 0;
   constructor(now: () => number) { this.now = now; }
@@ -19,7 +19,11 @@ export class TinyGuests {
   }
   /** A new one isn't quite empty: ext4 leaves a folder on it. */
   emptyDisk(id: string): void { this.disk(id).set("/workspace/lost+found", { type: "folder", modified_ms: 0 }); }
-  copyDisk(from: string, to: string): void { this.disks.set(to, new Map(this.disk(from))); }
+  copyDisk(from: string, to: string): void {
+    const copy: TinyFiles = new Map();
+    for (const [path, entry] of this.disk(from)) copy.set(path, entry.type === "file" ? { ...entry, bytes: Uint8Array.from(entry.bytes) } : { ...entry });
+    this.disks.set(to, copy);
+  }
 
   private guest(machine: string) {
     let guest = this.guests.get(machine);
@@ -33,9 +37,17 @@ export class TinyGuests {
   }
   pause(machine: string): void { for (const program of this.guest(machine).programs.values()) program.pause(); }
   resume(machine: string): void { for (const program of this.guest(machine).programs.values()) program.resume(); }
-  capture(machine: string, point: string): void { const { memory, boot } = this.guest(machine); this.points.set(point, { memory: { ...memory }, boot }); }
-  /** Every machine from one point wakes with the same memory, its boot id too. */
-  fromPoint(machine: string, point: string): void { const { memory, boot } = this.points.get(point)!; this.guests.set(machine, { memory: { ...memory }, boot, programs: new Map() }); }
+  capture(machine: string, point: string): void {
+    const { memory, boot, programs } = this.guest(machine), saved = new Map<string, TinyProgram>();
+    for (const [name, program] of programs) saved.set(name, program.clone(true));
+    this.points.set(point, { memory: { ...memory }, boot, programs: saved });
+  }
+  /** Every machine from one point wakes with the same memory, its boot id and running programs too. */
+  fromPoint(machine: string, point: string): void {
+    const { memory, boot, programs: saved } = this.points.get(point)!, programs = new Map<string, TinyProgram>();
+    for (const [name, program] of saved) { const copy = program.clone(false); copy.resume("point"); programs.set(name, copy); }
+    this.guests.set(machine, { memory: { ...memory }, boot, programs });
+  }
 
   files(blocks: { boot: string; workspace: string | null }): TinyFiles { return mounted(this.disk(blocks.boot), blocks.workspace === null ? null : this.disk(blocks.workspace)); }
   kept(machine: string, name: string): TinyProgram | undefined { return this.guest(machine).programs.get(name); }

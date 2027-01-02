@@ -34,7 +34,7 @@ export class TinyProgram {
   user = "root";
   /** virtax keeps the last bytes of a command that can be joined again. For any other, the reader has them all. */
   kept = KEPT;
-  private due: { then: () => void; left: number; since: number } | null = null;
+  private due: { then: (program: TinyProgram) => void; left: number; since: number } | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private reader: { lose: () => void; told: (() => void)[] } | null = null;
 
@@ -50,13 +50,29 @@ export class TinyProgram {
     if (this.timer) clearTimeout(this.timer);
     this.tell();
   }
-  after(ms: number, then: () => void): void {
+  after(ms: number, then: (program: TinyProgram) => void): void {
     this.due = { then, left: ms, since: performance.now() };
     if (this.still.size > 0) return;
-    this.timer = setTimeout(() => { if (this.end) return; this.due = null; then(); }, ms);
+    this.timer = setTimeout(() => { if (this.end) return; this.due = null; then(this); }, ms);
     this.timer.unref?.();
   }
   kill(signal: string): void { this.exit({ signal }); }
+  /** An independent copy of this program at this moment, as after a capture or fork. */
+  clone(paused = false): TinyProgram {
+    const copy = new TinyProgram();
+    copy.end = this.end ? { ...this.end } : null;
+    copy.parts = Buffer.from(this.parts);
+    copy.from = this.from;
+    copy.user = this.user;
+    copy.kept = this.kept;
+    copy.still = new Set(this.still);
+    if (paused) copy.still.add("point");
+    if (this.due && !copy.end) {
+      const left = this.still.size > 0 ? this.due.left : Math.max(0, this.due.left - (performance.now() - this.due.since));
+      copy.after(left, this.due.then);
+    }
+    return copy;
+  }
   /** Its clock stands still too, so what is left to wait is as long as before. */
   pause(why = "sleep"): void {
     const before = this.still.size;
@@ -119,7 +135,7 @@ export function runTinyShell(words: readonly string[], world: TinyWorld): TinyPr
     if ((match = /^echo (\w+) > \/run\/(\w+)$/.exec(script))) return world.user === "root" ? (world.memory[match[2]!] = match[1]!, done()) : done(2), program;
     if ((match = /^echo start; sleep (\d+(?:\.\d+)?); echo finish$/.exec(script))) {
       program.write("start\n");
-      program.after(Number(match[1]) * 1000, () => { program.write("finish\n"); done(); });
+      program.after(Number(match[1]) * 1000, (self) => { self.write("finish\n"); self.exit({ code: 0 }); });
       return program;
     }
     return program.write(`tiny shell: ${script}\n`), done(127), program;
@@ -129,7 +145,7 @@ export function runTinyShell(words: readonly string[], world: TinyWorld): TinyPr
   if (name === "true") return done(), program;
   if (name === "id" && given[0] === "-un") return program.write(world.user + "\n"), done(), program;
   if (name === "pwd") return program.write(world.cwd + "\n"), done(), program;
-  if (name === "sleep") return program.after(Number(given[0]) * 1000, () => done()), program;
+  if (name === "sleep") return program.after(Number(given[0]) * 1000, (self) => self.exit({ code: 0 })), program;
   if (name === "cat" && given.length === 0) return program.kept = Infinity, program.onInput((part) => { if (part === null) done(); else program.write(part); }), program;
   if (name === "cat") {
     if (given[0] === "/proc/sys/kernel/random/boot_id") return program.write((world.boot ?? "none") + "\n"), done(), program;

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { posix } from "node:path";
 import { ProviderError, type CommandEnd, type CommandSpec, type CommandStream, type Pipe, type PipeSpec, type ComputerProvider, type FileEntry, type MachineSpec, type MachineView, type ProviderFiles, type Target, type TemplateSpec, type TemplateTrial, type TemplateView, templateMachines } from "../provider.ts";
 import { COMPUTER_SIZES, type ToolsetPin } from "../contract.ts";
@@ -149,6 +150,61 @@ export class MemoryProvider implements ComputerProvider {
     await this.attach(machine, spec, label);
     await this.clean(spec);
     return this.view(machine);
+  }
+  fork(source: Target, spec: MachineSpec, op: string): Promise<MachineView> { return this.turns.take(spec.computer_id, () => this.makeFork(source, spec, op)); }
+  private async makeFork(source: Target, spec: MachineSpec, op: string): Promise<MachineView> {
+    const { server } = this, label: Label = { computer_id: spec.computer_id, generation: spec.generation, op };
+    let machine = this.found(spec.computer_id);
+    if (machine && machine.label.generation > spec.generation) throw new ProviderError("stale");
+    if (machine && !server.disks.has(machine.boot_disk)) { server.machines.delete(this.key(machine)); machine = null; }
+    if (machine && machine.label.generation === spec.generation) {
+      if (machine.state === "asleep") return this.wake(spec, op);
+      if (machine.state === "stopped") return this.start(spec, op);
+      await this.ensureMachineId(machine);
+      return this.view(machine);
+    }
+    if (source.computer_id === spec.computer_id) throw new ProviderError("refused", "cannot fork a computer onto itself");
+    const src = this.running(source);
+    const srcBoot = server.disks.get(src.boot_disk), srcWorkspace = server.disks.get(src.workspace ?? "");
+    if (!srcBoot || !srcWorkspace) throw new ProviderError("unreachable", "a disk of the source is gone");
+    if (machine) {
+      const old = machine;
+      await this.change("machine.remove", () => { old.boot(); server.machines.delete(this.key(old)); });
+    }
+    await this.mustFit(spec);
+    let network = this.mine(server.networks, label);
+    if (!network) { network = server.id("net"); await this.change("network.create", () => server.networks.set(network!, { label, made_ms: server.now() })); }
+    let boot = this.mine(server.disks, label, (disk) => disk.kind === "boot");
+    if (!boot) {
+      boot = server.id("dsk");
+      const files = cloneFiles(srcBoot.files);
+      await this.change("disk.copy", () => server.disks.set(boot!, { label, made_ms: server.now(), kind: "boot", files, bytes: Math.max(srcBoot.bytes, spec.boot_disk_bytes) }));
+    }
+    let workspace = this.mine(server.disks, label, (disk) => disk.kind === "workspace");
+    if (!workspace) {
+      workspace = server.id("dsk");
+      const files = cloneFiles(srcWorkspace.files);
+      await this.change("disk.copy", () => server.disks.set(workspace!, { label, made_ms: server.now(), kind: "workspace", files, bytes: Math.max(srcWorkspace.bytes, spec.workspace_bytes) }));
+    }
+    const id = server.id("mch");
+    machine = new MemoryMachine(id, label, spec, boot, network, server.now());
+    machine.workspace = workspace;
+    machine.memory = { ...src.memory };
+    for (const [cmdId, program] of src.programs) machine.programs.set(cmdId, program.clone(false));
+    await this.change("machine.create", () => server.machines.set(id, machine!));
+    await this.ensureMachineId(machine);
+    await this.clean(spec);
+    return this.view(machine);
+  }
+  private async ensureMachineId(machine: MemoryMachine): Promise<void> {
+    const boot = this.server.disks.get(machine.boot_disk);
+    if (!boot) return;
+    const expected = `${createHash("sha256").update(`machine-id:${machine.label.computer_id}:${machine.name}`).digest("hex").slice(0, 32)}\n`;
+    const current = boot.files.get("/etc/machine-id");
+    if (current?.type === "file" && Buffer.from(current.bytes).toString("utf8") === expected) return;
+    await this.change("file.write", () => {
+      boot.files.set("/etc/machine-id", { type: "file", bytes: Buffer.from(expected), modified_ms: this.server.now() });
+    });
   }
   private key(machine: MemoryMachine): string {
     return [...this.server.machines].find(([, other]) => other === machine)![0];
@@ -380,4 +436,10 @@ function streamOf(program: TinyProgram, had: number): Omit<CommandStream, "stop"
     turn.lost(() => resolve({ taken: true }));
   });
   return { output: read(), ended, missed: () => missed, leave: async () => { left = true; wake(); give({ taken: true }); } };
+}
+
+function cloneFiles(files: TinyFiles): TinyFiles {
+  const out: TinyFiles = new Map();
+  for (const [path, entry] of files) out.set(path, entry.type === "file" ? { ...entry, bytes: Uint8Array.from(entry.bytes) } : { ...entry });
+  return out;
 }

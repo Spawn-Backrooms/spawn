@@ -1,0 +1,37 @@
+{
+  "name": "@spawn-backrooms/hum",
+  "version": "0.1.0",
+  "description": "Autonomous computers for agent swarms, built on virtax.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "hum": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "virtax": "0.1.28"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
