@@ -12,6 +12,7 @@ const EXTERNAL = [
   "virtax/testing",
   "@modelcontextprotocol/sdk",
   "@modelcontextprotocol/sdk/*",
+  "zod",
 ];
 
 const shared = {
@@ -29,13 +30,30 @@ await build({
   outfile: resolve(dist, "index.js"),
 });
 
+// Thin CLI launcher with zero static imports so the Node >= 24 guard runs
+// immediately even on older Node versions (such as Node 22).
 await build({
-  ...shared,
   entryPoints: [resolve(root, "src/cli.ts")],
   outfile: resolve(dist, "cli.js"),
+  bundle: false,
+  platform: "node",
+  format: "esm",
+  target: "node18",
+  banner: { js: "#!/usr/bin/env node" },
+});
+chmodSync(resolve(dist, "cli.js"), 0o755);
+
+await build({
+  ...shared,
+  entryPoints: [resolve(root, "src/cli-main.ts")],
+  outfile: resolve(dist, "cli-main.js"),
 });
 
-chmodSync(resolve(dist, "cli.js"), 0o755);
+await build({
+  ...shared,
+  entryPoints: [resolve(root, "src/mcp.ts")],
+  outfile: resolve(dist, "mcp.js"),
+});
 
 const dts = `export type RoomSize = "small" | "large";
 
