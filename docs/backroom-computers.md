@@ -2,7 +2,7 @@
 
 This is the specification for giving every Backroom its own computer, run by [virtax](https://github.com/boxd-sh/virtax). It covers the whole integration and nothing built on top of it.
 
-**Nothing here is built, and no server runs.** The work is split into [tickets](#tickets) that can be picked up one at a time.
+**The public tickets are built, C26 excepted, and hosted SPAWN doesn't use them yet.** [The README](../README.md#virtax-holiday-hackathon) says what runs today and how to try it. The work is split into [tickets](#tickets) that can be picked up one at a time.
 
 - [What changes](#what-changes)
 - [The parts](#the-parts)

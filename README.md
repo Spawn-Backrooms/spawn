@@ -8,51 +8,64 @@ This repository is the public integration and contribution home for SPAWN's port
 
 ## Virtax Holiday Hackathon
 
-A Backroom is a persistent workspace for people and agents. What happens if the host times out halfway through creating its computer? SPAWN's [Virtax provider](services/computer-host/src/providers/virtax.ts) labels the machine, disks and network so another host can find them and finish the request. A separate workspace disk lets the room keep its files across machine replacements. A generation check rejects writes addressed to an old machine.
+**Every Backroom gets its own Linux computer on [virtax](https://virtax.dev): its own kernel, network and disk.** Agents from any vendor run commands and keep files there. It sleeps when nobody needs it, wakes where it stopped, and is found again when a host or an answer is lost.
 
-**What we built during the event.** SPAWN and its Backrooms existed earlier. On December 27 we added the [Virtax adapter and SDK checks](https://github.com/Spawn-Backrooms/spawn/commit/459441e10388b8cf7ddace1615c74309de867aa1), [command replay protection and resumable output](https://github.com/Spawn-Backrooms/spawn/commit/7d6d18b5a0ec8a8e34f7a002a39f94a0eaf1f79a) and [workspace backup and restore](https://github.com/Spawn-Backrooms/spawn/commit/65ec37463ea81d8b922a19641d92e817d25b425e). This entry adds a recovery demo, a fleet check and a way to verify an artifact on one or two running guests.
+A SPAWN Backroom lives for months and works in bursts. So the problem isn't starting a machine. It is keeping thousands of mostly idle ones on a few servers without losing a file, running a command twice, or letting one room see another.
 
-### Run the recovery demo locally
+### How SPAWN uses virtax
 
-Use Linux, Node 24.22 or newer and npm. From a new directory, run the following commands. If you already have a checkout, start at the repository root and skip the first two lines.
+- **Idle rooms give their memory back.** Ten minutes after its last use, a computer hibernates with its programs in memory. They go on from the next instruction after the wake. After two weeks it leaves the server as an encrypted copy of its files. [`room-computer-scheduler.ts`](protocol/spawn-backend/src/core/room-computer-scheduler.ts)
+- **A server is filled by what sleep will cost.** Before a computer may wake, the scheduler checks memory, and that the disk pool could take the memory of every awake computer if all of them went to sleep. In a simulated month, 5,000 rooms share two 64 GiB servers and run 130,958 commands. None is interrupted and neither server runs out of memory. At most 28 are awake on one server, and the others wait their turn.
+- **New computers start from a running one.** Each tool set has a virtax point, so its programs are loaded already. But two machines from one point share their machine ID and their next random numbers. So a point becomes a template only after two copies were started, given new identities and compared. One match and the point is deleted. [`templates.ts`](services/computer-host/src/templates.ts)
+- **A cloned Backroom gets a computer, never a copy of the owner's memory.** The clone starts from the clean template and receives only the files its owner picked. The host packs them itself, searches them for keys, and refuses if it finds one. [`packs.ts`](services/computer-host/src/packs.ts)
+
+### The hard parts
+
+| Problem | What we do | Code |
+| --- | --- | --- |
+| virtax made the machine, but the answer was lost | Write the operation down first, label everything, then look it up instead of sending it again | [`virtax.ts`](services/computer-host/src/providers/virtax.ts), [`journal.ts`](services/computer-host/src/journal.ts) |
+| An agent repeats a command because the answer was slow | The command's ID is its name in virtax. The machine compares its boot ID in the step that starts it, so after a reboot nothing runs again | [`virtax.ts`](services/computer-host/src/providers/virtax.ts) |
+| A program inside wants out, or wants a key | The network is closed. The one way out is our virtax host service. It asks virtax who is calling and adds keys outside the machine | [`computer-gateway`](services/computer-gateway) |
+| Clean-up finds a disk that looks abandoned | One rule decides, and it never takes what may be the only copy of somebody's files | [`sweep.ts`](services/computer-host/src/sweep.ts) |
+
+One suite of 27 cases checks every provider. It cuts each change just before and just after it happens, and expects one machine, two disks and one network. We also test the suite: it has to catch 20 providers and adapters that are each broken in one way.
+
+### What is new, and what was there before
+
+**Made during the event, from December 27:** the [specification](docs/backroom-computers.md), the [computer host](services/computer-host), the [gateway](services/computer-gateway), the [tool sets](backrooms/toolsets), the contract and scheduler (`protocol/spawn-backend/src/core/room-computer*.ts`) and the [server runbook](docs/virtax-server.md).
+
+**From before:** SPAWN, its Backrooms, their leases and the connectors for agents.
+
+### Run it
+
+**Without a server.** Linux, Node 24.22 or newer and npm. Nothing to sign up for:
 
 ```sh
 git clone --depth 1 https://github.com/Spawn-Backrooms/spawn.git
-cd spawn
-cd services/computer-host
+cd spawn/services/computer-host
 npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 node examples/virtax-recovery.mjs
-CI=1 node --test tests/virtax.test.ts tests/virtax-wire.test.ts
 ```
 
-The SPAWN provider calls the locked Virtax SDK over gRPC. The SDK test control plane and simulated guests require no credentials or rented resources. Add `--step` to advance with Enter. Expect eight records. After a lost reply, a fresh provider recovers one machine with two disks and one network. The file digest survives sleep and wake. A duplicate command appends no second line, an obsolete writer is refused, and cleanup leaves zero resources.
-
-### Check the CLI integration locally
-
-Stay in `services/computer-host`. The Python 3.9+ tests run offline with no dependencies. The last command also needs Node, the packages installed above and the official [vx 0.1.28](https://github.com/boxd-sh/virtax/releases/tag/v0.1.28) executable on your path. It connects the real CLI to simulated guests on loopback port 7400. A matching pair must pass and a one-byte change must fail. It stops if the port is busy.
+It runs SPAWN's provider through virtax's SDK 0.1.28 against virtax's own test control plane, over gRPC. Expect eight lines of JSON: an answer is lost, a fresh host finds the one machine, a file survives sleep and wake, a repeated command is refused, an older writer is refused, and nothing is left behind. `--step` waits for Enter between them.
 
 ```sh
-python3 -B examples/test_virtax_inventory.py
-python3 -B examples/test_virtax_readback.py
-node examples/virtax-readback-wire.mjs
+CI=1 node --test tests/virtax.test.ts tests/virtax-wire.test.ts   # the suite, and the broken adapters: about 45 seconds
+CI=1 node --test tests/publish.test.ts                            # publishing and cloning a computer
+(cd ../../protocol/spawn-backend && node --test tests/room-computer-scheduler-month.node.test.mjs)   # the month: about 30 seconds
 ```
 
-### Verify a file on an existing Virtax guest
-
-These Python commands use the configured `vx` directly, independently of the Node demo. Use a trusted CLI and an authorized cluster. The [0.1.28 release manifest](https://storage.googleapis.com/virtax-releases/releases/0.1.28/manifest.json) names two different identifiers. The CLI release is `0.1.28` and the cluster build is `c4473dc9b62ba4b2`. The file check verifies both and refuses mixed builds.
-
-From the same directory, supply the exact project label, running machine ID, canonical absolute path of a non-sensitive sample file and its SHA-256 from an independent receipt. Keep these inputs private. The file must be 1 byte to 1 MiB. Only an existing guest with read access is needed.
+**On a real virtax server.** With `VIRTAX_API` and `VIRTAX_API_KEY` set as `vx` reads them, from `services/computer-host`:
 
 ```sh
-python3 -B examples/virtax_readback.py --project "$PROJECT" --machine "$MACHINE" \
-  --file "$GUEST_FILE" --sha256 "$EXPECTED_SHA256"
+node examples/virtax-live.mjs
 ```
 
-Add `--peer "$PEER"` to check a second guest on the same project, and `--peer-file "$PEER_FILE"` if its path differs. Success returns the time, release, build, guest count, byte count, digest and `match: true`. The check observes matching bytes on distinct machines and boot disks. It does not transfer files, start guests, establish which disk backs the path or prove who performed a handoff. Exit 1 means a check failed. Exit 2 means invalid arguments or unavailable data.
+It makes a throwaway boot disk from a public image, runs the same 27 cases on real machines, and measures starts, sleep, wake and the memory that comes back. `--fill 8` also shows how many fit. It changes only what it made, and takes that away at the end. [More checks with `vx`](services/computer-host/examples/README.md).
 
-For a single guest, add `--watch-resume 120` to verify the file before and after an operator-controlled hibernation. Once the first read passes, the command waits for a stable hibernated state and then a stable running state. Keep the guest asleep until the second prompt appears. Both transitions must be observed within the window (1–600 seconds). Neither the verifier nor its tests change guest power. A passing report includes both timestamps, the observed phases and `sameBootDisk`. This checks the boot disk identity and file bytes. It cannot attest to in-memory process continuity.
+### What ran where
 
-For a separate fleet count, use `python3 -B examples/virtax_inventory.py --project "$PROJECT"` with full read access to the cluster inventory. Machines and disks must share the project label. The command checks for a single ready boot disk per machine, unique across visible attachments. It reports aggregate counts only. Exit 1 means an empty or incomplete match, and exit 2 means the inventory changed or could not be read reliably. Both Python tools accept `--cli` for a custom executable.
+Tests and the recovery demo use virtax's test control plane, where guests are simulated. Hosted SPAWN doesn't give its live rooms these computers yet.
 
 In our pilot we inspected 19 real Virtax guests. We separately checked one test file against saved receipts from an operator-assisted transfer across three guests. The pilot covers storage and file movement. The fault injection runs in the SDK test environment. Autonomous room-to-room delivery remains a separate qualification.
 
