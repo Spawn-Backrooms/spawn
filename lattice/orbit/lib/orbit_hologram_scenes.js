@@ -60,18 +60,20 @@ export function createHoloStage() {
       uniform float uTime; varying vec4 vInfo, vInk; varying float vFade;
       void main(){
         float d=abs(vInfo.y), core=1.-smoothstep(0.,.42,d), skirt=pow(1.-d,3.);
-        float pulse=vInfo.w>0. ? pow(max(0.,1.-abs(fract(vInfo.x*.6-uTime*.32*vInfo.w+vInfo.z)-.5)*7.),2.) : 0.;
+        float pulse=vInfo.w>0. ? pow(max(0.,1.-abs(fract(vInfo.z-uTime*.32*vInfo.w)-.5)*7.),2.) : 0.;
         gl_FragColor=vec4(vInk.rgb*(core*(.62+2.6*pulse)+skirt*.24)*vFade,0.);
       }`,
   });
 
-  /** Lit wires: [from, to, colour, width, flow]. Width is in world units. */
+  /** Lit wires: [from, to, colour, width, flow, segmentIndex?, segmentCount?]. Width is in world units. */
   function wires(list) {
     const position = [], far = [], info = [], ink = [], index = [];
-    list.forEach(([a, b, color = LIGHT.mint, width = .012, flow = 0], i) => {
-      const base = position.length / 3, seed = (i * .618) % 1;
+    list.forEach(([a, b, color = LIGHT.mint, width = .012, flow = 0, segmentIndex = 0, segmentCount = 1], i) => {
+      // The curve's first segment determines the seed for all of its segments.
+      const base = position.length / 3, seed = ((i - segmentIndex) * .618) % 1;
       for (const [end, side] of [[0, -1], [0, 1], [1, -1], [1, 1]]) {
-        position.push(...a); far.push(...b); info.push(end, side, seed, flow); ink.push(...color, width);
+        const phase = seed + .6 * (segmentIndex + end) / segmentCount;
+        position.push(...a); far.push(...b); info.push(end, side, phase, flow); ink.push(...color, width);
       }
       index.push(base, base + 2, base + 3, base, base + 3, base + 1);
     });
@@ -88,8 +90,8 @@ export function createHoloStage() {
 
   function curve(points, color, width, flow, steps = 40, closed = false) {
     const line = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), closed).getPoints(steps);
-    // One pulse travels the whole curve, so each piece keeps its own stretch.
-    return line.slice(1).map((p, i) => [line[i].toArray(), p.toArray(), color, width, flow]);
+    // One pulse travels the whole curve, with each segment covering part of its phase.
+    return line.slice(1).map((p, i) => [line[i].toArray(), p.toArray(), color, width, flow, i, steps]);
   }
 
   const arc = (radius, from, to, y = 0, steps = 72) => Array.from({ length: steps }, (_, i) => {
